@@ -316,7 +316,18 @@ class InterruptionSpliceTest {
         while (!condition()) delay(CURSOR_CHECK_INTERVAL_MILLIS)
     }
 
-    private fun marker(value: String) { android.util.Log.i(MARKER_TAG, value) }
+    private fun marker(value: String) {
+        // The bare marker line is the sync contract with scripts/ci/run-instrumented-tier.sh
+        // (it waits for exactly ^VALUE$); keep it first and unchanged.
+        android.util.Log.i(MARKER_TAG, value)
+        // Issue #513, option (0): pair the live write cursor with both clocks at every sync
+        // point, on pass and fail. elapsedRealtime is monotonic; a jump between it and
+        // currentTimeMillis exposes a wall-clock step. Test-side read only; no production change.
+        diagnostic(
+            "marker=$value writeCursor=${RecorderService.engine.writeCursor()} " +
+                "wallMs=${System.currentTimeMillis()} elapsedMs=${android.os.SystemClock.elapsedRealtime()}",
+        )
+    }
 
     /**
      * Issue #513: emit on success too, before assertions can fail. Logcat alone is not archived.
