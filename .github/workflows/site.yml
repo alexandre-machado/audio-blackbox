@@ -158,13 +158,13 @@ jobs:
           set +e
           key_file="6e548543f5dfe595b4046686467f6f97.txt"
           key="$(cat "docs/${key_file}")"
-          key_location="https://alexandre.machado.cc/audio-blackbox/${key_file}"
+          key_location="https://audioblackbox.machado.cc/${key_file}"
           urls="$(sed -n 's:.*<loc>\(.*\)</loc>.*:\1:p' docs/sitemap.xml | sed 's/.*/"&"/' | paste -sd, -)"
           if [ -z "$urls" ]; then
             echo "::warning::IndexNow: no <loc> entries found in docs/sitemap.xml, skipping submission"
             exit 0
           fi
-          payload="$(printf '{"host":"alexandre.machado.cc","key":"%s","keyLocation":"%s","urlList":[%s]}' "$key" "$key_location" "$urls")"
+          payload="$(printf '{"host":"audioblackbox.machado.cc","key":"%s","keyLocation":"%s","urlList":[%s]}' "$key" "$key_location" "$urls")"
           http_code="$(curl -sS -o /tmp/indexnow-response.txt -w '%{http_code}' \
             -X POST 'https://api.indexnow.org/indexnow' \
             -H 'Content-Type: application/json; charset=utf-8' \

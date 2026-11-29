@@ -1,12 +1,101 @@
 # Cloudflare hotsite operator runbook
 
-The public address remains **https://alexandre.machado.cc/audio-blackbox/**.
-The Play Console privacy-policy URL remains
-**https://alexandre.machado.cc/audio-blackbox/release/privacy-policy**.
-No domain migration or Play Console edit is needed. GitHub Pages remains the
-origin and rollback target; the user site's `/` is outside the Worker route.
+**Stage (b) preparation — DO NOT MERGE or deploy without the owner's order.**
+The prepared canonical address is **https://audioblackbox.machado.cc/**.
+Installed apps and Play Console can retain their old legal URLs: the exact old
+prefix redirects permanently, with the query preserved, to the new canonical URL.
+No app, Play, DNS, credential or variable changes are part of this stage.
 
-## New host (stage a)
+## Stage (b) inventory
+
+Here `OLD` means `https://alexandre.machado.cc/audio-blackbox` and `NEW` means
+`https://audioblackbox.machado.cc`. Each row records the reviewed URL roles;
+GitHub repository paths containing `/audio-blackbox` are source links and remain unchanged.
+
+| File | Old → new | Reason / retained exceptions |
+|---|---|---|
+| `site/lib.mjs` | old origin + `/audio-blackbox` → NEW + empty base | Fix REV-2 for every composed navigation, image, CSS and fragment URL. |
+| `docs/_config.yml` | old `url` + `baseurl` → NEW + empty base | Same root contract for Jekyll. |
+| `site/templates/landingHead.mjs` | OLD social/schema assets → NEW; helper-based canonical/alternates → NEW | Indexable robots; root WebSite name Audio Blackbox; Person/GitHub unchanged; offer description reuses approved Pro/early-bird copy. |
+| `docs/_layouts/landing.html` | OLD social/schema/legal URLs → NEW; composed canonical/alternates → NEW | Jekyll equivalent; same author, free base offer and approved Pro description. |
+| `site/templates/document.mjs` | composed OLD canonical → NEW | Indexable documents, absolute existing PNG icon/apple icon; 404 stays noindex. |
+| `docs/_layouts/default.html` | composed OLD canonical/assets → NEW | Matching Jekyll robots/icon behavior, preserve 404 exception. |
+| `docs/design/index.html` | OLD design canonical/social images → NEW | Existing heading promoted to H1 without new wording; existing PNG icon. |
+| `docs/design/model.html` | OLD design canonical → NEW design root | Legacy model redirects directly to design root in Worker; static fallback retained. |
+| `docs/release/privacy-policy.html` | OLD canonical/social → NEW | Legal body unchanged; indexable; stable existing icon URLs. |
+| `docs/release/terms.html` | OLD canonical/social → NEW | Same, including PT-BR anchors. |
+| `docs/sitemap.xml` | every OLD loc/alternate → NEW equivalent | 13 canonical HTML pages; LLM text entries removed because they have no page canonical; text files remain available. |
+| `docs/llms.txt` | OLD project/legal/locale/feature/design URLs → NEW | References follow canonical site; GitHub links unchanged. |
+| `docs/llms-full.txt` | OLD project/legal/FAQ/site identity → NEW | Website identity only; approved product facts unchanged. |
+| `docs/robots.txt` | absent → NEW root sitemap | Allow crawling to see indexable pages; personal-host robots unchanged. |
+| `.github/workflows/site.yml` | OLD keyLocation / old host payload → NEW root key / new host | IndexNow submits new sitemap URLs; deployment gates unchanged. |
+| `scripts/ci/check-site-rendered.sh` | OLD expected base and prefixed image paths → NEW/root | Jekyll SEO/switcher/image assertions follow root build. |
+| `site/scripts/inventory.mjs` | network OLD capture → build-only NEW fixture | Never overwrite historical evidence or depend on a live cutover. |
+| `site/test/fixtures/live-inventory.json` | OLD → unchanged | Frozen 55-URL historical reference, now asserted as one-hop 301s; historical misses terminate at 404. |
+| `site/test/fixtures/new-host-inventory.json` | absent → NEW build-derived metadata | Reviewed 200/canonical/hreflang snapshot, never captured live. |
+| `site/test/parity.test.mjs` | OLD same-response parity → OLD 301 + NEW SEO | Actual Worker and production staging script; every sitemap loc and alternate checked independently. |
+| `site/scripts/check-mutations.mjs` | OLD parity failure names → migration/SEO oracles | Adds noindex, broken sitemap loc and two-hop mutations. |
+| `site/scripts/capture.mjs` | local `/audio-blackbox/` → local `/` | Root-path preview parity. |
+| `cloudflare/worker.js` | OLD serving → one-hop NEW 301 | Retain exact old-prefix recognition forever; assets/legal/index/locale aliases normalize before redirect; queries preserved; remove new-host noindex. |
+| `cloudflare/worker.test.mjs` | OLD serving assertions → NEW serving + OLD redirects | HTTP, assets, legal aliases, security and personal-site passthrough retained. |
+| `cloudflare/wrangler.jsonc` | old route → unchanged | Permanent migration route; staged `/audio-blackbox/` asset directory remains internal. |
+| `site/README.md` | old live-capture instructions → frozen OLD + build-only NEW fixtures | Document the migration test contract; internal staging prefix retained. |
+| `site/build.mjs` | existing root files → also robots.txt | Staging prefix stays internal; generated public links use root. |
+| `docs/README.md` | OLD discovery instructions → NEW | Old personal robots URL retained as an explicitly separate host. |
+| `docs/indexação.md` | OLD project/example URL → NEW | Historical personal-host warning retained and marked superseded for the new root. |
+| `docs/development/cloudflare-hotsite.md` | stage (a) contract → this stage (b) contract | Historical sections below retained as evidence, not activation instructions. |
+
+### Activation and verification
+
+The sections below describe the historical stage (a)/initial proxy rollout.
+For stage (b), this section supersedes their old-host 200 and new-host noindex expectations.
+Keep GitHub Pages enabled: it still publishes the project artifact under the old
+prefix, now with NEW canonical metadata and root links. It is not a transparent
+rollback origin for navigation after this change. The Worker permanently owns the
+old prefix and redirects it; the personal site outside that prefix stays passthrough.
+Do not remove the old route or stop serving the new host after cached 301s exist.
+
+**IndexNow key retention proposal:** retain the existing key source file and its
+GitHub Pages old-prefix copy until crawlers recrawl. The Worker redirects that old
+key URL to the identical key at NEW root, consistent with the every-old-URL 301
+contract. If IndexNow requires a direct old-host 200, a temporary exact-key exception
+needs owner approval because it contradicts that contract; no exception is enabled.
+IndexNow remains in the Pages deployment job, so at first activation verify the
+Cloudflare cutover completed and the new key is 200 before relying on submission;
+re-submit after successful cutover if job ordering caused a premature request.
+
+**Needs owner approval:** merge/deploy, final review markers, and any new visible
+copy. No new product wording was added. `/favicon.ico` (16–256 px, including 48×48)
+is generated from the existing `docs/assets/icon.png` without new art and served at the
+new root; the 512px PNG stays as rel=icon and apple-touch-icon. **Pending (not done):** a
+1200×630 og:image needs a new composition; the existing 1024×500 social image is retained
+with truthful dimensions until then.
+The issue's favicon.ico and 1200×630 derivative request is deferred under this task's
+existing-assets-only constraint; no fabricated assets or dimensions are introduced.
+The design H1 reuses the existing “Audio Blackbox” heading and its styling.
+The previously recorded SEC-1 pre-deploy guard remains a separate follow-up.
+
+Live-only after owner authorization: verify TLS/DNS, old-host 301s without following
+redirects (including HTTP, legal aliases, assets and queries), then a single follow
+ending at 200; missing URLs end at 404. Verify new sitemap pages and every hreflang
+alternate at 200 with matching canonicals, indexable meta and no noindex header;
+new root robots/key at 200; personal `/`, `/bootswatch/`, `/drops/`, `/eventos/`
+unchanged. Check edge redirect rules do not insert an HTTP-upgrade hop before the
+Worker, and check crawler recrawl/indexing externally. A local dry-run cannot prove these.
+
+### Local preparation evidence (2026-11-29)
+
+Both dependency installs used `npm ci --ignore-scripts`. Site tests: 96/96;
+Worker tests: 20/20. Coverage includes the frozen 55 old URLs, 13 build-derived
+canonical pages, all sitemap language alternates, actual staged assets, HTTP,
+legal aliases and image/CSS redirects. Ten targeted mutations failed their named
+oracles and were restored, including re-adding new-host noindex, breaking a sitemap
+loc, and inserting a second redirect hop. Production staging and credential-free
+Wrangler 4.168.0 `deploy --dry-run` succeeded with 89 staged files. No real deploy
+or Git write command ran. Jekyll is not installed here, so the Jekyll build and
+`scripts/ci/check-site-rendered.sh` are deferred to CI. No visual capture was run.
+
+## Historical new host (stage a)
 
 Issue [#509](https://github.com/alexandre-machado/audio-blackbox/issues/509)
 prepares `https://audioblackbox.machado.cc/` as a Custom Domain on the same

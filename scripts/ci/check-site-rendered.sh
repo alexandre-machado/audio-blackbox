@@ -114,7 +114,7 @@ require "json"
 require "cgi"
 
 site_dir = ARGV.shift
-base = "https://alexandre.machado.cc/audio-blackbox/"
+base = "https://audioblackbox.machado.cc/"
 locales = {
   "index.html" => ["en", "en_US", ""],
   "pt-br/index.html" => ["pt-BR", "pt_BR", "pt-br/"],
@@ -159,14 +159,14 @@ fail_with.("expected llms.txt and llms-full.txt alternate links") unless llms_li
 end
 anchors = s.scan(/<a\b[^>]*>/).map { |tag| attrs.(tag) }
 switcher = anchors.select { |a| a["hreflang"] }
-expected_switcher = alternates.reject { |key, _| key == "x-default" }.transform_values { |v| v.delete_prefix("https://alexandre.machado.cc") }
+expected_switcher = alternates.reject { |key, _| key == "x-default" }.transform_values { |v| v.delete_prefix("https://audioblackbox.machado.cc") }
 unless switcher.size == 6 && switcher.map { |a| [a["hreflang"], a["href"]] }.to_h == expected_switcher
   fail_with.("language switcher missing or incorrect")
 end
 fail_with.("privacy policy link missing") unless anchors.any? { |a| a["href"] == base + "release/privacy-policy" }
 s.scan(/<img\b[^>]*>/).each do |tag|
   src = attrs.(tag)["src"].to_s
-  fail_with.("unresolved image asset #{src}") unless src.start_with?("/audio-blackbox/") && File.file?(File.join(site_dir, src.delete_prefix("/audio-blackbox/")))
+  fail_with.("unresolved image asset #{src}") unless src.start_with?("/") && File.file?(File.join(site_dir, src.delete_prefix("/")))
 end
 
 blocks = s.scan(%r{<script type="application/ld\+json">(.*?)</script>}m).map(&:first)

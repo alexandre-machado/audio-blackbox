@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://audioblackbox.machado.cc/sitemap.xml

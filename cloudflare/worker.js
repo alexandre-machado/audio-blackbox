@@ -5,36 +5,47 @@ const oldHost = 'alexandre.machado.cc';
 async function route(request, env) {
   const url = new URL(request.url);
   const atRoot = url.hostname === newHost;
-  const base = atRoot ? '' : '/audio-blackbox';
-  const legalPages = ['privacy-policy', 'terms'].map(slug => `${base}/release/${slug}`);
-  if (atRoot && (url.pathname === '/audio-blackbox' || url.pathname.startsWith('/audio-blackbox/'))) {
-    const path = url.pathname.slice('/audio-blackbox'.length) || '/';
-    return new Response(null, { status: 301, headers: { Location: path.replace(/^\/+/, '/') + url.search } });
-  }
-  // The zone route also matches /audio-blackbox-other. Leave the user site alone.
-  if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) {
-    return url.hostname === oldHost ? fetch(request) : new Response('404', { status: 404 });
-  }
-  const redirect = (pathname) => {
-    const target = new URL(url);
-    target.protocol = 'https:';
-    target.pathname = pathname;
-    if (atRoot) return new Response(null, { status: 301, headers: { Location: target.pathname.replace(/^\/+/, '/') + target.search } });
-    return Response.redirect(target.toString(), 301);
+  const isOld = url.hostname === oldHost;
+  const prefixed = url.pathname === base || url.pathname.startsWith(`${base}/`);
+  // The broad zone route must not capture the personal site or lookalike prefixes.
+  if (!atRoot && !prefixed) return isOld ? fetch(request) : new Response('404', { status: 404 });
+  const servingBase = atRoot || isOld ? '' : base;
+  const legalPages = ['privacy-policy', 'terms'].map(slug => `${servingBase}/release/${slug}`);
+  const redirect = pathname => {
+    const host = atRoot || isOld ? newHost : url.hostname;
+    return Response.redirect(`https://${host}${pathname.replace(/^\/+/, '/')}${url.search}`, 301);
   };
-  let path = url.pathname;
-  if (path === base) path += '/';
+  const asset = async pathname => {
+    const target = new URL(url);
+    target.pathname = atRoot || isOld ? `${base}${pathname}` : pathname;
+    return env.ASSETS.fetch(new Request(target, request));
+  };
+  let path = (atRoot || isOld) && prefixed ? url.pathname.slice(base.length) || '/' : url.pathname;
+  if (atRoot || isOld) {
+    path = path.replace(/^\/+/, '/');
+    // Collapse repeated legacy prefixes before redirecting, so even a copied
+    // prefixed link cannot introduce a second migration hop on the new host.
+    while (path === base || path.startsWith(`${base}/`)) {
+      path = (path.slice(base.length) || '/').replace(/^\/+/, '/');
+    }
+  }
+  if (path === servingBase) path += '/';
   if (path.endsWith('/index.html')) path = path.slice(0, -10);
+  if (path === `${servingBase}/design/model.html`) path = `${servingBase}/design/`;
   for (const legalPage of legalPages) {
     if (path === `${legalPage}/` || path === `${legalPage}.html`) path = legalPage;
   }
-  if (url.protocol === 'http:' || path !== url.pathname) return redirect(path);
+  // Resolve aliases before emitting the migration/HTTPS redirect: one hop even
+  // for slashless locales, document aliases and installed-app legal links.
+  if (!legalPages.includes(path) && !path.endsWith('/') && !path.split('/').pop().includes('.') && (await asset(path)).status === 404) {
+    if ((await asset(`${path}.html`)).status === 200) path += '.html';
+    else if ((await asset(`${path}/index.html`)).status === 200) path += '/';
+  } else if (path.endsWith('/') && path !== '/') {
+    const stem = path.slice(0, -1);
+    if ((await asset(`${stem}.html`)).status === 200) path = `${stem}.html`;
+  }
+  if (isOld || url.protocol === 'http:' || path !== url.pathname) return redirect(path);
 
-  const asset = async (pathname) => {
-    const target = new URL(url);
-    target.pathname = atRoot ? `/audio-blackbox${pathname}` : pathname;
-    return env.ASSETS.fetch(new Request(target, request));
-  };
   let response = await asset(legalPages.includes(path) ? `${path}.html` :
     path.endsWith('/') ? `${path}index.html` : path);
   if (response.status === 404) {
@@ -62,7 +73,6 @@ export default {
     const headers = new Headers(response.headers);
     const url = new URL(request.url);
     if (url.hostname === newHost) {
-      headers.set('X-Robots-Tag', 'noindex');
       // Asset redirects may expose the staged prefix; never send visitors off-host.
       if (response.status >= 300 && response.status < 400 && headers.has('Location')) {
         const target = new URL(headers.get('Location'), url);

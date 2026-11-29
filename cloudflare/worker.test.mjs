@@ -7,11 +7,39 @@ const base = '/audio-blackbox';
 function assets(files = {}) {
   return { ASSETS: { fetch: async (request) => files[new URL(request.url).pathname] ?? new Response('404', { status: 404 }) } };
 }
-const invoke = (path, env = assets()) => worker.fetch(new Request(origin + path), env);
+const invoke = (path, env = assets()) => worker.fetch(new Request('https://audioblackbox.machado.cc' + (path.replace(/^\/audio-blackbox(?=\/|$)/, '') || '/')), env);
 
 const rootOrigin = 'https://audioblackbox.machado.cc';
+// Oracle: every legacy alias (including HTTP, assets and legal URLs) reaches
+// the final HTTPS resource in exactly one query-preserving permanent hop.
+test('old host migration resolves aliases and assets in one hop forever', async () => {
+  for (const scheme of ['http:', 'https:']) {
+    for (const [path, target, file] of [
+      ['', '/', '/index.html'], ['/', '/', '/index.html'],
+      ['/pt-br', '/pt-br/', '/pt-br/index.html'],
+      ['//pt-br', '/pt-br/', '/pt-br/index.html'],
+      ['/audio-blackbox/pt-br', '/pt-br/', '/pt-br/index.html'],
+      ['/pt-br/index.html', '/pt-br/', '/pt-br/index.html'],
+      ['/release/terms.html', '/release/terms', '/release/terms.html'],
+      ['/release/privacy-policy/', '/release/privacy-policy', '/release/privacy-policy.html'],
+      ['/release/privacy-policy/index.html', '/release/privacy-policy', '/release/privacy-policy.html'],
+      ['/design/model.html', '/design/', '/design/index.html'],
+      ['/assets/icon.png', '/assets/icon.png', '/assets/icon.png'],
+      ['/assets/css/style.css', '/assets/css/style.css', '/assets/css/style.css'],
+    ]) {
+      const env = {ASSETS:{fetch:async request => new URL(request.url).pathname === base+file ? new Response('bytes') : new Response('missing',{status:404})}};
+      const result = await worker.fetch(new Request(`${scheme}//alexandre.machado.cc${base}${path}?a=1&b=%2F`),env);
+      assert.equal(result.status,301,path);
+      assert.equal(result.headers.get('Location'),rootOrigin+target+'?a=1&b=%2F',path);
+      const final = await worker.fetch(new Request(result.headers.get('Location')),env);
+      assert.equal(final.status,200,path);
+      assert.equal(final.headers.get('Location'),null,path);
+      assert.equal(await final.text(),'bytes');
+    }
+  }
+});
 // Oracle: root-host URLs read the same staged bytes, retain status/normalization,
-// always prohibit indexing, and never contact an origin (including missing paths).
+// allow indexing, and never contact an origin (including missing paths).
 test('new host serves all locales, legal pages, assets and site 404 without origin fetch', async (t) => {
   const passthrough = t.mock.method(globalThis, 'fetch', async () => new Response('unexpected origin'));
   const cases = [
@@ -26,7 +54,7 @@ test('new host serves all locales, legal pages, assets and site 404 without orig
     const response = await worker.fetch(new Request(rootOrigin + path), assets({ [base + file]: new Response(file) }));
     assert.equal(response.status, 200, path);
     assert.equal(await response.text(), file, path);
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', path);
+    assert.equal(response.headers.get('X-Robots-Tag'), null, path);
     assert.equal(response.headers.get('Location'), null, path);
     if (path.endsWith('.png')) assert.equal(response.headers.get('Cache-Control'), 'public, max-age=86400');
   }
@@ -34,14 +62,14 @@ test('new host serves all locales, legal pages, assets and site 404 without orig
     const response = await worker.fetch(new Request(rootOrigin + path), assets());
     assert.equal(response.status, 404, path);
     assert.equal(await response.text(), '404', path);
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', path);
+    assert.equal(response.headers.get('X-Robots-Tag'), null, path);
   }
   assert.equal(passthrough.mock.callCount(), 0);
 });
 
 // Oracle: every redirect is absolute HTTPS, preserves the query, stays on the
-// new host, and carries noindex even for legal aliases and stray staged links.
-test('new host redirects remain at root and noindex', async (t) => {
+// new host, without noindex even for legal aliases and stray staged links.
+test('new host redirects remain at root and indexable', async (t) => {
   const passthrough = t.mock.method(globalThis, 'fetch', async () => new Response('unexpected origin'));
   for (const [path, expected] of [
     ['/pt-br', '/pt-br/'], ['/index.html', '/'],
@@ -50,21 +78,21 @@ test('new host redirects remain at root and noindex', async (t) => {
     ['/release/terms/', '/release/terms'],
     ['/audio-blackbox', '/'], ['/audio-blackbox/', '/'],
     ['/audio-blackbox/pt-br/', '/pt-br/'],
-    ['/audio-blackbox/release/terms.html', '/release/terms.html'],
+    ['/audio-blackbox/release/terms.html', '/release/terms'],
     ['/audio-blackbox//external.example/path', '/external.example/path'],
   ]) {
     const response = await worker.fetch(new Request(rootOrigin + path + '?a=1&b=two'), assets({ [`${base}/pt-br/index.html`]: new Response('locale') }));
     assert.equal(response.status, 301, path);
     assert.equal(response.headers.get('Location'), rootOrigin + expected + '?a=1&b=two', path);
     assert.equal(new URL(response.headers.get('Location'), rootOrigin).origin, rootOrigin);
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', path);
+    assert.equal(response.headers.get('X-Robots-Tag'), null, path);
   }
   for (const status of [301, 302, 307, 308]) {
     const response = await worker.fetch(new Request(rootOrigin + '/asset'), assets({
       [`${base}/asset`]: new Response(null, { status, headers: { Location: `${origin}${base}/assets/icon.png?a=1` } }),
     }));
     assert.equal(response.headers.get('Location'), rootOrigin + '/assets/icon.png?a=1');
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+    assert.equal(response.headers.get('X-Robots-Tag'), null);
   }
   assert.equal(passthrough.mock.callCount(), 0);
 });
@@ -76,7 +104,7 @@ test('new host HTTP upgrades without a redirect loop', async () => {
     const response = await worker.fetch(new Request('http://audioblackbox.machado.cc' + path), env);
     assert.equal(response.status, 301);
     assert.equal(response.headers.get('Location'), rootOrigin + path);
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+    assert.equal(response.headers.get('X-Robots-Tag'), null);
     assert.equal((await worker.fetch(new Request(response.headers.get('Location')), env)).status, 200);
   }
 });
@@ -137,13 +165,13 @@ test('preview and unknown hosts never pass through', async (t) => {
 test('HTTP upgrades to HTTPS with 301', async () => {
   const result = await worker.fetch(new Request(`http://alexandre.machado.cc${base}/?a=1`), assets());
   assert.equal(result.status, 301);
-  assert.equal(result.headers.get('Location'), `${origin}${base}/?a=1`);
+  assert.equal(result.headers.get('Location'), `${rootOrigin}/?a=1`);
 });
 
 // Oracle: sitemap directory URLs keep their slash; legal pages keep no slash or extension.
 test('canonical slash normalization preserves the exact sitemap URL forms', async () => {
   for (const [input, expected] of [
-    [base, `${base}/`],
+    [`${base}/index.html`, `${base}/`],
     [`${base}/index.html`, `${base}/`],
     [`${base}/pt-br`, `${base}/pt-br/`],
     [`${base}/pt-br/index.html`, `${base}/pt-br/`],
@@ -154,7 +182,7 @@ test('canonical slash normalization preserves the exact sitemap URL forms', asyn
   ]) {
     const result = await invoke(`${input}?a=1`, assets({ [`${base}/pt-br/index.html`]: new Response('locale') }));
     assert.equal(result.status, 301, input);
-    assert.equal(result.headers.get('Location'), `${origin}${expected}?a=1`, input);
+    assert.equal(result.headers.get('Location'), `${rootOrigin}${expected.slice(base.length)}?a=1`, input);
   }
 });
 
@@ -173,7 +201,7 @@ test('document aliases retain the existing .html canonical suffix', async () => 
   for (const alias of [path, `${path}/`]) {
     const result = await invoke(alias, assets({ [`${path}.html`]: new Response('feature') }));
     assert.equal(result.status, 301);
-    assert.equal(result.headers.get('Location'), `${origin}${path}.html`);
+    assert.equal(result.headers.get('Location'), `${rootOrigin}${path.slice(base.length)}.html`);
   }
 });
 
@@ -199,7 +227,7 @@ test('asset 307 becomes 301 with an absolute Location and preserved headers', as
     [`${base}/file.txt`]: new Response(null, { status: 307, headers: { Location: './other.txt', 'X-Test': 'kept' } }),
   }));
   assert.equal(result.status, 301);
-  assert.equal(result.headers.get('Location'), `${origin}${base}/other.txt`);
+  assert.equal(result.headers.get('Location'), `${rootOrigin}/other.txt`);
   assert.equal(result.headers.get('X-Test'), 'kept');
 });
 
@@ -223,9 +251,9 @@ test('unknown pages preserve 404', async () => {
 test('security headers cover assets, redirects, custom 404 and origin passthrough', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response('origin'));
   const custom404 = '<h1>Custom missing page</h1>';
-  for (const [path, status] of [[`${base}/ok`, 200], [base, 301], [`${base}/missing`, 404], ['/audio-blackbox-other', 200]]) {
+  for (const [path, status] of [[`${base}/ok`, 200], [`${base}/index.html`, 301], [`${base}/missing`, 404], ['/audio-blackbox-other', 200]]) {
     const env = { ASSETS: { fetch: async () => new Response(status === 404 ? custom404 : 'asset', { status: status === 404 ? 404 : 200 }) } };
-    const result = await invoke(path, env);
+    const result = path === '/audio-blackbox-other' ? await worker.fetch(new Request(origin + path), env) : await invoke(path, env);
     assert.equal(result.status, status);
     for (const [name, value] of Object.entries({
       'X-Content-Type-Options': 'nosniff',
@@ -245,7 +273,7 @@ test('privacy HEAD preserves method and empty body', async () => {
     assert.equal(new URL(request.url).pathname, `${base}/release/privacy-policy.html`);
     return new Response(null, { headers: { 'Content-Type': 'text/html' } });
   } } };
-  const result = await worker.fetch(new Request(`${origin}${base}/release/privacy-policy`, { method: 'HEAD' }), env);
+  const result = await worker.fetch(new Request(`${rootOrigin}/release/privacy-policy`, { method: 'HEAD' }), env);
   assert.equal(result.status, 200);
   assert.equal(await result.text(), '');
 });
@@ -322,7 +350,7 @@ test('new host http://…/pt-br?a=1 follows an on-host HTTPS chain to 200', asyn
   const hops = [];
   for (let i = 0; i < 4; i++) {
     const response = await worker.fetch(new Request(url), env);
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', url);
+    assert.equal(response.headers.get('X-Robots-Tag'), null, url);
     if (response.status === 200) { assert.equal(await response.text(), 'pt-br page'); break; }
     assert.equal(response.status, 301, url);
     const next = new URL(response.headers.get('Location'));

@@ -1,5 +1,5 @@
-export const base = '/audio-blackbox';
-export const origin = 'https://alexandre.machado.cc';
+export const base = '';
+export const origin = 'https://audioblackbox.machado.cc';
 export const relative = path => base + path;
 export const absolute = path => new URL(relative(path),origin).href;
 export const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
