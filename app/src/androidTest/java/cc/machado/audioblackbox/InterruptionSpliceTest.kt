@@ -74,6 +74,19 @@ class InterruptionSpliceTest {
     @After
     fun tearDown() {
         try {
+            // Issue #513 (PR #517 review REV-2): diagnostics are best-effort. A failure here must
+            // never hide or replace the test's own failure, so it is contained and only its type
+            // is recorded; ensureServiceStopped() below always runs.
+            runCatching { tearDownDiagnostics() }.onFailure { error ->
+                runCatching { diagnostic("tearDownDiagnosticsFailed=${error::class.java.simpleName}") }
+            }
+        } finally {
+            ensureServiceStopped()
+        }
+    }
+
+    private fun tearDownDiagnostics() {
+        run {
             diagnostic("markers=unavailable(private RingBuffer marker arrays); " +
                 "audioRecordCounters=unavailable; audioRecordFramePosition=unavailable")
             if (!loggedExportInput) {
@@ -86,8 +99,6 @@ class InterruptionSpliceTest {
                     "livePcmBytes=${if (start != null && end != null) end - start else null} " +
                     "detectedGaps=${engine.gaps.value}")
             }
-        } finally {
-            ensureServiceStopped()
         }
     }
 
@@ -334,16 +345,21 @@ class InterruptionSpliceTest {
      * `am instrument -r` prints this custom Bundle key as INSTRUMENTATION_STATUS; the existing
      * instrumented-test-logs artifact includes that raw output in instrumented-splice.log on
      * job failure only. On passing runs the script prints it into the Actions step log.
-     * Use a neutral status code/custom key, not runner test-start/end or stream fields.
+     * Status code 2 is deliberate: 1 is the runner's test start and 0/-1/-2/-3/-4 are test
+     * results (OK/error/failure/skipped), which scripts/ci/am-instrument-to-junit.py counts as a
+     * test case; code 0 here made the JUnit report show tests="2" errors="1" (PR #517 REV-1).
+     * The converter ignores any other code, and `am instrument -r` still prints the Bundle.
      */
     private fun diagnostic(value: String) {
         android.util.Log.i(MARKER_TAG, value)
-        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
+        InstrumentationRegistry.getInstrumentation().sendStatus(DIAGNOSTIC_STATUS_CODE, Bundle().apply {
             putString("splice_diagnostic", value)
         })
     }
 
     companion object {
+        /** Not a runner start/result code; see diagnostic(). */
+        private const val DIAGNOSTIC_STATUS_CODE = 2
         // Keep in sync with the cumulative budget table in scripts/ci/run-instrumented-tier.sh.
         // 18 waits including @Before/@After: at most 180s of timed waits for the whole test.
         private const val EVENT_TIMEOUT_MILLIS = 10_000L
