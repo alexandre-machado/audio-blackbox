@@ -14,6 +14,10 @@
     "run_worker_first": true
   },
   "routes": [
-    { "pattern": "alexandre.machado.cc/audio-blackbox*", "zone_name": "machado.cc" }
+    { "pattern": "alexandre.machado.cc/audio-blackbox*", "zone_name": "machado.cc" },
+    // The Worker is the origin: Cloudflare prescribes a Custom Domain, not a Route.
+    // https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+    // Owner-gated rollout (#509): remove existing host DNS before authorizing merge.
+    { "pattern": "audioblackbox.machado.cc", "custom_domain": true }
   ]
 }

@@ -6,6 +6,94 @@ The Play Console privacy-policy URL remains
 No domain migration or Play Console edit is needed. GitHub Pages remains the
 origin and rollback target; the user site's `/` is outside the Worker route.
 
+## New host (stage a)
+
+Issue [#509](https://github.com/alexandre-machado/audio-blackbox/issues/509)
+prepares `https://audioblackbox.machado.cc/` as a Custom Domain on the same
+Worker. The Worker is the origin, which is the use case for a
+[Cloudflare Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+After the owner authorizes merge and deployment, root requests read the existing
+`.staged/audio-blackbox/` assets. Locales, legal pages and assets retain their
+existing resolution rules; missing paths return the site's 404, never an origin
+fetch. Every new-host response carries `X-Robots-Tag: noindex`, including redirects
+and errors. Stray `/audio-blackbox` links redirect permanently to root equivalents
+with queries preserved. Redirect Locations on this host are absolute HTTPS URLs
+on `audioblackbox.machado.cc`, including upgrades from plain HTTP.
+
+Generated pages still link root-absolute `/audio-blackbox/...` URLs. During
+stage (a), each such link (including stylesheets, images and locale navigation)
+costs one on-host 301 before the resource is served. Prefixed in-page anchors can
+cause a full navigation instead of scrolling. Stage (b) will switch the generator
+base to the new host root to remove these extra redirects.
+
+The old host's route and personal-site passthrough remain unchanged. Unknown
+hosts retain prefix serving but return 404 outside it. Canonical, hreflang, OG,
+sitemap, robots, llms and IndexNow content remain unchanged, intentionally still
+pointing at the old host. GitHub Pages stays enabled. Stage (b) is a separate,
+owner-authorized cutover after live validation.
+
+**Owner prerequisites before merge:** the DNS record for
+`audioblackbox.machado.cc` must not exist; remove only that record if present.
+Do not configure this host as a GitHub Pages domain. Confirm absence in the DNS
+dashboard and through a public resolver (`dig @1.1.1.1 audioblackbox.machado.cc`);
+it must no longer return GitHub Pages headers (`x-github-request-id`). Stop at
+the reviewed PR until explicit owner authorization; merges can also trigger
+Android/Play deployment while `PLAY_ENABLED=true`. Do not change that variable.
+
+This is required because pinned Wrangler **4.168.0**'s
+`cloudflare/node_modules/wrangler/wrangler-dist/cli.js`, function
+`publishCustomDomains` (around line 60267), sets both
+`override_existing_dns_record` and `override_existing_origin` to `true` when
+stdout is not a TTY. CI therefore requests replacement without prompting.
+See the [verified code and addendum](https://github.com/alexandre-machado/audio-blackbox/issues/509#issuecomment-7258915971).
+Cloudflare's docs prohibit an existing CNAME for Custom Domain creation; do not
+rely on the override flags to resolve this conflict. No live override was tested.
+
+**Open risk (not accepted by the owner): there is no automated pre-deploy guard.** Until a
+follow-up adds one (proposal: a GET-only preflight in the deploy job that reads the Workers
+Custom Domains API and public DNS-over-HTTPS and fails closed), the manual check is
+**mandatory immediately before merging**:
+
+```bash
+for r in 1.1.1.1 8.8.8.8; do for t in A AAAA CNAME; do dig +short @"$r" audioblackbox.machado.cc "$t"; done; done   # expect no output
+curl -sI https://audioblackbox.machado.cc/ | grep -i x-github-request-id                                          # expect no output
+```
+
+After authorized deployment, validate without following redirects:
+
+```bash
+curl -sI http://audioblackbox.machado.cc/
+curl -sI https://audioblackbox.machado.cc/
+curl -sI https://audioblackbox.machado.cc/pt-br/
+curl -sI https://audioblackbox.machado.cc/es/
+curl -sI https://audioblackbox.machado.cc/fr/
+curl -sI https://audioblackbox.machado.cc/de/
+curl -sI https://audioblackbox.machado.cc/it/
+curl -sI https://audioblackbox.machado.cc/release/privacy-policy
+curl -sI https://audioblackbox.machado.cc/release/terms
+curl -sI https://audioblackbox.machado.cc/release/terms.html
+curl -sI https://audioblackbox.machado.cc/assets/icon.png
+curl -sI https://audioblackbox.machado.cc/missing
+curl -sI https://audioblackbox.machado.cc/pt-br
+curl -sI 'https://audioblackbox.machado.cc/audio-blackbox/pt-br/?a=1'
+curl -sI https://alexandre.machado.cc/audio-blackbox/
+curl -sI https://alexandre.machado.cc/
+```
+
+Expect HTTP root to return 301 with `Location: https://audioblackbox.machado.cc/`.
+Expect 200 for HTTPS pages/assets, 404 for missing, and 301 for legal `.html`, missing
+locale slash and prefixed aliases. All new-host responses must have `noindex`;
+all redirect Locations must be absolute HTTPS on that host, retaining `?a=1` where
+supplied. Old-host responses must not acquire that header. Repeat the old-host
+inventory and personal-site checks in section 5.
+
+Rollback (owner-authorized): revert stage (a), remove the Custom Domain from
+configuration and redeploy through the existing Actions gate, or have the owner
+remove it in the dashboard. A dashboard-only removal can be recreated by the
+next deploy while the config still includes it. Its Advanced Certificate is not
+automatically deleted and may remain harmlessly. Keep the old route and personal
+host DNS unchanged throughout; the old site remains available.
+
 ## 1. Provision the deployment token with Terraform (owner only)
 
 Terraform in `infra/terraform/cloudflare-ci-token/` is the supported provisioning
@@ -257,7 +345,8 @@ asset binding, including custom 404 handling, before production traffic moves.
 
 Deployment creates/updates Worker **audio-blackbox-site**, its static assets, and
 zone route **alexandre.machado.cc/audio-blackbox*** in **machado.cc**.
-There is no custom domain, workers.dev endpoint or preview URL. With the existing
+Stage (a) additionally configures the owner-gated Custom Domain described above.
+There is no workers.dev endpoint or preview URL. With the existing
 DNS-only CNAME, traffic still goes directly to GitHub Pages until step 4.
 
 The generated asset tree is staged under `.staged/audio-blackbox/`, with a copy
