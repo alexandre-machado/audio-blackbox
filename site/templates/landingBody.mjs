@@ -209,10 +209,10 @@ return `  <header class="hero">
 
           <div class="calc-control">
             <div class="calc-label">
-              <span>${t.quality_label}</span>
+              <span id="calc-quality-label">${t.quality_label}</span>
               <span style="color:var(--text-muted)" id="calc-format-label">${t.format_initial}</span>
             </div>
-            <select id="calc-rate-select" onchange="updateMemoryCalc()" style="width:100%; padding:12px; border-radius:var(--radius-sm); background:var(--cockpit-panel-raised); color:var(--text-main); border:1px solid var(--border-color); outline:none; font-family:'Inter'">
+            <select id="calc-rate-select" aria-labelledby="calc-quality-label" onchange="updateMemoryCalc()" style="width:100%; padding:12px; border-radius:var(--radius-sm); background:var(--cockpit-panel-raised); color:var(--text-main); border:1px solid var(--border-color); outline:none; font-family:'Inter'">
               <option value="16000:1" selected>${t.preset_voice}</option>
               <option value="32000:1">${t.preset_balanced}</option>
               <option value="44100:2">${t.preset_fidelity}</option>
