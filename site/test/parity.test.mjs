@@ -1,5 +1,8 @@
 import { publishable } from '../publishable.mjs';
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { mkdtempSync, rmSync, copyFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,14 +14,19 @@ import { parse } from 'yaml';
 const root=dirname(fileURLToPath(new URL('../build.mjs',import.meta.url)));
 const dist=join(root,'dist');
 const inventory=JSON.parse(readFileSync(new URL('./fixtures/live-inventory.json',import.meta.url)));
-// Run the real, unchanged Worker against a disk-backed ASSETS binding with
+// Run the real Worker against a disk-backed ASSETS binding with
 // html_handling:none and not_found_handling:404-page, as configured in Wrangler.
 const worker=(await import(`data:text/javascript;base64,${readFileSync(join(root,'../cloudflare/worker.js')).toString('base64')}`)).default;
 const base='/audio-blackbox';
+const staging=mkdtempSync(join(tmpdir(),'ab509-parity-'));
+after(()=>rmSync(staging,{recursive:true,force:true}));
+copyFileSync(join(root,'../scripts/ci/stage-cloudflare-site.sh'),join(staging,'stage-cloudflare-site.sh'));
+copyFileSync(join(root,'../cloudflare/wrangler.jsonc'),join(staging,'wrangler.jsonc'));
+execFileSync('bash',[join(staging,'stage-cloudflare-site.sh'),dist]);
 const env={ASSETS:{async fetch(request) {
   const path=decodeURIComponent(new URL(request.url).pathname);
   assert.ok(path.startsWith(base+'/'),path);
-  const file=join(dist,path.slice(base.length));
+  const file=join(staging,'.staged',path);
   if(existsSync(file)&&statSync(file).isFile()) return new Response(readFileSync(file));
   return new Response(readFileSync(join(dist,'404.html')),{status:404});
 }}};
@@ -26,18 +34,47 @@ async function request(url) { return worker.fetch(new Request(url),env); }
 function files(dir=dist) { return readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?files(join(dir,f.name)):[join(dir,f.name)]); }
 const pages=files().filter(p=>p.endsWith('.html'));
 
-for(const expected of inventory.urls) test(`live status, redirect and SEO: ${expected.url}`,async()=>{
-  // Oracle: changing a URL mapping, redirect status/target, metadata, structured
-  // data value, or social tag from the captured live response must fail here.
+const newOrigin='https://audioblackbox.machado.cc';
+const builtInventory=JSON.parse(readFileSync(new URL('./fixtures/new-host-inventory.json',import.meta.url)));
+for(const expected of inventory.urls) test(`old URL redirects in one hop: ${expected.url}`,async()=>{
+  // Oracle: any old URL served directly, losing its query, or redirecting via
+  // another alias fails; historical missing URLs must terminate at 404.
+  const response=await request(expected.url+'?migration=1&keep=two');
+  assert.equal(response.status,301);
+  let path=new URL(expected.location || expected.url).pathname.replace(/^\/audio-blackbox/, '') || '/';
+  if(path.endsWith('/index.html')) path=path.slice(0,-10);
+  path=path.replace(/(\/release\/(?:terms|privacy-policy))(?:\.html|\/)?$/, '$1');
+  if(path==='/design/model.html') path='/design/';
+  const target=newOrigin+path+'?migration=1&keep=two';
+  assert.equal(response.headers.get('location'),target);
+  const final=await request(target);
+  assert.equal(final.status,expected.status===404 ? 404 : 200,target);
+  assert.equal(final.headers.get('location'),null,target);
+});
+test('sitemap pages and hreflang are canonical indexable new-host 200s',async()=>{
+  // Oracle: wrong host/path, a redirect, mismatched canonical or noindex fails.
+  const entries=sitemap(readFileSync(join(dist,'sitemap.xml'),'utf8'));
+  assert.deepEqual(entries,builtInventory.sitemap);
+  for(const url of new Set(entries.flatMap(e=>[e.url,...e.alternates.map(a=>a.href)]))) {
+    assert.equal(new URL(url).origin,newOrigin,url);
+    const response=await request(url);
+    assert.equal(response.status,200,url);
+    assert.equal(response.headers.get('location'),null,url);
+    assert.doesNotMatch(response.headers.get('x-robots-tag')??'',/noindex/i,url);
+    const meta=metadata(await response.text());
+    assert.equal(meta.canonical,url,url);
+    assert.equal(meta.robots,'index,follow,max-image-preview:large',url);
+  }
+});
+for(const expected of builtInventory.urls) test(`built SEO inventory: ${expected.url}`,async()=>{
+  // Oracle: build metadata drift requires an explicit reviewed fixture update.
   const response=await request(expected.url);
-  assert.equal(response.status,expected.status);
-  assert.equal(response.headers.get('location'),expected.location);
+  assert.equal(response.status,200);
   const actual=metadata(await response.text());
   for(const key of ['robots','canonical','hreflang','title','description','jsonLdTypes','jsonLd','social']) assert.deepEqual(actual[key],expected[key],key);
 });
-test('sitemap URLs and all language alternates match live',()=>{
-  // Oracle: removing a URL or alternate (including x-default) fails.
-  assert.deepEqual(sitemap(readFileSync(join(dist,'sitemap.xml'),'utf8')),inventory.sitemap);
+test('404 retains noindex',async()=>{
+  assert.equal(metadata(await (await request(newOrigin+'/missing')).text()).robots,'noindex');
 });
 test('LLM and IndexNow files remain byte-identical to approved sources',()=>{
   for(const name of ['llms.txt','llms-full.txt','6e548543f5dfe595b4046686467f6f97.txt']) assert.deepEqual(readFileSync(join(dist,name)),readFileSync(join(root,'../docs',name)));
@@ -75,14 +112,17 @@ test('every internal link, asset and fragment resolves through the Worker',async
   for(const file of pages) {
     const html=readFileSync(file,'utf8');
     const path=file.slice(dist.length).replace(/\/index\.html$/,'/').replace(/(\/release\/(privacy-policy|terms))\.html$/,'$1');
-    const url=`https://alexandre.machado.cc${base}${path}`;
+    const url=`${newOrigin}${path}`;
     for(const match of html.matchAll(/<(?:a|img|script|link)\b[^>]*>/g)) {
       const a=attrs(match[0]); const href=a.href??a.src;
       if(!href) continue;
       let target=new URL(href,url);
-      if(target.origin!=='https://alexandre.machado.cc') continue;
-      assert.ok(target.pathname.startsWith(base+'/'),`${file}: outside site ${href}`);
+      if(target.origin!==newOrigin) continue;
+      assert.ok(!target.pathname.startsWith(base+'/'),`${file}: legacy prefix ${href}`);
       let response=await request(target.href);
+      // Generated root links/assets must not pay the old prefix redirect.
+      // Historical relative links in engineering documents may still be aliases.
+      if(href.startsWith('/') || href.startsWith(newOrigin)) assert.equal(response.status,200,`${file}: direct ${href}`);
       for(let n=0;response.status===301&&n<5;n++) { target=new URL(response.headers.get('location'));response=await request(target.href); }
       assert.equal(response.status,200,`${file}: ${href}`);
       if(target.hash) {

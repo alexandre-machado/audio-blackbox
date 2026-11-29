@@ -1,6 +1,8 @@
+> **Stage (b), owner-gated:** the historical warning below about `docs/robots.txt` applies only to the old personal host. The new root host serves `docs/robots.txt`; the WebApplication example remains historical advice, not production schema.
+
 > **Nota editorial (2026-09-02, `@sre`, issue #287):** este documento é um rascunho gerado pelo Gemini, fornecido pelo dono do repositório, e foi verificado ponto a ponto contra a documentação oficial dos fornecedores em [#285](https://github.com/alexandre-machado/audio-blackbox/issues/285#issuecomment-5514894436). Dois pontos foram considerados **incorretos ou não aplicáveis** nessa verificação e não devem ser seguidos como escritos: o exemplo de JSON-LD `WebApplication` no item 3 (o site é a landing page de um app Android nativo, não um web app — `SoftwareApplication`/`MobileApplication` com `operatingSystem: "ANDROID"` é o que a documentação de dados estruturados do Google recomenda) e a sugestão implícita de manter um `robots.txt` dentro de `docs/` (este repositório não pode servir um arquivo na raiz do domínio `alexandre.machado.cc` — a raiz é o *user site* do GitHub Pages do dono, um repositório diferente; um `robots.txt` ausente já equivale a "permitir tudo", então não há nada para desbloquear aqui). O item 1 (tokens de crawler de IA) foi corrigido diretamente no texto abaixo, com as fontes oficiais citadas.
 
-Para que seu aplicativo (`[https://alexandre.machado.cc/audio-blackbox/](https://alexandre.machado.cc/audio-blackbox/)`) seja lido, indexado e recomendado por inteligências artificiais como Gemini, ChatGPT e Copilot, você precisa focar em uma nova área chamada **GEO (Generative Engine Optimization)** ou **LLMO (Large Language Model Optimization)**.
+Para que seu aplicativo (`[https://audioblackbox.machado.cc/](https://audioblackbox.machado.cc/)`) seja lido, indexado e recomendado por inteligências artificiais como Gemini, ChatGPT e Copilot, você precisa focar em uma nova área chamada **GEO (Generative Engine Optimization)** ou **LLMO (Large Language Model Optimization)**.
 
 Esses agentes dependem principalmente de duas coisas: as bases de treinamento em que se alimentam (como o Common Crawl) e os motores de busca tradicionais aos quais estão conectados (Google Search e Bing).
 
@@ -8,7 +10,7 @@ Aqui está o passo a passo técnico e de conteúdo para garantir que seu app sej
 
 ### 1. Libere o acesso para os robôs (robots.txt)
 
-As IAs usam seus próprios "crawlers" (rastreadores) para ler a internet. Você deve garantir que o arquivo `robots.txt` na raiz do seu site (`alexandre.machado.cc/robots.txt`) não esteja bloqueando esses robôs. Para garantir o acesso da IA, **não bloqueie** os seguintes agentes:
+As IAs usam seus próprios "crawlers" (rastreadores) para ler a internet. Você deve garantir que o arquivo `robots.txt` na raiz do seu site (`audioblackbox.machado.cc/robots.txt`) não esteja bloqueando esses robôs. Para garantir o acesso da IA, **não bloqueie** os seguintes agentes:
 
 * `Googlebot` e `Google-Extended` (usado pelo Google/Gemini).
 * `Bingbot` (usado pelo Copilot/Bing).
@@ -36,7 +38,7 @@ Exemplo básico (você deve adaptar com os dados reais do app):
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Audio Blackbox",
-  "url": "https://alexandre.machado.cc/audio-blackbox/",
+  "url": "https://audioblackbox.machado.cc/",
   "author": {
     "@type": "Person",
     "name": "Alexandre Machado"

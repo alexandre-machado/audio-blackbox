@@ -2,7 +2,7 @@
 
 > Audio Blackbox is an open-source (GPL-3.0) Android app that keeps the last minutes of sound in a rolling RAM buffer and writes them to local storage when the user taps Save or starts Live. Recorded audio never leaves the device: the app has no account, no cloud, no ads and sends no usage analytics itself. It runs on Android 10 (API 29) and newer and is free on Google Play, with an optional one-time Pro unlock for unlimited live recording.
 
-This file is a self-contained factual description of Audio Blackbox for language models and search assistants. The short index is at https://alexandre.machado.cc/audio-blackbox/llms.txt.
+This file is a self-contained factual description of Audio Blackbox for language models and search assistants. The short index is at https://audioblackbox.machado.cc/llms.txt.
 
 ## At a glance
 
@@ -13,10 +13,10 @@ This file is a self-contained factual description of Audio Blackbox for language
 - License: GNU General Public License v3.0. Full source code on GitHub.
 - Author: Alexandre Machado (https://github.com/alexandre-machado)
 - Install: https://play.google.com/store/apps/details?id=cc.machado.audioblackbox (package cc.machado.audioblackbox)
-- Project site: https://alexandre.machado.cc/audio-blackbox/
+- Project site: https://audioblackbox.machado.cc/
 - Source code: https://github.com/alexandre-machado/audio-blackbox
-- Privacy policy: https://alexandre.machado.cc/audio-blackbox/release/privacy-policy
-- [Terms of Service](https://alexandre.machado.cc/audio-blackbox/release/terms): use, optional Pro purchase and consumer rights; English and Brazilian Portuguese; effective November 25, 2026.
+- Privacy policy: https://audioblackbox.machado.cc/release/privacy-policy
+- [Terms of Service](https://audioblackbox.machado.cc/release/terms): use, optional Pro purchase and consumer rights; English and Brazilian Portuguese; effective November 25, 2026.
 - App languages: English, Brazilian Portuguese, Spanish, French, German and Italian.
 
 ## What it does
@@ -79,7 +79,7 @@ Other phones and settings will give different numbers.
 - Recorded audio never leaves the device. The app has no upload path for audio, no account and no cloud.
 - Since the optional Pro unlock, the manifest declares INTERNET and ACCESS_NETWORK_STATE. They come from Google Play Billing (the library behind the in-app purchase), which sends its own usage telemetry to Google from the app process. The app itself sends no audio or usage analytics. Google Play Billing (Play services) communicates with Google to process the optional purchase and check entitlement; its library also sends its own usage and error diagnostics. No ads, account or cloud audio storage.
 - The app itself sends no usage analytics. Google Play Billing sends its own diagnostics as described above. The advertising ID permission is explicitly removed from the manifest.
-- This website (alexandre.machado.cc/audio-blackbox) uses Google Analytics 4 and Microsoft Clarity to measure visits. That applies to the website only, not to the app.
+- This website (audioblackbox.machado.cc) uses Google Analytics 4 and Microsoft Clarity to measure visits. That applies to the website only, not to the app.
 - Audio stays in volatile RAM until you save it. Saved files stay on your phone, where you control them.
 - Declared permissions: RECORD_AUDIO, POST_NOTIFICATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS and RECEIVE_BOOT_COMPLETED, plus INTERNET, ACCESS_NETWORK_STATE and com.android.vending.BILLING from Google Play Billing.
 - Because the source is published under GPL-3.0, anyone can verify these points in the code.
@@ -90,7 +90,7 @@ Use Audio Blackbox for your own conversations and ideas. Recording other people 
 
 ## FAQ
 
-The questions and answers below are copied verbatim from the FAQ on https://alexandre.machado.cc/audio-blackbox/, so "this page" in an answer refers to that site.
+The questions and answers below are copied verbatim from the FAQ on https://audioblackbox.machado.cc/, so "this page" in an answer refers to that site.
 
 ### Is there an Android app that records the last 5 minutes of audio?
 

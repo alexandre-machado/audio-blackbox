@@ -3,9 +3,11 @@ import {escape, json, stripHtml, relative, absolute} from '../lib.mjs';
 export function landingHead({t,page,languages}) {
 return `<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="apple-touch-icon" href="https://audioblackbox.machado.cc/assets/icon.png">
   <title>${escape(t.title)}</title>
   <meta name="description" content="${escape(t.description)}">
-  <link rel="icon" type="image/png" href="${relative('/assets/icon.png')}">
+  <link rel="icon" type="image/png" href="https://audioblackbox.machado.cc/assets/icon.png">
   <link rel="canonical" href="${absolute(page.url)}">
   ${languages.map((language, index) => { const forloop = {last:index === languages.length - 1}; return `
   <link rel="alternate" hreflang="${language.lang}" href="${absolute(language.path)}">
@@ -25,7 +27,7 @@ return `<meta charset="UTF-8">
   ` : ''}`; }).join('')}
   <meta property="og:title" content="${escape(t.title)}">
   <meta property="og:description" content="${escape(t.social_description)}">
-  <meta property="og:image" content="https://alexandre.machado.cc/audio-blackbox/assets/feature_graphic.png">
+  <meta property="og:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
   <meta property="og:image:alt" content="${escape(t.image_alt)}">
@@ -34,8 +36,9 @@ return `<meta charset="UTF-8">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escape(t.title)}">
   <meta name="twitter:description" content="${escape(t.social_description)}">
-  <meta name="twitter:image" content="https://alexandre.machado.cc/audio-blackbox/assets/feature_graphic.png">
+  <meta name="twitter:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
 
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Audio Blackbox","url":"https://audioblackbox.machado.cc/"}</script>
   <!-- Structured Data: MobileApplication (a schema.org subtype of SoftwareApplication) -->
   <script type="application/ld+json">
 {
@@ -51,11 +54,11 @@ return `<meta charset="UTF-8">
   "permissions": "RECORD_AUDIO, POST_NOTIFICATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, RECEIVE_BOOT_COMPLETED, INTERNET, ACCESS_NETWORK_STATE, com.android.vending.BILLING",
   "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
   "downloadUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
-  "image": "https://alexandre.machado.cc/audio-blackbox/assets/icon.png",
+  "image": "https://audioblackbox.machado.cc/assets/icon.png",
   "screenshot": [
-    "https://alexandre.machado.cc/audio-blackbox/assets/screenshot_dashboard.png",
-    "https://alexandre.machado.cc/audio-blackbox/assets/screenshot_gallery.png",
-    "https://alexandre.machado.cc/audio-blackbox/assets/screenshot_settings.png"
+    "https://audioblackbox.machado.cc/assets/screenshot_dashboard.png",
+    "https://audioblackbox.machado.cc/assets/screenshot_gallery.png",
+    "https://audioblackbox.machado.cc/assets/screenshot_settings.png"
   ],
   "inLanguage": [
     "en",
@@ -79,7 +82,8 @@ return `<meta charset="UTF-8">
   "offers": {
     "@type": "Offer",
     "price": "0",
-    "priceCurrency": "USD"
+    "priceCurrency": "USD",
+    "description": ${json(stripHtml(t.download_intro))}
   }
 }
 </script>

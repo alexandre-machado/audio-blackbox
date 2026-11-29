@@ -72,5 +72,5 @@ for(const name of ['index.html','model.html']) {
   const body=source.match(/<body>([\s\S]*?)<\/body>/)[1].replace(/<nav>[\s\S]*?<\/nav>/,'');
   await emit(`design/${name}`,layout({context:english,head:headOf(source),body}));
 }
-for(const file of ['sitemap.xml','llms.txt','llms-full.txt','6e548543f5dfe595b4046686467f6f97.txt']) await cp(join(docs,file),join(dist,file));
+for(const file of ['robots.txt','sitemap.xml','llms.txt','llms-full.txt','6e548543f5dfe595b4046686467f6f97.txt']) await cp(join(docs,file),join(dist,file));
 console.log('Built site/dist from approved docs sources (no Jekyll, no network).');

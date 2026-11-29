@@ -10,8 +10,7 @@ const types = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/
 const server = createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (!path.startsWith('/audio-blackbox/')) {res.writeHead(404).end(); return;}
-    path = path.slice('/audio-blackbox/'.length);
+    path = path.slice(1);
     if (path.endsWith('/') || !path) path += 'index.html';
     if (/^release\/(privacy-policy|terms)$/.test(path)) path += '.html';
     const file = resolve(root, path);
@@ -33,7 +32,7 @@ try {
     await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
     const page = await context.newPage();
     for (const [name,path] of pages) {
-      const response = await page.goto(origin + '/audio-blackbox/' + path, {waitUntil:'networkidle'});
+      const response = await page.goto(origin + '/' + path, {waitUntil:'networkidle'});
       if (response.status() !== 200) throw new Error(name + ': HTTP ' + response.status());
       await page.evaluate(() => document.fonts.ready);
       const file = resolve(output, name + '-' + width + 'x' + height + '.png');

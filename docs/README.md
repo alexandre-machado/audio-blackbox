@@ -20,17 +20,13 @@ the S25 in the first place.
 
 ## Search & AI discoverability
 
-- **Live site:** https://alexandre.machado.cc/audio-blackbox/
-- **Sitemap:** https://alexandre.machado.cc/audio-blackbox/sitemap.xml (`docs/sitemap.xml`), linked from
-  `docs/index.html` via `<link rel="sitemap">`. Submit this URL directly in Search Console and Bing
-  Webmaster Tools — there is no discovery crawl to rely on otherwise.
-- **`robots.txt` is served at the domain apex, not from `docs/`.** The custom domain `alexandre.machado.cc` is bound
-  to the account's user GitHub Pages site, and this repository serves the `/audio-blackbox/` sub-path under it. A
-  `robots.txt` placed at `docs/robots.txt` would resolve to `.../audio-blackbox/robots.txt`, which crawlers ignore
-  (`robots.txt` is only honoured from the domain root), so `docs/` intentionally does not ship a sub-path `robots.txt`.
-  The apex `https://alexandre.machado.cc/robots.txt` and `https://alexandre.machado.cc/llms.txt` are live (`200 OK`),
-  allow all crawlers (`Allow: /`), and point directly to `https://alexandre.machado.cc/audio-blackbox/sitemap.xml`
-  and `https://alexandre.machado.cc/audio-blackbox/llms.txt`.
+- **Stage (b) canonical site (owner-gated cutover):** https://audioblackbox.machado.cc/
+- **Sitemap:** https://audioblackbox.machado.cc/sitemap.xml, emitted from `docs/sitemap.xml`.
+- **Robots:** `docs/robots.txt` is now served at the new host root and advertises that sitemap.
+  The personal host's `https://alexandre.machado.cc/robots.txt` remains outside this repository's route.
+- **Legacy links:** `https://alexandre.machado.cc/audio-blackbox/` and descendants permanently
+  redirect to new canonical equivalents. Keep the old Worker route indefinitely.
+- See [the stage (b) inventory and activation gates](development/cloudflare-hotsite.md#stage-b-inventory).
 - Search Console / Bing Webmaster verification and backlink work are tracked in the companion
   discoverability issue, not here.
 

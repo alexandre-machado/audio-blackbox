@@ -4,9 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="apple-touch-icon" href="https://audioblackbox.machado.cc/assets/icon.png">
   <title>{{ t.title | escape }}</title>
   <meta name="description" content="{{ t.description | escape }}">
-  <link rel="icon" type="image/png" href="{{ '/assets/icon.png' | relative_url }}">
+  <link rel="icon" type="image/png" href="https://audioblackbox.machado.cc/assets/icon.png">
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   {% for language in site.data.languages %}
   <link rel="alternate" hreflang="{{ language.lang }}" href="{{ language.path | absolute_url }}">
@@ -26,7 +28,7 @@
   {% endif %}{% endfor %}
   <meta property="og:title" content="{{ t.title | escape }}">
   <meta property="og:description" content="{{ t.social_description | escape }}">
-  <meta property="og:image" content="https://alexandre.machado.cc/audio-blackbox/assets/feature_graphic.png">
+  <meta property="og:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
   <meta property="og:image:alt" content="{{ t.image_alt | escape }}">
@@ -35,8 +37,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ t.title | escape }}">
   <meta name="twitter:description" content="{{ t.social_description | escape }}">
-  <meta name="twitter:image" content="https://alexandre.machado.cc/audio-blackbox/assets/feature_graphic.png">
+  <meta name="twitter:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
 
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Audio Blackbox","url":"https://audioblackbox.machado.cc/"}</script>
   <!-- Structured Data: MobileApplication (a schema.org subtype of SoftwareApplication) -->
   <script type="application/ld+json">
 {
@@ -52,11 +55,11 @@
   "permissions": "RECORD_AUDIO, POST_NOTIFICATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, RECEIVE_BOOT_COMPLETED, INTERNET, ACCESS_NETWORK_STATE, com.android.vending.BILLING",
   "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
   "downloadUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
-  "image": "https://alexandre.machado.cc/audio-blackbox/assets/icon.png",
+  "image": "https://audioblackbox.machado.cc/assets/icon.png",
   "screenshot": [
-    "https://alexandre.machado.cc/audio-blackbox/assets/screenshot_dashboard.png",
-    "https://alexandre.machado.cc/audio-blackbox/assets/screenshot_gallery.png",
-    "https://alexandre.machado.cc/audio-blackbox/assets/screenshot_settings.png"
+    "https://audioblackbox.machado.cc/assets/screenshot_dashboard.png",
+    "https://audioblackbox.machado.cc/assets/screenshot_gallery.png",
+    "https://audioblackbox.machado.cc/assets/screenshot_settings.png"
   ],
   "inLanguage": [
     "en",
@@ -80,7 +83,8 @@
   "offers": {
     "@type": "Offer",
     "price": "0",
-    "priceCurrency": "USD"
+    "priceCurrency": "USD",
+    "description": {{ t.download_intro | strip_html | jsonify }}
   }
 }
 </script>
@@ -1385,8 +1389,8 @@
             <li><a href="{{ '/design/' | relative_url }}">{{ t.design_link }}</a></li>
             <li><a href="https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/README.md" target="_blank" rel="noopener noreferrer">{{ t.architecture_link }}</a></li>
             <li><a href="https://github.com/alexandre-machado/audio-blackbox/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">{{ t.invariants_link }}</a></li>
-            <li><a href="https://alexandre.machado.cc/audio-blackbox/release/privacy-policy" target="_blank" rel="noopener noreferrer">{{ t.privacy_link }}</a></li>
-            <li><a href="https://alexandre.machado.cc/audio-blackbox/release/terms{% if page.lang == "pt-BR" or page.lang == "pt-br" %}#pt-br{% endif %}" target="_blank" rel="noopener noreferrer">{{ t.terms_link }}</a></li>
+            <li><a href="https://audioblackbox.machado.cc/release/privacy-policy" target="_blank" rel="noopener noreferrer">{{ t.privacy_link }}</a></li>
+            <li><a href="https://audioblackbox.machado.cc/release/terms{% if page.lang == "pt-BR" or page.lang == "pt-br" %}#pt-br{% endif %}" target="_blank" rel="noopener noreferrer">{{ t.terms_link }}</a></li>
           </ul>
         </div>
         <div class="footer-col">
