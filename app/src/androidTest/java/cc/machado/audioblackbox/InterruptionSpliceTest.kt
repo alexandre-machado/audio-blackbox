@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -63,6 +64,8 @@ class InterruptionSpliceTest {
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    private var loggedExportInput = false
+
     @Before
     fun setUp() {
         ensureServiceStopped()
@@ -70,7 +73,22 @@ class InterruptionSpliceTest {
 
     @After
     fun tearDown() {
-        ensureServiceStopped()
+        try {
+            diagnostic("markers=unavailable(private RingBuffer marker arrays); " +
+                "audioRecordCounters=unavailable; audioRecordFramePosition=unavailable")
+            if (!loggedExportInput) {
+                val engine = RecorderService.engine
+                // Live observations are not the export's frozen input or a raw marker table.
+                val start = engine.oldestCursor()
+                val end = engine.writeCursor()
+                diagnostic("exportInput=unavailable anchor=unavailable inputGaps=unavailable " +
+                    "segments=unavailable liveStartCursor=$start liveEndCursor=$end " +
+                    "livePcmBytes=${if (start != null && end != null) end - start else null} " +
+                    "detectedGaps=${engine.gaps.value}")
+            }
+        } finally {
+            ensureServiceStopped()
+        }
     }
 
     private fun ensureServiceStopped() {
@@ -184,7 +202,17 @@ class InterruptionSpliceTest {
         }
         val input = checkNotNull(success.input) { "export omitted its input snapshot" }
         val diagnostics = "file=${success.displayName} detected=$gaps input=$input"
-        android.util.Log.i(MARKER_TAG, diagnostics)
+        diagnostic("file=${success.displayName} anchor=${input.anchorTimestampMillis} " +
+            "startCursor=${input.startCursor} endCursor=${input.endCursor} " +
+            "pcmBytes=${input.endCursor - input.startCursor} " +
+            "sampleRateHz=${input.targetConfig.sampleRateHz} channels=${input.targetConfig.channelCount} " +
+            "requestedDurationMillis=${input.requestedDurationMillis}")
+        diagnostic("detectedGaps=$gaps inputGaps=${input.gaps}")
+        input.segments.forEachIndexed { index, segment ->
+            diagnostic("segment[$index]=$segment")
+        }
+        diagnostic("segmentCount=${input.segments.size}")
+        loggedExportInput = true
         assertEquals(diagnostics, 16_000, input.targetConfig.sampleRateHz)
         assertTrue("unexpected mixed format: $diagnostics",
             input.formats.all { it.config == input.targetConfig })
@@ -289,6 +317,20 @@ class InterruptionSpliceTest {
     }
 
     private fun marker(value: String) { android.util.Log.i(MARKER_TAG, value) }
+
+    /**
+     * Issue #513: emit on success too, before assertions can fail. Logcat alone is not archived.
+     * `am instrument -r` prints this custom Bundle key as INSTRUMENTATION_STATUS; the existing
+     * instrumented-test-logs artifact includes that raw output in instrumented-splice.log on
+     * job failure only. On passing runs the script prints it into the Actions step log.
+     * Use a neutral status code/custom key, not runner test-start/end or stream fields.
+     */
+    private fun diagnostic(value: String) {
+        android.util.Log.i(MARKER_TAG, value)
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
+            putString("splice_diagnostic", value)
+        })
+    }
 
     companion object {
         // Keep in sync with the cumulative budget table in scripts/ci/run-instrumented-tier.sh.
