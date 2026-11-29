@@ -51,7 +51,7 @@ Audio stays in RAM until you save or start Live, and your recordings are never u
   - **Network Use Is Google Play Billing Only**: since the optional Pro unlock, the merged manifest declares `INTERNET`, `ACCESS_NETWORK_STATE` and `com.android.vending.BILLING`. They come from Google Play Billing, whose library sends its own usage telemetry from the app process (#441). The app itself sends no audio or usage analytics. Google Play Billing (Play services) communicates with Google to process the optional purchase and check entitlement; its library also sends its own usage and error diagnostics. No ads, account or cloud audio storage.
   - **No Ads or App Usage Analytics**: no ad SDK or `AD_ID`. Billing library diagnostics are described above.
   - **Local Persistence Only**: Files are saved directly to your device's standard music/recordings folder (`Recordings/Blackbox/` on Android 12+, `Music/Blackbox/` on Android 10-11).
-- ⚡ **Seamless Interruption Handling**: Pauses gracefully during phone calls or third-party audio focus grabs, preserving silence gaps to ensure exported timestamps remain perfectly synced.
+- ⚡ **Interruption Handling**: When a phone call or another app takes the microphone, the service is designed to pause and resume once it is free. Saved files are designed to include silence for the paused stretch, but that silence may be shortened or missing, so timing in the file may differ from real time.
 - 🔋 **Robust Background Survival**: Dedicated foreground capture service with persistent notifications and guided manufacturer battery-killer bypass.
 - 🎵 **Integrated Audio Player**: Playback, seek, manage, and share your recordings directly inside the app with native Android sharesheets.
 
