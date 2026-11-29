@@ -65,8 +65,11 @@ Cloudflare cutover completed and the new key is 200 before relying on submission
 re-submit after successful cutover if job ordering caused a premature request.
 
 **Needs owner approval:** merge/deploy, final review markers, and any new visible
-copy. No new product wording was added. Existing 512px PNG is used for favicon and
-apple-touch-icon; existing 1024×500 social image is retained with truthful dimensions.
+copy. No new product wording was added. `/favicon.ico` (16–256 px, including 48×48)
+is generated from the existing `docs/assets/icon.png` without new art and served at the
+new root; the 512px PNG stays as rel=icon and apple-touch-icon. **Pending (not done):** a
+1200×630 og:image needs a new composition; the existing 1024×500 social image is retained
+with truthful dimensions until then.
 The issue's favicon.ico and 1200×630 derivative request is deferred under this task's
 existing-assets-only constraint; no fabricated assets or dimensions are introduced.
 The design H1 reuses the existing “Audio Blackbox” heading and its styling.

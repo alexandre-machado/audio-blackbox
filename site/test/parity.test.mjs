@@ -198,3 +198,47 @@ test('dist contains no Jekyll-excluded paths or dotfiles',()=>{
   const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>[join(dir,e.name),...(e.isDirectory()?walk(join(dir,e.name)):[])]);
   for(const path of walk(dist)) assert.ok(publishable(path.slice(dist.length+1),config.exclude??[]),path);
 });
+
+// Oracle (AB-2911-12, #509): Google showed the wrong site icon, which motivated the move.
+// The new host must serve /favicon.ico directly (200, no redirect, no noindex) as a real ICO
+// that includes 48x48, and the home page's rel="icon" must resolve directly to a square
+// image of at least 48x48 that robots.txt does not block.
+function icoSizes(buf) {
+  assert.equal(buf.readUInt16LE(0), 0, 'ICO reserved');
+  assert.equal(buf.readUInt16LE(2), 1, 'ICO type');
+  return Array.from({ length: buf.readUInt16LE(4) }, (_, i) => {
+    const w = buf[6 + i * 16] || 256, h = buf[7 + i * 16] || 256;
+    return `${w}x${h}`;
+  });
+}
+function pngSize(buf) {
+  assert.equal(buf.subarray(1, 4).toString('latin1'), 'PNG', 'PNG signature');
+  return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+}
+test('new host serves /favicon.ico directly as an ICO that includes 48x48', async () => {
+  const response = await request('https://audioblackbox.machado.cc/favicon.ico');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Location'), null);
+  assert.equal(response.headers.get('X-Robots-Tag'), null);
+  const sizes = icoSizes(Buffer.from(await response.arrayBuffer()));
+  assert.ok(sizes.includes('48x48'), sizes.join(','));
+});
+test('home rel="icon" is a direct 200 square image of at least 48x48, not blocked by robots.txt', async () => {
+  const html = readFileSync(join(dist, 'index.html'), 'utf8');
+  const tag = html.match(/<link[^>]+rel="icon"[^>]*>/)?.[0];
+  assert.ok(tag, 'rel=icon present');
+  const href = tag.match(/href="([^"]+)"/)[1];
+  const url = new URL(href, 'https://audioblackbox.machado.cc/');
+  assert.equal(url.origin, 'https://audioblackbox.machado.cc');
+  const response = await request(url.href);
+  assert.equal(response.status, 200, url.href);
+  assert.equal(response.headers.get('Location'), null);
+  const [w, h] = pngSize(Buffer.from(await response.arrayBuffer()));
+  assert.equal(w, h, 'square');
+  assert.ok(w >= 48, `size ${w}`);
+  const robots = readFileSync(join(dist, 'robots.txt'), 'utf8');
+  for (const line of robots.split('\n').filter(l => /^disallow:/i.test(l.trim()))) {
+    const rule = line.split(':')[1].trim();
+    assert.ok(!rule || !url.pathname.startsWith(rule), `robots blocks ${url.pathname}`);
+  }
+});
