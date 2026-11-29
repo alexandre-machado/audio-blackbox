@@ -37,11 +37,12 @@ recording used as evidence has a real argument for zero codec artefacts. Not the
 lossless file nothing plays is not usable evidence either — see issue #32.
 
 ## Gap/Silence Handler
-Chronological gaps caused by system interruptions (like phone calls) are filled by injecting
-silence (zero-bytes) of the exact wall-clock duration at the correct offset, so the exported
-timeline matches real elapsed time. An export spanning an interruption has the full requested
-duration, not a shortened one. This happens once, on raw PCM, *before* encoding — neither encoder
-sees anything but a single already-correct timeline.
+Gaps caused by system interruptions (like phone calls) are designed to be filled by
+injecting silence (zero-bytes) for the detected wall-clock duration at the detected
+offset. This is not guaranteed: the planner can shorten or omit a gap when the buffered
+PCM and the wall-clock timestamps disagree (issue #513, under investigation), in which
+case the exported timeline is shorter than real elapsed time. The fill happens once, on
+raw PCM, *before* encoding; neither encoder sees anything but a single timeline.
 
 ## Destination
 Files are written to **MediaStore** under a per-app subfolder matching the platform's own

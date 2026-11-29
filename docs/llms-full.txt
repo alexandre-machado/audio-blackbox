@@ -40,7 +40,7 @@ It is made for (it works like an audio dashcam: a retroactive recorder that lets
 - Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit.
 - Saved files go to Recordings/Blackbox on Android 12 and newer, and to Music/Blackbox on Android 10 and 11, through the standard Android MediaStore.
 - Save, Live and Stop are available from the notification. A home-screen widget starts or stops recording with one tap.
-- When another app takes the microphone, such as a phone call, the app pauses and resumes on its own once the microphone is free. The gap is kept as silence, so timestamps in the exported file do not drift.
+- When another app takes the microphone, such as a phone call, the app is designed to pause and resume on its own once the microphone is free. Saved files are designed to include silence for the paused stretch, but that silence may be shortened or missing, so timing in the exported file may differ from real time.
 - A built-in player lets you listen to, seek, share and delete saved recordings.
 - A guided flow helps you exclude the app from manufacturer battery optimization, so recording continues with the screen off.
 

@@ -35,7 +35,7 @@ feature_network_desc: "Die App selbst sendet weder Audio noch Nutzungsanalysen. 
 feature_capture: Eigene Aufnahmeschleife
 feature_capture_desc: Keine Datenträger-E/A und keine IPC-Allokationen im Audio-Aufnahmethread. Garantierte Synchronisierung mit genau einem Schreiber verhindert Aussetzer und Pausen durch die Speicherbereinigung.
 feature_interrupt: Erkennt gleichzeitige Aufnahmen
-feature_interrupt_desc: Belegt eine andere App im Vordergrund das Mikrofon, schaltet Android unseren Audiostream stumm, statt ihn mit einem Fehler zu beenden. Der Dienst erkennt dies direkt und pausiert. Sobald das Mikrofon frei ist, setzt er die Aufnahme fort. Die Lücke bleibt als echte Stille erhalten, damit exportierte Zeitstempel nicht abweichen.
+feature_interrupt_desc: Belegt eine andere App im Vordergrund das Mikrofon, schaltet Android unseren Audiostream stumm, statt ihn mit einem Fehler zu beenden. Der Dienst ist darauf ausgelegt, dies zu erkennen, zu pausieren und fortzusetzen, sobald das Mikrofon frei ist. Gespeicherte Dateien sind darauf ausgelegt, für die pausierte Zeitspanne Stille zu enthalten, aber diese Stille kann verkürzt sein oder fehlen, sodass die Zeitangaben in der Datei von der Echtzeit abweichen können.
 feature_battery: Schutz vor Akkuoptimierung des Herstellers
 feature_battery_desc: Ein Vordergrunddienst mit aktiver Benachrichtigung und einer Anleitung zum Ausnehmen der App von der Akkuoptimierung des Herstellers hält die Aufnahme auch bei ausgeschaltetem Bildschirm ohne Unterbrechung am Laufen.
 feature_player: Integrierter Audioplayer

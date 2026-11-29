@@ -34,7 +34,7 @@ feature_network_desc: "The app itself sends no audio or usage analytics. Google 
 feature_capture: Dedicated Capture Loop
 feature_capture_desc: Zero disk I/O and zero IPC allocations on the audio capture thread. Guaranteed single-writer synchronization eliminates dropouts and GC pauses.
 feature_interrupt: Concurrent Capture Aware
-feature_interrupt_desc: When another foreground app takes the microphone, Android silences our stream rather than failing it. The service detects that directly and pauses, then resumes the moment the mic is free. The gap is preserved as true silence, so exported timestamps never drift.
+feature_interrupt_desc: When another foreground app takes the microphone, Android silences our stream instead of failing it. The service is designed to detect that, pause, and resume once the microphone is free. Saved files are designed to include silence for the paused stretch, but that silence may be shortened or missing, so timing in the file may differ from real time.
 feature_battery: OEM Battery Survival
 feature_battery_desc: Foreground service with active notification and guided manufacturer battery-optimization bypass keeps recording uninterrupted even with the screen off.
 feature_player: In-App Audio Player
