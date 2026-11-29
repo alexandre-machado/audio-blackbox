@@ -17,7 +17,14 @@ After the owner authorizes merge and deployment, root requests read the existing
 existing resolution rules; missing paths return the site's 404, never an origin
 fetch. Every new-host response carries `X-Robots-Tag: noindex`, including redirects
 and errors. Stray `/audio-blackbox` links redirect permanently to root equivalents
-with queries preserved. Redirect Locations on this host are root-relative.
+with queries preserved. Redirect Locations on this host are absolute HTTPS URLs
+on `audioblackbox.machado.cc`, including upgrades from plain HTTP.
+
+Generated pages still link root-absolute `/audio-blackbox/...` URLs. During
+stage (a), each such link (including stylesheets, images and locale navigation)
+costs one on-host 301 before the resource is served. Prefixed in-page anchors can
+cause a full navigation instead of scrolling. Stage (b) will switch the generator
+base to the new host root to remove these extra redirects.
 
 The old host's route and personal-site passthrough remain unchanged. Unknown
 hosts retain prefix serving but return 404 outside it. Canonical, hreflang, OG,
@@ -42,9 +49,20 @@ See the [verified code and addendum](https://github.com/alexandre-machado/audio-
 Cloudflare's docs prohibit an existing CNAME for Custom Domain creation; do not
 rely on the override flags to resolve this conflict. No live override was tested.
 
+**Open risk (not accepted by the owner): there is no automated pre-deploy guard.** Until a
+follow-up adds one (proposal: a GET-only preflight in the deploy job that reads the Workers
+Custom Domains API and public DNS-over-HTTPS and fails closed), the manual check is
+**mandatory immediately before merging**:
+
+```bash
+for r in 1.1.1.1 8.8.8.8; do for t in A AAAA CNAME; do dig +short @"$r" audioblackbox.machado.cc "$t"; done; done   # expect no output
+curl -sI https://audioblackbox.machado.cc/ | grep -i x-github-request-id                                          # expect no output
+```
+
 After authorized deployment, validate without following redirects:
 
 ```bash
+curl -sI http://audioblackbox.machado.cc/
 curl -sI https://audioblackbox.machado.cc/
 curl -sI https://audioblackbox.machado.cc/pt-br/
 curl -sI https://audioblackbox.machado.cc/es/
@@ -62,9 +80,10 @@ curl -sI https://alexandre.machado.cc/audio-blackbox/
 curl -sI https://alexandre.machado.cc/
 ```
 
-Expect 200 for pages/assets, 404 for missing, and 301 for legal `.html`, missing
+Expect HTTP root to return 301 with `Location: https://audioblackbox.machado.cc/`.
+Expect 200 for HTTPS pages/assets, 404 for missing, and 301 for legal `.html`, missing
 locale slash and prefixed aliases. All new-host responses must have `noindex`;
-all redirect Locations must stay at root on that host, retaining `?a=1` where
+all redirect Locations must be absolute HTTPS on that host, retaining `?a=1` where
 supplied. Old-host responses must not acquire that header. Repeat the old-host
 inventory and personal-site checks in section 5.
 

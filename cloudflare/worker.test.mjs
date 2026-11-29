@@ -39,7 +39,7 @@ test('new host serves all locales, legal pages, assets and site 404 without orig
   assert.equal(passthrough.mock.callCount(), 0);
 });
 
-// Oracle: every redirect is root-relative, preserves the query, stays on the
+// Oracle: every redirect is absolute HTTPS, preserves the query, stays on the
 // new host, and carries noindex even for legal aliases and stray staged links.
 test('new host redirects remain at root and noindex', async (t) => {
   const passthrough = t.mock.method(globalThis, 'fetch', async () => new Response('unexpected origin'));
@@ -55,7 +55,7 @@ test('new host redirects remain at root and noindex', async (t) => {
   ]) {
     const response = await worker.fetch(new Request(rootOrigin + path + '?a=1&b=two'), assets({ [`${base}/pt-br/index.html`]: new Response('locale') }));
     assert.equal(response.status, 301, path);
-    assert.equal(response.headers.get('Location'), expected + '?a=1&b=two', path);
+    assert.equal(response.headers.get('Location'), rootOrigin + expected + '?a=1&b=two', path);
     assert.equal(new URL(response.headers.get('Location'), rootOrigin).origin, rootOrigin);
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', path);
   }
@@ -63,10 +63,41 @@ test('new host redirects remain at root and noindex', async (t) => {
     const response = await worker.fetch(new Request(rootOrigin + '/asset'), assets({
       [`${base}/asset`]: new Response(null, { status, headers: { Location: `${origin}${base}/assets/icon.png?a=1` } }),
     }));
-    assert.equal(response.headers.get('Location'), '/assets/icon.png?a=1');
+    assert.equal(response.headers.get('Location'), rootOrigin + '/assets/icon.png?a=1');
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
   }
   assert.equal(passthrough.mock.callCount(), 0);
+});
+
+// Oracle: HTTP upgrades to an absolute HTTPS URL; following it terminates at 200.
+test('new host HTTP upgrades without a redirect loop', async () => {
+  for (const path of ['/', '/pt-br/?a=1&b=two']) {
+    const env = assets({ [`${base}${path.split('?')[0]}index.html`]: new Response('page') });
+    const response = await worker.fetch(new Request('http://audioblackbox.machado.cc' + path), env);
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('Location'), rootOrigin + path);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+    assert.equal((await worker.fetch(new Request(response.headers.get('Location')), env)).status, 200);
+  }
+});
+
+// Oracle: hostile request paths and asset Locations cannot change the redirect origin.
+test('new host confines hostile redirects to its HTTPS origin', async () => {
+  for (const scheme of ['http:', 'https:']) {
+    for (const path of ['//evil.example/index.html', '/audio-blackbox//evil.example',
+      '/audio-blackbox/\\\\evil.example', '/audio-blackbox/%2F%2Fevil.example',
+      '/audio-blackbox/%5C%5Cevil.example']) {
+      const response = await worker.fetch(new Request(`${scheme}//audioblackbox.machado.cc${path}?next=//evil.example`), assets());
+      assert.equal(response.status, 301);
+      assert.equal(new URL(response.headers.get('Location')).origin, rootOrigin);
+    }
+  }
+  for (const location of ['//evil.example/a', 'https://evil.example//a', '\\\\evil.example/a', '/%2F%2Fevil.example']) {
+    const response = await worker.fetch(new Request(rootOrigin + '/asset'), assets({
+      [`${base}/asset`]: new Response(null, { status: 302, headers: { Location: location } }),
+    }));
+    assert.equal(new URL(response.headers.get('Location')).origin, rootOrigin);
+  }
 });
 
 // Oracle: only the known personal host may use origin passthrough; its responses
@@ -281,4 +312,25 @@ test('generated asset staging preserves prefix, legal routes and root 404', asyn
       assert.equal(await response.text(), body);
     }
   } finally {await rm(temporary, {recursive:true, force:true});}
+});
+
+// Oracle (AB-2911-05): a slashless locale over plain HTTP reaches 200 in a bounded,
+// on-host HTTPS chain that keeps the query string at every hop.
+test('new host http://…/pt-br?a=1 follows an on-host HTTPS chain to 200', async () => {
+  const env = assets({ [`${base}/pt-br/index.html`]: new Response('pt-br page') });
+  let url = 'http://audioblackbox.machado.cc/pt-br?a=1';
+  const hops = [];
+  for (let i = 0; i < 4; i++) {
+    const response = await worker.fetch(new Request(url), env);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex', url);
+    if (response.status === 200) { assert.equal(await response.text(), 'pt-br page'); break; }
+    assert.equal(response.status, 301, url);
+    const next = new URL(response.headers.get('Location'));
+    assert.equal(next.origin, rootOrigin, url);
+    assert.equal(next.search, '?a=1', url);
+    hops.push(next.href);
+    url = next.href;
+  }
+  assert.ok(hops.length >= 1 && hops.length <= 2, `hops: ${hops.join(' -> ')}`);
+  assert.equal(url, rootOrigin + '/pt-br/?a=1');
 });

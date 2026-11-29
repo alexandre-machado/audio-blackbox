@@ -67,7 +67,7 @@ export default {
       if (response.status >= 300 && response.status < 400 && headers.has('Location')) {
         const target = new URL(headers.get('Location'), url);
         const path = target.pathname.replace(/^\/audio-blackbox(?=\/|$)/, '') || '/';
-        headers.set('Location', path.replace(/^\/+/, '/') + target.search + target.hash);
+        headers.set('Location', `https://${newHost}` + path.replace(/^\/+/, '/') + target.search + target.hash);
       }
     }
     headers.set('X-Content-Type-Options', 'nosniff');
