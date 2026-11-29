@@ -1,6 +1,6 @@
 # Audio Blackbox
 
-**Audio Blackbox is an open-source Android app that records the last minutes of audio into RAM, so you can save something after it happened.** It is for anyone who realizes too late that a moment was worth keeping: musicians and songwriters, journalists and interviews, students and lectures, a memory aid for spoken instructions, a pocket audio dashcam, and ideas and family moments. The rolling buffer is at least 5 minutes, set in 5-minute steps, up to the app's safe memory limit for the selected quality; audio is written to storage when you tap Save or start Live, and recorded audio never leaves your phone. It is free to use, with an optional one-time Pro unlock for unlimited live recording (free sessions save automatically after 2 hours of live time; files also include the buffered past). It runs on Android 10 (API 29) and newer and is licensed under GPL-3.0. **[Get it on Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox)** · [Project site](https://alexandre.machado.cc/audio-blackbox/)
+**Audio Blackbox is an open-source Android app that records the last minutes of audio into RAM, so you can save something after it happened.** It is for anyone who realizes too late that a moment was worth keeping: musicians and songwriters, journalists and interviews, students and lectures, a memory aid for spoken instructions, a pocket audio dashcam, and ideas and family moments. The rolling buffer is at least 5 minutes, set in 5-minute steps, up to the app's safe memory limit for the selected quality; audio is written to storage when you tap Save or start Live, and recorded audio never leaves your phone. It is free to use, with an optional one-time Pro unlock for unlimited live recording (free sessions save automatically after 2 hours of live time; files also include the buffered past). It runs on Android 10 (API 29) and newer and is licensed under GPL-3.0. **[Get it on Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox)** · [Project site](https://audioblackbox.machado.cc/)
 
 <p align="center">
   <img src="docs/design/store/feature_graphic_1024x500.png" alt="Audio Blackbox Banner" width="800">
@@ -10,14 +10,14 @@
   <a href="https://github.com/alexandre-machado/audio-blackbox/actions/workflows/android.yml"><img src="https://github.com/alexandre-machado/audio-blackbox/actions/workflows/android.yml/badge.svg" alt="Android CI and Play Release status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a>
   <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Platform-Android%2010%2B%20(API%2029%2B)-3DDC84.svg?logo=android&logoColor=white" alt="Android Platform"></a>
-  <a href="https://alexandre.machado.cc/audio-blackbox/release/privacy-policy"><img src="https://img.shields.io/badge/Privacy-Audio%20stays%20on%20device%20%7C%20No%20ads-success.svg" alt="Privacy: audio stays on device, no ads"></a>
+  <a href="https://audioblackbox.machado.cc/release/privacy-policy"><img src="https://img.shields.io/badge/Privacy-Audio%20stays%20on%20device%20%7C%20No%20ads-success.svg" alt="Privacy: audio stays on device, no ads"></a>
   <a href="https://m3.material.io"><img src="https://img.shields.io/badge/Design-Material%203-6750A4.svg" alt="Material 3"></a>
   <a href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox"><img src="https://img.shields.io/badge/Google_Play-Get_it_on_Google_Play-01875F.svg?logo=googleplay&logoColor=white" alt="Get it on Google Play"></a>
-  <a href="https://alexandre.machado.cc/audio-blackbox/"><img src="https://img.shields.io/badge/Project_Site-alexandre.machado.cc-FF5722.svg" alt="Project Site"></a>
+  <a href="https://audioblackbox.machado.cc/"><img src="https://img.shields.io/badge/Project_Site-audioblackbox.machado.cc-FF5722.svg" alt="Project Site"></a>
 </p>
 
 <p align="center">
-  <b><a href="https://alexandre.machado.cc/audio-blackbox/">alexandre.machado.cc/audio-blackbox</a></b>
+  <b><a href="https://audioblackbox.machado.cc/">audioblackbox.machado.cc</a></b>
 </p>
 
 ---
@@ -46,7 +46,7 @@ Audio stays in RAM until you save or start Live, and your recordings are never u
 - 💾 **Circular Buffer RAM Visualizer**: Live retention progress bar showing exact buffer saturation, duration, and memory utilization (at standard 16 kHz 16-bit PCM, 30 minutes uses just ~55 MB of RAM).
 - 🏠 **Home-Screen Widget**: Start or stop capture straight from the launcher, no need to open the app first.
 - 🛡️ **Local-First Privacy**:
-  - [Privacy Policy](https://alexandre.machado.cc/audio-blackbox/release/privacy-policy) · [Terms of Service](https://alexandre.machado.cc/audio-blackbox/release/terms) (English and PT-BR).
+  - [Privacy Policy](https://audioblackbox.machado.cc/release/privacy-policy) · [Terms of Service](https://audioblackbox.machado.cc/release/terms) (English and PT-BR).
   - **Recorded Audio Never Leaves the Device**: no account, no cloud, no upload path for audio anywhere in the app.
   - **Network Use Is Google Play Billing Only**: since the optional Pro unlock, the merged manifest declares `INTERNET`, `ACCESS_NETWORK_STATE` and `com.android.vending.BILLING`. They come from Google Play Billing, whose library sends its own usage telemetry from the app process (#441). The app itself sends no audio or usage analytics. Google Play Billing (Play services) communicates with Google to process the optional purchase and check entitlement; its library also sends its own usage and error diagnostics. No ads, account or cloud audio storage.
   - **No Ads or App Usage Analytics**: no ad SDK or `AD_ID`. Billing library diagnostics are described above.
