@@ -178,7 +178,7 @@ The repository uses three distinct test tiers. Cheaper tiers serve as the primar
 
 ---
 
-## 10. Pre-Merge Gate: `@sec` and `@rev` Markers
+## 10. Pre-Merge Gate: `marc:sec` and `marc:rev` Markers
 
 Every pull request must pass a dual specialist review before merging:
 1. **Security Specialist (`@sec`)**: Verifies permissions, IPC surface, data exposure, and security boundaries.
@@ -196,7 +196,9 @@ was posted.
 
 The older `## @sec review` / `## @rev review` headings are accepted **as legacy only**: markers
 already posted in that form (up to and including PR #525) stay valid, and the plugin's merge gate
-reads both forms, so nothing needs reposting. New reviews use the `marc:` form because a bare
+reads both forms from mARC 26.11.25 on, so nothing needs reposting. Older plugin versions
+(26.11.14 and earlier) only recognise the `@` form and report a `marc:` marker as missing, so
+run the gate from 26.11.25 or later. New reviews use the `marc:` form because a bare
 `@sec` or `@rev` in a GitHub comment notifies the real accounts with those names. When a review
 comment or PR body must name a reviewer role, write it in backticks (`` `@rev` ``) or as
 `marc:rev`, never as a bare handle. (Owner question 2026-12-02, AB-0212-07; the `marc:` form
