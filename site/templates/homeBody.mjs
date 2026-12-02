@@ -101,7 +101,7 @@ function shortItem({t}, i) {
 }
 // Runs synchronously right after the "more" list is parsed (the second section, so before any first paint of a page this
 // small). No cookie, no storage. Without JS the default (first) Short stays in the slot.
-export const pickShortScript = '<script>(function(){var r=Math.floor(Math.random()*3);if(!r)return;var s=document.getElementById("shorts-slot"),m=document.getElementById("more-shorts"),a=s.firstElementChild,b=m.children[r-1],n=b.nextSibling;s.replaceChild(b,a);m.insertBefore(a,n)})();</script>';
+export const pickShortScript = '<script>(function(){var r=Math.floor(Math.random()*3);if(!r)return;var s=document.getElementById("shorts-slot"),m=document.getElementById("more-shorts"),a=s.firstElementChild,b=m.children[r-1];s.replaceChild(b,a);m.insertBefore(a,m.firstElementChild)})();</script>';
 
 const bodies = {
   'how-it-works': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
