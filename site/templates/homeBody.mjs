@@ -1,5 +1,5 @@
-// English home, 2026-11 redesign (phase 1 preview). Approved copy stays in docs/_data/landing/en.yml;
-// the other five locales still use landingBody.mjs until the owner approves this direction.
+// Landing body for all six locales (2026-11 redesign). Approved copy stays in docs/_data/landing/<locale>.yml;
+// optional keys (slogan, feature_lookback_details*, feature_network_short) render only when a locale defines them.
 import {escape, relative} from '../lib.mjs';
 
 const PLAY = 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox';
@@ -17,12 +17,13 @@ function shot(lang, name, alt, {sizes, eager = false}) {
             <img src="${img(`app-${name}-${lang}-540.png`)}" srcset="${set('png')}" sizes="${sizes}" width="540" height="860" alt="${escape(alt)}" ${eager ? 'decoding="async" fetchpriority="low"' : 'loading="lazy" decoding="async"'}>
           </picture>`;
 }
-function icon(sizes) {
+// Only the hero icon is the LCP element: it gets fetchpriority=high; any other use loads lazily.
+function icon(sizes, {hero = false} = {}) {
   const set = ext => `${img(`icon-256.${ext}`)} 256w, ${img(`icon-512.${ext}`)} 512w`;
   return `<picture>
             <source type="image/avif" srcset="${set('avif')}" sizes="${sizes}">
             <source type="image/webp" srcset="${set('webp')}" sizes="${sizes}">
-            <img src="${img('icon-512.png')}" srcset="${set('png')}" sizes="${sizes}" width="512" height="512" alt="" fetchpriority="high" decoding="async">
+            <img src="${img('icon-512.png')}" srcset="${set('png')}" sizes="${sizes}" width="512" height="512" alt="" ${hero ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'}>
           </picture>`;
 }
 
@@ -71,7 +72,7 @@ export function homeBody({t, page}) {
 
       <div class="stage">
         <div class="stage-icon">
-          ${icon('(max-width: 600px) 200px, 340px')}
+          ${icon('(max-width: 600px) 200px, 340px', {hero: true})}
         </div>
         <div class="phone">
           ${S('dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 220px, 300px', eager: true})}

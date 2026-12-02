@@ -1,7 +1,7 @@
 // Deterministic web-image pipeline for the hotsite. Run by hand; the outputs are COMMITTED. CI never runs it
 // and never installs sharp (it lives in site/tools/images, outside site/package.json).
 //
-//   npm --prefix site/tools/images ci --ignore-scripts
+//   npm --prefix site/tools/images ci        (its .npmrc sets ignore-scripts=true)
 //   node site/scripts/build-images.mjs
 //
 // Inputs (never modified):

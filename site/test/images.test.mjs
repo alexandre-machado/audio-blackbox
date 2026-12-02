@@ -5,18 +5,24 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
-// Oracle: the committed web derivatives are a pure function of the source captures. If a store capture or the
-// icon changes (CI refreshes the captures, AGENTS.md section 9) without rerunning scripts/build-images.mjs,
-// or if a derivative is edited by hand, this fails. No sharp is needed: it only compares sha256 values.
+// Oracle: the committed web derivatives (docs/assets/img) are only changed by scripts/build-images.mjs.
+//  - Derived outputs and the icon are owned by this site: a hand edit, a missing file or a changed icon fails.
+//  - The store captures under distribution/** are owned by Android CI (AGENTS.md section 9), which refreshes them on
+//    UI PRs. A PR that only changes those captures must not turn the Site check red, so a drifted capture is
+//    reported as a diagnostic ("derivatives stale, rerun build-images"), not as a failure.
+// No sharp is needed: it only compares sha256 values.
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(readFileSync(join(root, 'docs/assets/img/manifest.json'), 'utf8'));
 const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex');
-const hint = 'rerun: npm --prefix site/tools/images ci --ignore-scripts && node site/scripts/build-images.mjs, then commit docs/assets/img';
+const hint = 'rerun: npm --prefix site/tools/images ci && node site/scripts/build-images.mjs, then commit docs/assets/img';
+const ciOwned = path => path.startsWith('distribution/');
 
-test('image derivatives are fresh: every source capture matches the manifest', () => {
+test('image sources exist; the icon matches the manifest; CI-owned captures only report drift', t => {
   for (const [path, expected] of Object.entries(manifest.sources)) {
     assert.ok(existsSync(join(root, path)), `${path} missing`);
-    assert.equal(sha(join(root, path)), expected, `${path} changed since the derivatives were built; ${hint}`);
+    if (sha(join(root, path)) === expected) continue;
+    if (ciOwned(path)) t.diagnostic(`STALE: ${path} was refreshed by CI after the derivatives were built; ${hint}`);
+    else assert.fail(`${path} changed since the derivatives were built; ${hint}`);
   }
 });
 test('image derivatives are untouched: every output matches the manifest', () => {

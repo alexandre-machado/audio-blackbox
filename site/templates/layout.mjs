@@ -61,7 +61,7 @@ h.addEventListener('keydown',function(e){if(e.key==='Escape'&&h.classList.contai
 h.querySelectorAll('.site-menu a').forEach(function(a){a.addEventListener('click',function(){set(false)})})})();</script>`;
 const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">`;
 // Pages that bring their own Google Fonts stylesheet (legal pages, design prototype) only need Roboto for the
-// shell, so its stylesheet loads without blocking first paint (a second blocking request cost ~550 ms of LCP).
+// shell, so its stylesheet loads without blocking first paint (a second blocking request delays LCP).
 const fontsDeferred = fonts.replace('rel="stylesheet">','rel="stylesheet" media="print" onload="this.media=\'all\'">') + '<noscript>' + fonts.replace(/<link rel="preconnect"[^>]*>/g,'') + '</noscript>';
 export function layout({head,body,scripts='',context}) {
   return `<!DOCTYPE html>\n<html lang="${context.page.lang}"><head><script>document.documentElement.classList.add('js')</script>${head}${head.includes('family=Roboto') ? '' : fontsDeferred}

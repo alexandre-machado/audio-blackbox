@@ -1,4 +1,4 @@
-// English home script: the shared landing script (VU meter, memory calculator, demo alert) with the VU
+// Landing script for all six locales: the shared landing script (VU meter, memory calculator, demo alert) with the VU
 // animation gated on prefers-reduced-motion. Calculator behaviour is byte-for-byte the shared code.
 import {landingScript} from './landingScript.mjs';
 export function homeScript(context) {

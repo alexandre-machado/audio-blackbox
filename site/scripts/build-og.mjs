@@ -1,5 +1,6 @@
-// Renders docs/assets/og-home-b.png (1200x630) from the 2026-11 brand pieces: grid + registration marks,
-// flight-orange glow, orange/slate waveform, the flight-recorder icon. Not wired into any <meta> yet.
+// Renders a 1200x630 share image from the 2026-11 brand pieces: grid + registration marks, flight-orange glow,
+// orange/slate waveform, the flight-recorder icon. The six approved images (docs/assets/og-home-b*.png) are fixed
+// assets wired into the home pages' og:image/twitter:image; their exact invocations are listed in site/README.md.
 //   node scripts/build-og.mjs [--tagline "TEXT"] [--out path.png]   (needs Playwright's Chromium; fonts load from fonts.googleapis.com)
 // The tagline is the owner-approved slogan (AB-2911-26).
 import { chromium } from 'playwright';
