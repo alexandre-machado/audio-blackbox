@@ -520,8 +520,8 @@ files; 301 with absolute HTTPS Location for HTTP and noncanonical slash forms;
 redirect. Feature `.html` URLs must also be 200 without redirecting.
 Every Worker response (assets, redirects and 404s) must include
 `X-Content-Type-Options: nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY` and CSP
-`frame-ancestors 'none'`. There is no script-src restriction: GA4, Clarity and
-optional Cloudflare Web Analytics remain usable. Images cache for one day and
+`frame-ancestors 'none'`. There is no script-src restriction: Google Tag Manager (and the
+tags its container loads, such as GA4), Clarity and optional Cloudflare Web Analytics remain usable. Images cache for one day and
 fonts for seven days; text files use `text/plain`. These rules live directly in
 `worker.js`; there is no `_headers` file. HSTS is deliberately absent: it applies
 host-wide, including `/bootswatch`, `/drops` and `/eventos`. The owner may enable

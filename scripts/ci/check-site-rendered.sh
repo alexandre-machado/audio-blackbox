@@ -21,7 +21,7 @@
 #
 # Why: site.yml used to upload raw docs/ with no Jekyll build, and it raced the legacy
 # Pages builder. Whenever it won, the live hotsite showed `--- ---` and `{% if ... %}` as
-# visible text and GA4/Clarity never loaded. Nothing failed. This guard runs on the built
+# visible text and the analytics loaders (now GTM and Clarity) never loaded. Nothing failed. This guard runs on the built
 # artifact before upload, so that shape of bug fails the deploy instead of shipping.
 set -euo pipefail
 
