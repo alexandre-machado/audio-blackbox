@@ -984,18 +984,16 @@
     .buffer-label-row, .calc-label { flex-wrap: wrap; gap: 4px 12px; }
   </style>
   {% if jekyll.environment == 'production' %}
-    {% if site.google_analytics %}
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics }}"></script>
+    {% if site.gtm_id %}
+    <!-- Google Tag Manager (current install snippet from the GTM "Install Google Tag Manager" dialog) -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id={{ site.gtm_id }}"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-
-      gtag('config', '{{ site.google_analytics }}');
     </script>
+    <!-- End Google Tag Manager -->
     {% endif %}
-
     {% if site.clarity_id %}
     <!-- Microsoft Clarity -->
     <script type="text/javascript">
