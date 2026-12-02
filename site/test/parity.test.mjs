@@ -158,7 +158,7 @@ test('production analytics loaders are preserved exactly once',()=>{
   // Oracle: dropping analytics while removing Liquid control blocks fails.
   for(const file of pages.filter(p=>!p.endsWith('/design/model.html'))) {
     const html=readFileSync(file,'utf8');
-    for(const loader of ['googletagmanager.com/gtag/js','clarity.ms/tag']) assert.equal(html.split(loader).length-1,1,`${file}: ${loader}`);
+    for(const loader of ['googletagmanager.com/gtm.js','clarity.ms/tag']) assert.equal(html.split(loader).length-1,1,`${file}: ${loader}`);
   }
 });
 
