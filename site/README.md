@@ -56,3 +56,18 @@ Captures go to ignored `site/captures/`; the local server closes after capture.
 The saved-file calculator keeps the existing binary MB convention (1,048,576 bytes,
 MiB), with a visible unit note. Rates follow the app's AAC and Opus encoders;
 estimates exclude container overhead and codec variability.
+
+## Redesign assets (phase 1, English home)
+
+All six landing pages use `home.css` and `templates/home{Body,Head,Script}.mjs` (the old `landing.css`/`landingBody.mjs` path is no longer emitted). `shell.css` is the shared header/footer/menu for every generated page. The header menu collapses behind a button at <=900px only when JS has set the `js` class on `<html>`; without JS the menu is simply visible. New optional landing keys (`slogan`, `feature_lookback_details`, `feature_lookback_details_summary`, `feature_network_short`) are rendered only when a locale defines them, and `overview_privacy` only when present, so locales get the approved texts when their translations land. `featureList[0]` in the JSON-LD concatenates `feature_lookback_desc` and `feature_lookback_details` when the latter exists.
+
+**Images are generated locally and committed; CI never builds them and never installs sharp.** `sharp` is pinned (0.34.5, Apache-2.0; its prebuilt libvips binaries are LGPL-3.0-or-later and only run on the maintainer's machine) in `tools/images/package.json`, outside `site/package.json`, so `npm ci` in `site/` does not fetch it.
+
+```sh
+npm --prefix site/tools/images ci --ignore-scripts
+node site/scripts/build-images.mjs        # writes docs/assets/img/* (all 6 locales) and manifest.json
+```
+
+The script only crops (rows 70..1790 of each store capture), downscales and compresses (AVIF q52, WebP q80, palette PNG); it never edits screen content. Sources: `docs/assets/icon.png` and `distribution/metadata/android/<locale>/images/phoneScreenshots/{1_dashboard,2_gallery}.png` for the six locales, which CI regenerates (AGENTS.md section 9). `docs/assets/img/manifest.json` stores the sha256 of every source and output; `test/images.test.mjs` (part of `npm test`) fails when a source capture changed or a derivative was edited by hand, telling you to rerun the script and commit. After a CI capture refresh (the bot commits new captures on the PR branch, and that commit starts no checks), the author must regenerate the derivatives and push BEFORE merging: the next push fails `test/images.test.mjs` until the derivatives match the new captures, and merging without it fails the main-branch site build and blocks `deploy-cloudflare`.
+
+`node scripts/build-og.mjs [--tagline "TEXT<br>MORE"] [--out file.png]` renders `docs/assets/og-home-b.png` (1200x630, Playwright), which is the `og:image`/`twitter:image` of the six home pages (other pages keep `feature_graphic.png`).

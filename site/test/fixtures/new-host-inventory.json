@@ -352,11 +352,11 @@
             "it"
           ],
           "featureList": [
-            "Just played a riff worth keeping, or said an idea out loud? Tap Save and Audio Blackbox writes the buffered audio since your last save (the whole buffer the first time) to a local file. Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit. Save audio format is free, with no Pro unlock required: AAC (default) saves .m4a files with Save, or choose Opus (.ogg) for both Save and Live. AAC (.m4a): wider compatibility. Opus (.ogg): smaller voice files. Some players and messaging apps may not open them. With AAC selected: Live stays AAC (.aac), playable while recording. Wait until recording ends to play Opus audio. If the app closes unexpectedly, saved audio may be recoverable, but the ending may be lost and some players may not open the file. On reopening after an unexpected close, Opus audio already written is recovered; the incomplete final Ogg page is discarded, so the ending may be lost. Opus may be unavailable on some devices; the option is disabled with the reason shown.",
-            "The app itself sends no audio or usage analytics. Google Play Billing (Play services) communicates with Google to process the optional purchase and check entitlement; its library also sends its own usage and error diagnostics. No ads, account or cloud audio storage.",
-            "Zero disk I/O and zero IPC allocations on the audio capture thread. Guaranteed single-writer synchronization eliminates dropouts and GC pauses.",
+            "Just played a riff worth keeping, or said an idea out loud? Tap Save and Audio Blackbox writes the buffered audio since your last save (the whole buffer the first time) to a local file. Live saves the buffered audio from before the tap and continues in a single file. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit. If the app closes unexpectedly, saved audio may be recoverable, but the ending may be lost and some players may not open the file. Live files are .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Save audio format is free, with no Pro unlock required: AAC (default) saves .m4a files with Save, or choose Opus (.ogg) for both Save and Live. AAC (.m4a): wider compatibility. Opus (.ogg): smaller voice files. Some players and messaging apps may not open them. With AAC selected: Live stays AAC (.aac), playable while recording. Wait until recording ends to play Opus audio. On reopening after an unexpected close, Opus audio already written is recovered; the incomplete final Ogg page is discarded, so the ending may be lost. Opus may be unavailable on some devices; the option is disabled with the reason shown.",
+            "The app itself sends no audio or usage analytics. Google Play Billing (Play services) communicates with Google to process the optional purchase and check entitlement; its library also sends its own usage and error diagnostics. No ads, account or cloud audio storage. Files you share through the Android share sheet go wherever you choose to send them.",
+            "The audio capture thread is designed to avoid disk writes and memory allocations. Saving reads the buffer in small chunks to keep interruptions to capture short.",
             "When another foreground app takes the microphone, Android silences our stream instead of failing it. The service is designed to detect that, pause, and resume once the microphone is free. Saved files are designed to include silence for the paused stretch, but that silence may be shortened or missing, so timing in the file may differ from real time.",
-            "Foreground service with active notification and guided manufacturer battery-optimization bypass keeps recording uninterrupted even with the screen off.",
+            "A foreground service with an active notification and a guided manufacturer battery-optimization flow are designed to keep recording with the screen off. Some phone makers still limit background apps, and calls or other apps using the microphone pause recording.",
             "Listen, seek, delete, and share your saved .m4a / .aac (AAC) or .ogg (Opus) recordings through the Android share sheet. A home-screen widget starts or stops recording with one tap."
           ],
           "author": {
@@ -402,7 +402,7 @@
               "name": "What is a retroactive or always-on buffer recorder?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "It is a recorder that keeps capturing into a fixed-size memory buffer, so you can save what was already said instead of only what comes after you press record. Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit."
+                "text": "It is a recorder that keeps capturing into a fixed-size memory buffer, so you can save what was already said instead of only what comes after you press record. Live saves the buffered audio from before the tap and keeps recording into a single file. On the free plan, Live is limited to 2 hours, then the file is saved automatically; the file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit."
               }
             },
             {
@@ -523,7 +523,7 @@
         },
         {
           "name": "twitter:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b.png"
         },
         {
           "name": "twitter:title",
@@ -535,19 +535,19 @@
         },
         {
           "property": "og:image:alt",
-          "content": "Audio Blackbox feature graphic: a continuous ambient audio buffer for Android, styled as an aviation cockpit instrument panel."
+          "content": "Audio Blackbox: the flight recorder app icon beside the name Audio Blackbox and the line Save the recent past, on demand."
         },
         {
           "property": "og:image:height",
-          "content": "500"
+          "content": "630"
         },
         {
           "property": "og:image:width",
-          "content": "1024"
+          "content": "1200"
         },
         {
           "property": "og:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b.png"
         },
         {
           "property": "og:locale:alternate",
@@ -671,11 +671,11 @@
             "it"
           ],
           "featureList": [
-            "Gerade ein Riff gespielt, das du behalten möchtest, oder eine Idee laut ausgesprochen? Tippe auf Speichern und Audio Blackbox schreibt das Audio im Puffer seit dem letzten Speichern (beim ersten Mal den ganzen Puffer) in eine lokale Datei. Live speichert das gepufferte Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf: .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Mit der gepufferten Vergangenheit kann die Datei länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf. Das Speicherformat ist kostenlos, ohne Pro: AAC (Standard) erstellt beim Speichern .m4a-Dateien, oder du wählst Opus (.ogg) für Speichern und Live. AAC bietet breitere Kompatibilität. Opus erzeugt kleinere Sprachdateien. Manche Player und Messenger können .ogg-Dateien möglicherweise nicht öffnen. Warte bei Opus bis zum Ende der Aufnahme, bevor du sie abspielst. Wenn die App unerwartet geschlossen wird, wird das bereits geschriebene Opus-Audio beim erneuten Öffnen wiederhergestellt. Die unvollständige letzte Ogg-Seite wird verworfen; das Ende kann verloren gehen. Auf manchen Geräten ist Opus nicht verfügbar; die Option ist dann mit einer Begründung deaktiviert.",
-            "Die App selbst sendet weder Audio noch Nutzungsanalysen. Google Play Billing (Google Play-Dienste) kommuniziert mit Google, um den optionalen Kauf abzuwickeln und die Pro-Berechtigung zu prüfen; die Bibliothek sendet auch eigene Nutzungs- und Fehlerdiagnosen. Keine Werbung, kein Konto und kein Cloud-Audiospeicher.",
-            "Keine Datenträger-E/A und keine IPC-Allokationen im Audio-Aufnahmethread. Garantierte Synchronisierung mit genau einem Schreiber verhindert Aussetzer und Pausen durch die Speicherbereinigung.",
+            "Gerade ein Riff gespielt, das du behalten möchtest, oder eine Idee laut ausgesprochen? Tippe auf Speichern und Audio Blackbox schreibt das Audio im Puffer seit dem letzten Speichern (beim ersten Mal den ganzen Puffer) in eine lokale Datei. Live speichert das gepufferte Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Mit der gepufferten Vergangenheit kann die Datei länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf. Wenn die App unerwartet geschlossen wird, kann gespeichertes Audio möglicherweise wiederhergestellt werden, aber das Ende kann verloren gehen, und manche Player können die Datei möglicherweise nicht öffnen. Live-Dateien sind .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Das Speicherformat ist kostenlos, ohne Pro: AAC (Standard) erstellt beim Speichern .m4a-Dateien, oder du wählst Opus (.ogg) für Speichern und Live. AAC (.m4a): breitere Kompatibilität. Opus (.ogg): kleinere Sprachdateien. Manche Player und Messenger können sie möglicherweise nicht öffnen. Mit AAC: Live bleibt AAC (.aac), schon während der Aufnahme abspielbar. Warte bei Opus bis zum Ende der Aufnahme, bevor du sie abspielst. Beim erneuten Öffnen nach einem unerwarteten Schließen wird bereits geschriebenes Opus-Audio wiederhergestellt; die unvollständige letzte Ogg-Seite wird verworfen, das Ende kann also verloren gehen. Auf manchen Geräten ist Opus nicht verfügbar; die Option ist dann mit einer Begründung deaktiviert.",
+            "Die App selbst sendet weder Audio noch Nutzungsanalysen. Google Play Billing (Google Play-Dienste) kommuniziert mit Google, um den optionalen Kauf abzuwickeln und die Pro-Berechtigung zu prüfen; die Bibliothek sendet auch eigene Nutzungs- und Fehlerdiagnosen. Keine Werbung, kein Konto und kein Cloud-Audiospeicher. Dateien, die du über das Android-Teilen-Menü teilst, gehen dorthin, wohin du sie senden möchtest.",
+            "Der Audio-Aufnahmethread ist darauf ausgelegt, Schreibzugriffe auf den Datenträger und Speicherallokationen zu vermeiden. Beim Speichern wird der Puffer in kleinen Blöcken gelesen, damit Unterbrechungen der Aufnahme kurz bleiben.",
             "Belegt eine andere App im Vordergrund das Mikrofon, schaltet Android unseren Audiostream stumm, statt ihn mit einem Fehler zu beenden. Der Dienst ist darauf ausgelegt, dies zu erkennen, zu pausieren und fortzusetzen, sobald das Mikrofon frei ist. Gespeicherte Dateien sind darauf ausgelegt, für die pausierte Zeitspanne Stille zu enthalten, aber diese Stille kann verkürzt sein oder fehlen, sodass die Zeitangaben in der Datei von der Echtzeit abweichen können.",
-            "Ein Vordergrunddienst mit aktiver Benachrichtigung und einer Anleitung zum Ausnehmen der App von der Akkuoptimierung des Herstellers hält die Aufnahme auch bei ausgeschaltetem Bildschirm ohne Unterbrechung am Laufen.",
+            "Ein Vordergrunddienst mit aktiver Benachrichtigung und ein geführter Ablauf zur Akkuoptimierung des Herstellers sind darauf ausgelegt, die Aufnahme bei ausgeschaltetem Bildschirm am Laufen zu halten. Einige Handyhersteller schränken Hintergrund-Apps weiterhin ein, und Anrufe oder andere Apps, die das Mikrofon nutzen, pausieren die Aufnahme.",
             "Höre deine gespeicherten .m4a- und .aac-Aufnahmen (AAC) sowie .ogg-Aufnahmen (Opus) an, spule, lösche und teile sie über das Android-Teilen-Menü. Ein Startbildschirm-Widget startet oder stoppt die Aufnahme mit einem Tippen."
           ],
           "author": {
@@ -721,7 +721,7 @@
               "name": "Was ist ein rückwirkender Rekorder oder ein Rekorder mit ständig aktivem Puffer?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Er nimmt fortlaufend in einen Speicherpuffer fester Größe auf. Live speichert das gepufferte Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf: .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Mit der gepufferten Vergangenheit kann die Datei länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf."
+                "text": "Er nimmt fortlaufend in einen Speicherpuffer fester Größe auf, damit du speichern kannst, was bereits gesagt wurde, und nicht nur, was nach dem Drücken der Aufnahmetaste kommt. Live speichert das gepufferte Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf. Im kostenlosen Plan ist Live auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert, und sie kann länger als 2 Stunden sein, weil sie die gepufferte Vergangenheit enthält. Pro hebt per Einmalkauf die Live-Zeitgrenze auf."
               }
             },
             {
@@ -842,7 +842,7 @@
         },
         {
           "name": "twitter:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-de.png"
         },
         {
           "name": "twitter:title",
@@ -854,19 +854,19 @@
         },
         {
           "property": "og:image:alt",
-          "content": "Audio-Blackbox-Grafik: ein kontinuierlicher Puffer für Umgebungsgeräusche auf Android im Stil eines Cockpit-Instrumentenbretts."
+          "content": "Audio Blackbox: das App-Symbol, ein Flugschreiber, neben dem Namen Audio Blackbox und dem Satz Speichere die jüngste Vergangenheit, wann du willst."
         },
         {
           "property": "og:image:height",
-          "content": "500"
+          "content": "630"
         },
         {
           "property": "og:image:width",
-          "content": "1024"
+          "content": "1200"
         },
         {
           "property": "og:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-de.png"
         },
         {
           "property": "og:locale:alternate",
@@ -1058,11 +1058,11 @@
             "it"
           ],
           "featureList": [
-            "¿Acabas de tocar un riff que merece la pena guardar o de decir una idea en voz alta? Toca Guardar y Audio Blackbox escribe el audio del búfer desde el último guardado (todo el búfer la primera vez) en un archivo local. Directo guarda el audio del búfer anterior al toque y continúa en un único archivo: .aac (ADTS) con AAC (predeterminado), reproducible mientras se graba, o .ogg con Opus, que debes reproducir una vez terminada la grabación. El tiempo de grabación en directo está limitado a 2 horas en el plan gratuito; después, el archivo se guarda automáticamente. El archivo puede superar las 2 horas porque incluye el pasado del búfer. Pro, de pago único, elimina el límite de tiempo en directo. El formato de audio al guardar es gratuito, sin Pro: AAC (predeterminado) crea archivos .m4a con Guardar, o puedes elegir Opus (.ogg) para Guardar y Directo. AAC ofrece mayor compatibilidad. Opus genera archivos de voz más pequeños. Algunos reproductores y apps de mensajería pueden no abrir archivos .ogg. Con Opus, espera a que termine la grabación para reproducirla. Si la app se cierra inesperadamente, el audio Opus ya escrito se recupera al volver a abrirla. Se descarta la última página Ogg incompleta, por lo que puede perderse el final. Opus puede no estar disponible en algunos dispositivos; la opción se desactiva y se muestra el motivo.",
-            "La propia app no envía audio ni analítica de uso. Google Play Billing (servicios de Google Play) se comunica con Google para procesar la compra opcional y comprobar el derecho a Pro; su biblioteca también envía sus propios diagnósticos de uso y errores. Sin anuncios, cuenta ni almacenamiento de audio en la nube.",
-            "Sin E/S de disco ni asignaciones de IPC en el hilo de captura de audio. La sincronización garantizada con un único escritor elimina cortes y pausas de recolección de basura.",
+            "¿Acabas de tocar un riff que merece la pena guardar o de decir una idea en voz alta? Toca Guardar y Audio Blackbox escribe el audio del búfer desde el último guardado (todo el búfer la primera vez) en un archivo local. Directo guarda el audio del búfer anterior al toque y continúa en un único archivo. El tiempo de grabación en directo está limitado a 2 horas en el plan gratuito; después, el archivo se guarda automáticamente. El archivo puede superar las 2 horas porque incluye el pasado del búfer. Pro, de pago único, elimina el límite de tiempo en directo. Si la app se cierra inesperadamente, el audio guardado puede ser recuperable, pero puede perderse el final y algunos reproductores pueden no abrir el archivo. Los archivos de Directo son .aac (ADTS) con AAC (predeterminado), reproducibles mientras se graba, o .ogg con Opus, que debes reproducir una vez terminada la grabación. El formato de audio al guardar es gratuito, sin Pro: AAC (predeterminado) crea archivos .m4a con Guardar, o puedes elegir Opus (.ogg) para Guardar y Directo. AAC (.m4a): mayor compatibilidad. Opus (.ogg): archivos de voz más pequeños. Algunos reproductores y apps de mensajería pueden no abrirlos. Con AAC seleccionado: Directo sigue en AAC (.aac), reproducible mientras se graba. Con Opus, espera a que termine la grabación para reproducirla. Al volver a abrir tras un cierre inesperado, se recupera el audio Opus ya escrito; se descarta la última página Ogg incompleta, por lo que puede perderse el final. Opus puede no estar disponible en algunos dispositivos; la opción se desactiva y se muestra el motivo.",
+            "La propia app no envía audio ni analítica de uso. Google Play Billing (servicios de Google Play) se comunica con Google para procesar la compra opcional y comprobar el derecho a Pro; su biblioteca también envía sus propios diagnósticos de uso y errores. Sin anuncios, cuenta ni almacenamiento de audio en la nube. Los archivos que compartes mediante el panel de compartir de Android van adonde elijas enviarlos.",
+            "El hilo de captura de audio está diseñado para evitar escrituras en disco y asignaciones de memoria. Guardar lee el búfer en bloques pequeños para que las interrupciones de la captura sean breves.",
             "Cuando otra app en primer plano ocupa el micrófono, Android silencia nuestro flujo en vez de hacer que falle. El servicio está diseñado para detectarlo, pausarse y reanudarse en cuanto el micrófono quede libre. Los archivos guardados están diseñados para incluir silencio durante el tramo en pausa, pero ese silencio puede acortarse o faltar, por lo que el tiempo en el archivo puede diferir del tiempo real.",
-            "Un servicio en primer plano con notificación activa y una guía para excluirlo de la optimización de batería del fabricante mantienen la grabación sin interrupciones incluso con la pantalla apagada.",
+            "Un servicio en primer plano con notificación activa y un flujo guiado para la optimización de batería del fabricante están diseñados para mantener la grabación con la pantalla apagada. Algunos fabricantes de móviles aún limitan las apps en segundo plano, y las llamadas u otras apps que usan el micrófono pausan la grabación.",
             "Escucha, recorre, elimina y comparte tus grabaciones .m4a / .aac (AAC) o .ogg (Opus) mediante el panel de compartir de Android. Un widget en la pantalla de inicio permite iniciar o detener la grabación con un toque."
           ],
           "author": {
@@ -1108,7 +1108,7 @@
               "name": "¿Qué es un grabador retroactivo o con búfer siempre activo?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Es un grabador que captura continuamente en un búfer de memoria de tamaño fijo, para guardar lo que ya se ha dicho en vez de solo lo que viene después de pulsar grabar. Directo guarda el audio del búfer anterior al toque y continúa en un único archivo: .aac (ADTS) con AAC (predeterminado), reproducible mientras se graba, o .ogg con Opus, que debes reproducir una vez terminada la grabación. El tiempo de grabación en directo está limitado a 2 horas en el plan gratuito; después, el archivo se guarda automáticamente. El archivo puede superar las 2 horas porque incluye el pasado del búfer. Pro, de pago único, elimina el límite de tiempo en directo."
+                "text": "Es un grabador que captura continuamente en un búfer de memoria de tamaño fijo, para guardar lo que ya se ha dicho en vez de solo lo que viene después de pulsar grabar. Directo guarda el audio del búfer anterior al toque y sigue grabando en un único archivo. En el plan gratuito, Directo está limitado a 2 horas; después, el archivo se guarda automáticamente, y puede superar las 2 horas porque incluye el pasado del búfer. Pro, de pago único, elimina el límite de tiempo en directo."
               }
             },
             {
@@ -1229,7 +1229,7 @@
         },
         {
           "name": "twitter:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-es.png"
         },
         {
           "name": "twitter:title",
@@ -1241,19 +1241,19 @@
         },
         {
           "property": "og:image:alt",
-          "content": "Gráfico de Audio Blackbox: un búfer continuo de audio ambiental para Android con estilo de panel de instrumentos de aviación."
+          "content": "Audio Blackbox: el icono de la app, una grabadora de vuelo, junto al nombre Audio Blackbox y la frase Guarda el pasado reciente cuando quieras."
         },
         {
           "property": "og:image:height",
-          "content": "500"
+          "content": "630"
         },
         {
           "property": "og:image:width",
-          "content": "1024"
+          "content": "1200"
         },
         {
           "property": "og:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-es.png"
         },
         {
           "property": "og:locale:alternate",
@@ -1585,11 +1585,11 @@
             "it"
           ],
           "featureList": [
-            "Vous venez de jouer un riff à garder ou d'exprimer une idée à voix haute ? Touchez Sauvegarder et Audio Blackbox écrit l'audio du tampon depuis la dernière sauvegarde (tout le tampon la première fois) dans un fichier local. Direct sauvegarde l’audio du tampon précédant le toucher et continue dans un seul fichier : .aac (ADTS) avec AAC (par défaut), lisible pendant l’enregistrement, ou .ogg avec Opus, à écouter une fois l’enregistrement terminé. Le temps d'enregistrement en direct est limité à 2 heures en version gratuite ; le fichier est ensuite sauvegardé automatiquement. Il peut dépasser 2 heures car il inclut le passé du tampon. Pro, en achat unique, supprime cette limite de temps. Le format audio de sauvegarde est gratuit, sans Pro : AAC (par défaut) crée des fichiers .m4a avec Sauvegarder, ou choisissez Opus (.ogg) pour Sauvegarder et Direct. AAC offre une compatibilité plus large. Opus produit des fichiers vocaux plus petits. Certains lecteurs et applications de messagerie peuvent ne pas ouvrir les fichiers .ogg. Avec Opus, attendez la fin de l’enregistrement pour l’écouter. Si l’app se ferme de manière inattendue, l’audio Opus déjà écrit est récupéré à la réouverture. La dernière page Ogg incomplète est supprimée ; la fin peut donc être perdue. Opus peut être indisponible sur certains appareils ; l’option est alors désactivée avec le motif indiqué.",
-            "L'app elle-même n'envoie ni audio ni statistiques d'utilisation. Google Play Billing (services Google Play) communique avec Google pour traiter l'achat facultatif et vérifier le droit à Pro ; sa bibliothèque envoie aussi ses propres diagnostics d'utilisation et d'erreurs. Sans publicité, compte ni stockage audio dans le cloud.",
-            "Aucune E/S disque ni allocation IPC sur le thread de capture audio. La synchronisation garantie avec un seul écrivain élimine les coupures et les pauses du ramasse-miettes.",
+            "Vous venez de jouer un riff à garder ou d'exprimer une idée à voix haute ? Touchez Sauvegarder et Audio Blackbox écrit l'audio du tampon depuis la dernière sauvegarde (tout le tampon la première fois) dans un fichier local. Direct sauvegarde l’audio du tampon précédant le toucher et continue dans un seul fichier. Le temps d'enregistrement en direct est limité à 2 heures en version gratuite ; le fichier est ensuite sauvegardé automatiquement. Il peut dépasser 2 heures car il inclut le passé du tampon. Pro, en achat unique, supprime cette limite de temps. Si l’app se ferme de manière inattendue, l’audio sauvegardé peut être récupérable, mais la fin peut être perdue et certains lecteurs peuvent ne pas ouvrir le fichier. Les fichiers Direct sont en .aac (ADTS) avec AAC (par défaut), lisibles pendant l’enregistrement, ou en .ogg avec Opus, à écouter une fois l’enregistrement terminé. Le format audio de sauvegarde est gratuit, sans Pro : AAC (par défaut) crée des fichiers .m4a avec Sauvegarder, ou choisissez Opus (.ogg) pour Sauvegarder et Direct. AAC (.m4a) : compatibilité plus large. Opus (.ogg) : fichiers vocaux plus petits. Certains lecteurs et applications de messagerie peuvent ne pas les ouvrir. Avec AAC sélectionné : Direct reste en AAC (.aac), lisible pendant l’enregistrement. Avec Opus, attendez la fin de l’enregistrement pour l’écouter. À la réouverture après une fermeture inattendue, l’audio Opus déjà écrit est récupéré ; la dernière page Ogg incomplète est supprimée, la fin peut donc être perdue. Opus peut être indisponible sur certains appareils ; l’option est alors désactivée avec le motif indiqué.",
+            "L'app elle-même n'envoie ni audio ni statistiques d'utilisation. Google Play Billing (services Google Play) communique avec Google pour traiter l'achat facultatif et vérifier le droit à Pro ; sa bibliothèque envoie aussi ses propres diagnostics d'utilisation et d'erreurs. Sans publicité, compte ni stockage audio dans le cloud. Les fichiers que vous partagez via le panneau de partage Android vont là où vous choisissez de les envoyer.",
+            "Le thread de capture audio est conçu pour éviter les écritures sur disque et les allocations de mémoire. La sauvegarde lit le tampon par petits blocs afin de limiter la durée des interruptions de la capture.",
             "Quand une autre app au premier plan utilise le microphone, Android rend notre flux silencieux au lieu de le faire échouer. Le service est conçu pour le détecter, se mettre en pause, puis reprendre dès que le micro est libre. Les fichiers enregistrés sont conçus pour inclure du silence pour la période de pause, mais ce silence peut être raccourci ou absent, de sorte que la durée dans le fichier peut différer du temps réel.",
-            "Le service au premier plan, avec notification active et guide d'exclusion des optimisations de batterie du fabricant, maintient l'enregistrement sans interruption même lorsque l'écran est éteint.",
+            "Un service au premier plan avec notification active et un parcours guidé pour l'optimisation de batterie du fabricant sont conçus pour maintenir l'enregistrement lorsque l'écran est éteint. Certains fabricants de téléphones limitent encore les apps en arrière-plan, et les appels ou d'autres apps utilisant le microphone mettent l'enregistrement en pause.",
             "Écoutez, parcourez, supprimez et partagez vos enregistrements .m4a / .aac (AAC) ou .ogg (Opus) via le panneau de partage Android. Un widget sur l'écran d'accueil démarre ou arrête l'enregistrement d'un geste."
           ],
           "author": {
@@ -1635,7 +1635,7 @@
               "name": "Qu'est-ce qu'un enregistreur rétroactif ou à tampon toujours actif ?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "C'est un enregistreur qui capture en continu dans un tampon mémoire de taille fixe, pour sauvegarder ce qui a déjà été dit, pas seulement ce qui suit le lancement de l'enregistrement. Direct sauvegarde l’audio du tampon précédant le toucher et continue dans un seul fichier : .aac (ADTS) avec AAC (par défaut), lisible pendant l’enregistrement, ou .ogg avec Opus, à écouter une fois l’enregistrement terminé. Le temps d'enregistrement en direct est limité à 2 heures en version gratuite ; le fichier est ensuite sauvegardé automatiquement. Il peut dépasser 2 heures car il inclut le passé du tampon. Pro, en achat unique, supprime cette limite de temps."
+                "text": "C'est un enregistreur qui capture en continu dans un tampon mémoire de taille fixe, pour sauvegarder ce qui a déjà été dit, pas seulement ce qui suit le lancement de l'enregistrement. Direct sauvegarde l’audio du tampon précédant le toucher et continue d’enregistrer dans un seul fichier. En version gratuite, Direct est limité à 2 heures ; le fichier est ensuite sauvegardé automatiquement, et il peut dépasser 2 heures car il inclut le passé du tampon. Pro, en achat unique, supprime cette limite de temps."
               }
             },
             {
@@ -1756,7 +1756,7 @@
         },
         {
           "name": "twitter:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-fr.png"
         },
         {
           "name": "twitter:title",
@@ -1768,19 +1768,19 @@
         },
         {
           "property": "og:image:alt",
-          "content": "Visuel Audio Blackbox : un tampon continu de son ambiant pour Android, au style de tableau de bord d’aviation."
+          "content": "Audio Blackbox : l'icône de l'app, un enregistreur de vol, à côté du nom Audio Blackbox et de la phrase Sauvegardez le passé récent, quand vous voulez."
         },
         {
           "property": "og:image:height",
-          "content": "500"
+          "content": "630"
         },
         {
           "property": "og:image:width",
-          "content": "1024"
+          "content": "1200"
         },
         {
           "property": "og:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-fr.png"
         },
         {
           "property": "og:locale:alternate",
@@ -1904,11 +1904,11 @@
             "it"
           ],
           "featureList": [
-            "Hai appena suonato un riff da conservare o espresso un'idea ad alta voce? Tocca Salva e Audio Blackbox scrive l'audio nel buffer dall'ultimo salvataggio (l'intero buffer la prima volta) in un file locale. Live salva l’audio nel buffer precedente al tocco e continua in un unico file: .aac (ADTS) con AAC (predefinito), riproducibile durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live. Il formato audio di salvataggio è gratuito, senza Pro: AAC (predefinito) crea file .m4a con Salva, oppure scegli Opus (.ogg) per Salva e Live. AAC offre maggiore compatibilità. Opus crea file vocali più piccoli. Alcuni lettori e app di messaggistica potrebbero non aprire i file .ogg. Con Opus, attendi la fine della registrazione prima di ascoltarla. Se l’app si chiude inaspettatamente, l’audio Opus già scritto viene recuperato alla riapertura. L’ultima pagina Ogg incompleta viene scartata, quindi la parte finale può andare persa. Opus potrebbe non essere disponibile su alcuni dispositivi; in quel caso l’opzione è disabilitata con il motivo indicato.",
-            "L'app stessa non invia audio né analisi di utilizzo. Google Play Billing (servizi Google Play) comunica con Google per elaborare l'acquisto facoltativo e verificare il diritto a Pro; la libreria invia anche la propria diagnostica di utilizzo ed errori. Nessuna pubblicità, account o archiviazione audio nel cloud.",
-            "Nessun I/O su disco e nessuna allocazione IPC sul thread di cattura audio. La sincronizzazione garantita con un solo scrittore elimina interruzioni e pause della garbage collection.",
+            "Hai appena suonato un riff da conservare o espresso un'idea ad alta voce? Tocca Salva e Audio Blackbox scrive l'audio nel buffer dall'ultimo salvataggio (l'intero buffer la prima volta) in un file locale. Live salva l’audio nel buffer precedente al tocco e continua in un unico file. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live. Se l’app si chiude inaspettatamente, l'audio salvato può essere recuperabile, ma la parte finale può andare persa e alcuni lettori potrebbero non aprire il file. I file Live sono .aac (ADTS) con AAC (predefinito), riproducibili durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il formato audio di salvataggio è gratuito, senza Pro: AAC (predefinito) crea file .m4a con Salva, oppure scegli Opus (.ogg) per Salva e Live. AAC (.m4a): maggiore compatibilità. Opus (.ogg): file vocali più piccoli. Alcuni lettori e app di messaggistica potrebbero non aprirli. Con AAC selezionato: Live resta in AAC (.aac), riproducibile durante la registrazione. Con Opus, attendi la fine della registrazione prima di ascoltarla. Alla riapertura dopo una chiusura inaspettata, l’audio Opus già scritto viene recuperato; l’ultima pagina Ogg incompleta viene scartata, quindi la parte finale può andare persa. Opus potrebbe non essere disponibile su alcuni dispositivi; in quel caso l’opzione è disabilitata con il motivo indicato.",
+            "L'app stessa non invia audio né analisi di utilizzo. Google Play Billing (servizi Google Play) comunica con Google per elaborare l'acquisto facoltativo e verificare il diritto a Pro; la libreria invia anche la propria diagnostica di utilizzo ed errori. Nessuna pubblicità, account o archiviazione audio nel cloud. I file che condividi tramite il pannello di condivisione Android vanno dove scegli di inviarli.",
+            "Il thread di cattura audio è progettato per evitare scritture su disco e allocazioni di memoria. Il salvataggio legge il buffer a piccoli blocchi per mantenere brevi le interruzioni della cattura.",
             "Quando un'altra app in primo piano occupa il microfono, Android silenzia il nostro flusso invece di farlo fallire. Il servizio è progettato per rilevarlo, andare in pausa e riprendere appena il microfono è libero. I file salvati sono progettati per includere silenzio per il tratto in pausa, ma tale silenzio può essere accorciato o mancare, quindi i tempi nel file possono differire dal tempo reale.",
-            "Un servizio in primo piano con notifica attiva e una guida per escludere l'app dall'ottimizzazione della batteria del produttore mantengono la registrazione senza interruzioni anche a schermo spento.",
+            "Un servizio in primo piano con notifica attiva e un percorso guidato per l'ottimizzazione della batteria del produttore sono progettati per mantenere la registrazione a schermo spento. Alcuni produttori di telefoni limitano ancora le app in background, e le chiamate o altre app che usano il microfono mettono in pausa la registrazione.",
             "Ascolta, scorri, elimina e condividi le registrazioni .m4a / .aac (AAC) o .ogg (Opus) tramite il pannello di condivisione Android. Un widget sulla schermata iniziale avvia o ferma la registrazione con un tocco."
           ],
           "author": {
@@ -1954,7 +1954,7 @@
               "name": "Cos'è un registratore retroattivo o con buffer sempre attivo?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "È un registratore che cattura continuamente in un buffer di memoria di dimensioni fisse, per salvare ciò che è già stato detto invece di solo quello che viene dopo aver premuto registra. Live salva l’audio nel buffer precedente al tocco e continua in un unico file: .aac (ADTS) con AAC (predefinito), riproducibile durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live."
+                "text": "È un registratore che cattura continuamente in un buffer di memoria di dimensioni fisse, per salvare ciò che è già stato detto invece di solo quello che viene dopo aver premuto registra. Live salva l’audio nel buffer precedente al tocco e continua a registrare in un unico file. Nel piano gratuito, Live è limitato a 2 ore; poi il file viene salvato automaticamente e può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live."
               }
             },
             {
@@ -2075,7 +2075,7 @@
         },
         {
           "name": "twitter:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-it.png"
         },
         {
           "name": "twitter:title",
@@ -2087,19 +2087,19 @@
         },
         {
           "property": "og:image:alt",
-          "content": "Grafica di Audio Blackbox: un buffer continuo di audio ambientale per Android con lo stile di un pannello di strumenti di aviazione."
+          "content": "Audio Blackbox: l'icona dell'app, un registratore di volo, accanto al nome Audio Blackbox e alla frase Salva il passato recente, quando vuoi."
         },
         {
           "property": "og:image:height",
-          "content": "500"
+          "content": "630"
         },
         {
           "property": "og:image:width",
-          "content": "1024"
+          "content": "1200"
         },
         {
           "property": "og:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-it.png"
         },
         {
           "property": "og:locale:alternate",
@@ -2223,11 +2223,11 @@
             "it"
           ],
           "featureList": [
-            "Acabou de tocar um riff que vale guardar ou falar uma ideia em voz alta? Toque em Salvar e o Audio Blackbox grava o áudio do buffer desde o último salvamento (o buffer inteiro na primeira vez) em um arquivo local. Ao vivo salva o áudio do buffer anterior ao toque e continua em um único arquivo: .aac (ADTS) com AAC (padrão), reproduzível durante a gravação, ou .ogg com Opus, que exige aguardar o término para ouvir. O tempo de gravação ao vivo é limitado a 2 horas no plano gratuito; depois, o arquivo é salvo automaticamente. O arquivo pode ultrapassar 2 horas porque inclui o passado do buffer. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo. Formato ao salvar é gratuito, sem precisar do Pro: AAC (padrão) salva arquivos .m4a ao tocar em Salvar, ou escolha Opus (.ogg) para Salvar e Ao vivo. AAC (.m4a): maior compatibilidade. Opus (.ogg): voz em arquivos menores. Alguns players e apps de mensagem podem não abrir. Com AAC selecionado: Ao vivo continua em AAC (.aac), reproduzível durante a gravação. Para ouvir a gravação em Opus, aguarde o término. Se o app fechar inesperadamente, o trecho já salvo pode ser recuperado, mas o final pode se perder e alguns players podem não abrir o arquivo. Ao reabrir após um fechamento inesperado, o áudio Opus já gravado é recuperado; a última página Ogg incompleta é descartada, então o final pode se perder. Opus pode estar indisponível em alguns aparelhos; a opção fica desativada com o motivo indicado.",
-            "O próprio app não envia áudio nem analytics de uso. O Google Play Billing (serviços do Google Play) se comunica com o Google para processar a compra opcional e verificar o direito ao Pro; a biblioteca também envia seus próprios diagnósticos de uso e erros. Sem anúncios, conta ou armazenamento de áudio na nuvem.",
-            "Zero E/S de disco e zero alocações de IPC na thread de captura de áudio. A sincronização garantida com um único escritor elimina falhas e pausas de coleta de lixo.",
+            "Acabou de tocar um riff que vale guardar ou falar uma ideia em voz alta? Toque em Salvar e o Audio Blackbox grava o áudio do buffer desde o último salvamento (o buffer inteiro na primeira vez) em um arquivo local. Ao vivo salva o áudio do buffer anterior ao toque e continua em um único arquivo. O tempo de gravação ao vivo é limitado a 2 horas no plano gratuito; depois, o arquivo é salvo automaticamente. O arquivo pode ultrapassar 2 horas porque inclui o passado do buffer. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo. Se o app fechar inesperadamente, o áudio salvo pode ser recuperável, mas o final pode se perder e alguns players podem não abrir o arquivo. Os arquivos do Ao vivo são .aac (ADTS) com AAC (padrão), reproduzíveis durante a gravação, ou .ogg com Opus, que exige aguardar o término para ouvir. O formato ao salvar é gratuito, sem precisar do Pro: AAC (padrão) salva arquivos .m4a ao tocar em Salvar, ou escolha Opus (.ogg) para Salvar e Ao vivo. AAC (.m4a): maior compatibilidade. Opus (.ogg): voz em arquivos menores. Alguns players e apps de mensagem podem não abrir. Com AAC selecionado: Ao vivo continua em AAC (.aac), reproduzível durante a gravação. Para ouvir a gravação em Opus, aguarde o término. Ao reabrir após um fechamento inesperado, o áudio Opus já gravado é recuperado; a última página Ogg incompleta é descartada, então o final pode se perder. Opus pode estar indisponível em alguns aparelhos; a opção fica desativada com o motivo indicado.",
+            "O próprio app não envia áudio nem analytics de uso. O Google Play Billing (serviços do Google Play) se comunica com o Google para processar a compra opcional e verificar o direito ao Pro; a biblioteca também envia seus próprios diagnósticos de uso e erros. Sem anúncios, conta ou armazenamento de áudio na nuvem. Os arquivos que você compartilha pela folha de compartilhamento do Android vão para onde você escolher enviá-los.",
+            "A thread de captura de áudio foi projetada para evitar gravações em disco e alocações de memória. Salvar lê o buffer em pequenos blocos para manter curtas as interrupções na captura.",
             "Quando outro app em primeiro plano assume o microfone, o Android silencia nosso fluxo em vez de encerrá-lo com erro. O serviço foi projetado para detectar isso, pausar e retomar assim que o microfone ficar livre. Os arquivos salvos foram projetados para incluir silêncio no trecho pausado, mas esse silêncio pode ser encurtado ou estar ausente, então o tempo no arquivo pode diferir do tempo real.",
-            "O serviço em primeiro plano, com notificação ativa e orientação para dispensar a otimização de bateria do fabricante, mantém a gravação sem interrupções mesmo com a tela apagada.",
+            "Um serviço em primeiro plano com notificação ativa e um fluxo guiado para a otimização de bateria do fabricante foram projetados para manter a gravação com a tela apagada. Alguns fabricantes de celular ainda limitam apps em segundo plano, e chamadas ou outros apps que usam o microfone pausam a gravação.",
             "Ouça, avance, apague e compartilhe as gravações .m4a / .aac (AAC) ou .ogg (Opus) pela folha de compartilhamento do Android. Um widget na tela inicial liga ou desliga a gravação com um toque."
           ],
           "author": {
@@ -2273,7 +2273,7 @@
               "name": "O que é um gravador retroativo ou de buffer sempre ativo?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "É um gravador que captura continuamente em um buffer de memória de tamanho fixo, para salvar o que já foi dito, além do que vem depois de apertar gravar. Ao vivo salva o áudio do buffer anterior ao toque e continua em um único arquivo: .aac (ADTS) com AAC (padrão), reproduzível durante a gravação, ou .ogg com Opus, que exige aguardar o término para ouvir. O tempo de gravação ao vivo é limitado a 2 horas no plano gratuito; depois, o arquivo é salvo automaticamente. O arquivo pode ultrapassar 2 horas porque inclui o passado do buffer. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo."
+                "text": "É um gravador que captura continuamente em um buffer de memória de tamanho fixo, para salvar o que já foi dito, além do que vem depois de apertar gravar. Ao vivo salva o áudio do buffer anterior ao toque e continua gravando em um único arquivo. No plano gratuito, Ao vivo é limitado a 2 horas; depois, o arquivo é salvo automaticamente, e ele pode ultrapassar 2 horas porque inclui o passado do buffer. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo."
               }
             },
             {
@@ -2394,7 +2394,7 @@
         },
         {
           "name": "twitter:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-pt-br.png"
         },
         {
           "name": "twitter:title",
@@ -2406,19 +2406,19 @@
         },
         {
           "property": "og:image:alt",
-          "content": "Arte do Audio Blackbox: um buffer contínuo de áudio ambiente para Android com visual de painel de instrumentos de aviação."
+          "content": "Audio Blackbox: o ícone do app, um gravador de voo, ao lado do nome Audio Blackbox e da frase Salve o passado recente, quando quiser."
         },
         {
           "property": "og:image:height",
-          "content": "500"
+          "content": "630"
         },
         {
           "property": "og:image:width",
-          "content": "1024"
+          "content": "1200"
         },
         {
           "property": "og:image",
-          "content": "https://audioblackbox.machado.cc/assets/feature_graphic.png"
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-pt-br.png"
         },
         {
           "property": "og:locale:alternate",

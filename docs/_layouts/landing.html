@@ -1,4 +1,5 @@
 {% assign t = site.data.landing[page.locale] %}
+{% if page.lang == "en" %}{% assign og_image = "https://audioblackbox.machado.cc/assets/og-home-b.png" %}{% else %}{% assign og_image = "https://audioblackbox.machado.cc/assets/og-home-b-" | append: page.lang | downcase | append: ".png" %}{% endif %}
 <!DOCTYPE html>
 <html lang="{{ page.lang }}">
 <head>
@@ -28,16 +29,16 @@
   {% endif %}{% endfor %}
   <meta property="og:title" content="{{ t.title | escape }}">
   <meta property="og:description" content="{{ t.social_description | escape }}">
-  <meta property="og:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
-  <meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="500">
-  <meta property="og:image:alt" content="{{ t.image_alt | escape }}">
+  <meta property="og:image" content="{{ og_image }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ t.og_image_alt | default: 'Audio Blackbox' | escape }}">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ t.title | escape }}">
   <meta name="twitter:description" content="{{ t.social_description | escape }}">
-  <meta name="twitter:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
+  <meta name="twitter:image" content="{{ og_image }}">
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Audio Blackbox","url":"https://audioblackbox.machado.cc/"}</script>
   <!-- Structured Data: MobileApplication (a schema.org subtype of SoftwareApplication) -->
@@ -69,7 +70,7 @@
     "de",
     "it"
   ],
-  "featureList": [{{ t.feature_lookback_desc | strip_html | jsonify }}, {{ t.feature_network_desc | strip_html | jsonify }}, {{ t.feature_capture_desc | strip_html | jsonify }}, {{ t.feature_interrupt_desc | strip_html | jsonify }}, {{ t.feature_battery_desc | strip_html | jsonify }}, {{ t.feature_player_desc | strip_html | jsonify }}],
+  "featureList": [{% if t.feature_lookback_details %}{{ t.feature_lookback_desc | append: " " | append: t.feature_lookback_details | strip_html | jsonify }}{% else %}{{ t.feature_lookback_desc | strip_html | jsonify }}{% endif %}, {{ t.feature_network_desc | strip_html | jsonify }}, {{ t.feature_capture_desc | strip_html | jsonify }}, {{ t.feature_interrupt_desc | strip_html | jsonify }}, {{ t.feature_battery_desc | strip_html | jsonify }}, {{ t.feature_player_desc | strip_html | jsonify }}],
   "author": {
     "@type": "Person",
     "name": "Alexandre Machado",
@@ -101,7 +102,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <style>
     /*
@@ -191,7 +192,7 @@
       --text-muted: var(--color-text-muted);
       --text-dim: var(--color-text-dim);
 
-      --stencil: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --stencil: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     * {
@@ -201,7 +202,7 @@
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: var(--bg-dark);
       color: var(--text-main);
       line-height: 1.6;
@@ -455,7 +456,7 @@
       font-size: 0.78rem;
       color: var(--text-muted);
       margin-bottom: 8px;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Roboto Mono', monospace;
     }
 
     .vu-meter-bars {
@@ -695,7 +696,7 @@
       font-size: 3.5rem;
       font-weight: 800;
       color: var(--primary);
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Roboto Mono', monospace;
       line-height: 1;
       margin-bottom: 8px;
     }
@@ -1103,7 +1104,7 @@
             <div class="buffer-widget">
               <div class="buffer-label-row">
                 <span style="color:var(--text-muted)">{{ t.buffer_retention }}</span>
-                <span id="buffer-stat-text" style="font-family:'JetBrains Mono'; color:var(--text-main); font-weight:600;">29:51 / 30:00 (54.9 {{ t.mb }})</span>
+                <span id="buffer-stat-text" style="font-family:'Roboto Mono'; color:var(--text-main); font-weight:600;">29:51 / 30:00 (54.9 {{ t.mb }})</span>
               </div>
               <div class="buffer-track">
                 <div class="buffer-progress"></div>
@@ -1137,9 +1138,9 @@
         <p style="margin-bottom:20px;">
           {{ t.overview_detail }}
         </p>
-        <p>
+        {% if t.overview_privacy %}<p>
           {{ t.overview_privacy }}
-        </p>
+        </p>{% endif %}
       </div>
     </div>
   </section>
@@ -1181,12 +1182,13 @@
           <div class="feature-icon-wrapper icon-orange">⏱</div>
           <h3>{{ t.feature_lookback }}</h3>
           <p>{{ t.feature_lookback_desc }}</p>
+          {% if t.feature_lookback_details %}<details style="margin-top:12px;"><summary style="cursor:pointer; color:var(--primary-light);">{{ t.feature_lookback_details_summary }}</summary><p>{{ t.feature_lookback_details }}</p></details>{% endif %}
         </div>
 
         <div class="feature-card">
           <div class="feature-icon-wrapper icon-green">🛡</div>
           <h3>{{ t.feature_network }}</h3>
-          <p>{{ t.feature_network_desc }}</p>
+          {% if t.feature_network_short %}<p><a href="#privacy">{{ t.feature_network_short }}</a></p>{% else %}<p>{{ t.feature_network_desc }}</p>{% endif %}
         </div>
 
         <div class="feature-card">
@@ -1217,7 +1219,7 @@
       <!-- Living Design Model Banner -->
       <div style="margin-top: 32px; background: linear-gradient(135deg, rgba(255,87,34,0.12) 0%, rgba(17,24,39,0.9) 100%); border: 1px solid rgba(255,87,34,0.3); border-radius: var(--radius-lg); padding: 28px 32px; display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap;">
         <div>
-          <div style="font-family:'JetBrains Mono', monospace; font-size:0.75rem; font-weight:700; color:var(--primary-light); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:6px;">{{ t.design_tag }}</div>
+          <div style="font-family:'Roboto Mono', monospace; font-size:0.75rem; font-weight:700; color:var(--primary-light); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:6px;">{{ t.design_tag }}</div>
           <h3 style="font-size:1.4rem; font-weight:800; color:var(--text-main); margin-bottom:8px;">{{ t.design_title }}</h3>
           <p style="color:var(--text-muted); max-width:600px; font-size:0.95rem;">
             {{ t.design_desc }}
@@ -1244,7 +1246,7 @@
           <div class="calc-control">
             <div class="calc-label">
               <span>{{ t.retention_label }}</span>
-              <span id="calc-min-val" style="color:var(--primary); font-family:'JetBrains Mono'">{{ t.minutes_initial }}</span>
+              <span id="calc-min-val" style="color:var(--primary); font-family:'Roboto Mono'">{{ t.minutes_initial }}</span>
             </div>
             <input type="range" min="5" max="120" value="30" step="5" class="calc-slider" id="calc-slider" oninput="updateMemoryCalc()" aria-label="{{ t.retention_aria | escape }}">
           </div>
@@ -1254,7 +1256,7 @@
               <span id="calc-quality-label">{{ t.quality_label }}</span>
               <span style="color:var(--text-muted)" id="calc-format-label">{{ t.format_initial }}</span>
             </div>
-            <select id="calc-rate-select" aria-labelledby="calc-quality-label" onchange="updateMemoryCalc()" style="width:100%; padding:12px; border-radius:var(--radius-sm); background:var(--cockpit-panel-raised); color:var(--text-main); border:1px solid var(--border-color); outline:none; font-family:'Inter'">
+            <select id="calc-rate-select" aria-labelledby="calc-quality-label" onchange="updateMemoryCalc()" style="width:100%; padding:12px; border-radius:var(--radius-sm); background:var(--cockpit-panel-raised); color:var(--text-main); border:1px solid var(--border-color); outline:none; font-family:'Roboto'">
               <option value="16000:1" selected>{{ t.preset_voice }}</option>
               <option value="32000:1">{{ t.preset_balanced }}</option>
               <option value="44100:2">{{ t.preset_fidelity }}</option>

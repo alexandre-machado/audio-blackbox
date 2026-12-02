@@ -48,7 +48,7 @@
 body {
   margin: 0;
   padding: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--color-cockpit-bg);
   color: var(--color-text-stencil);
   line-height: 1.6;
@@ -71,7 +71,7 @@ body {
 .breadcrumb {
   margin-bottom: 24px;
   font-size: 0.9rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Roboto Mono', monospace;
   background: var(--color-cockpit-panel);
   border: 1px solid var(--color-cockpit-border);
   padding: 8px 16px;
@@ -166,7 +166,7 @@ body {
 .markdown-body code,
 .markdown-body kbd,
 .markdown-body pre {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Roboto Mono', monospace;
   font-size: 0.85em;
 }
 

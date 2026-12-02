@@ -13,6 +13,6 @@ ${noindex ? '' : meta('og:url',absolute(path),true)}${meta('og:site_name','Audio
 ${meta('og:image',absolute('/assets/feature_graphic.png'),true)}${meta('twitter:image',absolute('/assets/feature_graphic.png'))}
 ${meta('twitter:card','summary_large_image')}${meta('twitter:title',seoTitle)}${meta('twitter:description',config.description)}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${relative('/assets/css/style.css')}">`;
 }
