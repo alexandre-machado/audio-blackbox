@@ -203,13 +203,19 @@ The mARC gate does not check CI ("check CI separately"), so this repository adds
 - **State the CI conclusion for the reviewed SHA, checked with `gh pr checks`, not assumed.**
   On [#278](https://github.com/alexandre-machado/audio-blackbox/pull/278) (2026-09-02) both
   reviewers issued PASS at a SHA whose `Android / Instrumented tests and screenshots` job (then
-  `instrumented-tests`) was failing; neither had looked. A green suite is not sufficient for a
+  `instrumented-tests`) was failing; neither had looked. That failure turned out to be
+  environmental, but nothing in the process would have distinguished it from a real regression.
+  A green suite is not sufficient for a
   PASS, but a red one forbids issuing one silently.
 - **Cite the run ID.** `gh pr checks` shows only the latest attempt: the #278 failure was attempt 1
   of run `33637986231`, attempt 2 went green, and the same command now shows nothing wrong. Re-check
   immediately before merging.
-- **If CI for the reviewed SHA has not completed,** wait, or name the still-running jobs in the
-  marker; a verdict may rest on a pending pipeline only when it says so, never on an unexamined one.
+- **If CI for the reviewed SHA has not completed,** do not issue a verdict on it. Wait, or post the
+  marker saying explicitly which jobs were still running and that the verdict is withheld pending
+  them; a verdict may rest on a pending pipeline only when it says so, never on an unexamined one.
+  (Open owner question, PR #526: mARC's `merge_gate.py` requires exactly one
+  `verdict: PASS|ADVISE|BLOCK` line, so a withheld marker makes the gate block until a final one
+  is posted.)
 
 Use the current display/check names from `gh pr checks` in the CI conclusion, not job ids.
 For older PR markers, #471 renamed checks as follows (job ids remain unchanged):
