@@ -190,9 +190,17 @@ Both specialists must post explicit, grep-verifiable approval markers in PR revi
 
 A review that was performed but not posted has not passed the gate. Findings returned to
 whoever dispatched the reviewer are a convenience; the PR comment beginning with the fixed
-string `## @sec review` / `## @rev review` is the artifact. Whoever merges verifies it exists
-with `gh pr view <N> --json comments`, never by trusting a reviewer's own report that it was
-posted.
+string `## marc:sec review` / `## marc:rev review` is the artifact. Whoever merges verifies it
+exists with `gh pr view <N> --json comments`, never by trusting a reviewer's own report that it
+was posted.
+
+The older `## @sec review` / `## @rev review` headings are accepted **as legacy only**: markers
+already posted in that form (up to and including PR #525) stay valid, and the plugin's merge gate
+reads both forms, so nothing needs reposting. New reviews use the `marc:` form because a bare
+`@sec` or `@rev` in a GitHub comment notifies the real accounts with those names. When a review
+comment or PR body must name a reviewer role, write it in backticks (`` `@rev` ``) or as
+`marc:rev`, never as a bare handle. (Owner question 2026-12-02, AB-0212-07; the `marc:` form
+comes from the mARC plugin's #419, step 2.)
 
 The reverse failure is worse and has happened here:
 [#207](https://github.com/alexandre-machado/audio-blackbox/pull/207) merged at `14:26:35Z`
