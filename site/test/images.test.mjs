@@ -21,7 +21,12 @@ test('image sources exist; the icon matches the manifest; CI-owned captures only
   for (const [path, expected] of Object.entries(manifest.sources)) {
     assert.ok(existsSync(join(root, path)), `${path} missing`);
     if (sha(join(root, path)) === expected) continue;
-    if (ciOwned(path)) t.diagnostic(`STALE: ${path} was refreshed by CI after the derivatives were built; ${hint}`);
+    if (ciOwned(path)) {
+      const message = `STALE: ${path} was refreshed by CI after the derivatives were built; ${hint}`;
+      t.diagnostic(message);
+      // Surface it as a GitHub Actions annotation so a stale home screenshot is visible on a green run (PR #521 REV-10).
+      if (process.env.GITHUB_ACTIONS) console.log(`::warning file=${path}::${message}`);
+    }
     else assert.fail(`${path} changed since the derivatives were built; ${hint}`);
   }
 });
