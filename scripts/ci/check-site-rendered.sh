@@ -14,7 +14,7 @@
 #     BOM-prefixed page as a static file and copies it raw, so this can leak even when the
 #     build itself works).
 # and if the production analytics blocks did not render: every page in ANALYTICS_PAGES must
-# carry exactly one GA4 (googletagmanager.com/gtag/js) and Clarity (clarity.ms/tag) loader.
+# carry exactly one Google Tag Manager (googletagmanager.com/gtm.js) and one Clarity (clarity.ms/tag) loader.
 # That catches a missing JEKYLL_ENV=production, which the Liquid scan alone would not.
 # It also validates every landing page's language/SEO links and JSON-LD, including verbatim
 # FAQ equality (#421/#425). Requires `ruby` on PATH, provided by the Pages build.
@@ -85,7 +85,7 @@ for page in "${ANALYTICS_PAGES[@]}"; do
     leaks=1
     continue
   fi
-  for tag in 'googletagmanager.com/gtag/js' 'clarity.ms/tag'; do
+  for tag in 'googletagmanager.com/gtm.js' 'clarity.ms/tag'; do
     rc=0
     occurrences="$(grep -oF "$tag" "$f" | wc -l)" || rc=$?
     if [ "$rc" -ge 2 ]; then

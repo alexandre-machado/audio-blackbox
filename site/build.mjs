@@ -24,7 +24,7 @@ async function emit(path, content) { const target=join(dist,path); await mkdir(d
 // Preserve production analytics from the existing source, without a Liquid runtime.
 function analytics(source) {
   const block=source.match(/\{% if jekyll.environment == 'production' %\}([\s\S]*?)\{% endif %\}\s*<\/head>/)?.[1] ?? '';
-  return block.replace(/\{%[^%]*%\}/g,'').replace(/\{\{ site\.(google_analytics|clarity_id) \}\}/g,(_,key)=>config[key] ?? '');
+  return block.replace(/\{%[^%]*%\}/g,'').replace(/\{\{ site\.(clarity_id|gtm_id) \}\}/g,(_,key)=>config[key] ?? '');
 }
 function headOf(source) { return source.match(/<head>([\s\S]*?)<\/head>/)[1].replace(/\{% if jekyll.environment == 'production' %\}[\s\S]*/,analytics(source)); }
 const landing = await read('_layouts/landing.html');
