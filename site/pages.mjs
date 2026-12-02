@@ -6,7 +6,7 @@ export const PAGES = [
   {slug: 'how-it-works', id: 'what-is', tag: 'nav_overview', title: 'overview_title', desc: 'page_how_desc', extraIds: ['how-to-use']},
   {slug: 'use-cases', id: 'use-cases', tag: 'nav_usecases', title: 'usecases_title', desc: 'page_usecases_desc'},
   {slug: 'features', id: 'features', tag: 'nav_features', title: 'features_title', desc: 'page_features_desc', extraIds: ['screenshots', 'privacy']},
-  {slug: 'specs', id: 'specs', tag: 'nav_specs', title: 'memory_title', desc: 'page_specs_desc'},
+  {slug: 'specs', id: 'specs', tag: 'nav_specs', title: 'memory_title', desc: 'page_specs_desc', cardTitle: 'home_specs_title', cardDesc: 'home_specs_desc'},
   {slug: 'pro', id: 'pricing', tag: 'nav_pro', title: 'pro_title', desc: 'page_pro_desc'},
   {slug: 'faq', id: 'faq', tag: 'nav_faq', title: 'faq_title', desc: 'page_faq_desc'},
   {slug: 'download', id: 'download', tag: 'nav_download', title: 'download_title', desc: 'page_download_desc'}
