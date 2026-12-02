@@ -68,5 +68,5 @@ export function layout({head,body,scripts='',context,detect=false}) {
   return `<!DOCTYPE html>\n<html lang="${context.page.lang}"><head><script>document.documentElement.classList.add('js')</script>${detect ? detectScript(context.languages) : ''}${head}${head.includes('family=Roboto') ? '' : fontsDeferred}
 <link rel="stylesheet" href="${relative('/assets/css/tokens.css')}">
 <link rel="stylesheet" href="${relative('/assets/css/shell.css')}"></head>
-<body>${header(context)}${body}${footer(context)}${menuScript}${clickScript}${scripts}</body></html>\n`;
+<body>${header(context)}${body}${footer(context)}${menuScript}${clickScript(context.languages)}${scripts}</body></html>\n`;
 }
