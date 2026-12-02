@@ -201,7 +201,7 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 .crumbs { margin-bottom: 28px; }
 .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; padding: 0; list-style: none; font: 500 0.82rem/1.4 var(--font-mono); letter-spacing: 0.02em; color: var(--color-text-muted); }
 .crumbs li { display: flex; align-items: center; gap: 10px; }
-.crumbs li:not(:last-child)::after { content: "/" / ""; color: var(--reg); }  /* trailing, so a wrapped line never starts with a separator */
+.crumbs li:not(:last-child)::after { content: "/"; content: "/" / ""; color: var(--reg); }  /* plain value first: browsers without alt-text syntax (Safari <17.4, Firefox <128) keep the "/" */  /* trailing, so a wrapped line never starts with a separator */
 .crumbs a, .crumbs [aria-current] { display: block; padding: 8px 0; }
 .crumbs a { color: var(--color-text-muted); text-decoration: none; }
 .crumbs a:hover { color: var(--color-flight-orange-light); }
