@@ -220,7 +220,7 @@ mus_good:
   - Enregistrer vos partenaires de groupe ou d'autres personnes peut nécessiter leur consentement. Demandez d'abord et vérifiez les lois locales sur l'enregistrement.
 mus_calc_link: Voir la mémoire qu'occupe une fenêtre de rétention
 mus_more_title: Plus de riffs
-mus_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont enregistrés sur votre téléphone et vous seul décidez de les partager : vos idées restent à vous."
+mus_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont stockés sur votre téléphone et vous seul décidez de les partager ou non : vos idées restent à vous."
 mus_shorts_intro: Rien n'est demandé à YouTube tant que vous n'appuyez pas sur lecture.
 mus_play_label: "Lire le short {n} : {caption}"
 mus_poster_label: Short {n}

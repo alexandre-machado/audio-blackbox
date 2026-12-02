@@ -280,7 +280,7 @@ test('musicians page: the random pick shows every Short exactly once for each po
 test('breadcrumb separators are silent for screen readers (empty alt text)', () => {
   // PR #536 review REV-1: the visual "/" must not be announced.
   const css = readFileSync(join(dist, 'assets/css/home.css'), 'utf8');
-  assert.match(css, /\.crumbs li:not\(:last-child\)::after\s*\{[^}]*content:\s*"\/"\s*\/\s*""/);
+  assert.match(css, /\.crumbs li:not\(:last-child\)::after\s*\{\s*content:\s*"\/";\s*content:\s*"\/"\s*\/\s*""/);
 });
 test('breadcrumb: items and separators share one flex row centred on the cross axis, with identical item boxes', () => {
   // Oracle: dropping flex/align-items:center from the breadcrumb, or padding only the links (the old 8px link vs bare current
@@ -289,7 +289,7 @@ test('breadcrumb: items and separators share one flex row centred on the cross a
   assert.match(css, /\.crumbs ol \{[^}]*display: flex; flex-wrap: wrap; align-items: center;/);
   assert.match(css, /\.crumbs li \{[^}]*display: flex; align-items: center;/);
   assert.match(css, /\.crumbs a, \.crumbs \[aria-current\] \{[^}]*display: block; padding: 8px 0;/);
-  assert.match(css, /\.crumbs li:not\(:last-child\)::after \{ content: "\/" \/ ""; color: var\(--reg\); \}/, 'trailing separator: a wrapped line never starts with one');
+  assert.match(css, /\.crumbs li:not\(:last-child\)::after \{ content: "\/"; content: "\/" \/ ""; color: var\(--reg\); \}/, 'trailing separator: a wrapped line never starts with one');
   assert.doesNotMatch(css, /\.crumbs li[^{]*::(before|after) \{[^}]*(position|top|vertical-align|transform)/);
   for (const {path} of everyPage.filter(p => p.slug)) {
     const html = read(path);
