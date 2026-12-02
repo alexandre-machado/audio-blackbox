@@ -1,6 +1,8 @@
 // Ported from docs/_layouts/landing.html; approved copy remains in docs/_data/landing.
 import {escape, json, stripHtml, relative, absolute} from '../lib.mjs';
 export function landingHead({t,page,languages}) {
+// One approved 1200x630 share image per language; English keeps the unsuffixed file.
+const ogImage = `https://audioblackbox.machado.cc/assets/og-home-b${page.lang === 'en' ? '' : '-' + page.lang.toLowerCase()}.png`;
 return `<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="index,follow,max-image-preview:large">
@@ -27,16 +29,16 @@ return `<meta charset="UTF-8">
   ` : ''}`; }).join('')}
   <meta property="og:title" content="${escape(t.title)}">
   <meta property="og:description" content="${escape(t.social_description)}">
-  <meta property="og:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
-  <meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="500">
-  <meta property="og:image:alt" content="${escape(t.image_alt)}">
+  <meta property="og:image" content="${ogImage}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escape(t.og_image_alt ?? 'Audio Blackbox')}">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escape(t.title)}">
   <meta name="twitter:description" content="${escape(t.social_description)}">
-  <meta name="twitter:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
+  <meta name="twitter:image" content="${ogImage}">
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Audio Blackbox","url":"https://audioblackbox.machado.cc/"}</script>
   <!-- Structured Data: MobileApplication (a schema.org subtype of SoftwareApplication) -->
@@ -57,8 +59,7 @@ return `<meta charset="UTF-8">
   "image": "https://audioblackbox.machado.cc/assets/icon.png",
   "screenshot": [
     "https://audioblackbox.machado.cc/assets/screenshot_dashboard.png",
-    "https://audioblackbox.machado.cc/assets/screenshot_gallery.png",
-    "https://audioblackbox.machado.cc/assets/screenshot_settings.png"
+    "https://audioblackbox.machado.cc/assets/screenshot_gallery.png"
   ],
   "inLanguage": [
     "en",
@@ -68,7 +69,7 @@ return `<meta charset="UTF-8">
     "de",
     "it"
   ],
-  "featureList": [${json(stripHtml(t.feature_lookback_desc))}, ${json(stripHtml(t.feature_network_desc))}, ${json(stripHtml(t.feature_capture_desc))}, ${json(stripHtml(t.feature_interrupt_desc))}, ${json(stripHtml(t.feature_battery_desc))}, ${json(stripHtml(t.feature_player_desc))}],
+  "featureList": [${json(stripHtml(t.feature_lookback_details ? t.feature_lookback_desc + ' ' + t.feature_lookback_details : t.feature_lookback_desc))}, ${json(stripHtml(t.feature_network_desc))}, ${json(stripHtml(t.feature_capture_desc))}, ${json(stripHtml(t.feature_interrupt_desc))}, ${json(stripHtml(t.feature_battery_desc))}, ${json(stripHtml(t.feature_player_desc))}],
   "author": {
     "@type": "Person",
     "name": "Alexandre Machado",
@@ -100,7 +101,7 @@ return `<meta charset="UTF-8">
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 `;
 }

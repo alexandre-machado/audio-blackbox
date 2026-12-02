@@ -7,9 +7,9 @@ import { relative, stripFrontMatter } from './lib.mjs';
 import { publishable } from './publishable.mjs';
 import { layout } from './templates/layout.mjs';
 import { documentHead } from './templates/document.mjs';
-import { landingHead } from './templates/landingHead.mjs';
-import { landingBody } from './templates/landingBody.mjs';
-import { landingScript } from './templates/landingScript.mjs';
+import { homeBody } from './templates/homeBody.mjs';
+import { homeHead } from './templates/homeHead.mjs';
+import { homeScript } from './templates/homeScript.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const docs = join(root,'../docs');
@@ -33,13 +33,14 @@ await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
 await cp(join(docs,'assets'),join(dist,'assets'),copyOptions);
 await emit('assets/css/style.css',stripFrontMatter(await read('assets/css/style.css')));
-await emit('assets/css/landing.css',landing.match(/<style>([\s\S]*?)<\/style>/)[1]);
 await emit('assets/css/tokens.css',(await read('design/index.html')).match(/:root\s*\{[^}]+\}/)[0]);
 await emit('assets/css/shell.css',await readFile(join(root,'shell.css'),'utf8'));
+await emit('assets/css/home.css',await readFile(join(root,'home.css'),'utf8'));
 for(const l of languages) {
   const context={t:translations[l.lang],page:{...l,url:l.path},languages};
-  const body=landingBody(context).replace('<section id="download"','<span id="pricing"></span><section id="download"');
-  await emit(`${l.path.slice(1)}index.html`,layout({context,head:landingHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/landing.css')}">`+analytics(landing),body:`<main>${body}</main>`,scripts:landingScript(context)}));
+  const body=homeBody(context).replace('<section id="download"','<span id="pricing"></span><section id="download"');
+  const head=homeHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/home.css')}">`;
+  await emit(`${l.path.slice(1)}index.html`,layout({context,head:head+analytics(landing),body:`<main>${body}</main>`,scripts:homeScript(context)}));
 }
 for(const name of ['privacy-policy','terms']) {
   const source=await read(`release/${name}.html`);

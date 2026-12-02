@@ -1,0 +1,9 @@
+{
+  "name": "audio-blackbox-site-images",
+  "private": true,
+  "description": "Manual image tooling, deliberately NOT part of site/package.json so CI never installs sharp.",
+  "type": "module",
+  "devDependencies": {
+    "sharp": "0.34.5"
+  }
+}

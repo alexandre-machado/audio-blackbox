@@ -882,7 +882,7 @@
       align-items: center;
     }
 
-    .gallery-meta h4 {
+    .gallery-meta :is(h2, h3) {
       font-size: 0.85rem;
       font-weight: 700;
       color: #FFFFFF;
@@ -1051,7 +1051,7 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
     }
 
-    .swatch-info h5 {
+    .swatch-info h3 {
       font-size: 0.82rem;
       font-weight: 700;
       color: #FFFFFF;
@@ -1277,7 +1277,7 @@
               <div class="gallery-preview-card">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
-                    <h4>11:39 AM · Aug 28, 2026</h4>
+                    <h2>11:39 AM · Aug 28, 2026</h2>
                     <span>05:00 · 2.4 MB · AAC M4A</span>
                   </div>
                   <div class="gallery-actions-rack">
@@ -1313,7 +1313,7 @@
               <div class="avionics-card gallery-item" id="log-item-1" style="padding: 12px 14px;">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
-                    <h4>11:39 AM · Aug 28, 2026</h4>
+                    <h3>11:39 AM · Aug 28, 2026</h3>
                     <span>05:00 · 2.4 MB · AAC M4A</span>
                   </div>
                   <div class="gallery-actions-rack">
@@ -1337,7 +1337,7 @@
               <div class="avionics-card gallery-item" id="log-item-2" style="padding: 12px 14px;">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
-                    <h4>09:15 AM · Aug 28, 2026</h4>
+                    <h3>09:15 AM · Aug 28, 2026</h3>
                     <span>15:00 · 7.2 MB · Lossless WAV</span>
                   </div>
                   <div class="gallery-actions-rack">
@@ -1361,7 +1361,7 @@
               <div class="avionics-card gallery-item" id="log-item-3" style="padding: 12px 14px;">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
-                    <h4>Yesterday · 04:30 PM</h4>
+                    <h3>Yesterday · 04:30 PM</h3>
                     <span>30:00 · 14.4 MB · AAC M4A</span>
                   </div>
                   <div class="gallery-actions-rack">
@@ -1529,7 +1529,7 @@
         </div>
 
         <div style="display: flex; gap: 16px; align-items: center;">
-          <label style="font-size:0.85rem; font-family:'JetBrains Mono'; color:var(--color-text-muted)">MIC NOISE LEVEL:</label>
+          <label for="mic-noise-slider" style="font-size:0.85rem; font-family:'JetBrains Mono'; color:var(--color-text-muted)">MIC NOISE LEVEL:</label>
           <input type="range" min="10" max="95" value="45" id="mic-noise-slider" style="flex:1;">
         </div>
       </div>
@@ -1617,7 +1617,7 @@
           <div class="swatch-card" onclick="navigator.clipboard.writeText('#FF5722'); alert('Copied #FF5722 (Flight Orange)')">
             <div class="swatch-color" style="background:#FF5722;"></div>
             <div class="swatch-info">
-              <h5>Flight Orange</h5>
+              <h3>Flight Orange</h3>
               <code>#FF5722 (FED 12197)</code>
             </div>
           </div>
@@ -1625,7 +1625,7 @@
           <div class="swatch-card" onclick="navigator.clipboard.writeText('#10B981'); alert('Copied #10B981 (NVIS Green)')">
             <div class="swatch-color" style="background:#10B981;"></div>
             <div class="swatch-info">
-              <h5>NVIS Green</h5>
+              <h3>NVIS Green</h3>
               <code>#10B981 (Avionics)</code>
             </div>
           </div>
@@ -1633,7 +1633,7 @@
           <div class="swatch-card" onclick="navigator.clipboard.writeText('#F59E0B'); alert('Copied #F59E0B (Caution Amber)')">
             <div class="swatch-color" style="background:#F59E0B;"></div>
             <div class="swatch-info">
-              <h5>Caution Amber</h5>
+              <h3>Caution Amber</h3>
               <code>#F59E0B (Korry Amber)</code>
             </div>
           </div>
@@ -1641,7 +1641,7 @@
           <div class="swatch-card" onclick="navigator.clipboard.writeText('#EF4444'); alert('Copied #EF4444 (Safety Red)')">
             <div class="swatch-color" style="background:#EF4444;"></div>
             <div class="swatch-info">
-              <h5>Safety Red</h5>
+              <h3>Safety Red</h3>
               <code>#EF4444 (RBF Red)</code>
             </div>
           </div>
@@ -1649,7 +1649,7 @@
           <div class="swatch-card" onclick="navigator.clipboard.writeText('#0A0E17'); alert('Copied #0A0E17 (Cockpit Slate)')">
             <div class="swatch-color" style="background:#0A0E17;"></div>
             <div class="swatch-info">
-              <h5>Cockpit Slate</h5>
+              <h3>Cockpit Slate</h3>
               <code>#0A0E17 (Dark Surface)</code>
             </div>
           </div>
@@ -1657,7 +1657,7 @@
           <div class="swatch-card" onclick="navigator.clipboard.writeText('#1A2234'); alert('Copied #1A2234 (Gunmetal Card)')">
             <div class="swatch-color" style="background:#1A2234;"></div>
             <div class="swatch-info">
-              <h5>Gunmetal Panel</h5>
+              <h3>Gunmetal Panel</h3>
               <code>#1A2234 (M3 Card)</code>
             </div>
           </div>
