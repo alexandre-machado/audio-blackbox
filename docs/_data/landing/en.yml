@@ -219,7 +219,8 @@ mus_good:
   - If a call or another app takes the microphone, recording pauses and resumes when it is free. Timing in the saved file may differ from real time during that stretch.
   - Recording bandmates or other people may require their consent. Ask first and check your local recording laws.
 mus_calc_link: See how much memory a retention window takes
-mus_shorts_title: See the idea in three short videos
+mus_more_title: More riffs
+mus_privacy: "Audio Blackbox never uploads your recordings. They are saved on your phone, and only you decide whether to share them, so your ideas stay yours."
 mus_shorts_intro: Nothing is requested from YouTube until you press play.
 mus_play_label: "Play short {n}: {caption}"
 mus_poster_label: Short {n}

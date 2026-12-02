@@ -61,15 +61,18 @@ const cta = (t) => `<section class="cta-band">
   </section>`;
 
 // Header of every inner page: breadcrumb, mono label, the single h1 and an optional lead.
-function pageHead({t, page}, {crumbs, label, title, lead = '', prose = ''}) {
+function pageHead({t, page}, {crumbs, label, title, lead = '', prose = '', aside = ''}) {
   const items = [{name: t.home_label, href: url(page, '')}, ...crumbs];
   return `<header class="page-head">
     <div class="container">
       <nav class="crumbs" aria-label="${escape(t.breadcrumb_label)}"><ol>${items.map((c, i) => i === items.length - 1 ? `<li><span aria-current="page">${c.name}</span></li>` : `<li><a href="${c.href}">${c.name}</a></li>`).join('')}</ol></nav>
+      ${aside ? '<div class="head-split"><div class="head-text">' : ''}
       ${tag(label)}
       <h1 class="page-title">${title}</h1>
       ${lead ? `<p class="lead">${lead}</p>` : ''}
       ${prose}
+      ${aside ? `</div>
+      ${aside}</div>` : ''}
     </div>
   </header>`;
 }
@@ -86,18 +89,19 @@ function poster(n) {
   }).join('');
   return `<svg class="poster-art" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M0 40h90M0 80h90M0 120h90M22.5 0v160M45 0v160M67.5 0v160" stroke="#fff" stroke-opacity=".05" stroke-width=".5" fill="none"/>${rects}<g class="poster-play"><rect x="29" y="22" width="32" height="32" rx="4" fill="#ff5722"/><path d="M41 31l12 7-12 7z" fill="#0a0e17"/></g></svg>`;
 }
-function shorts({t}) {
-  return `<ul class="shorts">
-        ${SHORTS.map((id, i) => {
-          const caption = t.mus_short_captions[i];
-          const label = t.mus_play_label.replace('{n}', i + 1).replace('{caption}', caption);
-          return `<li class="short">
+// One Short as a list item. The musicians page renders the first in the head slot and the other two under "more";
+// a tiny inline script may swap the slot's item with one of the others, so every Short stays in the page exactly once.
+function shortItem({t}, i) {
+  const id = SHORTS[i], caption = t.mus_short_captions[i];
+  const label = t.mus_play_label.replace('{n}', i + 1).replace('{caption}', caption);
+  return `<li class="short">
           <div class="short-stage"><a class="short-poster" href="https://www.youtube.com/shorts/${id}" target="_blank" rel="noopener noreferrer" data-short="${id}" aria-label="${escape(label)}">${poster(i + 1)}<span class="short-tag">${escape(t.mus_poster_label.replace('{n}', i + 1))}</span></a></div>
           <p class="short-caption">${escape(upper(caption))}</p>
         </li>`;
-        }).join('\n        ')}
-      </ul>`;
 }
+// Runs synchronously right after the "more" list is parsed (the second section, so before any first paint of a page this
+// small). No cookie, no storage. Without JS the default (first) Short stays in the slot.
+export const pickShortScript = '<script>(function(){var r=Math.floor(Math.random()*3);if(!r)return;var s=document.getElementById("shorts-slot"),m=document.getElementById("more-shorts"),a=s.firstElementChild,b=m.children[r-1];s.replaceChild(b,a);m.insertBefore(a,m.firstElementChild)})();</script>';
 
 const bodies = {
   'how-it-works': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
@@ -136,7 +140,7 @@ const bodies = {
   </section>
   ${cta(t)}`; },
 
-  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead})}
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts"><ul class="shorts" id="shorts-slot">${shortItem(ctx, 0)}</ul><p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `<p class="privacy-line">${t.mus_privacy}</p>`})}
 
   <section>
     <div class="container">
@@ -147,15 +151,13 @@ const bodies = {
     </div>
   </section>
 
-  <section id="shorts">
+  <section id="more-riffs">
     <div class="container">
-      <div class="section-header">
-        <h2 class="section-title">${t.mus_shorts_title}</h2>
-        <p class="section-desc">${t.mus_shorts_intro}</p>
-      </div>
-      ${shorts(ctx)}
+      <h2 class="section-title">${t.mus_more_title}</h2>
+      <ul class="shorts" id="more-shorts">${shortItem(ctx, 1)}${shortItem(ctx, 2)}</ul>
     </div>
   </section>
+  ${pickShortScript}
 
   <section>
     <div class="container">

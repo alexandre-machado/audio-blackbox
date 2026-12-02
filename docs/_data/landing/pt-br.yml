@@ -219,7 +219,8 @@ mus_good:
   - Se uma chamada ou outro app pegar o microfone, a gravação pausa e retoma quando ele ficar livre. O tempo no arquivo salvo pode diferir do tempo real nesse trecho.
   - Gravar a banda ou outras pessoas pode exigir o consentimento delas. Pergunte antes e confira as leis de gravação do seu local.
 mus_calc_link: Veja quanta memória uma janela de retenção ocupa
-mus_shorts_title: Veja a ideia em três vídeos curtos
+mus_more_title: Mais riffs
+mus_privacy: "O Audio Blackbox nunca envia suas gravações. Elas são salvas no seu celular, e só você decide se vai compartilhá-las, então suas ideias continuam sendo suas."
 mus_shorts_intro: Nada é solicitado ao YouTube até você tocar em reproduzir.
 mus_play_label: "Reproduzir short {n}: {caption}"
 mus_poster_label: Short {n}

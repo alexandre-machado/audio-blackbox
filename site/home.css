@@ -199,9 +199,11 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 .page-head { padding: 56px 0 0; }
 .page-head .rule { margin-bottom: 28px; }
 .crumbs { margin-bottom: 28px; }
-.crumbs ol { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; font: 500 0.82rem/1.4 var(--font-mono); letter-spacing: 0.02em; color: var(--color-text-muted); }
-.crumbs li + li::before { content: "/"; margin: 0 10px; color: var(--reg); }
-.crumbs a { display: inline-block; padding: 8px 0; color: var(--color-text-muted); text-decoration: none; }
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; padding: 0; list-style: none; font: 500 0.82rem/1.4 var(--font-mono); letter-spacing: 0.02em; color: var(--color-text-muted); }
+.crumbs li { display: flex; align-items: center; gap: 10px; }
+.crumbs li:not(:last-child)::after { content: "/" / ""; color: var(--reg); }  /* trailing, so a wrapped line never starts with a separator */
+.crumbs a, .crumbs [aria-current] { display: block; padding: 8px 0; }
+.crumbs a { color: var(--color-text-muted); text-decoration: none; }
 .crumbs a:hover { color: var(--color-flight-orange-light); }
 .crumbs [aria-current] { color: var(--color-text-stencil); }
 .page-title { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.5rem); max-width: 22ch; }
@@ -246,7 +248,13 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 .plans + .note { margin-top: 20px; }
 
 /* Shorts: a 9:16 stage is reserved before anything loads, so swapping the poster for the player never shifts the page. */
-.shorts { display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+.head-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; align-items: start; }
+.head-text, .head-aside { min-width: 0; }
+.shorts-note { margin-top: 14px; font-size: 0.85rem; color: var(--color-text-muted); max-width: 280px; }
+.privacy-line { max-width: 64ch; margin-top: 24px; padding: 14px 18px; border-left: 3px solid var(--color-flight-orange); background: var(--color-cockpit-panel); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 1rem; line-height: 1.5; color: var(--color-text-stencil); }
+.shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+#shorts-slot { grid-template-columns: minmax(0, 280px); }
+#more-riffs .section-title { margin-bottom: 28px; }
 .short-stage { position: relative; width: 100%; aspect-ratio: 9 / 16; }
 .short-poster { position: absolute; inset: 0; display: block; overflow: hidden; border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-md); background: var(--color-cockpit-panel); text-decoration: none; transition: border-color .18s var(--ease-out); }
 .short-poster:hover { border-color: rgba(255,138,80,0.6); }
@@ -255,13 +263,15 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 .short-poster:hover .poster-play { transform: scale(1.08); }
 .short-tag { position: absolute; left: 14px; bottom: 12px; font: 600 0.78rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-stencil); }
 .short-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: var(--radius-md); background: #000; }
-.short-caption { margin-top: 12px; font-size: 0.95rem; color: var(--color-text-muted); }
+.short-caption { margin-top: 10px; font-size: 0.9rem; line-height: 1.35; overflow-wrap: anywhere; color: var(--color-text-muted); }
+
+/* Opening block and the featured Short side by side from 1100px: the 280px Short column leaves the longest locale (DE) a text column of about 800px. */
+@media (min-width: 1101px) { .head-split { grid-template-columns: minmax(0, 1fr) 280px; gap: 56px; } }
 
 /* ---- Responsive ---- */
 @media (max-width: 1000px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plans { grid-template-columns: minmax(0, 1fr); }
-  .shorts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 240px)); }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 56px; padding-bottom: 48px; }
   .stage { display: flex; flex-direction: column; align-items: center; width: min(100%, 460px); margin: 0 auto; min-height: 0; }
   .stage-icon, .stage .phone { position: relative; left: auto; right: auto; top: auto; bottom: auto; }
@@ -279,7 +289,6 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 @media (max-width: 700px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
   .plan, .cta { padding: 24px; }
-  .shorts { grid-template-columns: minmax(0, 260px); justify-content: center; }
   .container { padding: 0 20px; }
   .hero-grid { padding: 40px 20px 56px; }   /* .container above would otherwise zero the vertical padding */
   .stage-icon { width: 150px; margin-bottom: -40px; }
@@ -304,3 +313,4 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 
 /* Long translated words (DE/FR) must wrap rather than widen the page. */
 h1, h2, h3, h4, p, li, .btn, .badge-pill, .rule-label, .calc-label span { overflow-wrap: anywhere; }
+@media (max-width: 520px) { .shorts { grid-template-columns: minmax(0, 260px); gap: 24px; } #shorts-slot { grid-template-columns: minmax(0, 240px); } }
