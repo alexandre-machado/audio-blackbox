@@ -183,6 +183,8 @@ page_how_desc: "Cos'è Audio Blackbox, come tiene gli ultimi minuti in memoria e
 page_usecases_desc: "Musicisti, interviste, lezioni, supporto alla memoria e altro: i momenti per cui è pensato."
 page_features_desc: Salvare il passato, privacy fin dalla progettazione, cattura che resiste alle interruzioni e lettore integrato.
 page_specs_desc: Uso prevedibile della RAM. Scorri per vedere la memoria che occupa una finestra a ogni qualità.
+home_specs_title: "Uso della memoria prevedibile"
+home_specs_desc: "L'app riserva la memoria prima di iniziare a registrare, così sai quanta ne usa. Guarda quanta serve per ogni impostazione."
 page_pro_desc: Uso gratuito, con sblocco Pro facoltativo ad acquisto unico. Cosa è gratis e cosa aggiunge Pro.
 page_faq_desc: "Risposte su memoria, privacy, batteria, formati, licenza e leggi sulla registrazione."
 page_download_desc: Gratis su Google Play per Android 10 e versioni successive. Open source.

@@ -183,6 +183,8 @@ page_how_desc: "Was Audio Blackbox ist, wie es die letzten Minuten im Speicher h
 page_usecases_desc: "Musik, Interviews, Vorlesungen, Gedächtnisstütze und mehr: die Momente, für die die App gemacht ist."
 page_features_desc: Die Vergangenheit speichern, Privatsphäre von Grund auf, Aufnahme, die Unterbrechungen übersteht, und ein integrierter Player.
 page_specs_desc: Vorhersehbarer RAM-Bedarf. Zieh den Regler, um den Speicher eines Zeitfensters pro Qualitätsstufe zu sehen.
+home_specs_title: "Vorhersehbarer Speicherbedarf"
+home_specs_desc: "Die App reserviert ihren Speicher vor dem Aufnahmestart, du weißt also, wie viel sie braucht. Sieh nach, was jede Einstellung benötigt."
 page_pro_desc: Kostenlos nutzbar, mit optionalem Pro-Upgrade per Einmalkauf. Was kostenlos ist und was Pro dazugibt.
 page_faq_desc: "Antworten zu Speicher, Datenschutz, Akku, Formaten, Lizenz und Aufnahmegesetzen."
 page_download_desc: Kostenlos bei Google Play für Android 10 und neuer. Quelloffen.

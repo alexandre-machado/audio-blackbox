@@ -412,8 +412,8 @@ export function homeBody({t, page}) {
       <ul class="cards">
         ${PAGES.filter(p => p.slug !== 'download').map(p => `<li class="card" id="${p.id}">
           ${(p.extraIds ?? []).map(id => `<span id="${id}"></span>`).join('')}<p class="card-tag">${t[p.tag]}</p>
-          <h3><a class="card-link" href="${url(page, p.slug)}">${t[p.title]}</a></h3>
-          <p>${t[p.desc]}</p>
+          <h3><a class="card-link" href="${url(page, p.slug)}">${t[p.cardTitle ?? p.title]}</a></h3>
+          <p>${t[p.cardDesc ?? p.desc]}</p>
         </li>`).join('\n        ')}
       </ul>
     </div>

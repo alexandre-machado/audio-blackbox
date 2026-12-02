@@ -328,7 +328,7 @@ test('musicians page: no credits, names, handles or channel mentions in any loca
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {
@@ -370,5 +370,15 @@ test('Pro copy that claims Opus carries the approved "unavailable without an Opu
     const t = data(lang);
     const opusItem = t.pro_free.find(x => x.includes('Opus'));
     assert.ok(opusItem.includes(t.opus_availability_note), lang);
+  }
+});
+
+test('home summary cards use plain language: no "RAM" in any locale (owner order, plain-language pass)', () => {
+  // Oracle: putting memory_title / page_specs_desc (which say RAM) back on the home specs card fails.
+  for (const [lang, prefix] of locales) {
+    const html = readFileSync(join(dist, prefix, 'index.html'), 'utf8');
+    const cards = [...html.matchAll(/<h3><a class="card-link"[^>]*>([\s\S]*?)<\/a><\/h3>\s*<p>([\s\S]*?)<\/p>/g)].map(m => m[1] + ' ' + m[2]);
+    assert.ok(cards.length >= 6, `${lang}: summary cards found`);
+    assert.ok(!cards.some(c => /\bRAM\b/.test(c)), `${lang}: ${cards.find(c => /\bRAM\b/.test(c))}`);
   }
 });
