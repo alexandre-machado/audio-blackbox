@@ -59,8 +59,7 @@ return `<meta charset="UTF-8">
   "image": "https://audioblackbox.machado.cc/assets/icon.png",
   "screenshot": [
     "https://audioblackbox.machado.cc/assets/screenshot_dashboard.png",
-    "https://audioblackbox.machado.cc/assets/screenshot_gallery.png",
-    "https://audioblackbox.machado.cc/assets/screenshot_settings.png"
+    "https://audioblackbox.machado.cc/assets/screenshot_gallery.png"
   ],
   "inLanguage": [
     "en",
