@@ -1,6 +1,8 @@
 // Ported from docs/_layouts/landing.html; approved copy remains in docs/_data/landing.
-import {escape, json, stripHtml, relative, absolute} from '../lib.mjs';
-export function landingScript({t,page,languages}) {
+// Split in two for the multi-page site: the VU meter and demo alert only exist on the home, the memory calculator
+// only on /specs/. Each function's body is the shared code, unchanged apart from the split.
+import {json} from '../lib.mjs';
+export function landingVuScript({t}) {
 return `  <script>
     // VU Meter Animation
     const vuContainer = document.getElementById('vu-meter-container');
@@ -39,6 +41,15 @@ return `  <script>
 
     setInterval(updateVuMeter, 100);
 
+    function triggerSimulatedSave() {
+      alert(${json(t.demo_alert)});
+    }
+  </script>
+
+`;
+}
+export function landingCalcScript({t}) {
+return `  <script>
     const labels = { minutes: ${json(t.minutes)}, mono: ${json(t.mono)}, stereo: ${json(t.stereo)}, pcm: ${json(t.pcm)}, mb: ${json(t.mb)}, throughput: ${json(t.throughput)} };
     const decimal = new Intl.NumberFormat(document.documentElement.lang, {
       minimumFractionDigits: 1, maximumFractionDigits: 1
@@ -83,40 +94,6 @@ return `  <script>
     }
 
     updateMemoryCalc();
-
-    function triggerSimulatedSave() {
-      alert(${json(t.demo_alert)});
-    }
-
-    // Mobile Hamburger Navigation
-    const navHamburger = document.getElementById('nav-hamburger');
-    const navLinks = document.getElementById('nav-links');
-
-    if (navHamburger && navLinks) {
-      navHamburger.addEventListener('click', () => {
-        const isOpen = navLinks.classList.toggle('active');
-        navHamburger.classList.toggle('active');
-        navHamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      });
-
-      // Close menu when clicking any nav link
-      navLinks.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => {
-          navLinks.classList.remove('active');
-          navHamburger.classList.remove('active');
-          navHamburger.setAttribute('aria-expanded', 'false');
-        });
-      });
-
-      // Close menu when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!navLinks.contains(e.target) && !navHamburger.contains(e.target) && navLinks.classList.contains('active')) {
-          navLinks.classList.remove('active');
-          navHamburger.classList.remove('active');
-          navHamburger.setAttribute('aria-expanded', 'false');
-        }
-      });
-    }
   </script>
 
 `;

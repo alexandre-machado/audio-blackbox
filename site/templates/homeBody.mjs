@@ -1,6 +1,7 @@
-// Landing body for all six locales (2026-11 redesign). Approved copy stays in docs/_data/landing/<locale>.yml;
+// Landing + page bodies for all six locales (2026-11 redesign; split into pages in #528). Approved copy stays in docs/_data/landing/<locale>.yml;
 // optional keys (slogan, feature_lookback_details*, feature_network_short) render only when a locale defines them.
 import {escape, relative} from '../lib.mjs';
+import {PAGES, MUSICIANS_SLUG, SHORTS, pagePath} from '../pages.mjs';
 
 const PLAY = 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox';
 const img = name => relative(`/assets/img/${name}`);
@@ -45,6 +46,320 @@ const saveIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 const liveIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6" fill="currentColor"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const tag = text => `<div class="rule"><span class="rule-label">${text}</span></div>`;
 
+const upper = value => value.charAt(0).toLocaleUpperCase() + value.slice(1);
+const url = (page, slug) => relative(pagePath(page, slug));
+const sectionOf = slug => PAGES.find(p => p.slug === slug);
+const cta = (t) => `<section class="cta-band">
+    <div class="container">
+      <div class="panel cta">
+        <div>
+          <h2>${t.download_title}</h2>
+          <p>${t.page_download_desc}</p>
+        </div>
+        <a href="${PLAY}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${playIcon}${t.open_play}</a>
+      </div>
+    </div>
+  </section>`;
+
+// Header of every inner page: breadcrumb, mono label, the single h1 and an optional lead.
+function pageHead({t, page}, {crumbs, label, title, lead = '', prose = ''}) {
+  const items = [{name: t.home_label, href: url(page, '')}, ...crumbs];
+  return `<header class="page-head">
+    <div class="container">
+      <nav class="crumbs" aria-label="${escape(t.breadcrumb_label)}"><ol>${items.map((c, i) => i === items.length - 1 ? `<li><span aria-current="page">${c.name}</span></li>` : `<li><a href="${c.href}">${c.name}</a></li>`).join('')}</ol></nav>
+      ${tag(label)}
+      <h1 class="page-title">${title}</h1>
+      ${lead ? `<p class="lead">${lead}</p>` : ''}
+      ${prose}
+    </div>
+  </header>`;
+}
+
+// The Shorts poster: a neutral instrument-panel tile drawn here (no thumbnail is fetched). The anchor is a normal
+// link to the Short, so it works without JS; the click script swaps it for the player.
+function poster(n) {
+  const bars = 15, w = 90, h = 160, gap = w / (bars + 2);
+  const rects = Array.from({length: bars}, (_, i) => {
+    const env = Math.sin(((i + 1) / (bars + 1)) * Math.PI);
+    const v = 0.2 + 0.8 * Math.abs(Math.sin(i * (0.7 + n * 0.23) + n) * 0.6 + Math.sin(i * 0.41 + 2 * n) * 0.4) * (0.4 + 0.6 * env);
+    const bh = Math.max(4, Math.round(v * 56));
+    return `<rect x="${((i + 1) * gap + gap * 0.18).toFixed(1)}" y="${(100 - bh / 2).toFixed(1)}" width="${(gap * 0.64).toFixed(1)}" height="${bh}" rx="1.5" fill="${i < bars / 2 ? '#ff5722' : '#3b4a63'}"/>`;
+  }).join('');
+  return `<svg class="poster-art" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M0 40h90M0 80h90M0 120h90M22.5 0v160M45 0v160M67.5 0v160" stroke="#fff" stroke-opacity=".05" stroke-width=".5" fill="none"/>${rects}<g class="poster-play"><rect x="29" y="22" width="32" height="32" rx="4" fill="#ff5722"/><path d="M41 31l12 7-12 7z" fill="#0a0e17"/></g></svg>`;
+}
+function shorts({t}) {
+  return `<ul class="shorts">
+        ${SHORTS.map((id, i) => {
+          const caption = t.mus_short_captions[i];
+          const label = t.mus_play_label.replace('{n}', i + 1).replace('{caption}', caption);
+          return `<li class="short">
+          <div class="short-stage"><a class="short-poster" href="https://www.youtube.com/shorts/${id}" target="_blank" rel="noopener noreferrer" data-short="${id}" aria-label="${escape(label)}">${poster(i + 1)}<span class="short-tag">${escape(t.mus_poster_label.replace('{n}', i + 1))}</span></a></div>
+          <p class="short-caption">${escape(upper(caption))}</p>
+        </li>`;
+        }).join('\n        ')}
+      </ul>`;
+}
+
+const bodies = {
+  'how-it-works': ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
+
+  <section id="how-to-use">
+    <div class="container">
+      ${tag(t.usage_tag)}
+      <div class="split">
+        <div>
+          <h2 class="section-title">${t.usage_title}</h2>
+          <p class="section-desc">${t.usage_intro}</p>
+        </div>
+        <ol class="steps">
+          <li>${t.usage_1}</li>
+          <li>${t.usage_2}</li>
+          <li>${t.usage_3}</li>
+          <li>${t.usage_4}</li>
+          <li>${t.usage_5}</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  ${cta(t)}`; },
+
+  'use-cases': ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases}], label: t.usecases_tag, title: t.usecases_title, lead: t.usecases_intro})}
+
+  <section>
+    <div class="container">
+      <ul class="ledger">
+        ${t.usecases.map((uc, i) => i === 0
+          ? `<li><h2><a class="ledger-link" href="${url(page, MUSICIANS_SLUG)}">${uc.title}<span aria-hidden="true"> →</span></a></h2><p>${uc.desc}</p></li>`
+          : `<li><h2>${uc.title}</h2><p>${uc.desc}</p></li>`).join('\n        ')}
+      </ul>
+      <p class="note">${t.usecases_note}</p>
+    </div>
+  </section>
+  ${cta(t)}`; },
+
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}].map(c => c), label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead})}
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.mus_idea_title}</h2>
+        <div class="prose"><p>${t.mus_idea}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="shorts">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">${t.mus_shorts_title}</h2>
+        <p class="section-desc">${t.mus_shorts_intro}</p>
+      </div>
+      ${shorts(ctx)}
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.mus_how_title}</h2>
+        <ol class="steps">
+          ${t.mus_steps.map(step => `<li>${step}</li>`).join('\n          ')}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.mus_good_title}</h2>
+        <div>
+          <ul class="ticks">
+            ${t.mus_good.map(item => `<li>${item}</li>`).join('\n            ')}
+          </ul>
+          <p class="note"><a class="text-link" href="${url(page, 'specs')}">${t.mus_calc_link}</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  ${cta(t)}`; },
+
+  'features': ctx => { const {t, page} = ctx; const lang = page.lang.toLowerCase(); const S = (name, alt, options) => shot(lang, name, alt, options); return `${pageHead(ctx, {crumbs: [{name: t.nav_features}], label: t.features_tag, title: t.features_title, lead: t.features_intro})}
+
+  <section>
+    <div class="container">
+      <div class="feature-lead panel">
+        <div class="feature-lead-copy">
+          <h2>${t.feature_lookback}</h2>
+          <p>${t.feature_lookback_desc}</p>
+          ${t.feature_lookback_details ? `<details class="more">
+            <summary>${t.feature_lookback_details_summary}</summary>
+            <p>${t.feature_lookback_details}</p>
+          </details>` : ''}
+        </div>
+        <div class="phone phone-small">
+          ${S('gallery', t.gallery_alt, {sizes: '(max-width: 600px) 200px, 240px'})}
+        </div>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature"><h2>${t.feature_network}</h2><p>${t.feature_network_short ? `<a href="#privacy">${t.feature_network_short}</a>` : t.feature_network_desc}</p></article>
+        <article class="feature"><h2>${t.feature_capture}</h2><p>${t.feature_capture_desc}</p></article>
+        <article class="feature"><h2>${t.feature_interrupt}</h2><p>${t.feature_interrupt_desc}</p></article>
+        <article class="feature"><h2>${t.feature_battery}</h2><p>${t.feature_battery_desc}</p></article>
+        <article class="feature"><h2>${t.feature_player}</h2><p>${t.feature_player_desc}</p></article>
+      </div>
+
+      <div class="panel design-banner">
+        <div>
+          <div class="panel-label">${t.design_tag}</div>
+          <h2>${t.design_title}</h2>
+          <p>${t.design_desc}</p>
+        </div>
+        <a href="${relative('/design/')}" class="btn btn-primary">${t.design_launch}</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="container">
+      ${tag(t.visuals_tag)}
+      <div class="split">
+        <div>
+          <h2 class="section-title">${t.visuals_title}</h2>
+          <p class="section-desc">${t.visuals_desc}</p>
+        </div>
+        <div class="shots">
+          <div class="phone">${S('dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 42vw, 260px'})}</div>
+          <div class="phone">${S('gallery', t.gallery_alt, {sizes: '(max-width: 600px) 42vw, 260px'})}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="container">
+      <div class="panel privacy-banner">
+        <div class="privacy-icon">${shield}</div>
+        <div>
+          <h2>${t.privacy_title}</h2>
+          <p>${t.privacy_desc}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  ${cta(t)}`; },
+
+  'specs': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_specs}], label: t.memory_tag, title: t.memory_title, lead: t.memory_desc})}
+
+  <section id="calculator">
+    <div class="container">
+      <div class="calc-card panel">
+        <div>
+          <div class="calc-control">
+            <div class="calc-label">
+              <span>${t.retention_label}</span>
+              <span id="calc-min-val" class="calc-value">${t.minutes_initial}</span>
+            </div>
+            <input type="range" min="5" max="120" value="30" step="5" class="calc-slider" id="calc-slider" oninput="updateMemoryCalc()" aria-label="${escape(t.retention_aria)}">
+          </div>
+
+          <div class="calc-control">
+            <div class="calc-label">
+              <span id="calc-quality-label">${t.quality_label}</span>
+              <span id="calc-format-label">${t.format_initial}</span>
+            </div>
+            <select id="calc-rate-select" aria-labelledby="calc-quality-label" onchange="updateMemoryCalc()">
+              <option value="16000:1" selected>${t.preset_voice}</option>
+              <option value="32000:1">${t.preset_balanced}</option>
+              <option value="44100:2">${t.preset_fidelity}</option>
+            </select>
+          </div>
+
+          <p class="fine">${t.preset_note}</p>
+          <p class="fine">${t.slider_note}</p>
+        </div>
+
+        <div class="calc-result-box">
+          <div class="calc-result-sub calc-result-label">${t.ram_label}</div>
+          <div class="calc-result-num" id="calc-ram-mb">54.9 ${t.mb}</div>
+          <div class="calc-result-sub" id="calc-stats-detail">${t.throughput_initial}</div>
+          <div class="calc-saved">
+            <p class="calc-saved-label">${escape(t.saved_file_label)}</p>
+            <p class="calc-saved-sizes" id="calc-saved-file" aria-live="polite"></p>
+            <p class="calc-saved-note">${escape(t.opus_availability_note)}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  ${cta(t)}`; },
+
+  'pro': ctx => { const {t} = ctx; const list = items => `<ul class="ticks">${items.map(item => `<li>${item}</li>`).join('')}</ul>`; return `${pageHead(ctx, {crumbs: [{name: t.nav_pro}], label: t.nav_pro, title: t.pro_title, lead: t.pro_intro})}
+
+  <section>
+    <div class="container">
+      <div class="plans">
+        <div class="panel plan">
+          <h2>${t.pro_free_title}</h2>
+          ${list(t.pro_free)}
+        </div>
+        <div class="panel plan plan-pro">
+          <h2>${t.pro_unlock_title}</h2>
+          ${list(t.pro_unlock)}
+        </div>
+      </div>
+      <p class="note">${t.pro_note}</p>
+
+      <div class="panel design-banner">
+        <div>
+          <h2>${t.pro_early_title}</h2>
+          <p>${t.pro_early}</p>
+        </div>
+        <a href="${PLAY}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${playIcon}${t.open_play}</a>
+      </div>
+    </div>
+  </section>`; },
+
+  'faq': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_faq}], label: t.faq_tag, title: t.faq_title})}
+
+  <section id="faq">
+    <div class="container">
+      <div class="faq-list">
+        ${t.faq.map(faq => `
+        <div class="faq-item">
+          <h2>${escape(faq.q)}</h2>
+          <p>${escape(faq.a)}</p>
+        </div>
+        `).join('')}
+      </div>
+    </div>
+  </section>
+  ${cta(t)}`; },
+
+  'download': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_download}], label: t.download_tag, title: t.download_title, lead: t.page_download_desc})}
+
+  <section>
+    <div class="container">
+      <div class="download panel">
+        <div class="download-icon">${icon('120px')}</div>
+        <div>
+          <p>${t.download_intro}</p>
+          <h2>${t.install_title}</h2>
+          <p>${t.install_desc}</p>
+          <a href="${PLAY}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${playIcon}${t.open_play}</a>
+        </div>
+      </div>
+    </div>
+  </section>`; }
+};
+
+export function pageBody(slug, context) {
+  return bodies[slug](context);
+}
+
+// The home is a summary: the former sections become one card each, linking to their own page. Each card keeps the
+// old section id, so links such as "/#faq" still land on the matching card when the anchor script is not run.
 export function homeBody({t, page}) {
   const lang = page.lang.toLowerCase();
   const S = (name, alt, options) => shot(lang, name, alt, options);
@@ -105,199 +420,32 @@ export function homeBody({t, page}) {
     </div>
   </section>
 
-  <section id="what-is">
+  <section id="explore">
     <div class="container">
-      ${tag(t.overview_tag)}
-      <div class="split">
-        <h2 class="section-title">${t.overview_title}</h2>
-        <div class="prose">
-          <p>${t.overview_intro}</p>
-          <p>${t.overview_detail}</p>
-          ${t.overview_privacy ? `<p>${t.overview_privacy}</p>` : ''}
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="use-cases">
-    <div class="container">
-      ${tag(t.usecases_tag)}
-      <div class="split">
-        <div>
-          <h2 class="section-title">${t.usecases_title}</h2>
-          <p class="section-desc">${t.usecases_intro}</p>
-        </div>
-        <ul class="ledger">
-          ${t.usecases.map(uc => `<li><h3>${uc.title}</h3><p>${uc.desc}</p></li>`).join('\n          ')}
-        </ul>
-      </div>
-      <p class="note">${t.usecases_note}</p>
-    </div>
-  </section>
-
-  <section id="features">
-    <div class="container">
-      ${tag(t.features_tag)}
-      <div class="section-header">
-        <h2 class="section-title">${t.features_title}</h2>
-        <p class="section-desc">${t.features_intro}</p>
-      </div>
-
-      <div class="feature-lead panel">
-        <div class="feature-lead-copy">
-          <h3>${t.feature_lookback}</h3>
-          <p>${t.feature_lookback_desc}</p>
-          ${t.feature_lookback_details ? `<details class="more">
-            <summary>${t.feature_lookback_details_summary}</summary>
-            <p>${t.feature_lookback_details}</p>
-          </details>` : ''}
-        </div>
-        <div class="phone phone-small">
-          ${S('gallery', t.gallery_alt, {sizes: '(max-width: 600px) 200px, 240px'})}
-        </div>
-      </div>
-
-      <div class="features-grid">
-        <article class="feature"><h3>${t.feature_network}</h3><p>${t.feature_network_short ? `<a href="#privacy">${t.feature_network_short}</a>` : t.feature_network_desc}</p></article>
-        <article class="feature"><h3>${t.feature_capture}</h3><p>${t.feature_capture_desc}</p></article>
-        <article class="feature"><h3>${t.feature_interrupt}</h3><p>${t.feature_interrupt_desc}</p></article>
-        <article class="feature"><h3>${t.feature_battery}</h3><p>${t.feature_battery_desc}</p></article>
-        <article class="feature"><h3>${t.feature_player}</h3><p>${t.feature_player_desc}</p></article>
-      </div>
-
-      <div class="panel design-banner">
-        <div>
-          <div class="panel-label">${t.design_tag}</div>
-          <h3>${t.design_title}</h3>
-          <p>${t.design_desc}</p>
-        </div>
-        <a href="${relative('/design/')}" class="btn btn-primary">${t.design_launch}</a>
-      </div>
-    </div>
-  </section>
-
-  <section id="specs">
-    <div class="container">
-      ${tag(t.memory_tag)}
-      <div class="section-header">
-        <h2 class="section-title">${t.memory_title}</h2>
-        <p class="section-desc">${t.memory_desc}</p>
-      </div>
-
-      <div class="calc-card panel">
-        <div>
-          <div class="calc-control">
-            <div class="calc-label">
-              <span>${t.retention_label}</span>
-              <span id="calc-min-val" class="calc-value">${t.minutes_initial}</span>
-            </div>
-            <input type="range" min="5" max="120" value="30" step="5" class="calc-slider" id="calc-slider" oninput="updateMemoryCalc()" aria-label="${escape(t.retention_aria)}">
-          </div>
-
-          <div class="calc-control">
-            <div class="calc-label">
-              <span id="calc-quality-label">${t.quality_label}</span>
-              <span id="calc-format-label">${t.format_initial}</span>
-            </div>
-            <select id="calc-rate-select" aria-labelledby="calc-quality-label" onchange="updateMemoryCalc()">
-              <option value="16000:1" selected>${t.preset_voice}</option>
-              <option value="32000:1">${t.preset_balanced}</option>
-              <option value="44100:2">${t.preset_fidelity}</option>
-            </select>
-          </div>
-
-          <p class="fine">${t.preset_note}</p>
-          <p class="fine">${t.slider_note}</p>
-        </div>
-
-        <div class="calc-result-box">
-          <div class="calc-result-sub calc-result-label">${t.ram_label}</div>
-          <div class="calc-result-num" id="calc-ram-mb">54.9 ${t.mb}</div>
-          <div class="calc-result-sub" id="calc-stats-detail">${t.throughput_initial}</div>
-          <div class="calc-saved">
-            <p class="calc-saved-label">${escape(t.saved_file_label)}</p>
-            <p class="calc-saved-sizes" id="calc-saved-file" aria-live="polite"></p>
-            <p class="calc-saved-note">${escape(t.opus_availability_note)}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="screenshots">
-    <div class="container">
-      ${tag(t.visuals_tag)}
-      <div class="split">
-        <div>
-          <h2 class="section-title">${t.visuals_title}</h2>
-          <p class="section-desc">${t.visuals_desc}</p>
-        </div>
-        <div class="shots">
-          <div class="phone">${S('dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 42vw, 260px'})}</div>
-          <div class="phone">${S('gallery', t.gallery_alt, {sizes: '(max-width: 600px) 42vw, 260px'})}</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="privacy">
-    <div class="container">
-      <div class="panel privacy-banner">
-        <div class="privacy-icon">${shield}</div>
-        <div>
-          <h3>${t.privacy_title}</h3>
-          <p>${t.privacy_desc}</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="how-to-use">
-    <div class="container">
-      ${tag(t.usage_tag)}
-      <div class="split">
-        <div>
-          <h2 class="section-title">${t.usage_title}</h2>
-          <p class="section-desc">${t.usage_intro}</p>
-        </div>
-        <ol class="steps">
-          <li>${t.usage_1}</li>
-          <li>${t.usage_2}</li>
-          <li>${t.usage_3}</li>
-          <li>${t.usage_4}</li>
-          <li>${t.usage_5}</li>
-        </ol>
-      </div>
+      ${tag(t.home_pages_tag)}
+      <h2 class="section-title">${t.home_pages_title}</h2>
+      <ul class="cards">
+        ${PAGES.filter(p => p.slug !== 'download').map(p => `<li class="card" id="${p.id}">
+          <p class="card-tag">${t[p.tag]}</p>
+          <h3><a class="card-link" href="${url(page, p.slug)}">${t[p.title]}</a></h3>
+          <p>${t[p.desc]}</p>
+        </li>`).join('\n        ')}
+      </ul>
     </div>
   </section>
 
   <section id="download">
     <div class="container">
-      ${tag(t.download_tag)}
       <div class="download panel">
         <div class="download-icon">${icon('120px')}</div>
         <div>
           <h2 class="section-title">${t.download_title}</h2>
           <p class="section-desc">${t.download_intro}</p>
-          <h3>${t.install_title}</h3>
-          <p>${t.install_desc}</p>
-          <a href="${PLAY}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${playIcon}${t.open_play}</a>
+          <div class="hero-actions">
+            <a href="${PLAY}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${playIcon}${t.open_play}</a>
+            <a href="${url(page, 'download')}" class="btn btn-secondary">${t.nav_download}</a>
+          </div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="faq">
-    <div class="container">
-      ${tag(t.faq_tag)}
-      <h2 class="section-title">${t.faq_title}</h2>
-      <div class="faq-list">
-        ${t.faq.map(faq => `
-        <div class="faq-item">
-          <h3>${escape(faq.q)}</h3>
-          <p>${escape(faq.a)}</p>
-        </div>
-        `).join('')}
       </div>
     </div>
   </section>

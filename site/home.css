@@ -136,22 +136,22 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 
 .ledger { padding: 0; list-style: none; border-bottom: 1px solid var(--color-cockpit-border-strong); }
 .ledger li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px 28px; padding: 20px 0; border-top: 1px solid var(--color-cockpit-border-strong); }
-.ledger h3 { font-size: 1.05rem; font-weight: 700; color: var(--color-text-stencil); }
+.ledger h3, .ledger h2 { font-size: 1.05rem; font-weight: 700; color: var(--color-text-stencil); }
 .ledger p { color: var(--color-text-muted); }
 
 .feature-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; padding: 36px; }
-.feature-lead h3 { margin-bottom: 14px; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text-stencil); }
+.feature-lead h3, .feature-lead h2 { margin-bottom: 14px; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text-stencil); }
 .feature-lead p { max-width: 68ch; }
 .phone-small { width: 240px; }
 .features-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 40px 32px; margin-top: 56px; }
 .feature { grid-column: span 2; padding-top: 18px; border-top: 1px solid var(--color-cockpit-border-strong); position: relative; }
 .feature:nth-child(n+4) { grid-column: span 3; }
 .feature::before { content: ""; position: absolute; left: 0; top: -2px; width: 28px; height: 3px; background: var(--color-flight-orange); }
-.feature h3 { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; color: var(--color-text-stencil); }
+.feature h3, .feature h2 { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; color: var(--color-text-stencil); }
 .feature p { color: var(--color-text-muted); font-size: 0.98rem; }
 .design-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 64px; padding: 32px; background: linear-gradient(135deg, rgba(255,87,34,0.13), var(--color-cockpit-panel) 65%); border-color: rgba(255,87,34,0.35); }
 .design-banner > div { flex: 1 1 380px; min-width: 0; }
-.design-banner h3 { margin: 6px 0 8px; font-size: 1.5rem; font-weight: 700; color: var(--color-text-stencil); }
+.design-banner h3, .design-banner h2 { margin: 6px 0 8px; font-size: 1.5rem; font-weight: 700; color: var(--color-text-stencil); }
 .design-banner p { max-width: 62ch; color: var(--color-text-muted); }
 .panel-label { font: 600 0.75rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-flight-orange-light); }
 
@@ -178,7 +178,7 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 .shots .phone:nth-child(2) { margin-top: 56px; }
 .privacy-banner { display: flex; align-items: center; gap: 32px; padding: 36px; border-color: rgba(16,185,129,0.4); }
 .privacy-icon { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border: 1px solid rgba(16,185,129,0.45); border-radius: var(--radius-md); background: rgba(16,185,129,0.1); color: var(--color-nvis-green); }
-.privacy-banner h3 { margin-bottom: 8px; font-size: 1.5rem; font-weight: 700; color: var(--color-text-stencil); }
+.privacy-banner h3, .privacy-banner h2 { margin-bottom: 8px; font-size: 1.5rem; font-weight: 700; color: var(--color-text-stencil); }
 .privacy-banner p { max-width: 70ch; }
 .steps { counter-reset: step; padding: 0; list-style: none; }
 .steps li { counter-increment: step; position: relative; padding: 20px 0 20px 68px; border-top: 1px solid var(--color-cockpit-border-strong); }
@@ -186,17 +186,82 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
 .steps li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 22px; font: 600 1.1rem/1.5 var(--font-mono); color: var(--color-flight-orange); }
 .download { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 48px; align-items: center; padding: 48px; background: radial-gradient(70% 120% at 12% 50%, rgba(255,87,34,0.22), var(--color-cockpit-panel) 65%); }
 .download-icon { width: 160px; filter: drop-shadow(0 18px 28px rgba(0,0,0,0.5)); }
-.download h3 { margin: 28px 0 6px; font-size: 1.15rem; font-weight: 700; color: var(--color-text-stencil); }
+.download h3, .download h2 { margin: 28px 0 6px; font-size: 1.15rem; font-weight: 700; color: var(--color-text-stencil); }
 .download p { max-width: 62ch; }
 .download .section-desc { margin-top: 14px; }
 .download .btn { margin-top: 20px; }
 .faq-list { max-width: 880px; margin-top: 36px; border-bottom: 1px solid var(--color-cockpit-border-strong); }
 .faq-item { padding: 24px 0; border-top: 1px solid var(--color-cockpit-border-strong); }
-.faq-item h3 { font-size: 1.12rem; font-weight: 700; line-height: 1.35; color: var(--color-text-stencil); }
+.faq-item h3, .faq-item h2 { font-size: 1.12rem; font-weight: 700; line-height: 1.35; color: var(--color-text-stencil); }
 .faq-item p { margin-top: 8px; max-width: 78ch; color: var(--color-text-muted); }
+
+/* ---- Inner pages (#528): page head, breadcrumb, summary cards, use-case links, Pro, Shorts ---- */
+.page-head { padding: 56px 0 0; }
+.page-head .rule { margin-bottom: 28px; }
+.crumbs { margin-bottom: 28px; }
+.crumbs ol { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; font: 500 0.82rem/1.4 var(--font-mono); letter-spacing: 0.02em; color: var(--color-text-muted); }
+.crumbs li + li::before { content: "/"; margin: 0 10px; color: var(--reg); }
+.crumbs a { display: inline-block; padding: 8px 0; color: var(--color-text-muted); text-decoration: none; }
+.crumbs a:hover { color: var(--color-flight-orange-light); }
+.crumbs [aria-current] { color: var(--color-text-stencil); }
+.page-title { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.5rem); max-width: 22ch; }
+.page-head .lead { max-width: 64ch; color: var(--color-text-muted); }
+.page-head .prose { margin-top: 24px; }
+.page-head + section { padding-top: 56px; }
+@media (max-width: 700px) { .page-head { padding-top: 32px; } .page-head + section { padding-top: 40px; } }
+.cta-band { padding: 40px 0 24px; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 32px; background: linear-gradient(135deg, rgba(255,87,34,0.13), var(--color-cockpit-panel) 65%); border-color: rgba(255,87,34,0.35); }
+.cta > div { flex: 1 1 340px; min-width: 0; }
+.cta h2 { margin-bottom: 6px; font-size: 1.5rem; font-weight: 700; color: var(--color-text-stencil); }
+.cta p { color: var(--color-text-muted); }
+.text-link { color: var(--color-flight-orange-light); text-underline-offset: 3px; }
+.text-link:hover { color: var(--color-text-stencil); }
+
+/* Home: one card per page. The title link is stretched over the whole card, so the card is one target. */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 36px 0 0; padding: 0; list-style: none; }
+.card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 26px; background: var(--color-cockpit-panel); border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-lg); transition: border-color .18s var(--ease-out), background-color .18s var(--ease-out); }
+.card::before { content: ""; position: absolute; left: 24px; top: -2px; width: 28px; height: 3px; background: var(--color-flight-orange); }
+.card:hover, .card:focus-within { border-color: rgba(255,138,80,0.55); background: var(--color-cockpit-panel-raised); }
+.card-tag { font: 600 0.75rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-flight-orange-light); }
+.card h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.25; color: var(--color-text-stencil); text-wrap: balance; }
+.card-link { text-decoration: none; }
+.card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.card-link:focus-visible { outline: none; }
+.card:has(.card-link:focus-visible) { outline: 2px solid var(--color-flight-orange-light); outline-offset: 3px; }
+.card p:last-child { color: var(--color-text-muted); font-size: 0.98rem; }
+#explore + #download { padding-top: 24px; }
+
+/* Use cases: the one case with its own page is a link; the others stay plain. */
+.ledger-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-flight-orange); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.ledger-link:hover { color: var(--color-flight-orange-light); }
+
+/* Tick lists and the free/Pro columns */
+.ticks { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ticks li { position: relative; padding-left: 28px; }
+.ticks li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 10px; height: 10px; background: var(--color-flight-orange); }
+.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.plan { padding: 32px; }
+.plan h2 { margin-bottom: 20px; font-size: 1.5rem; font-weight: 700; color: var(--color-text-stencil); }
+.plan-pro { border-color: rgba(255,87,34,0.45); background: linear-gradient(135deg, rgba(255,87,34,0.10), var(--color-cockpit-panel) 70%); }
+.plans + .note { margin-top: 20px; }
+
+/* Shorts: a 9:16 stage is reserved before anything loads, so swapping the poster for the player never shifts the page. */
+.shorts { display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+.short-stage { position: relative; width: 100%; aspect-ratio: 9 / 16; }
+.short-poster { position: absolute; inset: 0; display: block; overflow: hidden; border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-md); background: var(--color-cockpit-panel); text-decoration: none; transition: border-color .18s var(--ease-out); }
+.short-poster:hover { border-color: rgba(255,138,80,0.6); }
+.poster-art { display: block; width: 100%; height: 100%; }
+.poster-play { transform-box: fill-box; transform-origin: center; transition: transform .18s var(--ease-out); }
+.short-poster:hover .poster-play { transform: scale(1.08); }
+.short-tag { position: absolute; left: 14px; bottom: 12px; font: 600 0.78rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-stencil); }
+.short-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: var(--radius-md); background: #000; }
+.short-caption { margin-top: 12px; font-size: 0.95rem; color: var(--color-text-muted); }
 
 /* ---- Responsive ---- */
 @media (max-width: 1000px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plans { grid-template-columns: minmax(0, 1fr); }
+  .shorts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 240px)); }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 56px; padding-bottom: 48px; }
   .stage { display: flex; flex-direction: column; align-items: center; width: min(100%, 460px); margin: 0 auto; min-height: 0; }
   .stage-icon, .stage .phone { position: relative; left: auto; right: auto; top: auto; bottom: auto; }
@@ -212,6 +277,9 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 4.6vw, 4.5rem); font-weight: 700; line-he
   .feature:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .plan, .cta { padding: 24px; }
+  .shorts { grid-template-columns: minmax(0, 260px); justify-content: center; }
   .container { padding: 0 20px; }
   .hero-grid { padding: 40px 20px 56px; }   /* .container above would otherwise zero the vertical padding */
   .stage-icon { width: 150px; margin-bottom: -40px; }

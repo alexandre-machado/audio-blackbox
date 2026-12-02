@@ -7,9 +7,10 @@ import { relative, stripFrontMatter } from './lib.mjs';
 import { publishable } from './publishable.mjs';
 import { layout } from './templates/layout.mjs';
 import { documentHead } from './templates/document.mjs';
-import { homeBody } from './templates/homeBody.mjs';
+import { homeBody, pageBody } from './templates/homeBody.mjs';
+import { SLUGS, MUSICIANS_SLUG, pagePath } from './pages.mjs';
 import { homeHead } from './templates/homeHead.mjs';
-import { homeScript } from './templates/homeScript.mjs';
+import { homeScript, specsScript, shortsScript } from './templates/homeScript.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const docs = join(root,'../docs');
@@ -37,10 +38,13 @@ await emit('assets/css/tokens.css',(await read('design/index.html')).match(/:roo
 await emit('assets/css/shell.css',await readFile(join(root,'shell.css'),'utf8'));
 await emit('assets/css/home.css',await readFile(join(root,'home.css'),'utf8'));
 for(const l of languages) {
-  const context={t:translations[l.lang],page:{...l,url:l.path},languages};
-  const body=homeBody(context).replace('<section id="download"','<span id="pricing"></span><section id="download"');
-  const head=homeHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/home.css')}">`;
-  await emit(`${l.path.slice(1)}index.html`,layout({context,detect:l.path==='/',head:head+analytics(landing),body:`<main>${body}</main>`,scripts:homeScript(context)}));
+  for(const slug of SLUGS) {
+    const context={t:translations[l.lang],page:{...l,url:pagePath(l,slug),slug},languages};
+    const body=slug==='' ? homeBody(context) : pageBody(slug,context);
+    const head=homeHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/home.css')}">`;
+    const scripts=slug==='' ? homeScript(context) : slug==='specs' ? specsScript(context) : slug===MUSICIANS_SLUG ? shortsScript() : '';
+    await emit(`${pagePath(l,slug).slice(1)}index.html`,layout({context,detect:slug==='' && l.path==='/',fragments:slug==='',head:head+analytics(landing),body:`<main>${body}</main>`,scripts}));
+  }
 }
 for(const name of ['privacy-policy','terms']) {
   const source=await read(`release/${name}.html`);

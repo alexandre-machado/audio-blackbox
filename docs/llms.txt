@@ -34,7 +34,14 @@ The app itself sends no audio or usage analytics. Google Play Billing (Play serv
 
 ## Product
 
-- [Project site](https://audioblackbox.machado.cc/): overview, features, RAM calculator per quality preset, and FAQ
+- [Project site](https://audioblackbox.machado.cc/): overview and links to every page below
+- [How it works](https://audioblackbox.machado.cc/how-it-works/): what the app is, how the rolling buffer works, how to use it
+- [Use cases](https://audioblackbox.machado.cc/use-cases/): the moments the app is built for; [musicians and songwriters](https://audioblackbox.machado.cc/use-cases/musicians/) has its own page
+- [Features and privacy](https://audioblackbox.machado.cc/features/): saving the past, capture, interruptions, battery, player, and what stays on the device
+- [Specifications](https://audioblackbox.machado.cc/specs/): RAM calculator per quality preset
+- [Free and Pro](https://audioblackbox.machado.cc/pro/): what is free, what the one-time Pro unlock adds, early-bird Pro
+- [FAQ](https://audioblackbox.machado.cc/faq/): questions and answers
+- [Download](https://audioblackbox.machado.cc/download/): install from Google Play
 - [Google Play listing](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox): install the app (free, with an optional one-time Pro unlock)
 - [Full description for LLMs](https://audioblackbox.machado.cc/llms-full.txt): self-contained factual description, including how the buffer works and the FAQ
 - [Privacy policy](https://audioblackbox.machado.cc/release/privacy-policy): privacy policy for the app
@@ -49,7 +56,7 @@ The app itself sends no audio or usage analytics. Google Play Billing (Play serv
 - [Deutsch](https://audioblackbox.machado.cc/de/)
 - [Italiano](https://audioblackbox.machado.cc/it/)
 
-All versions link to the English-only privacy policy.
+Every page exists in all six languages at the same path under the language prefix (for example https://audioblackbox.machado.cc/pt-br/faq/). All versions link to the English-only privacy policy.
 
 ## Source code
 

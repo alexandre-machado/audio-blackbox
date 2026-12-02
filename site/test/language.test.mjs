@@ -9,7 +9,8 @@ const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
 const page = path => readFileSync(join(dist, path), 'utf8');
 const scripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 // Oracle: the scripts are pulled from the BUILT html, so editing the production script changes these tests.
-const detect = html => scripts(html).find(s => s.includes('location.replace'));
+// The detection script is the one reading the browser language; the fragment mapper also calls location.replace.
+const detect = html => scripts(html).find(s => s.includes('location.replace') && s.includes('navigator.languages'));
 const clicker = html => scripts(html).find(s => s.includes("addEventListener('click'") && s.includes('ab_lang'));
 
 function run(source, {cookie = '', languages = [], language, search = '', hash = '', protocol = 'https:', throwingCookie = false, referrer = ''} = {}) {

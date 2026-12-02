@@ -139,7 +139,7 @@ faq:
   - q: Cos'è un registratore retroattivo o con buffer sempre attivo?
     a: "È un registratore che cattura continuamente in un buffer di memoria di dimensioni fisse, per salvare ciò che è già stato detto invece di solo quello che viene dopo aver premuto registra. Live salva l’audio nel buffer precedente al tocco e continua a registrare in un unico file. Nel piano gratuito, Live è limitato a 2 ore; poi il file viene salvato automaticamente e può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live."
   - q: Quanto dura il buffer audio e quanta RAM usa?
-    a: "Il buffer parte da 5 minuti, regolabili a intervalli di 5, fino al limite sicuro di memoria dell'app per la qualità scelta. Il prodotto non impone un tetto alla durata; le Impostazioni mostrano il limite attuale. Con il profilo predefinito Voce (16.000 Hz mono), ogni minuto usa circa 1,8 MB di RAM, quindi 30 minuti sono circa 55 MB. Bilanciato (32.000 Hz mono) usa il doppio al minuto e Alta fedeltà (44.100 Hz stereo) circa 5,5 volte tanto. Lo stesso telefono mantiene quindi un buffer più corto a qualità superiore. Il calcolatore nella sezione Architettura della memoria mostra la RAM per qualsiasi intervallo e profilo."
+    a: "Il buffer parte da 5 minuti, regolabili a intervalli di 5, fino al limite sicuro di memoria dell'app per la qualità scelta. Il prodotto non impone un tetto alla durata; le Impostazioni mostrano il limite attuale. Con il profilo predefinito Voce (16.000 Hz mono), ogni minuto usa circa 1,8 MB di RAM, quindi 30 minuti sono circa 55 MB. Bilanciato (32.000 Hz mono) usa il doppio al minuto e Alta fedeltà (44.100 Hz stereo) circa 5,5 volte tanto. Lo stesso telefono mantiene quindi un buffer più corto a qualità superiore. Il calcolatore in Specifiche, su questo sito, mostra la RAM per qualsiasi intervallo e profilo."
   - q: Audio Blackbox carica qualcosa o richiede una connessione internet?
     a: "Registrazione e salvataggio funzionano offline. L'app stessa non invia audio né analisi di utilizzo. Google Play Billing (servizi Google Play) comunica con Google per elaborare l'acquisto facoltativo e verificare il diritto a Pro; la libreria invia anche la propria diagnostica di utilizzo ed errori. Nessuna pubblicità, account o archiviazione audio nel cloud."
   - q: Continua a registrare a schermo spento?
@@ -153,7 +153,7 @@ faq:
   - q: Quali versioni di Android sono supportate?
     a: Android 10 (livello API 29) e versioni successive.
   - q: Come posso ottenere Audio Blackbox?
-    a: "Audio Blackbox è gratuita da installare su Google Play. Apri la sua scheda Play Store sul tuo Android e tocca Installa; il link si trova nella sezione Download di questa pagina."
+    a: "Audio Blackbox è gratuita da installare su Google Play. Apri la sua scheda Play Store sul tuo Android e tocca Installa; il link si trova in Scarica, su questo sito."
   - q: In cosa Audio Blackbox è diversa da Google Recorder o da un normale registratore vocale?
     a: Un registratore normale cattura solo dopo aver premuto registra, quindi tutto ciò che è stato detto prima va perso. Audio Blackbox registra continuamente in un buffer circolare in RAM e scrive nell'archiviazione quando tocchi Salva o avvii Live. Puoi così conservare gli ultimi minuti di qualcosa che è già accaduto. L’audio resta in RAM finché non salvi o avvii Live e le tue registrazioni non vengono mai caricate.
   - q: "Esiste un'app dashcam audio per Android?"
@@ -174,3 +174,56 @@ nav_pro: "Pro"
 
 slogan: "Salva il passato recente, quando vuoi."
 og_image_alt: "Audio Blackbox: l'icona dell'app, un registratore di volo, accanto al nome Audio Blackbox e alla frase Salva il passato recente, quando vuoi."
+
+# Multi-page hotsite (#528): page summaries, Pro page, musicians use-case page.
+site_pages: Sito
+home_pages_tag: Esplora
+home_pages_title: Tutto su Audio Blackbox, una pagina alla volta
+page_how_desc: Cos'è Audio Blackbox, come funziona il buffer continuo e come usarlo.
+page_usecases_desc: "Musicisti, interviste, lezioni, supporto alla memoria e altro: i momenti per cui è pensato."
+page_features_desc: Salvare il passato, privacy fin dalla progettazione, cattura che resiste alle interruzioni e lettore integrato.
+page_specs_desc: Uso prevedibile della RAM. Scorri per vedere la memoria che occupa una finestra a ogni qualità.
+page_pro_desc: Uso gratuito, con sblocco Pro facoltativo ad acquisto unico. Cosa è gratis e cosa aggiunge Pro.
+page_faq_desc: Risposte su buffer, privacy, batteria, formati, licenza e leggi sulla registrazione.
+page_download_desc: Gratis su Google Play per Android 10 e versioni successive. Open source.
+page_musicians_desc: Come musicisti e autori usano Audio Blackbox per conservare un riff o una melodia dopo averli suonati.
+breadcrumb_label: Percorso di navigazione
+home_label: Home
+pro_title: Uso gratuito, con sblocco Pro facoltativo
+pro_intro: Gratis da installare e usare, e open source con licenza GPL-3.0. Tutto resta gratuito, tranne lo sblocco Pro facoltativo ad acquisto unico.
+pro_free_title: Gratis
+pro_free:
+  - Il buffer continuo e tutte le qualità
+  - Salvataggio in AAC (.m4a) o Opus (.ogg), senza bisogno di Pro
+  - Registrazione Live fino a 2 ore; poi il file viene salvato automaticamente
+pro_unlock_title: Pro, sblocco unico
+pro_unlock:
+  - Rimuove il limite di 2 ore della registrazione Live
+  - Facoltativo, pagato una volta con Google Play Billing
+pro_note: Il limite di 2 ore riguarda solo il tempo di registrazione live. Il file salvato può superare le 2 ore perché include il passato del buffer.
+pro_early_title: Pro gratis per chi arriva prima
+pro_early: "Installa Audio Blackbox entro il 19 dicembre 2026 (prima del 20 dicembre alle 00:00, ora di Brasília, UTC−3) e Pro resta sbloccato su quel dispositivo, senza costi, per sempre. Il beneficio vale per quella installazione: se disinstalli e reinstalli l'app, o cambi dispositivo, non viene mantenuto."
+mus_title: Audio Blackbox per musicisti e autori
+mus_lead: "La registrazione che volevi è spesso quella che non hai fatto. Audio Blackbox tiene gli ultimi minuti nella RAM: quando un riff o una melodia funziona, tocchi Salva e lo conservi, anche se non hai mai premuto registra."
+mus_idea_title: L'idea arriva mentre suoni
+mus_idea: Strimpelli la chitarra, canticchi una melodia sul divano o provi una progressione al pianoforte. La parte buona arriva quando hai le mani occupate e l'attenzione sulla musica. Cercare un registratore spezza il momento, e quando parte il momento è già passato.
+mus_how_title: Com'è una sessione
+mus_steps:
+  - Attiva la registrazione continua una volta. Funziona come servizio in primo piano, con una notifica visibile, e tiene nella RAM i minuti più recenti.
+  - Suona, scrivi, canticchia. Non serve armare nulla prima.
+  - Quando è appena successo qualcosa che vale la pena conservare, tocca <strong>Salva</strong>. Audio Blackbox scrive l'audio nel buffer dall'ultimo salvataggio (l'intero buffer la prima volta) in un file locale che puoi ascoltare nell'app o condividere.
+mus_good_title: Da sapere
+mus_good:
+  - Il profilo Voce offre la finestra più lunga ed è pensato per il parlato. Per più timbro dello strumento prova Bilanciato o Alta fedeltà (stereo); lo stesso telefono tiene allora una finestra più corta.
+  - Il microfono di un telefono non è un microfono da studio. Usa Audio Blackbox per conservare l'idea, poi registrala come si deve.
+  - Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. In quel tratto il tempo nel file salvato può differire dal tempo reale.
+  - Registrare i compagni di band o altre persone può richiedere il loro consenso. Chiedi prima e controlla le leggi locali sulla registrazione.
+mus_calc_link: Scopri quanta memoria occupa una finestra di conservazione
+mus_shorts_title: L'idea in tre brevi video
+mus_shorts_intro: Non viene richiesto nulla a YouTube finché non premi riproduci.
+mus_play_label: "Riproduci lo short {n}: {caption}"
+mus_poster_label: Short {n}
+mus_short_captions:
+  - un riff salvato dopo averlo suonato
+  - un riff salvato dopo averlo suonato
+  - un riff salvato dopo averlo suonato
