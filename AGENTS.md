@@ -137,10 +137,7 @@ The repository uses three distinct test tiers. Cheaper tiers serve as the primar
 
 ## 8. Git & Worktree Conventions
 
-- **Explicit-Path Staging**:
-  - Always stage specific files with `git add <file1> <file2>`; never use `git add -A` or `git add .` to avoid committing unwanted artifacts or scratch files.
-- **Worktrees for Concurrent Specialists**:
-  - Specialists working on concurrent tasks operate in separate git worktrees branched from `origin/main`.
+- **Explicit-Path Staging**: `git add <file1> <file2>`, never `git add -A` / `git add .` (kept here because Codex `@dev` runs read AGENTS.md, not the mARC persona; worktree isolation and the general rule live in the mARC plugin, `skills/tech-lead/references/principles.md`).
 - **Local SDK Configuration (`local.properties`)**:
   - Fresh git worktrees do not inherit `local.properties`. A `local.properties` file with `sdk.dir=<path-to-sdk>` must be present locally for Gradle builds (gitignored, never committed).
 - **Tool Discipline**:
@@ -178,30 +175,47 @@ The repository uses three distinct test tiers. Cheaper tiers serve as the primar
 
 ---
 
-## 10. Pre-Merge Gate: `@sec` and `@rev` Markers
+## 10. Pre-Merge Gate: `marc:sec` and `marc:rev` Markers
 
-Every pull request must pass a dual specialist review before merging:
-1. **Security Specialist (`@sec`)**: Verifies permissions, IPC surface, data exposure, and security boundaries.
-2. **Code Review Specialist (`@rev`)**: Verifies correctness, concurrency invariants, non-vacuous testing, and performance contracts.
+The process (dual `marc:sec` + `marc:rev` review, posted grep-verifiable markers, `reviewed-sha:`
+at the current HEAD, `merge_gate.py`) comes from the mARC plugin: `skills/tech-lead/references/review-release.md`
+and `agents/review.md` / `agents/security.md`. Every PR here must pass it before merge. What follows is
+only what this repository adds or learned the hard way.
 
-Both specialists must post explicit, grep-verifiable approval markers in PR review comments prior to merge.
-
-### The marker comment is the deliverable, not the returned text
-
-A review that was performed but not posted has not passed the gate. Findings returned to
-whoever dispatched the reviewer are a convenience; the PR comment beginning with the fixed
-string `## @sec review` / `## @rev review` is the artifact. Whoever merges verifies it exists
-with `gh pr view <N> --json comments`, never by trusting a reviewer's own report that it was
-posted.
-
-The reverse failure is worse and has happened here:
-[#207](https://github.com/alexandre-machado/audio-blackbox/pull/207) merged at `14:26:35Z`
-with **neither marker posted yet** — `@sec`'s landed 13 seconds later, `@rev`'s two minutes
-later, and `@rev`'s was an explicit **BLOCK**. The gate did not fail to produce artifacts; the
-merge simply did not wait for them. **Absence of a marker is not a pass, and it is not a
-signal to proceed — it means the gate has not run.**
+- **Repo review focus:** `marc:sec` checks the §1 permission allowlist, IPC surface and that audio
+  never leaves the device; `marc:rev` checks §2/§3 non-vacuous tests, §7 concurrency invariants and
+  performance contracts.
+- **Legacy `@` markers:** `## @sec review` / `## @rev review` comments posted up to and including
+  PR #525 stay valid; nothing needs reposting. Run the gate from mARC 26.11.25 or later: 26.11.14
+  and earlier only read the `@` form and report a `marc:` marker as missing. (Owner question
+  2026-12-02, AB-0212-07.) Dual-accept and handle escaping: mARC `scripts/merge_gate.py`, and
+  `agents/review.md` "GitHub-bound text: escape team handles".
+- **#207 merged before its markers existed.**
+  [#207](https://github.com/alexandre-machado/audio-blackbox/pull/207) merged at `14:26:35Z`;
+  the `@sec` marker landed 13 seconds later and the `@rev` one two minutes later, as an
+  explicit **BLOCK**. **Absence of a marker is not a pass; it means the gate has not run** (general
+  rule: mARC `skills/tech-lead/references/invariants-card.md`, "no inferring approval from silence").
 
 ### Every marker names the SHA it reviewed, and the CI conclusion for that SHA
+
+The mARC gate does not check CI ("check CI separately"), so this repository adds three requirements:
+
+- **State the CI conclusion for the reviewed SHA, checked with `gh pr checks`, not assumed.**
+  On [#278](https://github.com/alexandre-machado/audio-blackbox/pull/278) (2026-09-02) both
+  reviewers issued PASS at a SHA whose `Android / Instrumented tests and screenshots` job (then
+  `instrumented-tests`) was failing; neither had looked. That failure turned out to be
+  environmental, but nothing in the process would have distinguished it from a real regression.
+  A green suite is not sufficient for a
+  PASS, but a red one forbids issuing one silently.
+- **Cite the run ID.** `gh pr checks` shows only the latest attempt: the #278 failure was attempt 1
+  of run `33637986231`, attempt 2 went green, and the same command now shows nothing wrong. Re-check
+  immediately before merging.
+- **If CI for the reviewed SHA has not completed,** do not issue a verdict on it. Wait, or post the
+  marker saying explicitly which jobs were still running and that the verdict is withheld pending
+  them; a verdict may rest on a pending pipeline only when it says so, never on an unexamined one.
+  (Open owner question, PR #526: mARC's `merge_gate.py` requires exactly one
+  `verdict: PASS|ADVISE|BLOCK` line, so a withheld marker makes the gate block until a final one
+  is posted.)
 
 Use the current display/check names from `gh pr checks` in the CI conclusion, not job ids.
 For older PR markers, #471 renamed checks as follows (job ids remain unchanged):
@@ -226,37 +240,19 @@ Debug/test-only CI is exempt (normal PR runs still use 2000 + N). Local codes re
 commit count. Names remain `v<UTC date>.<versionCode>-<sha7>` in CI and
 `v<UTC date>.0-<sha7>-dev` locally.
 
-- **Name the SHA.** A verdict is about one commit. When a PR is updated after a review, the
-  existing markers no longer cover it and the gate must run again at the new HEAD.
-- **State the CI conclusion for that same SHA, checked directly (`gh pr checks`), not assumed.**
-  On [#278](https://github.com/alexandre-machado/audio-blackbox/pull/278) (2026-09-02) both
-  specialists issued PASS at a SHA whose `Android / Instrumented tests and screenshots` job (then named `instrumented-tests`) was failing; neither had
-  looked. That failure turned out to be environmental, but nothing in the process would have
-  distinguished it from a real regression, and two PASS verdicts stood in front of it. A green
-  suite is not sufficient for a PASS, but a red one forbids issuing one silently.
-- **A stated CI conclusion is a snapshot, not a live guarantee — cite the run ID.** Checks can be
-  rerun on the same SHA, and `gh pr checks` shows only the latest attempt. That is not
-  hypothetical: the #278 failure above was attempt 1 of run `33637986231`; attempt 2 went green,
-  so today the very command this rule prescribes shows nothing wrong with the SHA two reviewers
-  passed blind. Name the run ID you checked, and re-check immediately before merging rather than
-  trusting an older marker's snapshot.
-- **If CI has not completed, do not issue a verdict on it.** Wait, or post the marker saying
-  explicitly which jobs were still running and that the verdict is withheld pending them. A
-  verdict may rest on a pending pipeline only when it says so; never on an unexamined one.
-
 ### Verify the artifact, not the report
 
-The recurring failure mode behind the four incidents cited in this section is the same shape:
-someone verified a true thing that was not the thing that mattered. A correct PR body while
-a stale commit body carried the closing keyword; a reviewer's accurate summary of a comment
-it never posted; a skill's empty output read as an all-clear; a thorough review issued blind
-to a red pipeline. Before relying on any claim that an action was *performed*, check the
-artifact it would have produced — the comment, the run, the commit, the issue state.
+The general rule lives in mARC `skills/tech-lead/references/principles.md` ("Empirical verification
+before the narrative", "No premature success on async flows"). The incidents behind it here: a
+correct PR body while a stale commit body carried the closing keyword (§8, #270); a reviewer's
+accurate summary of a comment it never posted; a skill's empty output read as an all-clear; a
+thorough review issued blind to a red pipeline (#278).
 
 A related trap is asserting **absence**. "I did not see X" is not "X is not there": a `Read` of
 this very file once returned 156 of its 168 lines with no error and no truncation notice, and the
 agent reported an existing section as missing. Cross-check length (`wc -l`) before reporting
-anything absent — see §8's Tool Discipline for the general habit.
+anything absent — see §8's Tool Discipline for the general habit, and mARC
+`skills/tech-lead/references/dispatch.md` for the `wc -l` check.
 
 ---
 
