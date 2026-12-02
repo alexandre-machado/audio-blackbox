@@ -1,4 +1,5 @@
 import { escape, relative } from '../lib.mjs';
+import { detectScript, clickScript } from './language.mjs';
 
 // One shell for every page. Only approved labels and locale destinations vary.
 // A leading emoji in an approved label stays in the DOM text (hidden and aria-hidden) and a drawn SVG
@@ -30,7 +31,7 @@ export function header({t, page, languages}) {
 </header>`;
 }
 function languageLinks(languages) {
-  return languages.map(l=>`<a href="${relative(l.path)}" lang="${l.lang}" hreflang="${l.lang}">${escape(l.name)}</a>`).join(' ');
+  return languages.map(l=>`<a href="${relative(l.path)}" lang="${l.lang}" hreflang="${l.lang}" data-lang="${l.lang}">${escape(l.name)}</a>`).join(' ');
 }
 export function footer({t, page, languages}) {
   return `<footer class="site-footer" data-site-footer><div class="site-shell">
@@ -63,9 +64,9 @@ const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com"><link 
 // Pages that bring their own Google Fonts stylesheet (legal pages, design prototype) only need Roboto for the
 // shell, so its stylesheet loads without blocking first paint (a second blocking request delays LCP).
 const fontsDeferred = fonts.replace('rel="stylesheet">','rel="stylesheet" media="print" onload="this.media=\'all\'">') + '<noscript>' + fonts.replace(/<link rel="preconnect"[^>]*>/g,'') + '</noscript>';
-export function layout({head,body,scripts='',context}) {
-  return `<!DOCTYPE html>\n<html lang="${context.page.lang}"><head><script>document.documentElement.classList.add('js')</script>${head}${head.includes('family=Roboto') ? '' : fontsDeferred}
+export function layout({head,body,scripts='',context,detect=false}) {
+  return `<!DOCTYPE html>\n<html lang="${context.page.lang}"><head><script>document.documentElement.classList.add('js')</script>${detect ? detectScript(context.languages) : ''}${head}${head.includes('family=Roboto') ? '' : fontsDeferred}
 <link rel="stylesheet" href="${relative('/assets/css/tokens.css')}">
 <link rel="stylesheet" href="${relative('/assets/css/shell.css')}"></head>
-<body>${header(context)}${body}${footer(context)}${menuScript}${scripts}</body></html>\n`;
+<body>${header(context)}${body}${footer(context)}${menuScript}${clickScript(context.languages)}${scripts}</body></html>\n`;
 }

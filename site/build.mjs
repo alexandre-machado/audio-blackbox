@@ -40,7 +40,7 @@ for(const l of languages) {
   const context={t:translations[l.lang],page:{...l,url:l.path},languages};
   const body=homeBody(context).replace('<section id="download"','<span id="pricing"></span><section id="download"');
   const head=homeHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/home.css')}">`;
-  await emit(`${l.path.slice(1)}index.html`,layout({context,head:head+analytics(landing),body:`<main>${body}</main>`,scripts:homeScript(context)}));
+  await emit(`${l.path.slice(1)}index.html`,layout({context,detect:l.path==='/',head:head+analytics(landing),body:`<main>${body}</main>`,scripts:homeScript(context)}));
 }
 for(const name of ['privacy-policy','terms']) {
   const source=await read(`release/${name}.html`);
