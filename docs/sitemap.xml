@@ -9,7 +9,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/" />
     <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/" />
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -22,7 +22,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/" />
     <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/" />
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -35,7 +35,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/" />
     <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/" />
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -48,7 +48,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/" />
     <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/" />
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -61,7 +61,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/" />
     <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/" />
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -74,9 +74,633 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/" />
     <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/" />
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/how-it-works/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/how-it-works/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/how-it-works/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/how-it-works/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/how-it-works/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/how-it-works/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/how-it-works/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/how-it-works/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/use-cases/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/use-cases/musicians/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/use-cases/musicians/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/use-cases/musicians/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/use-cases/musicians/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/use-cases/musicians/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/use-cases/musicians/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/musicians/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/musicians/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/features/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/features/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/features/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/features/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/features/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/features/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/features/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/features/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/features/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/features/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/features/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/features/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/features/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/features/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/features/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/features/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/features/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/features/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/features/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/features/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/features/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/features/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/features/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/features/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/features/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/features/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/features/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/features/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/features/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/features/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/features/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/features/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/features/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/features/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/features/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/features/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/specs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/specs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/specs/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/specs/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/specs/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/specs/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/specs/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/specs/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/specs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/specs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/specs/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/specs/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/specs/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/specs/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/specs/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/specs/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/specs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/specs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/specs/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/specs/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/specs/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/specs/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/specs/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/specs/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/specs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/specs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/specs/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/specs/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/specs/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/specs/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/specs/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/specs/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/specs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/specs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/specs/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/specs/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/specs/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/specs/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/specs/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/specs/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/specs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/specs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/specs/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/specs/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/specs/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/specs/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/specs/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/specs/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pro/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/pro/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/pro/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/pro/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/pro/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/pro/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/pro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/pro/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/pro/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/pro/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/pro/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/pro/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/pro/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/pro/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/pro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/pro/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/pro/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/pro/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/pro/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/pro/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/pro/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/pro/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/pro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/pro/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/pro/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/pro/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/pro/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/pro/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/pro/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/pro/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/pro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/pro/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/pro/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/pro/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/pro/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/pro/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/pro/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/pro/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/pro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/pro/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/pro/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/pro/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/pro/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/pro/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/pro/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/pro/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/pro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/pro/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/faq/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/faq/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/faq/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/faq/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/faq/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/faq/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/faq/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/faq/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/faq/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/faq/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/faq/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/faq/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/faq/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/faq/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/faq/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/faq/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/faq/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/faq/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/faq/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/faq/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/faq/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/faq/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/faq/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/faq/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/faq/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/faq/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/faq/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/faq/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/faq/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/faq/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/faq/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/faq/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/faq/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/faq/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/faq/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/faq/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/faq/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/faq/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/faq/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/faq/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/faq/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/faq/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/download/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/download/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/download/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/download/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/download/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/download/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/download/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/download/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/download/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/download/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/download/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/download/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/download/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/download/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/download/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/download/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/download/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/download/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/download/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/download/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/download/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/download/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/download/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/download/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/download/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/download/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/download/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/download/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/download/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/download/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/download/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/download/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/download/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/download/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/download/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/download/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/download/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/download/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/download/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/download/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/download/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/download/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/download/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/download/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/download/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/download/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/download/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/download/" />
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://audioblackbox.machado.cc/design/</loc>

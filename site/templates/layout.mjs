@@ -1,5 +1,6 @@
 import { escape, relative } from '../lib.mjs';
-import { detectScript, clickScript } from './language.mjs';
+import { detectScript, clickScript, fragmentScript } from './language.mjs';
+import { PAGES, FRAGMENTS, pagePath } from '../pages.mjs';
 
 // One shell for every page. Only approved labels and locale destinations vary.
 // A leading emoji in an approved label stays in the DOM text (hidden and aria-hidden) and a drawn SVG
@@ -14,29 +15,35 @@ export function header({t, page, languages}) {
     <button type="button" class="site-menu-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="${escape(t.menu_label)}">${menuIcon}</button>
     <div class="site-menu" id="site-menu">
     <nav class="site-nav" aria-label="${escape(t.menu_label)}">
-      <a href="${relative(page.path)}#what-is">${escape(t.nav_overview)}</a>
-      <a href="${relative(page.path)}#use-cases">${escape(t.nav_usecases)}</a>
-      <a href="${relative(page.path)}#specs">${escape(t.nav_specs)}</a>
-      <a href="${relative(page.path)}#how-to-use">${escape(t.nav_usage)}</a>
+      <a href="${relative(page.path + 'how-it-works/')}">${escape(t.nav_overview)}</a>
+      <a href="${relative(page.path + 'use-cases/')}">${escape(t.nav_usecases)}</a>
+      <a href="${relative(page.path + 'specs/')}">${escape(t.nav_specs)}</a>
+      <a href="${relative(page.path + 'how-it-works/')}#how-to-use">${escape(t.nav_usage)}</a>
       <a href="${relative('/design/')}">${navLabel(t.nav_design)}</a>
       <a href="https://github.com/alexandre-machado/audio-blackbox">GitHub</a>
-      <a href="${relative(page.path)}#features">${escape(t.nav_features)}</a>
-      <a href="${relative(page.path)}#pricing">${escape(t.nav_pro)}</a>
-      <a href="${relative(page.path)}#faq">${escape(t.nav_faq)}</a>
-      <a href="${relative(page.path)}#download">${escape(t.nav_download)}</a>
+      <a href="${relative(page.path + 'features/')}">${escape(t.nav_features)}</a>
+      <a href="${relative(page.path + 'pro/')}">${escape(t.nav_pro)}</a>
+      <a href="${relative(page.path + 'faq/')}">${escape(t.nav_faq)}</a>
+      <a href="${relative(page.path + 'download/')}">${escape(t.nav_download)}</a>
     </nav>
-    <div class="site-languages" role="navigation" aria-label="${escape(t.language_label)}">${languageLinks(languages)}</div>
+    <div class="site-languages" role="navigation" aria-label="${escape(t.language_label)}">${languageLinks(languages, page)}</div>
     </div>
   </div>
 </header>`;
 }
-function languageLinks(languages) {
-  return languages.map(l=>`<a href="${relative(l.path)}" lang="${l.lang}" hreflang="${l.lang}" data-lang="${l.lang}">${escape(l.name)}</a>`).join(' ');
+// The selector points to the same page in the other locale; pages without a locale variant (legal, docs, design,
+// 404) have no `slug` and fall back to each locale's home.
+function languageLinks(languages, page) {
+  return languages.map(l=>`<a href="${relative(page.slug === undefined ? l.path : pagePath(l, page.slug))}" lang="${l.lang}" hreflang="${l.lang}" data-lang="${l.lang}">${escape(l.name)}</a>`).join(' ');
 }
 export function footer({t, page, languages}) {
   return `<footer class="site-footer" data-site-footer><div class="site-shell">
   <a class="site-brand" href="${relative('/')}">Audio Blackbox</a>
   <p>${escape(t.footer_desc)}</p>
+  <h2 class="site-footer-title">${escape(t.site_pages)}</h2>
+  <div class="site-footer-links">
+    ${PAGES.map(p => `<a href="${relative(page.path + p.slug + '/')}">${escape(t[p.tag])}</a>`).join('\n    ')}
+  </div>
   <h2 class="site-footer-title">${escape(t.documentation)}</h2>
   <div class="site-footer-links">
     <a href="${relative('/design/')}">${escape(t.design_link)}</a>
@@ -50,7 +57,7 @@ export function footer({t, page, languages}) {
     <a href="https://github.com/alexandre-machado/audio-blackbox">${escape(t.repo_link)}</a>
     <a href="https://github.com/alexandre-machado/audio-blackbox/blob/main/LICENSE">${escape(t.license_link)}</a>
   </div>
-  <div class="site-languages">${languageLinks(languages)}</div>
+  <div class="site-languages">${languageLinks(languages, page)}</div>
   <p>${t.copyright}</p><p>${t.consent}</p>
   </div></footer>`;
 }
@@ -64,8 +71,8 @@ const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com"><link 
 // Pages that bring their own Google Fonts stylesheet (legal pages, design prototype) only need Roboto for the
 // shell, so its stylesheet loads without blocking first paint (a second blocking request delays LCP).
 const fontsDeferred = fonts.replace('rel="stylesheet">','rel="stylesheet" media="print" onload="this.media=\'all\'">') + '<noscript>' + fonts.replace(/<link rel="preconnect"[^>]*>/g,'') + '</noscript>';
-export function layout({head,body,scripts='',context,detect=false}) {
-  return `<!DOCTYPE html>\n<html lang="${context.page.lang}"><head><script>document.documentElement.classList.add('js')</script>${detect ? detectScript(context.languages) : ''}${head}${head.includes('family=Roboto') ? '' : fontsDeferred}
+export function layout({head,body,scripts='',context,detect=false,fragments=false}) {
+  return `<!DOCTYPE html>\n<html lang="${context.page.lang}"><head><script>document.documentElement.classList.add('js')</script>${detect ? detectScript(context.languages) : ''}${fragments ? fragmentScript(relative(context.page.path), FRAGMENTS) : ''}${head}${head.includes('family=Roboto') ? '' : fontsDeferred}
 <link rel="stylesheet" href="${relative('/assets/css/tokens.css')}">
 <link rel="stylesheet" href="${relative('/assets/css/shell.css')}"></head>
 <body>${header(context)}${body}${footer(context)}${menuScript}${clickScript(context.languages)}${scripts}</body></html>\n`;

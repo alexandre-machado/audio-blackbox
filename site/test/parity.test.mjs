@@ -91,11 +91,15 @@ test('every emitted HTML page has one unified header/footer with all languages',
     for(const shell of [header,footer]) {
       assert.deepEqual([...shell.matchAll(/hreflang="([^"]+)"/g)].map(m=>m[1]).sort(),['de','en','es','fr','it','pt-BR']);
     }
-    for(const anchor of ['features','pricing','faq','download']) assert.ok(header.includes(`#${anchor}"`),`${file}: ${anchor}`);
+    // Menus link to the pages, not to #anchors (#528); every page offers all of them.
+    for(const slug of ['how-it-works','use-cases','specs','features','pro','faq','download']) assert.match(header,new RegExp(`href="(/[a-z-]+)?/${slug}/"`),`${file}: ${slug}`);
     for(const href of ['/release/privacy-policy','/release/terms','https://github.com/alexandre-machado/audio-blackbox']) assert.ok(footer.includes(href),`${file}: ${href}`);
     const lang=html.match(/<html lang="([^"]+)"/)[1];
-    if(shells.has(lang)) assert.deepEqual([header,footer],shells.get(lang),file);
-    else shells.set(lang,[header,footer]);
+    // The language selector points to the same page in each locale, so its hrefs differ per page; everything else is identical.
+    const sameShell=s=>s.replace(/<a href="[^"]*"( lang="[^"]+" hreflang="[^"]+" data-lang=)/g,'<a href=""$1');
+    // The footer's page links and the menu follow the page's locale only, never its slug.
+    if(shells.has(lang)) assert.deepEqual([sameShell(header),sameShell(footer)],shells.get(lang),file);
+    else shells.set(lang,[sameShell(header),sameShell(footer)]);
     // Same element/attribute structure across translated shells.
     const structure=s=>s.replace(/>[^<]+</g,'><').replace(/="[^"]*"/g,'=""');
     assert.deepEqual([structure(header),structure(footer)],shells.get('en')?.map(structure)??[structure(header),structure(footer)]);
@@ -145,10 +149,10 @@ test('visible FAQ and JSON-LD both reproduce approved YAML in every locale',()=>
   const languages=parse(readFileSync(join(root,'../docs/_data/languages.yml'),'utf8'));
   for(const language of languages) {
     const data=parse(readFileSync(join(root,`../docs/_data/landing/${language.lang.toLowerCase()}.yml`),'utf8'));
-    const html=readFileSync(join(dist,language.path.slice(1),'index.html'),'utf8');
+    const html=readFileSync(join(dist,language.path.slice(1),'faq/index.html'),'utf8');
     assert.ok(html.includes(`<html lang="${language.lang}">`));
     const faq=html.match(/<section id="faq">([\s\S]*?)<\/section>/)[1];
-    const visible=[...faq.matchAll(/<h3[^>]*>(.*?)<\/h3>\s*<p[^>]*>(.*?)<\/p>/gs)].map(m=>({q:decode(m[1]),a:decode(m[2])}));
+    const visible=[...faq.matchAll(/<h2[^>]*>(.*?)<\/h2>\s*<p[^>]*>(.*?)<\/p>/gs)].map(m=>({q:decode(m[1]),a:decode(m[2])}));
     assert.deepEqual(visible,data.faq,language.lang);
     const structured=metadata(html).jsonLd.find(d=>d['@type']==='FAQPage');
     assert.deepEqual(structured.mainEntity.map(e=>({q:e.name,a:e.acceptedAnswer.text})),data.faq,language.lang);

@@ -139,7 +139,7 @@ faq:
   - q: Was ist ein rückwirkender Rekorder oder ein Rekorder mit ständig aktivem Puffer?
     a: "Er nimmt fortlaufend in einen Speicherpuffer fester Größe auf, damit du speichern kannst, was bereits gesagt wurde, und nicht nur, was nach dem Drücken der Aufnahmetaste kommt. Live speichert das gepufferte Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf. Im kostenlosen Plan ist Live auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert, und sie kann länger als 2 Stunden sein, weil sie die gepufferte Vergangenheit enthält. Pro hebt per Einmalkauf die Live-Zeitgrenze auf."
   - q: Wie lang ist der Audiopuffer und wie viel RAM benötigt er?
-    a: "Der Puffer beginnt bei 5 Minuten, in 5-Minuten-Schritten, bis zur sicheren Speichergrenze der App für die gewählte Qualität. Es gibt keine produktseitige Dauerbegrenzung; die Einstellungen zeigen die aktuelle Grenze. Beim Standardprofil Sprache (16.000 Hz mono) benötigt jede Minute etwa 1,8 MB RAM, also etwa 55 MB für 30 Minuten. Ausgewogen (32.000 Hz mono) benötigt pro Minute doppelt so viel, Hohe Klangtreue (44.100 Hz stereo) etwa das 5,5-Fache. Dasselbe Handy hält bei höherer Qualität daher einen kürzeren Puffer. Der Rechner im Abschnitt Speicherarchitektur zeigt den RAM-Bedarf für jede Dauer und jedes Profil."
+    a: "Der Puffer beginnt bei 5 Minuten, in 5-Minuten-Schritten, bis zur sicheren Speichergrenze der App für die gewählte Qualität. Es gibt keine produktseitige Dauerbegrenzung; die Einstellungen zeigen die aktuelle Grenze. Beim Standardprofil Sprache (16.000 Hz mono) benötigt jede Minute etwa 1,8 MB RAM, also etwa 55 MB für 30 Minuten. Ausgewogen (32.000 Hz mono) benötigt pro Minute doppelt so viel, Hohe Klangtreue (44.100 Hz stereo) etwa das 5,5-Fache. Dasselbe Handy hält bei höherer Qualität daher einen kürzeren Puffer. Der Rechner unter Technische Daten auf dieser Website zeigt den RAM-Bedarf für jede Dauer und jedes Profil."
   - q: Lädt Audio Blackbox etwas hoch oder braucht es eine Internetverbindung?
     a: "Aufnehmen und Speichern funktionieren offline. Die App selbst sendet weder Audio noch Nutzungsanalysen. Google Play Billing (Google Play-Dienste) kommuniziert mit Google, um den optionalen Kauf abzuwickeln und die Pro-Berechtigung zu prüfen; die Bibliothek sendet auch eigene Nutzungs- und Fehlerdiagnosen. Keine Werbung, kein Konto und kein Cloud-Audiospeicher."
   - q: Läuft die Aufnahme bei ausgeschaltetem Bildschirm weiter?
@@ -153,7 +153,7 @@ faq:
   - q: Welche Android-Versionen werden unterstützt?
     a: Android 10 (API-Level 29) und neuer.
   - q: Wie bekomme ich Audio Blackbox?
-    a: "Audio Blackbox lässt sich kostenlos bei Google Play installieren. Öffne den Play-Store-Eintrag auf deinem Android-Gerät und tippe auf Installieren; der Link steht im Download-Bereich dieser Seite."
+    a: "Audio Blackbox lässt sich kostenlos bei Google Play installieren. Öffne den Play-Store-Eintrag auf deinem Android-Gerät und tippe auf Installieren; der Link steht unter Download auf dieser Website."
   - q: Wie unterscheidet sich Audio Blackbox von Google Recorder oder einem normalen Sprachrekorder?
     a: Ein normaler Rekorder nimmt erst nach dem Drücken der Aufnahmetaste auf. Alles zuvor Gesagte geht verloren. Audio Blackbox nimmt kontinuierlich in einen Ringpuffer im RAM auf und schreibt beim Tippen auf Speichern oder beim Start von Live in den Gerätespeicher. So kannst du die letzten Minuten von etwas speichern, das bereits passiert ist. Audio bleibt bis zum Speichern oder Start von Live im RAM, und deine Aufnahmen werden nie hochgeladen.
   - q: "Gibt es eine Audio-Dashcam-App für Android?"
@@ -174,3 +174,56 @@ nav_pro: "Pro"
 
 slogan: "Speichere die jüngste Vergangenheit, wann du willst."
 og_image_alt: "Audio Blackbox: das App-Symbol, ein Flugschreiber, neben dem Namen Audio Blackbox und dem Satz Speichere die jüngste Vergangenheit, wann du willst."
+
+# Multi-page hotsite (#528): page summaries, Pro page, musicians use-case page.
+site_pages: Website
+home_pages_tag: Entdecken
+home_pages_title: Alles zu Audio Blackbox, Seite für Seite
+page_how_desc: Was Audio Blackbox ist, wie der fortlaufende Puffer funktioniert und wie du es verwendest.
+page_usecases_desc: "Musik, Interviews, Vorlesungen, Gedächtnisstütze und mehr: die Momente, für die die App gemacht ist."
+page_features_desc: Die Vergangenheit speichern, Privatsphäre von Grund auf, Aufnahme, die Unterbrechungen übersteht, und ein integrierter Player.
+page_specs_desc: Vorhersehbarer RAM-Bedarf. Zieh den Regler, um den Speicher eines Zeitfensters pro Qualitätsstufe zu sehen.
+page_pro_desc: Kostenlos nutzbar, mit optionalem Pro-Upgrade per Einmalkauf. Was kostenlos ist und was Pro dazugibt.
+page_faq_desc: Antworten zu Puffer, Privatsphäre, Akku, Formaten, Lizenz und Aufnahmegesetzen.
+page_download_desc: Kostenlos bei Google Play für Android 10 und neuer. Quelloffen.
+page_musicians_desc: Wie Musiker und Songwriter Audio Blackbox nutzen, um ein Riff oder eine Melodie nach dem Spielen zu behalten.
+breadcrumb_label: Brotkrumennavigation
+home_label: Startseite
+pro_title: Kostenlos nutzbar, mit optionalem Pro-Upgrade
+pro_intro: Kostenlos zu installieren und zu nutzen und quelloffen unter GPL-3.0. Alles außer dem optionalen Pro-Upgrade per Einmalkauf bleibt kostenlos.
+pro_free_title: Kostenlos
+pro_free:
+  - Der fortlaufende Puffer und alle Qualitätsstufen
+  - "Speichern als AAC (.m4a) oder Opus (.ogg), ohne Pro. Opus ist auf Geräten ohne Opus-Encoder nicht verfügbar."
+  - Live-Aufnahme bis zu 2 Stunden; danach wird die Datei automatisch gespeichert
+pro_unlock_title: Pro, einmalige Freischaltung
+pro_unlock:
+  - Hebt das 2-Stunden-Limit der Live-Aufnahme auf
+  - Optional, einmal bezahlt über Google Play Billing
+pro_note: Das 2-Stunden-Limit gilt nur für die Live-Aufnahmezeit. Die gespeicherte Datei kann länger als 2 Stunden sein, weil sie die gepufferte Vergangenheit enthält.
+pro_early_title: Pro kostenlos für Frühentschlossene
+pro_early: "Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Wenn du die App deinstallierst und neu installierst oder das Gerät wechselst, bleibt er nicht erhalten."
+mus_title: Audio Blackbox für Musiker und Songwriter
+mus_lead: "Die Aufnahme, die du wolltest, ist oft die, die du nicht gemacht hast. Audio Blackbox hält die letzten Minuten im RAM: Wenn ein Riff oder eine Melodie gelingt, tippst du auf Speichern und behältst sie, obwohl du nie auf Aufnahme gedrückt hast."
+mus_idea_title: Die Idee kommt, während du spielst
+mus_idea: Du klimperst auf der Gitarre, summst eine Melodie auf dem Sofa oder probierst eine Akkordfolge am Klavier. Das Gute taucht auf, wenn die Hände beschäftigt sind und die Aufmerksamkeit bei der Musik liegt. Der Griff zum Rekorder reißt dich aus dem Moment, und bis er läuft, ist der Moment vorbei.
+mus_how_title: So läuft eine Session
+mus_steps:
+  - Schalte die kontinuierliche Aufnahme einmal ein. Sie läuft als Vordergrunddienst mit sichtbarer Benachrichtigung und hält die jüngsten Minuten im RAM.
+  - Spiele, schreibe, summe. Vorher muss nichts scharf gestellt werden.
+  - Wenn gerade etwas passiert ist, das du behalten willst, tippe auf <strong>Speichern</strong>. Audio Blackbox schreibt das Audio im Puffer seit dem letzten Speichern (beim ersten Mal den ganzen Puffer) in eine lokale Datei, die du in der App abspielen oder teilen kannst.
+mus_good_title: Gut zu wissen
+mus_good:
+  - Das Profil Sprache bietet das längste Zeitfenster und ist auf Sprache ausgelegt. Willst du mehr vom Klang des Instruments, probiere Ausgewogen oder Hohe Klangtreue (stereo); dasselbe Smartphone hält dann ein kürzeres Zeitfenster.
+  - Ein Smartphone-Mikrofon ist kein Studiomikrofon. Nutze Audio Blackbox, um die Idee zu behalten, und nimm sie danach richtig auf.
+  - Wenn ein Anruf oder eine andere App das Mikrofon belegt, pausiert die Aufnahme und läuft weiter, sobald es frei ist. Die Zeit in der gespeicherten Datei kann in diesem Abschnitt von der Echtzeit abweichen.
+  - Wenn du Bandkollegen oder andere Personen aufnimmst, kann deren Einwilligung nötig sein. Frag vorher nach und prüfe die Aufnahmegesetze vor Ort.
+mus_calc_link: So viel Speicher braucht ein Zeitfenster
+mus_shorts_title: Die Idee in drei Kurzvideos
+mus_shorts_intro: Es wird nichts bei YouTube angefragt, bevor du auf Abspielen tippst.
+mus_play_label: "Short {n} abspielen: {caption}"
+mus_poster_label: Short {n}
+mus_short_captions:
+  - ein Riff, das nach dem Spielen gespeichert wurde
+  - ein Riff, das nach dem Spielen gespeichert wurde
+  - ein Riff, das nach dem Spielen gespeichert wurde

@@ -48,14 +48,14 @@ function accessibleName(control, elements) {
 }
 
 for (const language of languages) {
-  test(language.lang + ': built landing controls have accessible names', () => {
+  test(language.lang + ': built specs-page controls have accessible names', () => {
     // Oracle: removing a production label association, emptying its text, or
     // including the adjacent format description in the preset name must fail.
-    const html = readFileSync(new URL('dist/' + language.path.slice(1) + 'index.html', root), 'utf8');
+    const html = readFileSync(new URL('dist/' + language.path.slice(1) + 'specs/index.html', root), 'utf8');
     const t = parse(readFileSync(new URL('../docs/_data/landing/' + language.lang.toLowerCase() + '.yml', root), 'utf8'));
     const elements = readElements(html);
     const controls = elements.filter(node => ['select','input','textarea'].includes(node.tag) && node.attributes.type?.toLowerCase() !== 'hidden');
-    assert.ok(controls.length > 0, 'built landing must contain controls');
+    assert.ok(controls.length > 0, 'built specs page must contain controls');
     for (const control of controls) {
       assert.ok(accessibleName(control, elements), `${control.tag}#${control.attributes.id ?? '(no id)'} has no accessible name`);
     }

@@ -10,7 +10,7 @@ for (const [locale, path] of Object.entries(locales)) {
   test(locale + ': saved-file translations are present and rendered', () => {
     // Oracle: a missing/empty translation or omitted calculator note fails.
     const t = parse(readFileSync(new URL('../docs/_data/landing/' + locale + '.yml', root), 'utf8'));
-    const html = readFileSync(new URL('dist/' + path + 'index.html', root), 'utf8');
+    const html = readFileSync(new URL('dist/' + path + 'specs/index.html', root), 'utf8');
     for (const key of ['saved_file_label','saved_file_sizes','opus_availability_note']) {
       assert.equal(typeof t[key], 'string', key);
       assert.ok(t[key].length > 0, key);
@@ -27,7 +27,7 @@ for (const [preset, aac, opus, ram] of [
   test(preset + ': 10-minute saved-file sizes and unchanged PCM RAM', () => {
     // Oracle: actual generated browser script must produce these independently
     // calculated 10-minute payload estimates (binary MB), not a test-side formula.
-    const html = readFileSync(new URL('dist/index.html', root), 'utf8');
+    const html = readFileSync(new URL('dist/specs/index.html', root), 'utf8');
     assert.ok(html.includes('value="' + preset + '"'), 'preset must exist in real controls');
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m => m[1].includes('function updateMemoryCalc'))[1];
     const nodes = new Map();

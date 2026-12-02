@@ -139,7 +139,7 @@ faq:
   - q: O que é um gravador retroativo ou de buffer sempre ativo?
     a: "É um gravador que captura continuamente em um buffer de memória de tamanho fixo, para salvar o que já foi dito, além do que vem depois de apertar gravar. Ao vivo salva o áudio do buffer anterior ao toque e continua gravando em um único arquivo. No plano gratuito, Ao vivo é limitado a 2 horas; depois, o arquivo é salvo automaticamente, e ele pode ultrapassar 2 horas porque inclui o passado do buffer. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo."
   - q: Qual é a duração do buffer e quanta RAM ele usa?
-    a: "O buffer começa em 5 minutos, ajustáveis de 5 em 5, até o limite seguro de memória do app para a qualidade escolhida. Não há teto de duração imposto pelo produto; os Ajustes mostram o limite atual. No preset padrão Voz (16.000 Hz mono), cada minuto usa cerca de 1,8 MB de RAM, então 30 minutos usam cerca de 55 MB. Equilibrado (32.000 Hz mono) usa o dobro por minuto e Alta fidelidade (44.100 Hz estéreo) cerca de 5,5 vezes mais. Assim, o mesmo celular comporta um buffer menor com qualidade maior. A calculadora na seção Arquitetura de memória mostra a RAM para qualquer janela e preset."
+    a: "O buffer começa em 5 minutos, ajustáveis de 5 em 5, até o limite seguro de memória do app para a qualidade escolhida. Não há teto de duração imposto pelo produto; os Ajustes mostram o limite atual. No preset padrão Voz (16.000 Hz mono), cada minuto usa cerca de 1,8 MB de RAM, então 30 minutos usam cerca de 55 MB. Equilibrado (32.000 Hz mono) usa o dobro por minuto e Alta fidelidade (44.100 Hz estéreo) cerca de 5,5 vezes mais. Assim, o mesmo celular comporta um buffer menor com qualidade maior. A calculadora em Especificações neste site mostra a RAM para qualquer janela e preset."
   - q: O Audio Blackbox envia algo ou precisa de internet?
     a: "Gravar e salvar funcionam sem conexão. O próprio app não envia áudio nem analytics de uso. O Google Play Billing (serviços do Google Play) se comunica com o Google para processar a compra opcional e verificar o direito ao Pro; a biblioteca também envia seus próprios diagnósticos de uso e erros. Sem anúncios, conta ou armazenamento de áudio na nuvem."
   - q: Ele continua gravando com a tela apagada?
@@ -153,7 +153,7 @@ faq:
   - q: Quais versões do Android são compatíveis?
     a: Android 10 (API 29) ou mais recente.
   - q: Como baixar o Audio Blackbox?
-    a: "O Audio Blackbox é gratuito para instalar no Google Play. Abra a página na Play Store pelo seu Android e toque em Instalar; o link está na seção Download desta página."
+    a: "O Audio Blackbox é gratuito para instalar no Google Play. Abra a página na Play Store pelo seu Android e toque em Instalar; o link está em Download neste site."
   - q: Qual é a diferença entre o Audio Blackbox e o Google Recorder ou um gravador de voz comum?
     a: Um gravador comum só captura depois de apertar gravar, então tudo que foi dito antes se perde. O Audio Blackbox grava continuamente em um buffer circular na RAM e escreve áudio no armazenamento quando você toca em Salvar ou inicia Ao vivo. Assim, você pode guardar os últimos minutos de algo que já aconteceu. O áudio fica na RAM até você salvar ou iniciar Ao vivo, e as suas gravações nunca são enviadas.
   - q: "Existe um app de dashcam de áudio para Android?"
@@ -174,3 +174,56 @@ nav_pro: "Pro"
 
 slogan: "Salve o passado recente, quando quiser."
 og_image_alt: "Audio Blackbox: o ícone do app, um gravador de voo, ao lado do nome Audio Blackbox e da frase Salve o passado recente, quando quiser."
+
+# Multi-page hotsite (#528): page summaries, Pro page, musicians use-case page.
+site_pages: Site
+home_pages_tag: Explore
+home_pages_title: Tudo sobre o Audio Blackbox, uma página de cada vez
+page_how_desc: O que é o Audio Blackbox, como funciona o buffer contínuo e como usar.
+page_usecases_desc: "Músicos, entrevistas, aulas, apoio à memória e mais: os momentos para os quais ele foi feito."
+page_features_desc: Salvar o passado, privacidade desde o projeto, captura que sobrevive a interrupções e player integrado.
+page_specs_desc: Uso previsível de RAM. Deslize para ver a memória que uma janela ocupa em cada qualidade.
+page_pro_desc: Gratuito, com desbloqueio Pro opcional de pagamento único. O que é grátis e o que o Pro acrescenta.
+page_faq_desc: Respostas sobre o buffer, privacidade, bateria, formatos, licença e leis de gravação.
+page_download_desc: Gratuito no Google Play para Android 10 ou mais recente. Código aberto.
+page_musicians_desc: Como músicos e compositores usam o Audio Blackbox para guardar um riff ou uma melodia depois de tocá-los.
+breadcrumb_label: Trilha de navegação
+home_label: Início
+pro_title: Gratuito, com desbloqueio Pro opcional
+pro_intro: Gratuito para instalar e usar, com código aberto sob GPL-3.0. Tudo continua gratuito, exceto o desbloqueio Pro opcional de pagamento único.
+pro_free_title: Gratuito
+pro_free:
+  - O buffer contínuo e todas as qualidades
+  - "Salvar em AAC (.m4a) ou Opus (.ogg), sem precisar do Pro. Opus indisponível em aparelhos sem codificador Opus."
+  - Gravação Ao vivo de até 2 horas; depois, o arquivo é salvo automaticamente
+pro_unlock_title: Pro, desbloqueio único
+pro_unlock:
+  - Remove o limite de 2 horas da gravação Ao vivo
+  - Opcional, pago uma vez pelo Google Play Billing
+pro_note: O limite de 2 horas vale só para o tempo de gravação ao vivo. O arquivo salvo pode ultrapassar 2 horas porque inclui o passado do buffer.
+pro_early_title: Pro grátis para quem chega cedo
+pro_early: "Instale o Audio Blackbox até 19 de dezembro de 2026 (antes de 20/12, 00h no horário de Brasília) e o Pro fica liberado neste aparelho, sem custo, para sempre. O benefício vale para essa instalação: se desinstalar e instalar de novo, ou trocar de aparelho, ele não é mantido."
+mus_title: Audio Blackbox para músicos e compositores
+mus_lead: "A tomada que você queria costuma ser a que você não gravou. O Audio Blackbox mantém os últimos minutos na RAM: quando um riff ou uma melodia dá certo, você toca em Salvar e guarda, mesmo sem ter apertado gravar."
+mus_idea_title: A ideia aparece enquanto você toca
+mus_idea: Você dedilha o violão, cantarola uma melodia no sofá ou testa uma progressão no piano. A parte boa surge quando as mãos estão ocupadas e a atenção está na música. Procurar um gravador quebra o momento, e quando ele está gravando o momento já passou.
+mus_how_title: Como é uma sessão
+mus_steps:
+  - Ligue a gravação contínua uma vez. Ela roda como serviço em primeiro plano, com notificação visível, e mantém os minutos mais recentes na RAM.
+  - Toque, componha, cantarole. Nada precisa ser armado antes.
+  - Quando algo que vale guardar acabou de acontecer, toque em <strong>Salvar</strong>. O Audio Blackbox grava o áudio do buffer desde o último salvamento (o buffer inteiro na primeira vez) em um arquivo local que você pode ouvir no app ou compartilhar.
+mus_good_title: Bom saber
+mus_good:
+  - O preset Voz dá a janela mais longa e é pensado para fala. Para mais do timbre do instrumento, experimente Equilibrado ou Alta fidelidade (estéreo); o mesmo celular comporta então uma janela menor.
+  - O microfone do celular não é um microfone de estúdio. Use o Audio Blackbox para guardar a ideia e depois grave direito.
+  - Se uma chamada ou outro app pegar o microfone, a gravação pausa e retoma quando ele ficar livre. O tempo no arquivo salvo pode diferir do tempo real nesse trecho.
+  - Gravar a banda ou outras pessoas pode exigir o consentimento delas. Pergunte antes e confira as leis de gravação do seu local.
+mus_calc_link: Veja quanta memória uma janela de retenção ocupa
+mus_shorts_title: Veja a ideia em três vídeos curtos
+mus_shorts_intro: Nada é solicitado ao YouTube até você tocar em reproduzir.
+mus_play_label: "Reproduzir short {n}: {caption}"
+mus_poster_label: Short {n}
+mus_short_captions:
+  - um riff salvo depois de tocado
+  - um riff salvo depois de tocado
+  - um riff salvo depois de tocado

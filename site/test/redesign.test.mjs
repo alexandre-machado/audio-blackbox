@@ -8,7 +8,7 @@ import { escape } from '../lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const languages = parse(readFileSync(join(root, '../docs/_data/languages.yml'), 'utf8'));
-const html = lang => readFileSync(join(root, 'dist', lang.path.slice(1), 'index.html'), 'utf8');
+const html = (lang, slug = '') => readFileSync(join(root, 'dist', lang.path.slice(1), slug, 'index.html'), 'utf8');
 const emoji = /\p{Extended_Pictographic}/u;
 
 for (const language of languages) {
@@ -37,30 +37,33 @@ for (const language of languages) {
     assert.ok(!emoji.test(header.replace(/<span class="emoji"[^>]*>[^<]*<\/span>/, '')), 'emoji only inside the hidden span');
   });
 }
-test('EN home: approved Formats/limits/recovery details block and slogan, and JSON-LD featureList keeps both parts', () => {
+test('EN: slogan stays on the home; the Formats/limits/recovery details, #privacy link and JSON-LD featureList sit where their content moved', () => {
   const t = parse(readFileSync(join(root, '../docs/_data/landing/en.yml'), 'utf8'));
   const page = html(languages[0]);
-  assert.match(page, /<details class="more">\s*<summary>Formats, limits and recovery<\/summary>/);
+  const features = html(languages[0], 'features/');
   assert.ok(page.includes(`<p class="slogan">${t.slogan}</p>`));
-  assert.ok(page.includes('<a href="#privacy">'), 'card links to the privacy block');
+  assert.match(features, /<details class="more">\s*<summary>Formats, limits and recovery<\/summary>/);
+  assert.ok(features.includes('<a href="#privacy">'), 'card links to the privacy block on the same page');
+  assert.ok(features.includes('<section id="privacy">'), 'the target of that link exists on the same page');
   const ld = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(d => d['@type'] === 'MobileApplication');
   const first = ld.featureList[0];
   assert.ok(first.includes('Just played a riff') && first.includes('Opus may be unavailable on some devices'), 'featureList[0] concatenates visible + details');
 });
 
 for (const language of languages) {
-  test(`${language.lang}: approved texts render (slogan, details open-able, link to #privacy, full privacy block, JSON-LD keeps both lookback parts)`, () => {
+  test(`${language.lang}: approved texts render (slogan on home; details, #privacy link and full privacy block on /features/; JSON-LD keeps both lookback parts)`, () => {
     // Oracle: a locale whose YAML lost a key, a card that links nowhere, a privacy block without the Billing
     // text, or a featureList that drops the details part fails here.
     const lang = language.lang.toLowerCase();
     const t = parse(readFileSync(join(root, `../docs/_data/landing/${lang}.yml`), 'utf8'));
     const page = html(language);
+    const features = html(language, 'features/');
     const strip = v => v.replace(/<[^>]*>/g, '');
     assert.ok(page.includes(`<p class="slogan">${t.slogan}</p>`));
-    assert.match(page, new RegExp(`<details class="more">\\s*<summary>${t.feature_lookback_details_summary}</summary>`));
-    assert.ok(page.includes(escape(t.feature_lookback_details) ) || page.includes(t.feature_lookback_details), 'details body');
-    assert.ok(page.includes(`<a href="#privacy">${t.feature_network_short}</a>`));
-    assert.ok(page.includes(`<p>${t.privacy_desc}</p>`), 'block D shown in full');
+    assert.match(features, new RegExp(`<details class="more">\\s*<summary>${t.feature_lookback_details_summary}</summary>`));
+    assert.ok(features.includes(escape(t.feature_lookback_details) ) || features.includes(t.feature_lookback_details), 'details body');
+    assert.ok(features.includes(`<a href="#privacy">${t.feature_network_short}</a>`));
+    assert.ok(features.includes(`<p>${t.privacy_desc}</p>`), 'block D shown in full');
     assert.ok(!('overview_privacy' in t));
     const ld = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(d => d['@type'] === 'MobileApplication');
     assert.equal(ld.featureList[0], strip(t.feature_lookback_desc + ' ' + t.feature_lookback_details));

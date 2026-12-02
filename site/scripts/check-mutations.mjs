@@ -13,6 +13,12 @@ const mutations=[
   {file:'templates/document.mjs',from:"meta('robots','noindex')",to:"meta('robots','index')",failure:'404 retains noindex'},
 
   {file:'templates/landingHead.mjs',from:'rel="canonical"',to:'rel="broken-canonical"',failure:'sitemap pages and hreflang'},
+  {file:'templates/layout.mjs',from:'page.slug === undefined ? l.path : pagePath(l, page.slug)',to:'l.path',test:'test/pages.test.mjs',failure:'the selector (header and footer) points to the same page'},
+  {file:'templates/language.mjs',from:'if(document.abGo)return;',to:'',test:'test/pages.test.mjs',failure:'does not fight the language detection'},
+  {file:'templates/homeBody.mjs',from:'${poster(i + 1)}<span class="short-tag">',to:'${poster(i + 1)}<img src="https://i.ytimg.com/vi/${id}/hq720.jpg" alt=""><span class="short-tag">',test:'test/pages.test.mjs',failure:'no YouTube resource before the click'},
+  {file:'templates/landingHead.mjs',from:"const isHome = slug === '', isFaq = slug === 'faq';",to:"const isHome = slug === '', isFaq = slug === 'faq' || isHome;",test:'test/pages.test.mjs',failure:'JSON-LD only where meaningful'},
+  {file:'build.mjs',from:"fragments:slug==='',",to:'fragments:true,',test:'test/pages.test.mjs',failure:'mapper script is on the six locale homes only'},
+  {file:'pages.mjs',from:"extraIds: ['screenshots', 'privacy']",to:"extraIds: ['screenshots']",test:'test/pages.test.mjs',failure:'without JS every old fragment has exactly one target'},
   {file:'templates/layout.mjs',from:'${footer(context)}',to:'',failure:'every emitted HTML page has one unified header/footer'},
   {file:'templates/layout.mjs',from:"relative('/assets/icon.png')",to:"relative('/assets/missing.png')",failure:'every internal link, asset and fragment resolves'},
 ];

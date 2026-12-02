@@ -13,7 +13,14 @@ This file is a self-contained factual description of Audio Blackbox for language
 - License: GNU General Public License v3.0. Full source code on GitHub.
 - Author: Alexandre Machado (https://github.com/alexandre-machado)
 - Install: https://play.google.com/store/apps/details?id=cc.machado.audioblackbox (package cc.machado.audioblackbox)
-- Project site: https://audioblackbox.machado.cc/
+- Project site: https://audioblackbox.machado.cc/ (one page per topic, in six languages; the Portuguese pages are under /pt-br/, Spanish /es/, French /fr/, German /de/, Italian /it/)
+  - How it works: https://audioblackbox.machado.cc/how-it-works/
+  - Use cases: https://audioblackbox.machado.cc/use-cases/ (musicians and songwriters: https://audioblackbox.machado.cc/use-cases/musicians/)
+  - Features and privacy: https://audioblackbox.machado.cc/features/
+  - Specifications and RAM calculator: https://audioblackbox.machado.cc/specs/
+  - Free and Pro: https://audioblackbox.machado.cc/pro/
+  - FAQ: https://audioblackbox.machado.cc/faq/
+  - Download: https://audioblackbox.machado.cc/download/
 - Source code: https://github.com/alexandre-machado/audio-blackbox
 - Privacy policy: https://audioblackbox.machado.cc/release/privacy-policy
 - [Terms of Service](https://audioblackbox.machado.cc/release/terms): use, optional Pro purchase and consumer rights; English and Brazilian Portuguese; effective November 25, 2026.
@@ -90,7 +97,7 @@ Use Audio Blackbox for your own conversations and ideas. Recording other people 
 
 ## FAQ
 
-The questions and answers below are copied verbatim from the FAQ on https://audioblackbox.machado.cc/, so "this page" in an answer refers to that site.
+The questions and answers below are copied verbatim from the FAQ at https://audioblackbox.machado.cc/faq/, so "this site" in an answer refers to that site.
 
 ### Is there an Android app that records the last 5 minutes of audio?
 
@@ -106,7 +113,7 @@ It is a recorder that keeps capturing into a fixed-size memory buffer, so you ca
 
 ### How long is the audio buffer, and how much RAM does it use?
 
-The buffer starts at 5 minutes, in 5-minute steps, up to the app's safe memory limit for the selected quality. There is no product-imposed duration cap; Settings shows the current limit. At the default Voice preset (16,000 Hz mono) each minute takes about 1.8 MB of RAM, so 30 minutes is about 55 MB. Balanced (32,000 Hz mono) uses twice that per minute and High fidelity (44,100 Hz stereo) about 5.5 times, so the same phone holds a shorter buffer at higher quality. The calculator in the Memory Architecture section of this page shows the RAM for any window and preset.
+The buffer starts at 5 minutes, in 5-minute steps, up to the app's safe memory limit for the selected quality. There is no product-imposed duration cap; Settings shows the current limit. At the default Voice preset (16,000 Hz mono) each minute takes about 1.8 MB of RAM, so 30 minutes is about 55 MB. Balanced (32,000 Hz mono) uses twice that per minute and High fidelity (44,100 Hz stereo) about 5.5 times, so the same phone holds a shorter buffer at higher quality. The calculator under Specifications on this site shows the RAM for any window and preset.
 
 ### Does Audio Blackbox upload anything, or does it need an internet connection?
 
@@ -134,7 +141,7 @@ Android 10 (API level 29) and newer.
 
 ### How do I get Audio Blackbox?
 
-Audio Blackbox is free to install on Google Play. Open its Play Store listing on your Android device and tap Install; the link is in the Download section of this page.
+Audio Blackbox is free to install on Google Play. Open its Play Store listing on your Android device and tap Install; the link is under Download on this site.
 
 ### How is Audio Blackbox different from Google Recorder or a normal voice recorder app?
 
