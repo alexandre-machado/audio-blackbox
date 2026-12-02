@@ -199,36 +199,40 @@ test('/use-cases/ lists all six cases; only Musicians and Songwriters links to a
 
 const shortIds = ['LyyYbeI01yU', '2JM_S5PlY8k', 'ypFO01qHvQ8'];
 const mus = prefix => read(prefix + 'use-cases/musicians/');
-const youtubeHosts = /youtube(-nocookie)?\.com|youtu\.be|ytimg\.com|googlevideo\.com|ggpht\.com|google\.com\/youtube/i;
-test('musicians page: three Shorts as plain links with a localized accessible name, no YouTube resource before the click', () => {
-  // Oracle: an <iframe>, a thumbnail, a preload/preconnect or any src/srcset/poster pointing at YouTube or its
-  // image/video hosts (a request before the click), or a Short without link and name, fails.
+const player = id => `https://www.youtube-nocookie.com/embed/${id}`;
+const slotScript = html => scripts(html).find(s => s.includes('short-stage'));
+// Runs the production inline script against a minimal DOM: Math.random forced to `draw`, matchMedia faked.
+const runPick = (html, draw, reduced) => {
+  const created = [], elements = {'short-stage': {children: [], textContent: 'noscript', appendChild(c) { this.children.push(c); }}, 'short-caption': {textContent: ''}};
+  const document = {getElementById: id => elements[id], createElement: tag => { const el = {tag, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }}; created.push(el); return el; }};
+  vm.runInNewContext(slotScript(html), {document, window: {matchMedia: q => ({matches: reduced && /prefers-reduced-motion: reduce/.test(q)})}, Math: {random: () => draw, floor: Math.floor}});
+  return {created, stage: elements['short-stage'], caption: elements['short-caption']};
+};
+test('musicians page: the featured Short is a real nocookie player slot with one noscript fallback to Short 1, no poster, no other riffs', () => {
+  // Oracle: a poster/thumbnail/link tile, a second player in the static HTML, a leftover "more riffs" block, or a
+  // fallback that is not Short 1 fails.
   for (const [lang, prefix] of locales) {
     const html = mus(prefix);
     const t = data(lang);
-    assert.ok(!/<iframe/i.test(html), `${lang}: no iframe before the click`);
-    const links = [...html.matchAll(/<a class="short-poster"[^>]*>/g)].map(m => attrs(m[0]));
-    assert.deepEqual(links.map(a => a['data-short']), shortIds, lang);
-    links.forEach((a, i) => {
-      assert.equal(a.href, `https://www.youtube.com/shorts/${shortIds[i]}`);
-      assert.equal(a['aria-label'], t.mus_play_label.replace('{n}', i + 1).replace('{caption}', t.mus_short_captions[i]), `${lang}: name ${i}`);
-      assert.match(a.rel, /noopener/);
-    });
-    // Outside those three anchors' href, no tag may mention a YouTube/Google video host.
-    for (const tag of html.matchAll(/<[a-z][^>]*>/gi)) {
-      const a = attrs(tag[0]);
-      for (const [name, value] of Object.entries(a)) {
-        if (name === 'href' && /^<a class="short-poster"/.test(tag[0])) continue;
-        assert.ok(!youtubeHosts.test(value), `${lang}: ${name}="${value}" in ${tag[0].slice(0, 80)}`);
-      }
-    }
-    // The player host appears once, in the click script only.
-    assert.equal(html.split('youtube-nocookie.com').length - 1, 1, `${lang}: nocookie host once`);
-    assert.ok(scripts(html).find(s => s.includes('youtube-nocookie.com/embed/') && s.includes('autoplay=1&playsinline=1')), `${lang}: in the click script`);
+    assert.ok(!/short-poster|poster-art|short-tag|data-short|more-riffs|more-shorts|ytimg/.test(html), `${lang}: no poster / link tile / more riffs`);
+    assert.ok(!('mus_more_title' in t) && !('mus_poster_label' in t), `${lang}: orphan keys gone`);
+    const noscripts = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map(m => m[1]).filter(n => n.includes('<iframe'));
+    assert.equal(noscripts.length, 1, `${lang}: one noscript player`);
+    const f = attrs(noscripts[0].match(/<iframe[^>]*>/)[0]);
+    assert.equal(f.src, `${player(shortIds[0])}?playsinline=1&loop=1&playlist=${shortIds[0]}`, lang);
+    assert.equal(f.title, t.mus_play_label.replace('{n}', 1).replace('{caption}', t.mus_short_captions[0]), `${lang}: localized title`);
+    assert.match(f.allow, /autoplay; encrypted-media; picture-in-picture; fullscreen/);
+    assert.equal(f.referrerpolicy, 'strict-origin-when-cross-origin');
+    assert.match(noscripts[0], /<iframe[^>]* allowfullscreen[ >]/, `${lang}: fullscreen`);
+    assert.ok(f.width && f.height, `${lang}: reserved size`);
+    // Outside the noscript fallback and the pick script no tag attribute points at YouTube.
+    const bare = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
+    for (const tag of bare.matchAll(/<[a-z][^>]*>/gi)) assert.ok(!/youtube|youtu\.be|googlevideo|ggpht|ytimg/i.test(tag[0]), `${lang}: ${tag[0].slice(0, 80)}`);
+    assert.equal((html.match(/<iframe/g) || []).length, 1, `${lang}: one literal iframe (the noscript fallback); the script builds the live one`);
   }
 });
-test('musicians page: one default Short in the head slot beside the opening text, the other two under "more", each exactly once', () => {
-  // Oracle: a Short rendered twice (duplicate player/id), the slot moved out of the head, or a second h1/#shorts fails.
+test('musicians page: the featured slot sits beside the opening text in the head, with one h1 and one #shorts', () => {
+  // Oracle: the slot moved out of the head, or a second h1/#shorts, fails.
   for (const [lang, prefix] of locales) {
     const html = mus(prefix);
     const t = data(lang);
@@ -237,45 +241,52 @@ test('musicians page: one default Short in the head slot beside the opening text
     assert.ok(split, `${lang}: head-split with text then aside`);
     assert.equal((split[1].match(/<h1\b/g) || []).length, 1, `${lang}: one h1 in the text column`);
     assert.ok(split[1].includes(`<p class="privacy-line">${t.mus_privacy}</p>`), `${lang}: privacy line sits in the opening block`);
-    assert.deepEqual([...split[2].matchAll(/data-short="([^"]+)"/g)].map(m => m[1]), [shortIds[0]], `${lang}: default Short in the slot`);
     assert.match(split[2], /<ul class="shorts" id="shorts-slot">/);
-    const more = html.match(/<section id="more-riffs">([\s\S]*?)<\/section>/)[1];
-    assert.ok(more.includes(`<h2 class="section-title">${t.mus_more_title}</h2>`), `${lang}: localized heading`);
-    assert.deepEqual([...more.matchAll(/data-short="([^"]+)"/g)].map(m => m[1]), shortIds.slice(1), `${lang}: no-JS shows the two others`);
-    assert.equal((html.match(/data-short=/g) || []).length, 3);
+    assert.ok(split[2].includes(t.mus_shorts_intro), `${lang}: truthful note`);
+    assert.ok(!/until you press play|nothing is requested/i.test(t.mus_shorts_intro), lang);
     assert.equal((html.match(/id="shorts"/g) || []).length, 1, `${lang}: one #shorts`);
     assert.equal((html.match(/<h1\b/g) || []).length, 1, `${lang}: one h1`);
   }
 });
-test('musicians page: the random pick shows every Short exactly once for each possible draw, and uses no storage', () => {
-  // Oracle: the production inline script itself runs against a minimal DOM for Math.random forced into each third. A pick
-  // that clones instead of swapping, or leaves the drawn Short also in "more", leaves a duplicate or a missing ID and fails.
-  const html = mus('');
-  const src = scripts(html).find(s => s.includes('shorts-slot'));
-  assert.ok(src && !/localStorage|sessionStorage|cookie/.test(src), 'script present, no storage');
-  const node = id => ({id, parent: null});
-  const list = ids => { const l = {children: ids.map(node)}; l.children.forEach(c => c.parent = l); return l; };
-  for (const [draw, expectTop] of [[0, 0], [0.34, 1], [0.99, 2]]) {
-    const slot = list([shortIds[0]]), moreList = list([shortIds[1], shortIds[2]]);
-    const wrap = l => new Proxy(l, {get(o, k) {
-      if (k === 'firstElementChild') return o.children[0];
-      if (k === 'replaceChild') return (n, old) => { const i = o.children.indexOf(old); n.parent.children.splice(n.parent.children.indexOf(n), 1); o.children.splice(o.children.indexOf(old), 1, n); n.parent = o; old.parent = null; };
-      if (k === 'insertBefore') return (n, ref) => { const i = ref ? o.children.indexOf(ref) : o.children.length; o.children.splice(i, 0, n); n.parent = o; };
-      return o[k];
-    }});
-    // nextSibling is read off the node: give each child a getter over its current parent.
-    for (const l of [slot, moreList]) l.children.forEach(c => Object.defineProperty(c, 'nextSibling', {get() { const k = c.parent.children; return k[k.indexOf(c) + 1] ?? null; }}));
-    const els = {'shorts-slot': wrap(slot), 'more-shorts': wrap(moreList)};
-    vm.runInNewContext(src, {document: {getElementById: id => els[id]}, Math: {random: () => draw, floor: Math.floor}});
-    const all = [...slot.children, ...moreList.children].map(c => c.id);
-    assert.deepEqual([...all].sort(), [...shortIds].sort(), `draw ${draw}: each ID exactly once`);
-    assert.equal(slot.children.length, 1, `draw ${draw}: one in the slot`);
-    assert.equal(slot.children[0].id, shortIds[expectTop], `draw ${draw}: slot shows Short ${expectTop + 1}`);
-    assert.equal(moreList.children.length, 2);
-    // PR #536 review REV-2: "more riffs" keeps ascending Short order whichever one was picked.
-    const rest = moreList.children.map(c => shortIds.indexOf(c.id));
-    assert.deepEqual(rest, [...rest].sort((x, y) => x - y), `draw ${draw}: more riffs in ascending order`);
+test('musicians page: each draw shows exactly one player; every Short can be the one shown; muted autoplay loop; no storage', () => {
+  // Oracle: the production inline script itself runs for Math.random forced into each third. A pick stuck on Short 1,
+  // a second iframe, a missing mute/loop/playlist, or storage use fails.
+  for (const [lang, prefix] of locales) {
+    const html = mus(prefix), t = data(lang);
+    assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(slotScript(html)), `${lang}: no storage`);
+    const shown = [];
+    for (const [draw, k] of [[0, 0], [0.34, 1], [0.99, 2]]) {
+      const {created, stage, caption} = runPick(html, draw, false);
+      assert.equal(created.length, 1, `${lang} draw ${draw}: exactly one iframe created`);
+      assert.deepEqual(stage.children, created, `${lang}: placed in the slot, noscript content cleared`);
+      const f = created[0].attrs;
+      assert.equal(f.src, `${player(shortIds[k])}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${shortIds[k]}`, `${lang} draw ${draw}`);
+      assert.equal(f.title, t.mus_play_label.replace('{n}', k + 1).replace('{caption}', t.mus_short_captions[k]), `${lang}: localized title`);
+      assert.equal(caption.textContent.toLowerCase(), t.mus_short_captions[k].toLowerCase(), `${lang}: caption follows the pick`);
+      assert.match(f.allow, /autoplay; encrypted-media; picture-in-picture; fullscreen/);
+      assert.ok('allowfullscreen' in f && f.referrerpolicy === 'strict-origin-when-cross-origin' && f.width && f.height);
+      shown.push(shortIds.find(id => f.src.includes(`/embed/${id}?`)));
+    }
+    assert.deepEqual(shown, shortIds, `${lang}: each Short can be the one shown`);
   }
+});
+test('musicians page: prefers-reduced-motion keeps the same player but drops autoplay (and mute)', () => {
+  // Oracle: a reduced-motion visitor still getting autoplay=1 fails.
+  const html = mus('');
+  for (const [draw, k] of [[0, 0], [0.34, 1], [0.99, 2]]) {
+    const {created} = runPick(html, draw, true);
+    assert.equal(created.length, 1);
+    assert.equal(created[0].attrs.src, `${player(shortIds[k])}?playsinline=1&loop=1&playlist=${shortIds[k]}`);
+  }
+});
+test('musicians page: a 9:16 stage is reserved in CSS, the click-to-load script and posters are gone', () => {
+  const css = readFileSync(join(dist, 'assets/css/home.css'), 'utf8');
+  assert.match(css, /\.short-stage \{[^}]*aspect-ratio: 9 \/ 16/);
+  assert.match(css, /\.short-frame \{[^}]*position: absolute; inset: 0/);
+  assert.ok(!/short-poster|poster-art|poster-play|short-tag|more-riffs/.test(css), 'no dead poster CSS');
+  const html = mus('');
+  assert.ok(!scripts(html).some(s => s.includes("addEventListener('click'") && s.includes('data-short')), 'no click-to-load script');
+  assert.equal((html.match(/<img\b/g) || []).length, 1, 'only the header brand icon');
 });
 test('breadcrumb separators are silent for screen readers (empty alt text)', () => {
   // PR #536 review REV-1: the visual "/" must not be announced.
@@ -314,48 +325,10 @@ test('musicians page: no credits, names, handles or channel mentions in any loca
     assert.deepEqual(named, [], `${lang}: a performer's name appears`);
   }
 });
-test('musicians page: click swaps the link for a nocookie iframe with the label as title and moves focus; modified clicks are left alone', () => {
-  // Oracle: the production click script itself runs against a minimal DOM.
-  const source = scripts(mus('')).find(s => s.includes('youtube-nocookie.com/embed/'));
-  const make = () => {
-    const state = {replaced: null, handlers: []};
-    const anchor = {getAttribute: n => ({'data-short': shortIds[1], 'aria-label': 'Play short 2: x'})[n], addEventListener: (_, fn) => state.handlers.push(fn), parentNode: {replaceChild: (iframe, old) => { state.replaced = {iframe, old}; }}};
-    const document = {querySelectorAll: sel => { assert.equal(sel, 'a[data-short]'); return [anchor]; }, createElement: tag => { const el = {tag, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() { this.focused = true; }}; return el; }};
-    vm.runInNewContext(source, {document});
-    return {state, anchor};
-  };
-  const {state, anchor} = make();
-  let prevented = false;
-  state.handlers[0]({button: 0, preventDefault() { prevented = true; }});
-  assert.ok(prevented);
-  const {iframe, old} = state.replaced;
-  assert.equal(old, anchor);
-  assert.equal(iframe.tag, 'iframe');
-  assert.equal(iframe.attrs.src, `https://www.youtube-nocookie.com/embed/${shortIds[1]}?autoplay=1&playsinline=1`);
-  assert.equal(iframe.attrs.title, 'Play short 2: x');
-  assert.equal(iframe.attrs.allow, 'autoplay; encrypted-media; picture-in-picture');
-  assert.equal(iframe.attrs.loading, 'lazy');
-  assert.ok('allowfullscreen' in iframe.attrs);
-  assert.equal(iframe.focused, true, 'focus moves to the player');
-  for (const mod of [{metaKey: true}, {ctrlKey: true}, {shiftKey: true}, {button: 1}]) {
-    const other = make();
-    other.state.handlers[0]({preventDefault() { throw new Error('default must stay'); }, ...mod});
-    assert.equal(other.state.replaced, null);
-  }
-});
-test('musicians page: the 9:16 stage is reserved in CSS and the poster is local art, not an image request', () => {
-  const css = readFileSync(join(dist, 'assets/css/home.css'), 'utf8');
-  assert.match(css, /\.short-stage \{[^}]*aspect-ratio: 9 \/ 16/);
-  assert.match(css, /\.short-frame \{[^}]*position: absolute; inset: 0/);
-  const html = mus('');
-  assert.equal((html.match(/class="poster-art"/g) || []).length, 3);
-  assert.equal((html.match(/<img\b/g) || []).length, 1, 'only the header brand icon');
-});
-
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_more_title', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_poster_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

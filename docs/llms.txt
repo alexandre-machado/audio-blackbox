@@ -1,15 +1,15 @@
 # Audio Blackbox
 
-> Audio Blackbox is an open-source (GPL-3.0) Android app that keeps the last minutes of sound in a rolling RAM buffer and writes them to local storage when the user taps Save or starts Live. The buffer is at least 5 minutes, set in 5-minute steps, up to the app's safe memory limit for the selected quality. Recorded audio never leaves the device: the app has no account, no cloud, no ads and sends no usage analytics itself. It runs on Android 10 (API 29) and newer and is free on Google Play, with an optional one-time Pro unlock for unlimited live recording.
+> Audio Blackbox is an open-source (GPL-3.0) Android app that keeps the last few minutes of sound only in the phone's memory and writes them to local storage (a file) when the user taps Save or starts Live. The buffer is at least 5 minutes, set in 5-minute steps, up to the app's safe memory limit for the selected quality. Recorded audio never leaves the device: the app has no account, no cloud, no ads and sends no usage analytics itself. It runs on Android 10 (API 29) and newer and is free on Google Play, with an optional one-time Pro unlock for unlimited live recording.
 
 Key facts:
 
 - Package name: cc.machado.audioblackbox
-- Price: free to install and use. One optional in-app purchase, a one-time Pro unlock (`pro_unlock`), removes the 2-hour limit on live recording time (excluding the buffered past). Everything else, including the retroactive buffer and all quality presets, is free. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it. The app has no account and no ads, and sends no usage analytics itself.
+- Price: free to install and use. One optional in-app purchase, a one-time Pro unlock (`pro_unlock`), removes the 2-hour limit on live recording time (excluding the minutes before the tap). Everything else, including keeping the last minutes in memory and all quality presets, is free. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it. The app has no account and no ads, and sends no usage analytics itself.
 - This website uses Google Analytics 4 and Microsoft Clarity to measure visits. That applies to the website only, not to the app.
 - License: GNU General Public License v3.0, source on GitHub.
 - Platform: Android 10 (API 29) and newer.
-- Save writes the buffered audio since the last save (the whole buffer the first time) to an AAC (.m4a, default) or Opus (.ogg) file in Recordings/Blackbox (Music/Blackbox on Android 10 and 11).
+- Save writes the audio kept in memory since the last save (everything held in memory the first time) to an AAC (.m4a, default) or Opus (.ogg) file in Recordings/Blackbox (Music/Blackbox on Android 10 and 11).
 - Recording runs as a foreground service with a visible notification the whole time.
 - Recording other people may require their consent, and the rules differ between countries and states. Users are responsible for checking their local recording laws.
 
@@ -28,14 +28,14 @@ Save audio format is free, with no Pro unlock required: AAC (default) saves .m4a
 
 ## Recording and billing
 
-Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit.
+Live saves the audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the minutes before the tap. A one-time Pro unlock removes the live time limit.
 
 The app itself sends no audio or usage analytics. Google Play Billing (Play services) communicates with Google to process the optional purchase and check entitlement; its library also sends its own usage and error diagnostics. No ads, account or cloud audio storage.
 
 ## Product
 
 - [Project site](https://audioblackbox.machado.cc/): overview and links to every page below
-- [How it works](https://audioblackbox.machado.cc/how-it-works/): what the app is, how the rolling buffer works, how to use it
+- [How it works](https://audioblackbox.machado.cc/how-it-works/): what the app is, how it keeps the last minutes in memory, how to use it
 - [Use cases](https://audioblackbox.machado.cc/use-cases/): the moments the app is built for; [musicians and songwriters](https://audioblackbox.machado.cc/use-cases/musicians/) has its own page
 - [Features and privacy](https://audioblackbox.machado.cc/features/): saving the past, capture, interruptions, battery, player, and what stays on the device
 - [Specifications](https://audioblackbox.machado.cc/specs/): RAM calculator per quality preset
@@ -43,7 +43,7 @@ The app itself sends no audio or usage analytics. Google Play Billing (Play serv
 - [FAQ](https://audioblackbox.machado.cc/faq/): questions and answers
 - [Download](https://audioblackbox.machado.cc/download/): install from Google Play
 - [Google Play listing](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox): install the app (free, with an optional one-time Pro unlock)
-- [Full description for LLMs](https://audioblackbox.machado.cc/llms-full.txt): self-contained factual description, including how the buffer works and the FAQ
+- [Full description for LLMs](https://audioblackbox.machado.cc/llms-full.txt): self-contained factual description, including how the memory works and the FAQ
 - [Privacy policy](https://audioblackbox.machado.cc/release/privacy-policy): privacy policy for the app
 - [Terms of Service](https://audioblackbox.machado.cc/release/terms): use, optional Pro purchase and consumer rights; English and Brazilian Portuguese; effective November 25, 2026.
 

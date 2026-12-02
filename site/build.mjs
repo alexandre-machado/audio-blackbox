@@ -8,9 +8,9 @@ import { publishable } from './publishable.mjs';
 import { layout } from './templates/layout.mjs';
 import { documentHead } from './templates/document.mjs';
 import { homeBody, pageBody } from './templates/homeBody.mjs';
-import { SLUGS, MUSICIANS_SLUG, pagePath } from './pages.mjs';
+import { SLUGS, pagePath } from './pages.mjs';
 import { homeHead } from './templates/homeHead.mjs';
-import { homeScript, specsScript, shortsScript } from './templates/homeScript.mjs';
+import { homeScript, specsScript } from './templates/homeScript.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const docs = join(root,'../docs');
@@ -42,7 +42,7 @@ for(const l of languages) {
     const context={t:translations[l.lang],page:{...l,url:pagePath(l,slug),slug},languages};
     const body=slug==='' ? homeBody(context) : pageBody(slug,context);
     const head=homeHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/home.css')}">`;
-    const scripts=slug==='' ? homeScript(context) : slug==='specs' ? specsScript(context) : slug===MUSICIANS_SLUG ? shortsScript() : '';
+    const scripts=slug==='' ? homeScript(context) : slug==='specs' ? specsScript(context) : '';
     await emit(`${pagePath(l,slug).slice(1)}index.html`,layout({context,detect:slug==='' && l.path==='/',fragments:slug==='',head:head+analytics(landing),body:`<main>${body}</main>`,scripts}));
   }
 }

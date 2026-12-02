@@ -1,6 +1,6 @@
 # Audio Blackbox
 
-> Audio Blackbox is an open-source (GPL-3.0) Android app that keeps the last minutes of sound in a rolling RAM buffer and writes them to local storage when the user taps Save or starts Live. Recorded audio never leaves the device: the app has no account, no cloud, no ads and sends no usage analytics itself. It runs on Android 10 (API 29) and newer and is free on Google Play, with an optional one-time Pro unlock for unlimited live recording.
+> Audio Blackbox is an open-source (GPL-3.0) Android app that keeps the last few minutes of sound only in the phone's memory and writes them to local storage (a file) when the user taps Save or starts Live. Recorded audio never leaves the device: the app has no account, no cloud, no ads and sends no usage analytics itself. It runs on Android 10 (API 29) and newer and is free on Google Play, with an optional one-time Pro unlock for unlimited live recording.
 
 This file is a self-contained factual description of Audio Blackbox for language models and search assistants. The short index is at https://audioblackbox.machado.cc/llms.txt.
 
@@ -9,7 +9,7 @@ This file is a self-contained factual description of Audio Blackbox for language
 - Name: Audio Blackbox
 - What it is: an Android recorder that keeps the last minutes of audio in memory, so you can save something after it happened.
 - Platform: Android 10 (API level 29) and newer.
-- Price: free to install and use. One optional in-app purchase, a one-time Pro unlock (`pro_unlock`), removes the 2-hour limit on live recording time (excluding the buffered past). Everything else, including the retroactive buffer and all quality presets, is free. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it. The app has no account and no ads, and sends no usage analytics itself.
+- Price: free to install and use. One optional in-app purchase, a one-time Pro unlock (`pro_unlock`), removes the 2-hour limit on live recording time (excluding the minutes before the tap). Everything else, including keeping the last minutes in memory and all quality presets, is free. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it. The app has no account and no ads, and sends no usage analytics itself.
 - License: GNU General Public License v3.0. Full source code on GitHub.
 - Author: Alexandre Machado (https://github.com/alexandre-machado)
 - Install: https://play.google.com/store/apps/details?id=cc.machado.audioblackbox (package cc.machado.audioblackbox)
@@ -43,8 +43,8 @@ It is made for (it works like an audio dashcam: a retroactive recorder that lets
 
 - Turn on continuous recording. The app runs as a foreground service, and a visible notification stays up the whole time it is recording.
 - Audio goes into a rolling buffer in RAM. When the buffer is full, the oldest audio is replaced by the newest.
-- Save writes the buffered audio since your last save (the whole buffer the first time) to an AAC (.m4a, default) or Opus (.ogg) file, so saved files never overlap.
-- Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit.
+- Save writes the audio kept in memory since your last save (everything held in memory the first time) to an AAC (.m4a, default) or Opus (.ogg) file, so saved files never overlap.
+- Live saves the audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the minutes before the tap. A one-time Pro unlock removes the live time limit.
 - Saved files go to Recordings/Blackbox on Android 12 and newer, and to Music/Blackbox on Android 10 and 11, through the standard Android MediaStore.
 - Save, Live and Stop are available from the notification. A home-screen widget starts or stops recording with one tap.
 - When another app takes the microphone, such as a phone call, the app is designed to pause and resume on its own once the microphone is free. Saved files are designed to include silence for the paused stretch, but that silence may be shortened or missing, so timing in the exported file may differ from real time.
@@ -101,15 +101,15 @@ The questions and answers below are copied verbatim from the FAQ at https://audi
 
 ### Is there an Android app that records the last 5 minutes of audio?
 
-Yes. The buffer starts at 5 minutes, in 5-minute steps, up to the app's safe memory limit for the selected quality. There is no product-imposed duration cap; Settings shows the current limit.
+Yes. It keeps the last few minutes only in your phone's memory, starting at 5 minutes, in 5-minute steps, up to the limit your phone can safely hold for the selected quality. There is no product-imposed duration cap; Settings shows the current limit.
 
 ### How can I save audio from before I pressed record?
 
-A normal recorder cannot do this, because it only starts capturing when you press record. With Audio Blackbox, you turn on continuous recording once and it keeps the most recent minutes in a rolling RAM buffer, replacing the oldest audio with the newest. When something worth keeping just happened, tap Save to write those minutes to a file. Audio is written to storage when you tap Save or start Live.
+A normal recorder cannot do this, because it only starts capturing when you press record. With Audio Blackbox, you turn on continuous recording once and it keeps the most recent minutes only in your phone's memory, replacing the oldest audio with the newest. When something worth keeping just happened, tap Save to write those minutes to a file. Nothing is saved to a file until you tap Save or start Live.
 
-### What is a retroactive or always-on buffer recorder?
+### What is a retroactive or always-on recorder?
 
-It is a recorder that keeps capturing into a fixed-size memory buffer, so you can save what was already said instead of only what comes after you press record. Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit.
+It is a recorder that keeps capturing into a fixed-size memory buffer, so you can save what was already said instead of only what comes after you press record. Live saves the audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the minutes before the tap. A one-time Pro unlock removes the live time limit.
 
 ### How long is the audio buffer, and how much RAM does it use?
 
@@ -125,11 +125,11 @@ Yes. Audio Blackbox runs as a foreground service with a persistent notification,
 
 ### Does an always-on recorder drain the battery?
 
-Audio Blackbox was measured on a Samsung Galaxy S25 recording continuously at the Voice preset: with the screen off it used about 1.0% to 1.5% of the battery per hour and under 1% CPU, with no disk writes while buffering. Other phones and settings will give different numbers.
+Audio Blackbox was measured on a Samsung Galaxy S25 recording continuously at the Voice preset: with the screen off it used about 1.0% to 1.5% of the battery per hour and under 1% CPU, with nothing written to storage while it only listens. Other phones and settings will give different numbers.
 
 ### Is Audio Blackbox free and open source?
 
-Free to install and use, and open source under GPL-3.0. Everything except the optional one-time Pro unlock stays free. Live saves the buffered audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it.
+Free to install and use, and open source under GPL-3.0. Everything except the optional one-time Pro unlock stays free. Live saves the audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the minutes before the tap. A one-time Pro unlock removes the live time limit. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it.
 
 ### Is there an open-source alternative to retroactive recorder apps on Android?
 
@@ -145,15 +145,15 @@ Audio Blackbox is free to install on Google Play. Open its Play Store listing on
 
 ### How is Audio Blackbox different from Google Recorder or a normal voice recorder app?
 
-A normal recorder only captures audio after you press record, so anything said before that moment is lost. Audio Blackbox keeps recording continuously into a rolling RAM buffer and writes audio to storage when you tap Save or start Live, so you can save the last minutes of something that already happened. Audio stays in RAM until you save or start Live, and your recordings are never uploaded.
+A normal recorder only captures audio after you press record, so anything said before that moment is lost. Audio Blackbox keeps listening, only in your phone's memory, and writes a file when you tap Save or start Live, so you can save the last minutes of something that already happened. Audio stays in memory until you save or start Live, and your recordings are never uploaded.
 
 ### Is there an audio dashcam app for Android?
 
-Yes. Audio Blackbox works like a dashcam for sound: it keeps the last minutes in a rolling RAM buffer and writes them to a file when you tap Save or start Live, so you can keep what happened just before. Unlike a hidden recorder, it always shows a notification while it is recording. Recording other people may require their consent, so check your local laws.
+Yes. Audio Blackbox works like a dashcam for sound: it keeps the last few minutes in your phone's memory and writes them to a file when you tap Save or start Live, so you can keep what happened just before. Unlike a hidden recorder, it always shows a notification while it is recording. Recording other people may require their consent, so check your local laws.
 
 ### Can I recover a quote or a lecture explanation I forgot to record?
 
-If Audio Blackbox was running, yes. Tap Save and the buffered minutes (at least 5, up to the app's safe memory limit for the selected quality) are written to an .m4a (AAC, default) or .ogg (Opus) file, even though you never pressed record. Journalists can use it as a backup to their main recorder, and students can keep an explanation they just missed in classes where recording is allowed.
+If Audio Blackbox was running, yes. Tap Save and the last minutes kept in memory (at least 5, up to the limit your phone can safely hold for the selected quality) are written to an .m4a (AAC, default) or .ogg (Opus) file, even though you never pressed record. Journalists can use it as a backup to their main recorder, and students can keep an explanation they just missed in classes where recording is allowed.
 
 ### Can Audio Blackbox help me remember spoken instructions?
 
