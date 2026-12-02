@@ -48,7 +48,6 @@ const tag = text => `<div class="rule"><span class="rule-label">${text}</span></
 
 const upper = value => value.charAt(0).toLocaleUpperCase() + value.slice(1);
 const url = (page, slug) => relative(pagePath(page, slug));
-const sectionOf = slug => PAGES.find(p => p.slug === slug);
 const cta = (t) => `<section class="cta-band">
     <div class="container">
       <div class="panel cta">
@@ -101,7 +100,7 @@ function shorts({t}) {
 }
 
 const bodies = {
-  'how-it-works': ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
+  'how-it-works': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
 
   <section id="how-to-use">
     <div class="container">
@@ -137,7 +136,7 @@ const bodies = {
   </section>
   ${cta(t)}`; },
 
-  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}].map(c => c), label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead})}
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead})}
 
   <section>
     <div class="container">
@@ -426,7 +425,7 @@ export function homeBody({t, page}) {
       <h2 class="section-title">${t.home_pages_title}</h2>
       <ul class="cards">
         ${PAGES.filter(p => p.slug !== 'download').map(p => `<li class="card" id="${p.id}">
-          <p class="card-tag">${t[p.tag]}</p>
+          ${(p.extraIds ?? []).map(id => `<span id="${id}"></span>`).join('')}<p class="card-tag">${t[p.tag]}</p>
           <h3><a class="card-link" href="${url(page, p.slug)}">${t[p.title]}</a></h3>
           <p>${t[p.desc]}</p>
         </li>`).join('\n        ')}

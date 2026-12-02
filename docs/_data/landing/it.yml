@@ -194,7 +194,7 @@ pro_intro: Gratis da installare e usare, e open source con licenza GPL-3.0. Tutt
 pro_free_title: Gratis
 pro_free:
   - Il buffer continuo e tutte le qualità
-  - Salvataggio in AAC (.m4a) o Opus (.ogg), senza bisogno di Pro
+  - "Salvataggio in AAC (.m4a) o Opus (.ogg), senza bisogno di Pro. Opus non è disponibile sui dispositivi senza encoder Opus."
   - Registrazione Live fino a 2 ore; poi il file viene salvato automaticamente
 pro_unlock_title: Pro, sblocco unico
 pro_unlock:

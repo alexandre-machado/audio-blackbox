@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { parse } from 'yaml';
@@ -226,11 +227,16 @@ test('musicians page: three Shorts as plain links with a localized accessible na
     assert.ok(scripts(html).find(s => s.includes('youtube-nocookie.com/embed/') && s.includes('autoplay=1&playsinline=1')), `${lang}: in the click script`);
   }
 });
+const NAME_HASHES = new Set(['70b5bdb210f523e8','1c5e35abd829553d','bd3dae5fb91f88a4','ea0118d1085db8c9','5a9674034a04b1b0']);
 test('musicians page: no credits, names, handles or channel mentions in any locale', () => {
   // Oracle (owner): captions, labels, alt text and copy never name the people or channels behind the videos.
   for (const [lang, prefix] of locales) {
     const main = mus(prefix).match(/<main>([\s\S]*?)<\/main>/)[1].replace(/<script[\s\S]*?<\/script>/g, '');
-    assert.ok(!/instagram|adams|cezar|daniel|mendon|@|channel|canal|chaîne|kanal|credit|crédit|kredit/i.test(decode(main)), `${lang}: ${decode(main).match(/instagram|adams|cezar|daniel|mendon|@|channel|canal|chaîne|kanal|credit|crédit|kredit/i)}`);
+    const text = decode(main);
+    assert.ok(!/instagram|@|channel|canal|chaîne|kanal|credit|crédit|kredit/i.test(text), `${lang}: ${text.match(/instagram|@|channel|canal|chaîne|kanal|credit|crédit|kredit/i)}`);
+    // The performers' names are checked by hash so this public repo never spells them out (PR #534 SEC-1).
+    const named = text.toLowerCase().split(/[^\p{L}]+/u).filter(w => NAME_HASHES.has(createHash('sha256').update(w).digest('hex').slice(0, 16)));
+    assert.deepEqual(named, [], `${lang}: a performer's name appears`);
   }
 });
 test('musicians page: click swaps the link for a nocookie iframe with the label as title and moves focus; modified clicks are left alone', () => {
@@ -284,5 +290,37 @@ test('copy keys: every new key exists in all six locales with the same list leng
     }
     assert.ok(t.mus_play_label.includes('{n}') && t.mus_play_label.includes('{caption}'), lang);
     assert.deepEqual(Object.keys(t).sort(), Object.keys(en).sort(), `${lang}: key set`);
+  }
+});
+
+// --- Review follow-ups (#534) ------------------------------------------------------------------------------------
+test('the old-fragment mapper script is on the six locale homes only, never on another built page', () => {
+  // Oracle: a mapper copied onto an inner page, legal page or the 404 would redirect visitors there on a matching hash.
+  const files = [];
+  const walk = d => { for (const e of readdirSync(d, {withFileTypes: true})) e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.html') && files.push(join(d, e.name)); };
+  walk(dist);
+  const isMapper = s => s.includes('location.replace') && s.includes('document.abGo') && !s.includes('navigator.languages');
+  const withMapper = files.filter(f => scripts(readFileSync(f, 'utf8')).some(isMapper)).map(f => f.slice(dist.length)).sort();
+  assert.deepEqual(withMapper, locales.map(l => `/${l[1]}index.html`).sort());
+});
+test('without JS every old fragment has exactly one target on the home: the card that links to the page it moved to', () => {
+  // Oracle: an old id with no element on the home (no-JS visitors land at the top), a duplicate id, or an id on the wrong card.
+  const target = {'what-is': 'how-it-works/', 'how-to-use': 'how-it-works/', 'use-cases': 'use-cases/', features: 'features/', screenshots: 'features/', privacy: 'features/', specs: 'specs/', pricing: 'pro/', download: 'download/', faq: 'faq/'};
+  for (const [lang, prefix] of locales) {
+    const html = read(prefix);
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `${lang}: duplicate ids`);
+    for (const [id, slug] of Object.entries(target)) {
+      assert.equal(ids.filter(x => x === id).length, 1, `${lang}: #${id}`);
+      const block = html.match(new RegExp(`id="${id}"[\\s\\S]*?(?=<li class="card"|</ul>|</section>)`))[0];
+      assert.ok(block.includes(`href="/${prefix}${slug}"`), `${lang}: #${id} sits on the card linking to ${slug}`);
+    }
+  }
+});
+test('Pro copy that claims Opus carries the approved "unavailable without an Opus encoder" caveat in every locale', () => {
+  for (const [lang] of locales) {
+    const t = data(lang);
+    const opusItem = t.pro_free.find(x => x.includes('Opus'));
+    assert.ok(opusItem.includes(t.opus_availability_note), lang);
   }
 });

@@ -194,7 +194,7 @@ pro_intro: Audio Blackbox is free to install and use, and open source under GPL-
 pro_free_title: Free
 pro_free:
   - The rolling buffer and every quality preset
-  - Save to AAC (.m4a) or Opus (.ogg), with no Pro unlock required
+  - "Save to AAC (.m4a) or Opus (.ogg), with no Pro unlock required. Opus is unavailable on devices without an Opus encoder."
   - Live recording up to 2 hours; then the file is saved automatically
 pro_unlock_title: Pro, one-time unlock
 pro_unlock:

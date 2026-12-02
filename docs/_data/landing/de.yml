@@ -194,7 +194,7 @@ pro_intro: Kostenlos zu installieren und zu nutzen und quelloffen unter GPL-3.0.
 pro_free_title: Kostenlos
 pro_free:
   - Der fortlaufende Puffer und alle Qualitätsstufen
-  - Speichern als AAC (.m4a) oder Opus (.ogg), ohne Pro
+  - "Speichern als AAC (.m4a) oder Opus (.ogg), ohne Pro. Opus ist auf Geräten ohne Opus-Encoder nicht verfügbar."
   - Live-Aufnahme bis zu 2 Stunden; danach wird die Datei automatisch gespeichert
 pro_unlock_title: Pro, einmalige Freischaltung
 pro_unlock:

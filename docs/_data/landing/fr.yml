@@ -194,7 +194,7 @@ pro_intro: Gratuit à installer et à utiliser, et open source sous GPL-3.0. Tou
 pro_free_title: Gratuit
 pro_free:
   - Le tampon continu et toutes les qualités
-  - Sauvegarde en AAC (.m4a) ou Opus (.ogg), sans déblocage Pro
+  - "Sauvegarde en AAC (.m4a) ou Opus (.ogg), sans déblocage Pro. Opus est indisponible sur les appareils sans encodeur Opus."
   - Enregistrement Direct jusqu'à 2 heures ; ensuite, le fichier est sauvegardé automatiquement
 pro_unlock_title: Pro, déblocage unique
 pro_unlock:
