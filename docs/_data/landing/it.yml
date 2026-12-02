@@ -219,7 +219,8 @@ mus_good:
   - Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. In quel tratto il tempo nel file salvato può differire dal tempo reale.
   - Registrare i compagni di band o altre persone può richiedere il loro consenso. Chiedi prima e controlla le leggi locali sulla registrazione.
 mus_calc_link: Scopri quanta memoria occupa una finestra di conservazione
-mus_shorts_title: L'idea in tre brevi video
+mus_more_title: Altri riff
+mus_privacy: "Audio Blackbox non carica mai le tue registrazioni. Restano sul tuo telefono, a meno che tu non scelga di condividerle, così le tue idee restano tue."
 mus_shorts_intro: Non viene richiesto nulla a YouTube finché non premi riproduci.
 mus_play_label: "Riproduci lo short {n}: {caption}"
 mus_poster_label: Short {n}

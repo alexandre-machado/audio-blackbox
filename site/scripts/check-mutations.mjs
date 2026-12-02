@@ -21,6 +21,8 @@ const mutations=[
   {file:'pages.mjs',from:"extraIds: ['screenshots', 'privacy']",to:"extraIds: ['screenshots']",test:'test/pages.test.mjs',failure:'without JS every old fragment has exactly one target'},
   {file:'templates/layout.mjs',from:'${footer(context)}',to:'',failure:'every emitted HTML page has one unified header/footer'},
   {file:'templates/layout.mjs',from:"relative('/assets/icon.png')",to:"relative('/assets/missing.png')",failure:'every internal link, asset and fragment resolves'},
+  {file:'home.css',from:'flex-wrap: wrap; align-items: center; gap: 0 10px',to:'flex-wrap: wrap; gap: 0 10px',test:'test/pages.test.mjs',failure:'breadcrumb: items and separators share one flex row'},
+  {file:'templates/homeBody.mjs',from:'m.insertBefore(a,n)',to:'0',test:'test/pages.test.mjs',failure:'the random pick shows every Short exactly once'},
 ];
 for(const mutation of mutations) {
   const file=new URL(mutation.file,root);

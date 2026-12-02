@@ -227,6 +227,73 @@ test('musicians page: three Shorts as plain links with a localized accessible na
     assert.ok(scripts(html).find(s => s.includes('youtube-nocookie.com/embed/') && s.includes('autoplay=1&playsinline=1')), `${lang}: in the click script`);
   }
 });
+test('musicians page: one default Short in the head slot beside the opening text, the other two under "more", each exactly once', () => {
+  // Oracle: a Short rendered twice (duplicate player/id), the slot moved out of the head, or a second h1/#shorts fails.
+  for (const [lang, prefix] of locales) {
+    const html = mus(prefix);
+    const t = data(lang);
+    const head = html.match(/<header class="page-head">([\s\S]*?)<\/header>/)[1];
+    const split = head.match(/<div class="head-split"><div class="head-text">([\s\S]*?)<\/div>\s*<div class="head-aside" id="shorts">([\s\S]*)<\/div>\s*<\/div>/);
+    assert.ok(split, `${lang}: head-split with text then aside`);
+    assert.equal((split[1].match(/<h1\b/g) || []).length, 1, `${lang}: one h1 in the text column`);
+    assert.ok(split[1].includes(`<p class="privacy-line">${t.mus_privacy}</p>`), `${lang}: privacy line sits in the opening block`);
+    assert.deepEqual([...split[2].matchAll(/data-short="([^"]+)"/g)].map(m => m[1]), [shortIds[0]], `${lang}: default Short in the slot`);
+    assert.match(split[2], /<ul class="shorts" id="shorts-slot">/);
+    const more = html.match(/<section id="more-riffs">([\s\S]*?)<\/section>/)[1];
+    assert.ok(more.includes(`<h2 class="section-title">${t.mus_more_title}</h2>`), `${lang}: localized heading`);
+    assert.deepEqual([...more.matchAll(/data-short="([^"]+)"/g)].map(m => m[1]), shortIds.slice(1), `${lang}: no-JS shows the two others`);
+    assert.equal((html.match(/data-short=/g) || []).length, 3);
+    assert.equal((html.match(/id="shorts"/g) || []).length, 1, `${lang}: one #shorts`);
+    assert.equal((html.match(/<h1\b/g) || []).length, 1, `${lang}: one h1`);
+  }
+});
+test('musicians page: the random pick shows every Short exactly once for each possible draw, and uses no storage', () => {
+  // Oracle: the production inline script itself runs against a minimal DOM for Math.random forced into each third. A pick
+  // that clones instead of swapping, or leaves the drawn Short also in "more", leaves a duplicate or a missing ID and fails.
+  const html = mus('');
+  const src = scripts(html).find(s => s.includes('shorts-slot'));
+  assert.ok(src && !/localStorage|sessionStorage|cookie/.test(src), 'script present, no storage');
+  const node = id => ({id, parent: null});
+  const list = ids => { const l = {children: ids.map(node)}; l.children.forEach(c => c.parent = l); return l; };
+  for (const [draw, expectTop] of [[0, 0], [0.34, 1], [0.99, 2]]) {
+    const slot = list([shortIds[0]]), moreList = list([shortIds[1], shortIds[2]]);
+    const wrap = l => new Proxy(l, {get(o, k) {
+      if (k === 'firstElementChild') return o.children[0];
+      if (k === 'replaceChild') return (n, old) => { const i = o.children.indexOf(old); n.parent.children.splice(n.parent.children.indexOf(n), 1); o.children.splice(o.children.indexOf(old), 1, n); n.parent = o; old.parent = null; };
+      if (k === 'insertBefore') return (n, ref) => { const i = ref ? o.children.indexOf(ref) : o.children.length; o.children.splice(i, 0, n); n.parent = o; };
+      return o[k];
+    }});
+    // nextSibling is read off the node: give each child a getter over its current parent.
+    for (const l of [slot, moreList]) l.children.forEach(c => Object.defineProperty(c, 'nextSibling', {get() { const k = c.parent.children; return k[k.indexOf(c) + 1] ?? null; }}));
+    const els = {'shorts-slot': wrap(slot), 'more-shorts': wrap(moreList)};
+    vm.runInNewContext(src, {document: {getElementById: id => els[id]}, Math: {random: () => draw, floor: Math.floor}});
+    const all = [...slot.children, ...moreList.children].map(c => c.id);
+    assert.deepEqual([...all].sort(), [...shortIds].sort(), `draw ${draw}: each ID exactly once`);
+    assert.equal(slot.children.length, 1, `draw ${draw}: one in the slot`);
+    assert.equal(slot.children[0].id, shortIds[expectTop], `draw ${draw}: slot shows Short ${expectTop + 1}`);
+    assert.equal(moreList.children.length, 2);
+  }
+});
+test('breadcrumb: items and separators share one flex row centred on the cross axis, with identical item boxes', () => {
+  // Oracle: dropping flex/align-items:center from the breadcrumb, or padding only the links (the old 8px link vs bare current
+  // span that put separators and the last item off the links' centre line), fails. The measured pixels are in the PR notes.
+  const css = readFileSync(join(dist, 'assets/css/home.css'), 'utf8');
+  assert.match(css, /\.crumbs ol \{[^}]*display: flex; flex-wrap: wrap; align-items: center;/);
+  assert.match(css, /\.crumbs li \{[^}]*display: flex; align-items: center;/);
+  assert.match(css, /\.crumbs a, \.crumbs \[aria-current\] \{[^}]*display: block; padding: 8px 0;/);
+  assert.match(css, /\.crumbs li:not\(:last-child\)::after \{ content: "\/"; color: var\(--reg\); \}/, 'trailing separator: a wrapped line never starts with one');
+  assert.doesNotMatch(css, /\.crumbs li[^{]*::(before|after) \{[^}]*(position|top|vertical-align|transform)/);
+  for (const {path} of everyPage.filter(p => p.slug)) {
+    const html = read(path);
+    const nav = html.match(/<nav class="crumbs" aria-label="([^"]+)"><ol>([\s\S]*?)<\/ol><\/nav>/);
+    assert.ok(nav && nav[1], `${path}: labelled nav`);
+    const items = [...nav[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => m[1]);
+    assert.ok(items.length >= 2, path);
+    assert.equal((nav[2].match(/aria-current="page"/g) || []).length, 1, `${path}: one current item`);
+    assert.ok(items.at(-1).startsWith('<span aria-current="page">'), `${path}: current item is last`);
+  }
+});
+
 const NAME_HASHES = new Set(['70b5bdb210f523e8','1c5e35abd829553d','bd3dae5fb91f88a4','ea0118d1085db8c9','5a9674034a04b1b0']);
 test('musicians page: no credits, names, handles or channel mentions in any locale', () => {
   // Oracle (owner): captions, labels, alt text and copy never name the people or channels behind the videos.
@@ -280,7 +347,7 @@ test('musicians page: the 9:16 stage is reserved in CSS and the poster is local 
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_shorts_title', 'mus_shorts_intro', 'mus_play_label', 'mus_poster_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_more_title', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_poster_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

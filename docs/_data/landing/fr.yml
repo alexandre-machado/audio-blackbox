@@ -219,7 +219,8 @@ mus_good:
   - Si un appel ou une autre app prend le micro, l'enregistrement se met en pause puis reprend quand il est libre. Pendant cette période, le temps du fichier sauvegardé peut différer du temps réel.
   - Enregistrer vos partenaires de groupe ou d'autres personnes peut nécessiter leur consentement. Demandez d'abord et vérifiez les lois locales sur l'enregistrement.
 mus_calc_link: Voir la mémoire qu'occupe une fenêtre de rétention
-mus_shorts_title: Voir l'idée en trois courtes vidéos
+mus_more_title: Plus de riffs
+mus_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils restent sur votre téléphone, sauf si vous choisissez de les partager : vos idées restent à vous."
 mus_shorts_intro: Rien n'est demandé à YouTube tant que vous n'appuyez pas sur lecture.
 mus_play_label: "Lire le short {n} : {caption}"
 mus_poster_label: Short {n}

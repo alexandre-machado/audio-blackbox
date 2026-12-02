@@ -219,7 +219,8 @@ mus_good:
   - Wenn ein Anruf oder eine andere App das Mikrofon belegt, pausiert die Aufnahme und läuft weiter, sobald es frei ist. Die Zeit in der gespeicherten Datei kann in diesem Abschnitt von der Echtzeit abweichen.
   - Wenn du Bandkollegen oder andere Personen aufnimmst, kann deren Einwilligung nötig sein. Frag vorher nach und prüfe die Aufnahmegesetze vor Ort.
 mus_calc_link: So viel Speicher braucht ein Zeitfenster
-mus_shorts_title: Die Idee in drei Kurzvideos
+mus_more_title: Mehr Riffs
+mus_privacy: "Audio Blackbox lädt deine Aufnahmen nie hoch. Sie bleiben auf deinem Handy, es sei denn, du entscheidest dich, sie zu teilen. So bleiben deine Ideen deine."
 mus_shorts_intro: Es wird nichts bei YouTube angefragt, bevor du auf Abspielen tippst.
 mus_play_label: "Short {n} abspielen: {caption}"
 mus_poster_label: Short {n}
