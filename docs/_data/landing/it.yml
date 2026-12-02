@@ -9,7 +9,7 @@ nav_faq: FAQ
 nav_design: 🎛️ Modello di design
 badge: "L'audio resta sul dispositivo • Niente pubblicità • GPL-3.0"
 hero_title: Audio Blackbox per Android
-hero_lead: "Una dashcam audio in tasca. Conserva il riff appena suonato, la citazione che stavi per perdere o le istruzioni che ti hanno appena dato. Tiene gli ultimi minuti di suono in RAM, entro il limite sicuro di memoria dell’app, e scrive nella memoria <strong>quando tocchi Salva o avvii Live</strong>."
+hero_lead: "Una dashcam audio in tasca. Salva il riff che hai appena suonato, la citazione che stavi per perdere o le istruzioni che ti hanno appena dato. Tiene gli ultimi minuti solo nella memoria del telefono, e nulla viene salvato in un file <strong>finché non tocchi Salva o avvii Live</strong>."
 get_play: Disponibile su Google Play
 design_model: Modello di design
 open_source_badge: Open source (GPL-3.0)
@@ -21,20 +21,20 @@ demo_save: 💾 Salva l'audio recente (.m4a / .ogg)
 demo_live: ⏺ Avvia registrazione live continua
 overview_tag: Panoramica
 overview_title: Cos'è Audio Blackbox?
-overview_intro: "Audio Blackbox è un'app Android open source che conserva continuamente gli ultimi minuti di suono in RAM e li scrive nella memoria di archiviazione locale quando tocchi Salva o avvii Live. Il buffer parte da 5 minuti, regolabili a intervalli di 5, fino al limite sicuro di memoria dell'app per la qualità scelta. Il prodotto non impone un tetto alla durata; le Impostazioni mostrano il limite attuale."
+overview_intro: "Audio Blackbox è un'app Android open source che tiene gli ultimi minuti di suono solo nella memoria del telefono. Nulla viene salvato in un file finché non tocchi Salva o avvii Live. Parte da 5 minuti, regolabili a passi di 5, fino al limite che il telefono può mantenere in sicurezza per la qualità scelta. Non c'è un tetto di durata imposto dal prodotto; le Impostazioni mostrano il limite attuale."
 overview_detail: "Risolve un problema che un normale registratore vocale non può risolvere: ti accorgi che qualcosa era importante solo <em>dopo</em> che è stato detto. È pensata per musicisti e autori, idee e pensieri ad alta voce, riunioni e accordi a cui partecipi e momenti in famiglia."
 features_tag: Funzionalità
 features_title: "Progettata per la privacy e per ritrovare i momenti recenti"
-features_intro: "Cattura continua dell'ambiente nella RAM, con l'audio scritto nell'archiviazione solo quando tocchi Salva o avvii Live. L'app stessa non carica il tuo audio."
+features_intro: "Ascolto continuo dell'ambiente, ma solo nella memoria del telefono: un file viene scritto soltanto quando tocchi Salva o avvii Live. L'app stessa non carica il tuo audio."
 feature_lookback: Salva il passato (Lookback)
-feature_lookback_desc: "Hai appena suonato un riff da conservare o espresso un'idea ad alta voce? Tocca Salva e Audio Blackbox scrive l'audio nel buffer dall'ultimo salvataggio (l'intero buffer la prima volta) in un file locale. Live salva l’audio nel buffer precedente al tocco e continua in un unico file. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live. Se l’app si chiude inaspettatamente, l'audio salvato può essere recuperabile, ma la parte finale può andare persa e alcuni lettori potrebbero non aprire il file."
+feature_lookback_desc: "Hai appena suonato un riff da conservare o espresso un'idea ad alta voce? Tocca Salva e Audio Blackbox scrive l'audio tenuto in memoria dall'ultimo salvataggio (tutto ciò che c'è la prima volta) in un file locale. Live salva l'audio di prima del tocco e continua in un unico file. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include i minuti prima del tocco. Pro, con acquisto unico, rimuove il limite di tempo live. Se l’app si chiude inaspettatamente, l'audio salvato può essere recuperabile, ma la parte finale può andare persa e alcuni lettori potrebbero non aprire il file."
 feature_lookback_details_summary: "Formati, limiti e recupero"
 feature_lookback_details: "I file Live sono .aac (ADTS) con AAC (predefinito), riproducibili durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il formato audio di salvataggio è gratuito, senza Pro: AAC (predefinito) crea file .m4a con Salva, oppure scegli Opus (.ogg) per Salva e Live. AAC (.m4a): maggiore compatibilità. Opus (.ogg): file vocali più piccoli. Alcuni lettori e app di messaggistica potrebbero non aprirli. Con AAC selezionato: Live resta in AAC (.aac), riproducibile durante la registrazione. Con Opus, attendi la fine della registrazione prima di ascoltarla. Alla riapertura dopo una chiusura inaspettata, l’audio Opus già scritto viene recuperato; l’ultima pagina Ogg incompleta viene scartata, quindi la parte finale può andare persa. Opus potrebbe non essere disponibile su alcuni dispositivi; in quel caso l’opzione è disabilitata con il motivo indicato."
 feature_network: "L'audio resta sul telefono, a meno che tu non lo condivida"
 feature_network_desc: "L'app stessa non invia audio né analisi di utilizzo. Google Play Billing (servizi Google Play) comunica con Google per elaborare l'acquisto facoltativo e verificare il diritto a Pro; la libreria invia anche la propria diagnostica di utilizzo ed errori. Nessuna pubblicità, account o archiviazione audio nel cloud. I file che condividi tramite il pannello di condivisione Android vanno dove scegli di inviarli."
 feature_network_short: "I dettagli, inclusi Google Play Billing e il pannello di condivisione, sono nella sezione privacy qui sotto."
 feature_capture: Ciclo di cattura dedicato
-feature_capture_desc: "Il thread di cattura audio è progettato per evitare scritture su disco e allocazioni di memoria. Il salvataggio legge il buffer a piccoli blocchi per mantenere brevi le interruzioni della cattura."
+feature_capture_desc: "La cattura è pensata per non intralciare: finché si limita ad ascoltare non scrive nulla nell'archiviazione. Il salvataggio procede a piccoli passi per mantenere brevi le interruzioni della cattura."
 feature_interrupt: Rileva le catture simultanee
 feature_interrupt_desc: Quando un'altra app in primo piano occupa il microfono, Android silenzia il nostro flusso invece di farlo fallire. Il servizio è progettato per rilevarlo, andare in pausa e riprendere appena il microfono è libero. I file salvati sono progettati per includere silenzio per il tratto in pausa, ma tale silenzio può essere accorciato o mancare, quindi i tempi nel file possono differire dal tempo reale.
 feature_battery: Protezione dall'ottimizzazione della batteria
@@ -73,8 +73,8 @@ usage_title: Come usare Audio Blackbox
 usage_intro: 'Una volta installata, l’app è un servizio in background che apri raramente: ascolta e tu tocchi Salva quando qualcosa merita di essere conservato.'
 usage_1: Apri l'app e concedi il permesso <code>RECORD_AUDIO</code> (e, su Android 13+, <code>POST_NOTIFICATIONS</code>) quando richiesto.
 usage_2: Segui la guida per escludere l'app dall'ottimizzazione della batteria, così il produttore non termina il servizio di registrazione a schermo spento.
-usage_3: "Avvia la registrazione continua. L'app funziona come servizio in primo piano con una notifica persistente e mantiene gli ultimi minuti in RAM (almeno 5, fino al limite sicuro di memoria dell'app per la qualità scelta), scartando l'audio vecchio man mano che arriva quello nuovo."
-usage_4: Quando è appena accaduto qualcosa da conservare, tocca <strong>Salva</strong>. Audio Blackbox scrive l'audio nel buffer dall'ultimo salvataggio (l'intero buffer la prima volta) nell'archiviazione locale come file <code>.m4a</code> (AAC) o <code>.ogg</code> (Opus), senza dover preparare o prevedere nulla.
+usage_3: "Avvia la registrazione continua. L'app funziona con una notifica persistente e tiene gli ultimi minuti solo in memoria (almeno 5, fino al limite che il telefono può mantenere in sicurezza per la qualità scelta), scartando l'audio più vecchio man mano che arriva quello nuovo."
+usage_4: "Quando è appena accaduto qualcosa da conservare, tocca <strong>Salva</strong>. Audio Blackbox scrive l'audio tenuto in memoria dall'ultimo salvataggio (tutto ciò che c'è la prima volta) nell'archiviazione locale come file <code>.m4a</code> (AAC) o <code>.ogg</code> (Opus), senza dover preparare o prevedere nulla."
 usage_5: Apri il lettore integrato per ascoltare, scorrere e condividere la registrazione esportata tramite qualsiasi destinazione del pannello di condivisione Android.
 download_tag: Scarica
 download_title: Scarica Audio Blackbox da Google Play
@@ -97,9 +97,9 @@ license_link: Licenza GPL-3.0
 copyright: © 2026 Alexandre Machado. Con licenza GNU GPL v3.0.
 consent: 'Usa l’app per le tue conversazioni e idee. Registrare altre persone può richiedere il loro consenso: consulta le leggi locali sulle registrazioni.'
 title: 'Audio Blackbox: registra il passato su Android'
-description: "Audio Blackbox è un registratore retroattivo open source per Android: una dashcam audio che tiene gli ultimi minuti di suono in RAM, così puoi salvare il riff, la citazione o le istruzioni che hai appena ascoltato. Non viene scritto nulla finché non tocchi Salva, e le tue registrazioni non lasciano mai il telefono."
-social_description: "Salva gli ultimi minuti che hai appena ascoltato. Un buffer circolare in RAM entro il limite sicuro di memoria dell’app, audio che resta sul dispositivo, open source."
-image_alt: 'Grafica di Audio Blackbox: un buffer continuo di audio ambientale per Android con lo stile di un pannello di strumenti di aviazione.'
+description: "Audio Blackbox è un registratore retroattivo open source per Android: una dashcam audio che tiene gli ultimi minuti di suono solo nella memoria del telefono, così puoi salvare il riff, la citazione o le istruzioni che hai appena sentito. Nulla viene salvato finché non tocchi Salva o avvii Live, e le tue registrazioni non lasciano mai il telefono."
+social_description: "Salva gli ultimi minuti che hai appena sentito. Solo nella memoria del telefono finché non tocchi Salva, audio che resta sul dispositivo, open source."
+image_alt: 'Grafica di Audio Blackbox: un registratore continuo di audio ambientale per Android con lo stile di un pannello di strumenti di aviazione.'
 language_label: Lingua
 minutes: minuti
 mono: Mono
@@ -107,7 +107,7 @@ stereo: Stereo
 pcm: PCM a 16 bit
 mb: MB
 throughput: KB/s di flusso continuo
-demo_alert: 'Dimostrazione: nell’app, Salva scrive l’audio nel buffer dall’ultimo salvataggio (l’intero buffer la prima volta) in un file .m4a (AAC) o .ogg (Opus) in Recordings/Blackbox/.'
+demo_alert: "Dimostrazione: nell’app, Salva scrive l'audio tenuto in memoria dall'ultimo salvataggio (tutto ciò che c'è la prima volta) in un file .m4a (AAC) o .ogg (Opus) in Recordings/Blackbox/."
 usecases_tag: "Casi d'uso"
 usecases_title: "Una dashcam audio in tasca"
 usecases_intro: "Ti accorgi che qualcosa contava solo dopo che è stato detto. Audio Blackbox è pensato per questi momenti."
@@ -133,11 +133,11 @@ usecases:
     desc: "Il pensiero detto ad alta voce, quanto appena concordato in una riunione a cui partecipavi, la prima parola a cena."
 faq:
   - q: Esiste un'app Android che registra gli ultimi 5 minuti di audio?
-    a: "Sì. Il buffer parte da 5 minuti, regolabili a intervalli di 5, fino al limite sicuro di memoria dell'app per la qualità scelta. Il prodotto non impone un tetto alla durata; le Impostazioni mostrano il limite attuale."
+    a: "Sì. Tiene gli ultimi minuti solo nella memoria del telefono, a partire da 5 minuti, regolabili a passi di 5, fino al limite che il telefono può mantenere in sicurezza per la qualità scelta. Non c'è un tetto di durata imposto dal prodotto; le Impostazioni mostrano il limite attuale."
   - q: Come posso salvare l'audio precedente alla pressione di registra?
-    a: Un registratore normale non può farlo perché inizia a catturare solo quando premi registra. Con Audio Blackbox attivi una volta la registrazione continua, che mantiene gli ultimi minuti in un buffer circolare in RAM, sostituendo l'audio vecchio con quello nuovo. Quando è appena accaduto qualcosa da conservare, tocca Salva per scrivere quei minuti in un file. L’audio resta in RAM finché non tocchi Salva o avvii Live.
-  - q: Cos'è un registratore retroattivo o con buffer sempre attivo?
-    a: "È un registratore che cattura continuamente in un buffer di memoria di dimensioni fisse, per salvare ciò che è già stato detto invece di solo quello che viene dopo aver premuto registra. Live salva l’audio nel buffer precedente al tocco e continua a registrare in un unico file. Nel piano gratuito, Live è limitato a 2 ore; poi il file viene salvato automaticamente e può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live."
+    a: "Un normale registratore non può farlo, perché inizia a catturare solo quando premi registra. Con Audio Blackbox attivi la registrazione continua una volta e tiene i minuti più recenti solo nella memoria del telefono, sostituendo l'audio più vecchio con il più nuovo. Quando è appena successo qualcosa che vale la pena conservare, tocca Salva per scrivere quei minuti in un file. Nulla viene salvato in un file finché non tocchi Salva o avvii Live."
+  - q: "Cos'è un registratore retroattivo o sempre attivo?"
+    a: "È un registratore che ascolta di continuo nella memoria del telefono, così puoi salvare ciò che è già stato detto e non solo ciò che viene dopo aver premuto registra. Live salva l'audio di prima del tocco e continua in un unico file. Nel piano gratuito Live è limitato a 2 ore; poi il file viene salvato automaticamente, e può superare le 2 ore perché include i minuti prima del tocco. Pro, con acquisto unico, rimuove il limite di tempo live."
   - q: Quanto dura il buffer audio e quanta RAM usa?
     a: "Il buffer parte da 5 minuti, regolabili a intervalli di 5, fino al limite sicuro di memoria dell'app per la qualità scelta. Il prodotto non impone un tetto alla durata; le Impostazioni mostrano il limite attuale. Con il profilo predefinito Voce (16.000 Hz mono), ogni minuto usa circa 1,8 MB di RAM, quindi 30 minuti sono circa 55 MB. Bilanciato (32.000 Hz mono) usa il doppio al minuto e Alta fedeltà (44.100 Hz stereo) circa 5,5 volte tanto. Lo stesso telefono mantiene quindi un buffer più corto a qualità superiore. Il calcolatore in Specifiche, su questo sito, mostra la RAM per qualsiasi intervallo e profilo."
   - q: Audio Blackbox carica qualcosa o richiede una connessione internet?
@@ -145,9 +145,9 @@ faq:
   - q: Continua a registrare a schermo spento?
     a: Sì. Audio Blackbox funziona come servizio in primo piano con notifica persistente e include una guida per escludere l'app dall'ottimizzazione della batteria del produttore, così la cattura continua senza interruzioni a schermo bloccato.
   - q: Un registratore sempre attivo scarica la batteria?
-    a: Audio Blackbox è stato misurato su un Samsung Galaxy S25 mentre registrava continuamente con il profilo Voce. A schermo spento usava circa l'1,0%–1,5% di batteria all'ora e meno dell'1% di CPU, senza scritture su disco durante il riempimento del buffer. Altri telefoni e impostazioni daranno risultati diversi.
+    a: "Audio Blackbox è stato misurato su un Samsung Galaxy S25 mentre registrava continuamente con il profilo Voce. A schermo spento usava circa l'1,0%–1,5% di batteria all'ora e meno dell'1% di CPU, senza scrivere nulla nell'archiviazione mentre si limita ad ascoltare. Altri telefoni e impostazioni daranno risultati diversi."
   - q: Audio Blackbox è gratuita e open source?
-    a: "Installazione e uso gratuiti, codice open source sotto GPL-3.0. Tutto resta gratuito salvo lo sblocco Pro facoltativo con acquisto unico. Live salva l’audio nel buffer precedente al tocco e continua in un unico file: .aac (ADTS) con AAC (predefinito), riproducibile durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include il passato nel buffer. Pro, con acquisto unico, rimuove il limite di tempo live. Pro gratis per chi arriva prima: installa Audio Blackbox entro il 19 dicembre 2026 (prima del 20 dicembre alle 00:00, ora di Brasília, UTC−3) e Pro resta sbloccato su quel dispositivo, senza costi, per sempre. Il beneficio vale per quella installazione: se disinstalli e reinstalli l'app, o cambi dispositivo, non viene mantenuto."
+    a: "Installazione e uso gratuiti, codice open source sotto GPL-3.0. Tutto resta gratuito salvo lo sblocco Pro facoltativo con acquisto unico. Live salva l'audio di prima del tocco e continua in un unico file: .aac (ADTS) con AAC (predefinito), riproducibile durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include i minuti prima del tocco. Pro, con acquisto unico, rimuove il limite di tempo live. Pro gratis per chi arriva prima: installa Audio Blackbox entro il 19 dicembre 2026 (prima del 20 dicembre alle 00:00, ora di Brasília, UTC−3) e Pro resta sbloccato su quel dispositivo, senza costi, per sempre. Il beneficio vale per quella installazione: se disinstalli e reinstalli l'app, o cambi dispositivo, non viene mantenuto."
   - q: "Esiste un'alternativa open source alle app di registrazione retroattiva su Android?"
     a: "Installazione e uso gratuiti, codice open source sotto GPL-3.0. Tutto resta gratuito salvo lo sblocco Pro facoltativo con acquisto unico. L'app stessa non invia audio né analisi di utilizzo. Google Play Billing (servizi Google Play) comunica con Google per elaborare l'acquisto facoltativo e verificare il diritto a Pro; la libreria invia anche la propria diagnostica di utilizzo ed errori. Nessuna pubblicità, account o archiviazione audio nel cloud."
   - q: Quali versioni di Android sono supportate?
@@ -155,11 +155,11 @@ faq:
   - q: Come posso ottenere Audio Blackbox?
     a: "Audio Blackbox è gratuita da installare su Google Play. Apri la sua scheda Play Store sul tuo Android e tocca Installa; il link si trova in Scarica, su questo sito."
   - q: In cosa Audio Blackbox è diversa da Google Recorder o da un normale registratore vocale?
-    a: Un registratore normale cattura solo dopo aver premuto registra, quindi tutto ciò che è stato detto prima va perso. Audio Blackbox registra continuamente in un buffer circolare in RAM e scrive nell'archiviazione quando tocchi Salva o avvii Live. Puoi così conservare gli ultimi minuti di qualcosa che è già accaduto. L’audio resta in RAM finché non salvi o avvii Live e le tue registrazioni non vengono mai caricate.
+    a: "Un normale registratore cattura solo dopo che premi registra, quindi tutto ciò che è stato detto prima va perso. Audio Blackbox ascolta di continuo, solo nella memoria del telefono, e crea un file quando tocchi Salva o avvii Live, così puoi conservare gli ultimi minuti di qualcosa che è già successo. L'audio resta in memoria finché non salvi o avvii Live, e le tue registrazioni non vengono mai caricate."
   - q: "Esiste un'app dashcam audio per Android?"
-    a: "Sì. Audio Blackbox funziona come una dashcam per il suono: tiene gli ultimi minuti in un buffer circolare in RAM e li scrive su file quando tocchi Salva o avvii Live, così conservi quello che è appena successo. A differenza di un registratore nascosto, mostra sempre una notifica mentre registra. Registrare altre persone può richiedere il loro consenso, quindi verifica le leggi locali."
+    a: "Sì. Audio Blackbox funziona come una dashcam per il suono: tiene gli ultimi minuti nella memoria del telefono e li scrive in un file quando tocchi Salva o avvii Live, così conservi ciò che è appena successo. A differenza di un registratore nascosto, mostra sempre una notifica mentre registra. Registrare altre persone può richiedere il loro consenso, quindi verifica le leggi locali."
   - q: "Posso recuperare una citazione o una spiegazione a lezione che ho dimenticato di registrare?"
-    a: "Se Audio Blackbox era attivo, sì. Tocca Salva e i minuti nel buffer (almeno 5, fino al limite sicuro di memoria dell'app per la qualità scelta) vengono scritti in un file .m4a (AAC) o .ogg (Opus), anche se non hai mai premuto registra. I giornalisti possono usarlo come backup del registratore principale, e gli studenti possono conservare una spiegazione appena persa nelle lezioni in cui registrare è consentito."
+    a: "Se Audio Blackbox era attiva, sì. Tocca Salva e gli ultimi minuti tenuti in memoria (almeno 5, fino al limite che il telefono può mantenere in sicurezza per la qualità scelta) vengono scritti in un file .m4a (AAC) o .ogg (Opus), anche se non hai mai premuto registra. I giornalisti possono usarla come backup del registratore principale, e gli studenti possono conservare una spiegazione che si sono appena persi nei corsi in cui registrare è consentito."
   - q: "Audio Blackbox può aiutarmi a ricordare istruzioni dette a voce?"
     a: "Può fare da supporto alla memoria. Se hai appena sentito indicazioni, istruzioni o dettagli e hai perso il filo, salva gli ultimi minuti e riascoltali nel player integrato. Può aiutare chi perde spesso le informazioni a voce, ad esempio le persone con ADHD. Audio Blackbox non è un dispositivo medico."
   - q: Cosa prevede la legge sulle registrazioni con Audio Blackbox?
@@ -179,12 +179,12 @@ og_image_alt: "Audio Blackbox: l'icona dell'app, un registratore di volo, accant
 site_pages: Sito
 home_pages_tag: Esplora
 home_pages_title: Tutto su Audio Blackbox, una pagina alla volta
-page_how_desc: Cos'è Audio Blackbox, come funziona il buffer continuo e come usarlo.
+page_how_desc: "Cos'è Audio Blackbox, come tiene gli ultimi minuti in memoria e come usarlo."
 page_usecases_desc: "Musicisti, interviste, lezioni, supporto alla memoria e altro: i momenti per cui è pensato."
 page_features_desc: Salvare il passato, privacy fin dalla progettazione, cattura che resiste alle interruzioni e lettore integrato.
 page_specs_desc: Uso prevedibile della RAM. Scorri per vedere la memoria che occupa una finestra a ogni qualità.
 page_pro_desc: Uso gratuito, con sblocco Pro facoltativo ad acquisto unico. Cosa è gratis e cosa aggiunge Pro.
-page_faq_desc: Risposte su buffer, privacy, batteria, formati, licenza e leggi sulla registrazione.
+page_faq_desc: "Risposte su memoria, privacy, batteria, formati, licenza e leggi sulla registrazione."
 page_download_desc: Gratis su Google Play per Android 10 e versioni successive. Open source.
 page_musicians_desc: Come musicisti e autori usano Audio Blackbox per conservare un riff o una melodia dopo averli suonati.
 breadcrumb_label: Percorso di navigazione
@@ -193,25 +193,25 @@ pro_title: Uso gratuito, con sblocco Pro facoltativo
 pro_intro: Gratis da installare e usare, e open source con licenza GPL-3.0. Tutto resta gratuito, tranne lo sblocco Pro facoltativo ad acquisto unico.
 pro_free_title: Gratis
 pro_free:
-  - Il buffer continuo e tutte le qualità
+  - "Tenere gli ultimi minuti in memoria, con tutte le qualità"
   - "Salvataggio in AAC (.m4a) o Opus (.ogg), senza bisogno di Pro. Opus non è disponibile sui dispositivi senza encoder Opus."
   - Registrazione Live fino a 2 ore; poi il file viene salvato automaticamente
 pro_unlock_title: Pro, sblocco unico
 pro_unlock:
   - Rimuove il limite di 2 ore della registrazione Live
   - Facoltativo, pagato una volta con Google Play Billing
-pro_note: Il limite di 2 ore riguarda solo il tempo di registrazione live. Il file salvato può superare le 2 ore perché include il passato del buffer.
+pro_note: "Il limite di 2 ore riguarda solo il tempo di registrazione live. Il file salvato può superare le 2 ore perché include i minuti prima del tocco."
 pro_early_title: Pro gratis per chi arriva prima
 pro_early: "Installa Audio Blackbox entro il 19 dicembre 2026 (prima del 20 dicembre alle 00:00, ora di Brasília, UTC−3) e Pro resta sbloccato su quel dispositivo, senza costi, per sempre. Il beneficio vale per quella installazione: se disinstalli e reinstalli l'app, o cambi dispositivo, non viene mantenuto."
 mus_title: Audio Blackbox per musicisti e autori
-mus_lead: "La registrazione che volevi è spesso quella che non hai fatto. Audio Blackbox tiene gli ultimi minuti nella RAM: quando un riff o una melodia funziona, tocchi Salva e lo conservi, anche se non hai mai premuto registra."
+mus_lead: "La take che volevi è spesso quella che non hai registrato. Audio Blackbox tiene gli ultimi minuti solo nella memoria del telefono: quando un riff o una melodia funziona, tocchi Salva e lo conservi, anche se non hai mai premuto registra."
 mus_idea_title: L'idea arriva mentre suoni
 mus_idea: Strimpelli la chitarra, canticchi una melodia sul divano o provi una progressione al pianoforte. La parte buona arriva quando hai le mani occupate e l'attenzione sulla musica. Cercare un registratore spezza il momento, e quando parte il momento è già passato.
 mus_how_title: Com'è una sessione
 mus_steps:
-  - Attiva la registrazione continua una volta. Funziona come servizio in primo piano, con una notifica visibile, e tiene nella RAM i minuti più recenti.
+  - "Attiva la registrazione continua una volta. Funziona con una notifica visibile e tiene i minuti più recenti solo nella memoria del telefono."
   - Suona, scrivi, canticchia. Non serve armare nulla prima.
-  - Quando è appena successo qualcosa che vale la pena conservare, tocca <strong>Salva</strong>. Audio Blackbox scrive l'audio nel buffer dall'ultimo salvataggio (l'intero buffer la prima volta) in un file locale che puoi ascoltare nell'app o condividere.
+  - "Quando è appena successo qualcosa che vale la pena conservare, tocca <strong>Salva</strong>. Audio Blackbox scrive l'audio tenuto in memoria dall'ultimo salvataggio (tutto ciò che c'è la prima volta) in un file locale che puoi ascoltare nell'app o condividere."
 mus_good_title: Da sapere
 mus_good:
   - Il profilo Voce offre la finestra più lunga ed è pensato per il parlato. Per più timbro dello strumento prova Bilanciato o Alta fedeltà (stereo); lo stesso telefono tiene allora una finestra più corta.
@@ -219,11 +219,9 @@ mus_good:
   - Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. In quel tratto il tempo nel file salvato può differire dal tempo reale.
   - Registrare i compagni di band o altre persone può richiedere il loro consenso. Chiedi prima e controlla le leggi locali sulla registrazione.
 mus_calc_link: Scopri quanta memoria occupa una finestra di conservazione
-mus_more_title: Altri riff
 mus_privacy: "Audio Blackbox non carica mai le tue registrazioni. Vengono salvate sul tuo telefono e sei solo tu a decidere se condividerle, così le tue idee restano tue."
-mus_shorts_intro: Non viene richiesto nulla a YouTube finché non premi riproduci.
+mus_shorts_intro: "È un player di YouTube: YouTube può impostare propri dati durante il caricamento. Attiva l'audio nel player."
 mus_play_label: "Riproduci lo short {n}: {caption}"
-mus_poster_label: Short {n}
 mus_short_captions:
   - un riff salvato dopo averlo suonato
   - un riff salvato dopo averlo suonato

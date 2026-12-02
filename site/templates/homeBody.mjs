@@ -77,31 +77,22 @@ function pageHead({t, page}, {crumbs, label, title, lead = '', prose = '', aside
   </header>`;
 }
 
-// The Shorts poster: a neutral instrument-panel tile drawn here (no thumbnail is fetched). The anchor is a normal
-// link to the Short, so it works without JS; the click script swaps it for the player.
-function poster(n) {
-  const bars = 15, w = 90, h = 160, gap = w / (bars + 2);
-  const rects = Array.from({length: bars}, (_, i) => {
-    const env = Math.sin(((i + 1) / (bars + 1)) * Math.PI);
-    const v = 0.2 + 0.8 * Math.abs(Math.sin(i * (0.7 + n * 0.23) + n) * 0.6 + Math.sin(i * 0.41 + 2 * n) * 0.4) * (0.4 + 0.6 * env);
-    const bh = Math.max(4, Math.round(v * 56));
-    return `<rect x="${((i + 1) * gap + gap * 0.18).toFixed(1)}" y="${(100 - bh / 2).toFixed(1)}" width="${(gap * 0.64).toFixed(1)}" height="${bh}" rx="1.5" fill="${i < bars / 2 ? '#ff5722' : '#3b4a63'}"/>`;
-  }).join('');
-  return `<svg class="poster-art" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M0 40h90M0 80h90M0 120h90M22.5 0v160M45 0v160M67.5 0v160" stroke="#fff" stroke-opacity=".05" stroke-width=".5" fill="none"/>${rects}<g class="poster-play"><rect x="29" y="22" width="32" height="32" rx="4" fill="#ff5722"/><path d="M41 31l12 7-12 7z" fill="#0a0e17"/></g></svg>`;
+// The featured Short: a real privacy-enhanced YouTube player in a reserved 9:16 stage. A tiny synchronous inline script
+// right after the slot draws one of the three Shorts (no cookie, no storage) and creates the single iframe, so only one
+// player is ever requested. Muted autoplay and loop, except under prefers-reduced-motion (no autoplay). Without JS a
+// <noscript> iframe plays Short 1 (no autoplay), so the slot is never empty.
+const PLAYER = 'https://www.youtube-nocookie.com/embed/';
+const IFRAME = 'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"';
+const shortTitle = ({t}, i) => t.mus_play_label.replace('{n}', i + 1).replace('{caption}', t.mus_short_captions[i]);
+function shortSlot(ctx) {
+  const {t} = ctx, id = SHORTS[0];
+  const data = JSON.stringify(SHORTS.map((s, i) => ({i: s, t: shortTitle(ctx, i), c: upper(t.mus_short_captions[i])}))).replace(/</g, '\\u003c');
+  const script = `<script>(function(){var D=${data},d=D[Math.floor(Math.random()*D.length)],s=document.getElementById("short-stage"),f=document.createElement("iframe"),m=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;f.className="short-frame";f.setAttribute("width","315");f.setAttribute("height","560");f.setAttribute("title",d.t);f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture; fullscreen");f.setAttribute("allowfullscreen","");f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");f.setAttribute("src","${PLAYER}"+d.i+"?"+(m?"":"autoplay=1&mute=1&")+"playsinline=1&loop=1&playlist="+d.i);s.textContent="";s.appendChild(f);document.getElementById("short-caption").textContent=d.c})();</script>`;
+  return `<ul class="shorts" id="shorts-slot"><li class="short">
+          <div class="short-stage" id="short-stage"><noscript><iframe class="short-frame" width="315" height="560" title="${escape(shortTitle(ctx, 0))}" src="${PLAYER}${id}?playsinline=1&amp;loop=1&amp;playlist=${id}" ${IFRAME}></iframe></noscript></div>
+          <p class="short-caption" id="short-caption">${escape(upper(t.mus_short_captions[0]))}</p>
+        </li></ul>${script}`;
 }
-// One Short as a list item. The musicians page renders the first in the head slot and the other two under "more";
-// a tiny inline script may swap the slot's item with one of the others, so every Short stays in the page exactly once.
-function shortItem({t}, i) {
-  const id = SHORTS[i], caption = t.mus_short_captions[i];
-  const label = t.mus_play_label.replace('{n}', i + 1).replace('{caption}', caption);
-  return `<li class="short">
-          <div class="short-stage"><a class="short-poster" href="https://www.youtube.com/shorts/${id}" target="_blank" rel="noopener noreferrer" data-short="${id}" aria-label="${escape(label)}">${poster(i + 1)}<span class="short-tag">${escape(t.mus_poster_label.replace('{n}', i + 1))}</span></a></div>
-          <p class="short-caption">${escape(upper(caption))}</p>
-        </li>`;
-}
-// Runs synchronously right after the "more" list is parsed (the second section, so before any first paint of a page this
-// small). No cookie, no storage. Without JS the default (first) Short stays in the slot.
-export const pickShortScript = '<script>(function(){var r=Math.floor(Math.random()*3);if(!r)return;var s=document.getElementById("shorts-slot"),m=document.getElementById("more-shorts"),a=s.firstElementChild,b=m.children[r-1];s.replaceChild(b,a);m.insertBefore(a,m.firstElementChild)})();</script>';
 
 const bodies = {
   'how-it-works': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
@@ -140,7 +131,7 @@ const bodies = {
   </section>
   ${cta(t)}`; },
 
-  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts"><ul class="shorts" id="shorts-slot">${shortItem(ctx, 0)}</ul><p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `<p class="privacy-line">${t.mus_privacy}</p>`})}
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts">${shortSlot(ctx)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `<p class="privacy-line">${t.mus_privacy}</p>`})}
 
   <section>
     <div class="container">
@@ -151,13 +142,6 @@ const bodies = {
     </div>
   </section>
 
-  <section id="more-riffs">
-    <div class="container">
-      <h2 class="section-title">${t.mus_more_title}</h2>
-      <ul class="shorts" id="more-shorts">${shortItem(ctx, 1)}${shortItem(ctx, 2)}</ul>
-    </div>
-  </section>
-  ${pickShortScript}
 
   <section>
     <div class="container">
