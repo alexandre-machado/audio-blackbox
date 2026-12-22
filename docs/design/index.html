@@ -1451,13 +1451,9 @@
             <div class="avionics-card">
               <div class="card-label-bar">
                 <span>⚡ POWER & SYSTEM TELEMETRY</span>
-                <span style="color:var(--color-nvis-green)">LIVE (S25)</span>
+                <span style="color:var(--color-nvis-green)">LIVE DEVICE</span>
               </div>
               <div style="display:flex; flex-direction:column; gap:6px; font-family:'JetBrains Mono'; font-size:0.72rem;">
-                <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
-                  <span>Background drain</span>
-                  <span style="color:var(--color-text-stencil)">~1.0% – 1.5% / h</span>
-                </div>
                 <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
                   <span>Device battery status</span>
                   <span style="color:var(--color-text-stencil)">100% (Nominal)</span>
@@ -1470,9 +1466,12 @@
                   <span>JVM heap resident</span>
                   <span style="color:var(--color-telemetry-cyan)">7.3 MB / 256 MB max</span>
                 </div>
-                <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
-                  <span>Storage disk I/O</span>
-                  <span style="color:var(--color-nvis-green)">0 KB/s (Pure RAM)</span>
+                <div style="border-top:1px solid var(--color-cockpit-border); padding-top:8px; color:var(--color-text-muted);">
+                  <div style="display:flex; justify-content:space-between; gap:8px;">
+                    <span>Estimated background drain</span>
+                    <span style="color:var(--color-text-stencil)">~1.0% – 1.5% / h</span>
+                  </div>
+                  <div style="margin-top:4px;">Measured on a Galaxy S25 with the screen off and Voice preset; your device may differ.</div>
                 </div>
               </div>
             </div>
@@ -1675,15 +1674,15 @@
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 8px;">
           <div style="background: rgba(26, 34, 52, 0.7); border: 1px solid var(--color-cockpit-border); border-radius: var(--radius-md); padding: 12px 14px;">
-            <div style="font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase;">Background Power Drain</div>
+            <div style="font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase;">Estimated Background Power Drain</div>
             <div style="font-size: 1.15rem; font-weight: 700; color: var(--color-nvis-green); font-family: 'JetBrains Mono', monospace; margin: 4px 0;">~1.0% – 1.5% / h</div>
-            <div style="font-size: 0.72rem; color: var(--color-text-dim);">~45–60 mA · 65+ hrs continuous recording</div>
+            <div style="font-size: 0.72rem; color: var(--color-text-dim);">Measured on Galaxy S25, screen off, Voice preset; your device may differ.</div>
           </div>
 
           <div style="background: rgba(26, 34, 52, 0.7); border: 1px solid var(--color-cockpit-border); border-radius: var(--radius-md); padding: 12px 14px;">
             <div style="font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase;">Volatile Buffer RAM</div>
             <div style="font-size: 1.15rem; font-weight: 700; color: var(--color-flight-orange); font-family: 'JetBrains Mono', monospace; margin: 4px 0;">54.9 MB (30 min)</div>
-            <div style="font-size: 0.72rem; color: var(--color-text-dim);">Deterministic allocation · 0 KB/s flash wear</div>
+            <div style="font-size: 0.72rem; color: var(--color-text-dim);">Rolling audio stays in memory until saved.</div>
           </div>
 
           <div style="background: rgba(26, 34, 52, 0.7); border: 1px solid var(--color-cockpit-border); border-radius: var(--radius-md); padding: 12px 14px;">

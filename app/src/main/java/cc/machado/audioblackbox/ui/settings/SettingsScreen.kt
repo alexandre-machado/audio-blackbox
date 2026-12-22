@@ -610,17 +610,6 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
             )
 
             SpecRow(
-                label = stringResource(R.string.settings_consumption_battery_drain_label),
-                value = stringResource(R.string.settings_consumption_battery_drain_value),
-                isMonospace = true,
-            )
-            Text(
-                text = stringResource(R.string.settings_consumption_battery_drain_context),
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
                 label = stringResource(R.string.settings_consumption_battery_level_label),
                 value = batteryLevelValue,
                 isMonospace = true,
@@ -641,6 +630,17 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
                 label = stringResource(R.string.settings_consumption_ram_heap_label),
                 value = ramHeapValue,
                 isMonospace = true,
+            )
+            HorizontalDivider(color = CockpitBorder)
+            SpecRow(
+                label = stringResource(R.string.settings_consumption_battery_drain_label),
+                value = stringResource(R.string.settings_consumption_battery_drain_value),
+                isMonospace = true,
+            )
+            Text(
+                text = stringResource(R.string.settings_consumption_battery_drain_context),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
             )
         }
     }
