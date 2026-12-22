@@ -126,7 +126,7 @@
     <string name="dashboard_status_paused">En pause</string>
     <string name="dashboard_status_error">Erreur</string>
 
-    <string name="dashboard_idle_explanation">L\'enregistrement est arrêté. Rien n\'est enregistré pour le moment. Activez l\'interrupteur ci-dessous pour lancer l\'enregistrement continu en arrière-plan.</string>
+    <string name="dashboard_idle_explanation">L\'enregistrement est arrêté. Rien n\'est enregistré pour le moment. Activez l\'interrupteur pour lancer l\'enregistrement continu en arrière-plan.</string>
     <string name="dashboard_recording_explanation">L\'enregistrement se poursuit en arrière-plan. Quand la mémoire tampon est pleine, l\'audio le plus ancien est automatiquement remplacé par le plus récent.</string>
     <string name="dashboard_paused_explanation">L\'enregistrement est en pause, car une autre application utilise le micro. Il reprendra automatiquement dès que le micro sera libre.</string>
 
@@ -157,8 +157,6 @@
     <string name="dashboard_buffer_status_cd">Mémoire tampon audio\u00A0: %1$s sur %2$s en mémoire</string>
     <string name="dashboard_buffer_full_notice">Tampon plein\u00A0: l\'audio le plus ancien est écrasé</string>
 
-    <!-- Kept for AccessibilityStringsTest's naming-convention check against gallery_empty_body. -->
-    <string name="dashboard_save_button">Sauvegarder le passé</string>
     <string name="dashboard_save_explanation_full">Sauvegarde toute la mémoire tampon (%1$d min) dans le stockage de l\'appareil.</string>
     <string name="dashboard_save_explanation_partial">Sauvegarde l\'audio enregistré jusqu\'ici (%1$s) dans le stockage de l\'appareil.</string>
     <string name="dashboard_save_button_cd_full">Sauvegarder toute la mémoire tampon de %1$d min</string>
@@ -203,7 +201,7 @@
     <string name="gallery_subtitle">Lecture, partage &amp; suppression</string>
     <string name="gallery_loading">Chargement des enregistrements…</string>
     <string name="gallery_empty_title">Aucun enregistrement</string>
-    <string name="gallery_empty_body">Lorsque vous sauvegardez un extrait, il apparaît ici pour que vous puissiez l\'écouter et le partager. Appuyez sur \"Sauvegarder le passé\" dans le Cockpit pour créer votre premier enregistrement.</string>
+    <string name="gallery_empty_body">Lorsque vous sauvegardez un extrait, il apparaît ici pour que vous puissiez l\'écouter et le partager. Appuyez sur \"%1$s\" dans le Cockpit pour créer votre premier enregistrement.</string>
     <string name="gallery_item_duration_size">%1$s · %2$s</string>
     <string name="gallery_play">Lire</string>
     <string name="gallery_pause">Pause</string>
@@ -274,9 +272,10 @@
 
     <!-- Telemetry & Power Consumption -->
     <string name="settings_consumption_title">Énergie &amp; télémétrie système</string>
-    <string name="settings_consumption_explanation">Mesures en temps réel de la consommation d\'énergie, de l\'empreinte en RAM volatile et de l\'efficacité de la capture matérielle.</string>
-    <string name="settings_consumption_battery_drain_label">Consommation en arrière-plan</string>
+    <string name="settings_consumption_explanation">État de la batterie et utilisation de la mémoire de cet appareil en temps réel.</string>
+    <string name="settings_consumption_battery_drain_label">Consommation estimée en arrière-plan</string>
     <string name="settings_consumption_battery_drain_value" formatted="false">~1,0 % – 1,5 % / h</string>
+    <string name="settings_consumption_battery_drain_context">Mesuré sur un Galaxy S25, écran éteint, avec le profil Voix ; votre appareil peut varier.</string>
     <string name="settings_consumption_battery_level_label">État de la batterie</string>
     <string name="settings_consumption_battery_level_value">%1$d\u00A0%% (%2$s)</string>
     <string name="settings_consumption_battery_charging">En charge</string>
@@ -288,8 +287,6 @@
     <string name="settings_consumption_ram_buffer_value">%1$.1f Mo (volatile)</string>
     <string name="settings_consumption_ram_heap_label">Tas JVM résident</string>
     <string name="settings_consumption_ram_heap_value">%1$.1f Mo / %2$.0f Mo max.</string>
-    <string name="settings_consumption_io_label">E/S disque</string>
-    <string name="settings_consumption_io_value">0 Ko/s (RAM uniquement)</string>
 
     <!-- Clamp-down notice (issue #298) -->
     <string name="settings_retention_clamp_notice_title">Limite temporaire de mémoire</string>

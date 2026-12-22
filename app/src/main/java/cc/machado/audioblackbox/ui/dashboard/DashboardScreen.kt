@@ -718,7 +718,7 @@ private fun BufferRamVisualizer(uiState: DashboardUiState) {
 }
 
 private fun statusColor(status: CaptureStatus): Color = when (status) {
-    is CaptureStatus.Idle -> Color(0xFF64748B) // TextDim
+    is CaptureStatus.Idle -> TextDim
     is CaptureStatus.Paused -> CautionAmber
     is CaptureStatus.Error -> WarningRed
     is CaptureStatus.Recording -> AvionicsGreen

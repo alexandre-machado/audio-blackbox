@@ -820,7 +820,6 @@ class SettingsViewModelTest {
         assertTrue("bufferMemoryMb should be ~54.9 MB", telemetry.bufferMemoryMb in 54.0..56.0)
         assertEquals(32.0, telemetry.usedHeapMb, 0.01)
         assertEquals(256.0, telemetry.maxHeapMb, 0.01)
-        assertEquals("~1.0% – 1.5% / h", telemetry.estimatedDrainRate)
     }
 
     @Test

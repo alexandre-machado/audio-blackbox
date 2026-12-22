@@ -124,7 +124,7 @@
     <string name="dashboard_status_paused">En pausa</string>
     <string name="dashboard_status_error">Error</string>
 
-    <string name="dashboard_idle_explanation">La grabación está detenida. Ahora mismo no se graba nada. Activa el interruptor de abajo para iniciar la grabación continua en segundo plano.</string>
+    <string name="dashboard_idle_explanation">La grabación está detenida. Ahora mismo no se graba nada. Activa el interruptor para iniciar la grabación continua en segundo plano.</string>
     <string name="dashboard_recording_explanation">La grabación continúa en segundo plano. Cuando el búfer se llena, el audio más antiguo se sustituye automáticamente por el más reciente.</string>
     <string name="dashboard_paused_explanation">La grabación está en pausa porque otra aplicación está usando el micrófono. Se reanudará automáticamente en cuanto el micrófono quede libre.</string>
 
@@ -155,8 +155,6 @@
     <string name="dashboard_buffer_status_cd">Búfer de audio: %1$s de %2$s en memoria</string>
     <string name="dashboard_buffer_full_notice">Búfer lleno: grabando sobre el audio más antiguo</string>
 
-    <!-- Kept for AccessibilityStringsTest's naming-convention check against gallery_empty_body. -->
-    <string name="dashboard_save_button">Guardar el pasado</string>
     <string name="dashboard_save_explanation_full">Guarda el búfer completo (%1$d min) en el almacenamiento del dispositivo.</string>
     <string name="dashboard_save_explanation_partial">Guarda el audio grabado hasta ahora (%1$s) en el almacenamiento del dispositivo.</string>
     <string name="dashboard_save_button_cd_full">Guardar el búfer completo de %1$d min</string>
@@ -201,7 +199,7 @@
     <string name="gallery_subtitle">Reproducir, compartir &amp; eliminar</string>
     <string name="gallery_loading">Cargando grabaciones…</string>
     <string name="gallery_empty_title">Aún no hay grabaciones</string>
-    <string name="gallery_empty_body">Cuando guardes un fragmento grabado, aparecerá aquí para que puedas escucharlo y compartirlo. Toca \"Guardar el pasado\" en el Cockpit para crear tu primera grabación.</string>
+    <string name="gallery_empty_body">Cuando guardes un fragmento grabado, aparecerá aquí para que puedas escucharlo y compartirlo. Toca \"%1$s\" en el Cockpit para crear tu primera grabación.</string>
     <string name="gallery_item_duration_size">%1$s · %2$s</string>
     <string name="gallery_play">Reproducir</string>
     <string name="gallery_pause">Pausar</string>
@@ -269,9 +267,10 @@
 
     <!-- Telemetry & Power Consumption -->
     <string name="settings_consumption_title">Energía &amp; telemetría del sistema</string>
-    <string name="settings_consumption_explanation">Métricas en tiempo real del consumo de energía, la ocupación de RAM volátil y la eficiencia de la captura por hardware.</string>
-    <string name="settings_consumption_battery_drain_label">Consumo en segundo plano</string>
+    <string name="settings_consumption_explanation">Estado de la batería y uso de memoria de este dispositivo en tiempo real.</string>
+    <string name="settings_consumption_battery_drain_label">Consumo estimado en segundo plano</string>
     <string name="settings_consumption_battery_drain_value" formatted="false">~1,0 % – 1,5 % / h</string>
+    <string name="settings_consumption_battery_drain_context">Medido en un Galaxy S25 con la pantalla apagada y el perfil Voz; tu dispositivo puede variar.</string>
     <string name="settings_consumption_battery_level_label">Estado de la batería</string>
     <string name="settings_consumption_battery_level_value">%1$d%% (%2$s)</string>
     <string name="settings_consumption_battery_charging">Cargando</string>
@@ -283,8 +282,6 @@
     <string name="settings_consumption_ram_buffer_value">%1$.1f MB (volátil)</string>
     <string name="settings_consumption_ram_heap_label">Heap de la JVM en uso</string>
     <string name="settings_consumption_ram_heap_value">%1$.1f MB / %2$.0f MB máx.</string>
-    <string name="settings_consumption_io_label">E/S de disco</string>
-    <string name="settings_consumption_io_value">0 KB/s (solo RAM)</string>
 
     <!-- Clamp-down notice (issue #298) -->
     <string name="settings_retention_clamp_notice_title">Límite temporal de memoria</string>

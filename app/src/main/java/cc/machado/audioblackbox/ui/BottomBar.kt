@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,7 +107,9 @@ fun FloatingBottomBar(
                         text = stringResource(R.string.nav_dashboard_label),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                     )
                 },
                 colors = navItemColors,
@@ -120,7 +123,9 @@ fun FloatingBottomBar(
                         text = stringResource(R.string.nav_gallery_label),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                     )
                 },
                 colors = navItemColors,
@@ -134,7 +139,9 @@ fun FloatingBottomBar(
                         text = stringResource(R.string.nav_settings_label),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                     )
                 },
                 colors = navItemColors,
