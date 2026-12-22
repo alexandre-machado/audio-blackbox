@@ -3,6 +3,8 @@ package cc.machado.audioblackbox.ui
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -110,7 +112,7 @@ class DashboardV3Test {
         inputLevel = level,
     )
 
-    private fun setPhone(width: Dp = 360.dp, height: Dp = 640.dp) {
+    private fun setPhone(width: Dp = 360.dp, height: Dp = 640.dp, fitToDevice: Boolean = false) {
         phoneWidth.value = width
         phoneHeight.value = height
         composeRule.setContent {
@@ -119,27 +121,38 @@ class DashboardV3Test {
             val config = Configuration(LocalConfiguration.current).apply { setLocale(l) }
             val context = LocalContext.current.createConfigurationContext(config)
             val base = LocalDensity.current
-            CompositionLocalProvider(
-                LocalConfiguration provides config,
-                LocalContext provides context,
-                LocalDensity provides Density(base.density, fontScale = scale),
-            ) {
-                Box(Modifier.requiredSize(phoneWidth.value, phoneHeight.value)) {
-                    AudioBlackboxTheme {
-                        AppScaffold(
-                            selectedDestination = Destination.DASHBOARD,
-                            onSelectDestination = {},
-                            showBottomBar = true,
-                        ) {
-                            DashboardScreen(
-                                uiState = state.value,
-                                onToggleEngine = { toggles++ },
-                                onSaveRecent = {},
-                                onDismissSaveNotice = {},
-                                onStartForwardRecording = {},
-                                onStopForwardRecording = {},
-                                onDismissForwardNotice = {},
-                            )
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // The CI device's Activity is shorter than the requested 780dp case. An
+                // oversized requiredSize child is centered with a negative top offset by Compose,
+                // which manufactured the -36dp "opening scrolled" failure. Fit the logical dp
+                // viewport into the real root; DashboardScreen still receives the requested dp.
+                val fit = if (fitToDevice) minOf(
+                    1f,
+                    maxWidth.value / phoneWidth.value.value,
+                    maxHeight.value / phoneHeight.value.value,
+                ) * 0.98f else 1f
+                CompositionLocalProvider(
+                    LocalConfiguration provides config,
+                    LocalContext provides context,
+                    LocalDensity provides Density(base.density * fit, fontScale = scale),
+                ) {
+                    Box(Modifier.requiredSize(phoneWidth.value, phoneHeight.value)) {
+                        AudioBlackboxTheme {
+                            AppScaffold(
+                                selectedDestination = Destination.DASHBOARD,
+                                onSelectDestination = {},
+                                showBottomBar = true,
+                            ) {
+                                DashboardScreen(
+                                    uiState = state.value,
+                                    onToggleEngine = { toggles++ },
+                                    onSaveRecent = {},
+                                    onDismissSaveNotice = {},
+                                    onStartForwardRecording = {},
+                                    onStopForwardRecording = {},
+                                    onDismissForwardNotice = {},
+                                )
+                            }
                         }
                     }
                 }
@@ -167,7 +180,7 @@ class DashboardV3Test {
     @Test
     fun saveIsWholeWithoutScrollingOnApprovedPhones() {
         composeRule.mainClock.autoAdvance = false
-        setPhone(width = 360.dp, height = 780.dp)
+        setPhone(width = 360.dp, height = 780.dp, fitToDevice = true)
         val locales = listOf("en", "pt-BR", "es", "fr", "de", "it").map(Locale::forLanguageTag)
         val states = listOf(
             "recording" to fixture(CaptureState.Recording, 18, level = 0.62f),
@@ -279,7 +292,7 @@ class DashboardV3Test {
 
     private fun assertSave(enabled: Boolean, caption: String) {
         val save = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
-        save.performScrollTo()
+        // The 900dp reference viewport pins Save outside the panel's scroll container.
         if (enabled) save.assertIsEnabled() else save.assertIsNotEnabled()
         assertEquals(
             caption,

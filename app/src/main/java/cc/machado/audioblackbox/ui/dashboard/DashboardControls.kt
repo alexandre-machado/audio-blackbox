@@ -3,6 +3,7 @@ package cc.machado.audioblackbox.ui.dashboard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,25 +168,29 @@ internal fun SaveHazardButton(
         SolidColor(CockpitFrameOff)
     }
     val ink = if (armed) CockpitSlate else TextMuted
+    // The action's semantics cover the whole striped frame. Scroll-to-action must bring its
+    // 8dp rim above navigation too; targeting only the inset face left that rim hidden at 200%.
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(SAVE_FRAME_TEST_TAG)
-            .clip(frameShape)
-            .background(frame)
-            .border(1.dp, Color.Black, frameShape)
-            .padding(8.dp),
+        modifier = modifier.fillMaxWidth()
+            .clickable(enabled = armed, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SAVE_FRAME_TEST_TAG)
+                .clip(frameShape)
+                .background(frame)
+                .border(1.dp, Color.Black, frameShape)
+                .padding(8.dp),
+        ) {
         Surface(
-            onClick = onClick,
-            enabled = armed,
             shape = RoundedCornerShape(2.dp),
             color = if (armed) FlightOrange else CockpitPanelRaised,
             border = BorderStroke(1.dp, Color.Black),
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = SAVE_MIN_TARGET)
-                .semantics { this.contentDescription = contentDescription },
+                .heightIn(min = SAVE_MIN_TARGET),
         ) {
             Box(
                 modifier = Modifier
@@ -242,6 +247,7 @@ internal fun SaveHazardButton(
                     )
                 }
             }
+        }
         }
     }
 }
