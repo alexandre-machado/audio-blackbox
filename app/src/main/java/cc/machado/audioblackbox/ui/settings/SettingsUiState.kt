@@ -59,7 +59,6 @@ data class PowerTelemetryUiState(
     val bufferMemoryMb: Double = 0.0,
     val usedHeapMb: Double = 0.0,
     val maxHeapMb: Double = 0.0,
-    val estimatedDrainRate: String = "~1.0% – 1.5% / h",
 )
 
 /**

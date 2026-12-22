@@ -17,8 +17,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  *   `%1$.1f`, `%%` ...) relative to the default. That ships as a runtime
  *   `MissingFormatArgumentException`/`UnknownFormatConversionException` on the screen, not a
  *   build error.
- * - Fails if `gallery_empty_body` stops quoting the locale's own `dashboard_save_button` label,
- *   the naming-convention check `AccessibilityStringsTest` applies to EN/pt-BR.
+ * - Fails if `gallery_empty_body` stops interpolating the visible panel Save label.
  * - Fails if the Save and Live notification actions become indistinguishable once truncated
  *   (issue #139).
  * - Fails if any locale uses the wording the issue's messaging rules forbid (secret/spy/hidden,
@@ -75,10 +74,11 @@ class EuropeanLocaleStringsTest {
     fun galleryEmptyBodyQuotesTheLocalesOwnSaveButtonLabel() {
         for (tag in LOCALES) {
             val strings = locale(tag)
-            val label = strings.getValue("dashboard_save_button").text
+            val label = strings.getValue("dashboard_panel_save_label").text
+            val body = strings.getValue("gallery_empty_body").text
             assertTrue(
-                "values-$tag/gallery_empty_body must reference \"$label\"",
-                strings.getValue("gallery_empty_body").text.contains(label),
+                "values-$tag/gallery_empty_body must interpolate the visible label \"$label\"",
+                body.contains("\\\"%1\$s\\\""),
             )
         }
     }

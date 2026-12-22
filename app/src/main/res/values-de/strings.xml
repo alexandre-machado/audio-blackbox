@@ -108,7 +108,6 @@
     <string name="settings_card_specs_label">AUDIO-ENGINE-SPEZIFIKATIONEN</string>
     <string name="settings_card_privacy_label">DATENSCHUTZ &amp; LOKALE VERARBEITUNG</string>
     <string name="settings_tag_default">STANDARD</string>
-    <string name="settings_tag_live">LIVE (S25)</string>
     <string name="settings_retention_buffer_type">Ringpuffer im RAM</string>
     <string name="gallery_card_label">FLUGBUCH // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>
@@ -124,7 +123,7 @@
     <string name="dashboard_status_paused">Pausiert</string>
     <string name="dashboard_status_error">Fehler</string>
 
-    <string name="dashboard_idle_explanation">Die Aufnahme ist gestoppt. Gerade wird nichts aufgenommen. Schalte den Schalter unten ein, um die Daueraufnahme im Hintergrund zu starten.</string>
+    <string name="dashboard_idle_explanation">Die Aufnahme ist gestoppt. Gerade wird nichts aufgenommen. Schalte den Schalter ein, um die Daueraufnahme im Hintergrund zu starten.</string>
     <string name="dashboard_recording_explanation">Die Aufnahme läuft im Hintergrund weiter. Ist der Puffer voll, wird das älteste Audio automatisch durch das neueste ersetzt.</string>
     <string name="dashboard_paused_explanation">Die Aufnahme ist pausiert, weil eine andere App das Mikrofon verwendet. Sie wird automatisch fortgesetzt, sobald das Mikrofon frei ist.</string>
 
@@ -155,8 +154,6 @@
     <string name="dashboard_buffer_status_cd">Audiopuffer: %1$s von %2$s im Speicher</string>
     <string name="dashboard_buffer_full_notice">Puffer voll: Ältestes Audio wird überschrieben</string>
 
-    <!-- Kept for AccessibilityStringsTest's naming-convention check against gallery_empty_body. -->
-    <string name="dashboard_save_button">Vergangenheit speichern</string>
     <string name="dashboard_save_explanation_full">Den vollen Puffer (%1$d min) im Gerätespeicher sichern.</string>
     <string name="dashboard_save_explanation_partial">Das bisher aufgenommene Audio (%1$s) im Gerätespeicher sichern.</string>
     <string name="dashboard_save_button_cd_full">Den vollen Puffer von %1$d min speichern</string>
@@ -201,7 +198,7 @@
     <string name="gallery_subtitle">Abspielen, teilen &amp; löschen</string>
     <string name="gallery_loading">Aufnahmen werden geladen…</string>
     <string name="gallery_empty_title">Noch keine Aufnahmen</string>
-    <string name="gallery_empty_body">Wenn du einen Ausschnitt speicherst, erscheint er hier, damit du ihn anhören und teilen kannst. Tippe im Cockpit auf \"Vergangenheit speichern\", um deine erste Aufnahme zu erstellen.</string>
+    <string name="gallery_empty_body">Wenn du einen Ausschnitt speicherst, erscheint er hier, damit du ihn anhören und teilen kannst. Tippe im Cockpit auf \"%1$s\", um deine erste Aufnahme zu erstellen.</string>
     <string name="gallery_item_duration_size">%1$s · %2$s</string>
     <string name="gallery_play">Abspielen</string>
     <string name="gallery_pause">Pause</string>
@@ -269,9 +266,10 @@
 
     <!-- Telemetry & Power Consumption -->
     <string name="settings_consumption_title">Energie- &amp; Systemtelemetrie</string>
-    <string name="settings_consumption_explanation">Live-Messwerte zu Energieverbrauch, flüchtigem RAM-Bedarf und Effizienz der Hardwareaufnahme.</string>
-    <string name="settings_consumption_battery_drain_label">Hintergrundverbrauch</string>
+    <string name="settings_consumption_explanation">Aktueller Akkustatus und Speicherverbrauch dieses Geräts.</string>
+    <string name="settings_consumption_battery_drain_label">Geschätzter Verbrauch im Hintergrund</string>
     <string name="settings_consumption_battery_drain_value" formatted="false">~1,0 % – 1,5 % / h</string>
+    <string name="settings_consumption_battery_drain_context">Gemessen auf einem Galaxy S25 bei ausgeschaltetem Bildschirm mit dem Profil Stimme; dein Gerät kann abweichen.</string>
     <string name="settings_consumption_battery_level_label">Akkustatus des Geräts</string>
     <string name="settings_consumption_battery_level_value">%1$d%% (%2$s)</string>
     <string name="settings_consumption_battery_charging">Wird geladen</string>
@@ -283,8 +281,6 @@
     <string name="settings_consumption_ram_buffer_value">%1$.1f MB (flüchtig)</string>
     <string name="settings_consumption_ram_heap_label">Belegter JVM-Heap</string>
     <string name="settings_consumption_ram_heap_value">%1$.1f MB / %2$.0f MB max.</string>
-    <string name="settings_consumption_io_label">Datenträger-I/O</string>
-    <string name="settings_consumption_io_value">0 KB/s (nur RAM)</string>
 
     <!-- Clamp-down notice (issue #298) -->
     <string name="settings_retention_clamp_notice_title">Vorübergehende Speichergrenze</string>

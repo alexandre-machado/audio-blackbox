@@ -107,7 +107,6 @@
     <string name="settings_card_specs_label">ESPECIFICAÇÕES DO MOTOR DE ÁUDIO</string>
     <string name="settings_card_privacy_label">PRIVACIDADE E PROCESSAMENTO LOCAL</string>
     <string name="settings_tag_default">PADRÃO</string>
-    <string name="settings_tag_live">AO VIVO (S25)</string>
     <string name="settings_retention_buffer_type">Buffer Circular em RAM</string>
     <string name="gallery_card_label">REGISTRO DE VOO // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>
@@ -126,7 +125,7 @@
     <string name="dashboard_status_paused">Pausado</string>
     <string name="dashboard_status_error">Erro</string>
 
-    <string name="dashboard_idle_explanation">A gravação está parada. Nada está sendo gravado agora. Ative o interruptor abaixo para começar a gravação contínua em segundo plano.</string>
+    <string name="dashboard_idle_explanation">A gravação está parada. Nada está sendo gravado agora. Ative o interruptor para começar a gravação contínua em segundo plano.</string>
     <string name="dashboard_recording_explanation">A gravação continua em segundo plano. Quando o buffer enche, o áudio mais antigo é substituído automaticamente pelo mais recente.</string>
     <string name="dashboard_paused_explanation">Gravação pausada porque outro aplicativo está usando o microfone. A gravação será retomada automaticamente assim que o microfone ficar livre.</string>
 
@@ -157,7 +156,6 @@
     <string name="dashboard_buffer_status_cd">Buffer de áudio: %1$s de %2$s em memória</string>
     <string name="dashboard_buffer_full_notice">Buffer cheio: gravando por cima do áudio mais antigo</string>
 
-    <string name="dashboard_save_button">Salvar o passado</string>
     <string name="dashboard_save_explanation_full">Salva todo o áudio em memória (%1$d min) no armazenamento do aparelho.</string>
     <string name="dashboard_save_explanation_partial">Salva o áudio acumulado até agora (%1$s) no armazenamento do aparelho.</string>
     <string name="dashboard_save_button_cd_full">Salvar o buffer completo de %1$d min</string>
@@ -204,7 +202,7 @@
     <string name="gallery_subtitle">Reprodução, compartilhamento e exclusão</string>
     <string name="gallery_loading">Carregando gravações…</string>
     <string name="gallery_empty_title">Nenhuma gravação ainda</string>
-    <string name="gallery_empty_body">Quando você salvar um trecho gravado, ele aparece aqui para você ouvir e compartilhar. Toque em \"Salvar o passado\" no painel principal para criar sua primeira gravação.</string>
+    <string name="gallery_empty_body">Quando você salvar um trecho gravado, ele aparece aqui para você ouvir e compartilhar. Toque em \"%1$s\" no painel principal para criar sua primeira gravação.</string>
     <string name="gallery_item_duration_size">%1$s · %2$s</string>
     <string name="gallery_play">Reproduzir</string>
     <string name="gallery_pause">Pausar</string>
@@ -283,9 +281,10 @@
 
     <!-- Telemetria e Consumo de Energia -->
     <string name="settings_consumption_title">Consumo e telemetria do sistema</string>
-    <string name="settings_consumption_explanation">Métricas em tempo real de consumo de energia, ocupação de memória RAM e eficiência de hardware.</string>
-    <string name="settings_consumption_battery_drain_label">Consumo em 2º plano</string>
+    <string name="settings_consumption_explanation">Status da bateria e uso de memória deste aparelho, em tempo real.</string>
+    <string name="settings_consumption_battery_drain_label">Consumo estimado em 2º plano</string>
     <string name="settings_consumption_battery_drain_value" formatted="false">~1,0% – 1,5% / h</string>
+    <string name="settings_consumption_battery_drain_context">Medido no Galaxy S25 com a tela apagada e o perfil Voz; seu aparelho pode variar.</string>
     <string name="settings_consumption_battery_level_label">Status da bateria</string>
     <string name="settings_consumption_battery_level_value">%1$d%% (%2$s)</string>
     <string name="settings_consumption_battery_charging">Carregando</string>
@@ -297,8 +296,6 @@
     <string name="settings_consumption_ram_buffer_value">%1$.1f MB (Volátil)</string>
     <string name="settings_consumption_ram_heap_label">Heap da JVM em uso</string>
     <string name="settings_consumption_ram_heap_value">%1$.1f MB / %2$.0f MB máx</string>
-    <string name="settings_consumption_io_label">Gravação em disco (I/O)</string>
-    <string name="settings_consumption_io_value">0 KB/s (100% RAM)</string>
 
     <!-- Aviso de redução por clamp (issue #298, generalizando a migração pontual 60 -> 45 da issue
          #84): mostrado sempre que a janela de retenção salva não couber mais no limite atual deste

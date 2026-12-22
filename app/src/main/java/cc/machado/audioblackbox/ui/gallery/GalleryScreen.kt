@@ -339,7 +339,10 @@ private fun EmptyState() {
                 color = Color.White,
             )
             Text(
-                text = stringResource(R.string.gallery_empty_body),
+                text = stringResource(
+                    R.string.gallery_empty_body,
+                    stringResource(R.string.dashboard_panel_save_label),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

@@ -108,7 +108,6 @@
     <string name="settings_card_specs_label">SPECIFICHE DEL MOTORE AUDIO</string>
     <string name="settings_card_privacy_label">PRIVACY &amp; ELABORAZIONE LOCALE</string>
     <string name="settings_tag_default">PREDEFINITO</string>
-    <string name="settings_tag_live">LIVE (S25)</string>
     <string name="settings_retention_buffer_type">Buffer circolare in RAM</string>
     <string name="gallery_card_label">REGISTRO DI VOLO // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>
@@ -124,7 +123,7 @@
     <string name="dashboard_status_paused">In pausa</string>
     <string name="dashboard_status_error">Errore</string>
 
-    <string name="dashboard_idle_explanation">La registrazione è ferma. Al momento non viene registrato nulla. Attiva l\'interruttore qui sotto per avviare la registrazione continua in background.</string>
+    <string name="dashboard_idle_explanation">La registrazione è ferma. Al momento non viene registrato nulla. Attiva l\'interruttore per avviare la registrazione continua in background.</string>
     <string name="dashboard_recording_explanation">La registrazione prosegue in background. Quando il buffer è pieno, l\'audio più vecchio viene sostituito automaticamente da quello più recente.</string>
     <string name="dashboard_paused_explanation">La registrazione è in pausa perché un\'altra app sta usando il microfono. Riprenderà automaticamente non appena il microfono sarà libero.</string>
 
@@ -155,8 +154,6 @@
     <string name="dashboard_buffer_status_cd">Buffer audio: %1$s di %2$s in memoria</string>
     <string name="dashboard_buffer_full_notice">Buffer pieno: l\'audio più vecchio viene sovrascritto</string>
 
-    <!-- Kept for AccessibilityStringsTest's naming-convention check against gallery_empty_body. -->
-    <string name="dashboard_save_button">Salva il passato</string>
     <string name="dashboard_save_explanation_full">Salva l\'intero buffer (%1$d min) nella memoria del dispositivo.</string>
     <string name="dashboard_save_explanation_partial">Salva l\'audio registrato finora (%1$s) nella memoria del dispositivo.</string>
     <string name="dashboard_save_button_cd_full">Salva l\'intero buffer di %1$d min</string>
@@ -201,7 +198,7 @@
     <string name="gallery_subtitle">Riproduci, condividi &amp; elimina</string>
     <string name="gallery_loading">Caricamento registrazioni…</string>
     <string name="gallery_empty_title">Ancora nessuna registrazione</string>
-    <string name="gallery_empty_body">Quando salvi un estratto, compare qui per poterlo ascoltare e condividere. Tocca \"Salva il passato\" nel Cockpit per creare la tua prima registrazione.</string>
+    <string name="gallery_empty_body">Quando salvi un estratto, compare qui per poterlo ascoltare e condividere. Tocca \"%1$s\" nel Cockpit per creare la tua prima registrazione.</string>
     <string name="gallery_item_duration_size">%1$s · %2$s</string>
     <string name="gallery_play">Riproduci</string>
     <string name="gallery_pause">Pausa</string>
@@ -269,9 +266,10 @@
 
     <!-- Telemetry & Power Consumption -->
     <string name="settings_consumption_title">Energia &amp; telemetria di sistema</string>
-    <string name="settings_consumption_explanation">Metriche in tempo reale su consumo energetico, occupazione della RAM volatile ed efficienza della cattura hardware.</string>
-    <string name="settings_consumption_battery_drain_label">Consumo in background</string>
+    <string name="settings_consumption_explanation">Stato della batteria e uso della memoria di questo dispositivo in tempo reale.</string>
+    <string name="settings_consumption_battery_drain_label">Consumo stimato in background</string>
     <string name="settings_consumption_battery_drain_value" formatted="false">~1,0% – 1,5% / h</string>
+    <string name="settings_consumption_battery_drain_context">Misurato su un Galaxy S25 con schermo spento e profilo Voce; il tuo dispositivo può variare.</string>
     <string name="settings_consumption_battery_level_label">Stato della batteria</string>
     <string name="settings_consumption_battery_level_value">%1$d%% (%2$s)</string>
     <string name="settings_consumption_battery_charging">In carica</string>
@@ -283,8 +281,6 @@
     <string name="settings_consumption_ram_buffer_value">%1$.1f MB (volatile)</string>
     <string name="settings_consumption_ram_heap_label">Heap JVM in uso</string>
     <string name="settings_consumption_ram_heap_value">%1$.1f MB / %2$.0f MB max</string>
-    <string name="settings_consumption_io_label">I/O su disco</string>
-    <string name="settings_consumption_io_value">0 KB/s (solo RAM)</string>
 
     <!-- Clamp-down notice (issue #298) -->
     <string name="settings_retention_clamp_notice_title">Limite temporaneo di memoria</string>
