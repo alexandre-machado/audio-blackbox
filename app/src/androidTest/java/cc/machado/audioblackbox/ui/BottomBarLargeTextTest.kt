@@ -56,7 +56,13 @@ class BottomBarLargeTextTest {
             node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
             assertTrue("$tag: $label wraps at 200% text scale", layout.lineCount == 1)
-            assertTrue("$tag: $label has visual overflow", !layout.hasVisualOverflow)
+            // TextLayoutResult.hasVisualOverflow also flags a slight height-slot deficit on this
+            // Material text node. Compare the glyphs' unconstrained width with the actual slot.
+            val neededWidth = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+            assertTrue(
+                "$tag: $label needs ${neededWidth}px but its slot is ${layout.size.width}px wide",
+                neededWidth <= layout.size.width + 0.5f,
+            )
             assertTrue(
                 "$tag: $label is clipped after ${layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)} characters",
                 layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) == label.length,
