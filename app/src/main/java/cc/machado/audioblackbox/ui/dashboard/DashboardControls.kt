@@ -287,7 +287,7 @@ internal fun LiveKeyButton(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1.3f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -306,7 +306,7 @@ internal fun LiveKeyButton(
                 }
                 Text(
                     text = caption,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(0.7f),
                     onTextLayout = onCaptionLayout,
                     fontSize = 13.sp,
                     textAlign = TextAlign.End,
