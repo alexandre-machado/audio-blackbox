@@ -56,6 +56,7 @@ class BottomBarLargeTextTest {
             node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
             assertTrue("$tag: $label wraps at 200% text scale", layout.lineCount == 1)
+            assertTrue("$tag: $label has visual overflow", !layout.hasVisualOverflow)
             assertTrue(
                 "$tag: $label is clipped after ${layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)} characters",
                 layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) == label.length,
