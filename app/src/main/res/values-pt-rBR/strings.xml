@@ -75,19 +75,9 @@
     <!-- Dashboard (Module 4, issue #6) -->
     <string name="dashboard_app_subtitle">Gravador de Áudio Contínuo em Memória</string>
     <string name="dashboard_mic_level_label">Nível do microfone</string>
-    <string name="dashboard_card_annunciator_label">STATUS DO SISTEMA // ANUNCIADOR</string>
-    <string name="dashboard_annunciator_armed">GRAVADOR ARMADO &amp; ATIVO</string>
-    <string name="dashboard_annunciator_armed_sub">CH-01 · 16-BIT · MEMÓRIA VOLÁTIL</string>
-    <string name="dashboard_annunciator_paused">PAUSADO // MIC EM USO</string>
-    <string name="dashboard_annunciator_paused_sub">INTERRUPÇÃO TELEFÔNICA // ESPERA</string>
-    <string name="dashboard_annunciator_standby">GRAVADOR EM ESPERA // DESARMADO</string>
-    <string name="dashboard_annunciator_standby_sub">CH-01 · PRONTO PARA ARMAR</string>
-    <string name="dashboard_annunciator_error">AVISO PRINCIPAL // ERRO</string>
-    <string name="dashboard_annunciator_error_sub">CH-01 · RECUPERAÇÃO DE HARDWARE NECESSÁRIA</string>
     <string name="dashboard_rbf_tag">REMOVE BEFORE FLIGHT // GRAVADOR EM ESPERA</string>
     <string name="dashboard_rbf_remove_action">Remover a etiqueta e armar o gravador</string>
-    <string name="dashboard_card_vu_label">NÍVEL DE ENTRADA DO MIC (VU)</string>
-    <string name="dashboard_card_tape_label">RETENÇÃO DO BUFFER CIRCULAR</string>
+    <string name="dashboard_card_vu_label">NÍVEL DE ENTRADA DO MIC</string>
 
     <!-- Issue #337: dashboard header short-form spec tag (Mono -> M, Estéreo -> S). See the
          matching values/strings.xml comment; this abbreviation is dashboard-only, Settings keeps
@@ -116,7 +106,6 @@
          rewritten to end. -->
     <string name="dashboard_mic_level_no_signal">SEM SINAL</string>
     <string name="dashboard_buffer_ram_label">Buffer circular (RAM)</string>
-    <string name="dashboard_buffer_ram_explanation">Mantendo áudio na memória RAM. Ao encher, o som mais antigo é sobrescrito continuamente sem gravar em disco.</string>
     <string name="dashboard_save_card_title">Salvar o passado (Lookback)</string>
     <string name="dashboard_forward_card_title">Gravação contínua ao vivo</string>
 
@@ -193,7 +182,6 @@
     <string name="dashboard_panel_save_caption_no_audio">Sem áudio ainda</string>
     <string name="dashboard_panel_save_caption_saving">Gravando no disco…</string>
     <string name="dashboard_panel_save_caption_full">Buffer cheio · %1$d min</string>
-    <string name="dashboard_panel_save_caption_buffered">%1$s no buffer</string>
     <string name="dashboard_panel_live_caption_idle">Inicia um novo arquivo</string>
     <string name="dashboard_panel_live_caption_recording">%1$s ao vivo</string>
 
@@ -413,4 +401,20 @@
     <string name="audio_format_ogg">Ogg</string>
     <string name="settings_format_next_recording_aac">Vale para a próxima gravação. O Ao vivo atual continua em AAC (.aac).</string>
     <string name="settings_format_next_recording_opus">Vale para a próxima gravação. O Ao vivo atual continua em Opus (.ogg).</string>
+
+    <!-- Dashboard v3 (issue #543) -->
+    <string name="dashboard_chassis_label">Status do sistema</string>
+    <string name="dashboard_state_recording_title">Gravando</string>
+    <string name="dashboard_state_recording_sub">Armado e ativo</string>
+    <string name="dashboard_state_paused_title">Pausado</string>
+    <string name="dashboard_state_paused_sub">Microfone em uso</string>
+    <string name="dashboard_state_idle_title">Em espera</string>
+    <string name="dashboard_state_idle_sub">Desarmado</string>
+    <string name="dashboard_state_error_title">Erro</string>
+    <string name="dashboard_state_error_sub">Gravador parado</string>
+    <string name="dashboard_switch_warning">Desligar apaga o áudio que está na memória.</string>
+    <string name="dashboard_idle_empty_explanation">Nada está sendo gravado e não há áudio na memória.</string>
+    <string name="dashboard_memory_label">Áudio na memória</string>
+    <string name="dashboard_save_caption_last_min">os últimos %1$d min</string>
+    <string name="dashboard_save_caption_last_sec">os últimos %1$d s</string>
 </resources>

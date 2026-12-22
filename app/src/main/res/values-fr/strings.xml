@@ -80,19 +80,9 @@
     <!-- Dashboard (Module 4, issue #6) -->
     <string name="dashboard_app_subtitle">Enregistreur audio à mémoire continue</string>
     <string name="dashboard_mic_level_label">Niveau d\'entrée du micro</string>
-    <string name="dashboard_card_annunciator_label">ÉTAT SYSTÈME // ANNONCIATEUR</string>
-    <string name="dashboard_annunciator_armed">ENREGISTREUR ARMÉ &amp; ACTIF</string>
-    <string name="dashboard_annunciator_armed_sub">CH-01 · 16 BITS · MÉMOIRE VOLATILE</string>
-    <string name="dashboard_annunciator_paused">EN PAUSE // MICRO UTILISÉ</string>
-    <string name="dashboard_annunciator_paused_sub">APPEL EN COURS // ATTENTE</string>
-    <string name="dashboard_annunciator_standby">ENREGISTREUR EN ATTENTE // DÉSARMÉ</string>
-    <string name="dashboard_annunciator_standby_sub">CH-01 · PRÊT À ARMER</string>
-    <string name="dashboard_annunciator_error">ALARME PRINCIPALE // ERREUR</string>
-    <string name="dashboard_annunciator_error_sub">CH-01 · RÉCUPÉRATION MATÉRIELLE REQUISE</string>
     <string name="dashboard_rbf_tag">REMOVE BEFORE FLIGHT // ENREGISTREUR EN ATTENTE</string>
     <string name="dashboard_rbf_remove_action">Retirer l\'étiquette et armer l\'enregistreur</string>
-    <string name="dashboard_card_vu_label">NIVEAU D\'ENTRÉE MICRO (VU)</string>
-    <string name="dashboard_card_tape_label">CONSERVATION DU TAMPON CIRCULAIRE</string>
+    <string name="dashboard_card_vu_label">NIVEAU D\'ENTRÉE MICRO</string>
 
     <!-- Issue #337: dashboard-only short form (Mono -> M, Stéréo -> S). -->
     <string name="dashboard_preset_voice_specs">16 kHz · M</string>
@@ -116,7 +106,6 @@
     <!-- Not "MUTED": see values/strings.xml. -->
     <string name="dashboard_mic_level_no_signal">AUCUN SIGNAL</string>
     <string name="dashboard_buffer_ram_label">Tampon circulaire (RAM)</string>
-    <string name="dashboard_buffer_ram_explanation">L\'audio est conservé en RAM. Une fois plein, le son le plus ancien est écrasé en continu, sans écriture sur le disque.</string>
     <string name="dashboard_save_card_title">Sauvegarder le passé (Lookback)</string>
     <string name="dashboard_forward_card_title">Enregistrement continu en direct</string>
 
@@ -191,7 +180,6 @@
     <string name="dashboard_panel_save_caption_no_audio">Pas encore d\'audio</string>
     <string name="dashboard_panel_save_caption_saving">Écriture sur le disque…</string>
     <string name="dashboard_panel_save_caption_full">Tampon plein · %1$d min</string>
-    <string name="dashboard_panel_save_caption_buffered">%1$s en tampon</string>
     <string name="dashboard_panel_live_caption_idle">Crée un nouveau fichier</string>
     <string name="dashboard_panel_live_caption_recording">%1$s en direct</string>
 
@@ -397,4 +385,20 @@
     <string name="audio_format_ogg">Ogg</string>
     <string name="settings_format_next_recording_aac">S’applique au prochain enregistrement. Le direct actuel continue en AAC (.aac).</string>
     <string name="settings_format_next_recording_opus">S’applique au prochain enregistrement. Le direct actuel continue en Opus (.ogg).</string>
+
+    <!-- Dashboard v3 (issue #543) -->
+    <string name="dashboard_chassis_label">État du système</string>
+    <string name="dashboard_state_recording_title">Enregistrement</string>
+    <string name="dashboard_state_recording_sub">Armé et actif</string>
+    <string name="dashboard_state_paused_title">En pause</string>
+    <string name="dashboard_state_paused_sub">Micro utilisé</string>
+    <string name="dashboard_state_idle_title">En attente</string>
+    <string name="dashboard_state_idle_sub">Désarmé</string>
+    <string name="dashboard_state_error_title">Erreur</string>
+    <string name="dashboard_state_error_sub">Enregistreur arrêté</string>
+    <string name="dashboard_switch_warning">Désactiver efface l\'audio en mémoire.</string>
+    <string name="dashboard_idle_empty_explanation">Rien n\'est enregistré et il n\'y a pas d\'audio en mémoire.</string>
+    <string name="dashboard_memory_label">Audio en mémoire</string>
+    <string name="dashboard_save_caption_last_min">les %1$d dernières min</string>
+    <string name="dashboard_save_caption_last_sec">les %1$d dernières s</string>
 </resources>

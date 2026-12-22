@@ -30,9 +30,9 @@ Audio stays in RAM until you save or start Live, and your recordings are never u
 
 ## 📸 Screenshots
 
-| Dashboard (Live VU Meter & Buffer RAM) | Saved Recordings Gallery | Audio Engine & Privacy Specs |
+| Cockpit (buffered audio and Save action) | Saved Recordings Gallery | Audio Engine & Privacy Specs |
 | :---: | :---: | :---: |
-| <img src="distribution/metadata/android/en-US/images/phoneScreenshots/1_dashboard.png" width="260" alt="Dashboard Screen"> | <img src="distribution/metadata/android/en-US/images/phoneScreenshots/2_gallery.png" width="260" alt="Gallery Screen"> | <img src="distribution/metadata/android/en-US/images/phoneScreenshots/3_settings.png" width="260" alt="Settings Screen"> |
+| <img src="distribution/metadata/android/en-US/images/phoneScreenshots/1_dashboard.png" width="260" alt="Cockpit showing recording status, audio in memory and the Save button"> | <img src="distribution/metadata/android/en-US/images/phoneScreenshots/2_gallery.png" width="260" alt="Gallery Screen"> | <img src="distribution/metadata/android/en-US/images/phoneScreenshots/3_settings.png" width="260" alt="Settings Screen"> |
 
 ---
 

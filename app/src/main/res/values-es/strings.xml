@@ -78,19 +78,9 @@
     <!-- Dashboard (Module 4, issue #6) -->
     <string name="dashboard_app_subtitle">Grabadora de audio con memoria continua</string>
     <string name="dashboard_mic_level_label">Nivel de entrada del micrófono</string>
-    <string name="dashboard_card_annunciator_label">ESTADO DEL SISTEMA // ANUNCIADOR</string>
-    <string name="dashboard_annunciator_armed">GRABADORA ARMADA &amp; ACTIVA</string>
-    <string name="dashboard_annunciator_armed_sub">CH-01 · 16 BITS · MEMORIA VOLÁTIL</string>
-    <string name="dashboard_annunciator_paused">EN PAUSA // MIC EN USO</string>
-    <string name="dashboard_annunciator_paused_sub">INTERRUPCIÓN TELEFÓNICA // ESPERA</string>
-    <string name="dashboard_annunciator_standby">GRABADORA EN ESPERA // DESARMADA</string>
-    <string name="dashboard_annunciator_standby_sub">CH-01 · LISTA PARA ARMAR</string>
-    <string name="dashboard_annunciator_error">ALARMA PRINCIPAL // ERROR</string>
-    <string name="dashboard_annunciator_error_sub">CH-01 · REQUIERE RECUPERACIÓN DE HARDWARE</string>
     <string name="dashboard_rbf_tag">REMOVE BEFORE FLIGHT // GRABADORA EN ESPERA</string>
     <string name="dashboard_rbf_remove_action">Quitar la etiqueta y armar la grabadora</string>
-    <string name="dashboard_card_vu_label">NIVEL DE ENTRADA DEL MIC (VU)</string>
-    <string name="dashboard_card_tape_label">RETENCIÓN DEL BÚFER CIRCULAR</string>
+    <string name="dashboard_card_vu_label">NIVEL DE ENTRADA DEL MIC</string>
 
     <!-- Issue #337: dashboard-only short form (Mono -> M, Estéreo -> S). -->
     <string name="dashboard_preset_voice_specs">16 kHz · M</string>
@@ -114,7 +104,6 @@
     <!-- Not "MUTED": see values/strings.xml. -->
     <string name="dashboard_mic_level_no_signal">SIN SEÑAL</string>
     <string name="dashboard_buffer_ram_label">Búfer circular (RAM)</string>
-    <string name="dashboard_buffer_ram_explanation">Mantiene el audio en la RAM. Cuando se llena, el sonido más antiguo se sobrescribe continuamente sin escribir en el disco.</string>
     <string name="dashboard_save_card_title">Guardar el pasado (Lookback)</string>
     <string name="dashboard_forward_card_title">Grabación continua en directo</string>
 
@@ -189,7 +178,6 @@
     <string name="dashboard_panel_save_caption_no_audio">Aún no hay audio</string>
     <string name="dashboard_panel_save_caption_saving">Escribiendo en disco…</string>
     <string name="dashboard_panel_save_caption_full">Búfer lleno · %1$d min</string>
-    <string name="dashboard_panel_save_caption_buffered">%1$s en búfer</string>
     <string name="dashboard_panel_live_caption_idle">Crea un archivo nuevo</string>
     <string name="dashboard_panel_live_caption_recording">%1$s en directo</string>
 
@@ -392,4 +380,20 @@
     <string name="audio_format_ogg">Ogg</string>
     <string name="settings_format_next_recording_aac">Se aplica a la próxima grabación. El directo actual continúa en AAC (.aac).</string>
     <string name="settings_format_next_recording_opus">Se aplica a la próxima grabación. El directo actual continúa en Opus (.ogg).</string>
+
+    <!-- Dashboard v3 (issue #543) -->
+    <string name="dashboard_chassis_label">Estado del sistema</string>
+    <string name="dashboard_state_recording_title">Grabando</string>
+    <string name="dashboard_state_recording_sub">Armado y activo</string>
+    <string name="dashboard_state_paused_title">En pausa</string>
+    <string name="dashboard_state_paused_sub">Micrófono en uso</string>
+    <string name="dashboard_state_idle_title">En espera</string>
+    <string name="dashboard_state_idle_sub">Desarmado</string>
+    <string name="dashboard_state_error_title">Error</string>
+    <string name="dashboard_state_error_sub">Grabadora detenida</string>
+    <string name="dashboard_switch_warning">Apagar borra el audio que está en la memoria.</string>
+    <string name="dashboard_idle_empty_explanation">No se está grabando nada y no hay audio en la memoria.</string>
+    <string name="dashboard_memory_label">Audio en memoria</string>
+    <string name="dashboard_save_caption_last_min">los últimos %1$d min</string>
+    <string name="dashboard_save_caption_last_sec">los últimos %1$d s</string>
 </resources>

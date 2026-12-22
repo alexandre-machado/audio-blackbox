@@ -22,15 +22,17 @@ paused/caution, red = error/warning, orange = brand CTA). Per
 the fixed cockpit ground (`CockpitSlate` / `CockpitPanel`), with dynamic wallpaper color disabled.
 
 ## Main Dashboard
-The Cockpit dashboard shows the continuous-recording switch, the "REMOVE BEFORE FLIGHT" standby tag
-(which can be dragged off or activated to arm the recorder, `#284`), a live 20-capsule VU meter in dBFS,
-and the circular buffer retention bar showing how much audio is currently held in RAM. Paused
+The Cockpit dashboard shows the continuous-recording switch, a warning that switching it off discards
+unsaved audio, the "REMOVE BEFORE FLIGHT" standby tag (which can be dragged off or activated to arm
+the recorder, `#284`), a live segmented VU meter in dBFS, and a large elapsed-time readout above the
+segmented circular-buffer bar. Paused
 (microphone in use, such as during a phone call) and error states are visually and semantically distinct
 from recording and standby.
 
 ## Main Action Buttons (`Save` & `Live`)
-Inside the main engine card (`#335`), two avionics panel buttons control exports:
-- **`Save` (Lookback):** writes the buffered audio since the last save (or the full buffer on the first save) to a local `.m4a` (AAC, default) or `.ogg` (Opus) file and advances the export floor (`#121`, `#410`) so consecutive saves never overlap. Disabled with a clear "No audio yet" caption when nothing new is buffered.
+Below the engine panel, the large orange `Save` button is the primary action. A smaller dark `Live`
+button follows it (`#543`, superseding the side-by-side placement from `#335`):
+- **`Save` (Lookback):** shows the actual audio duration held in memory and writes the buffered audio since the last save (or the full buffer on the first save) to a local `.m4a` (AAC, default) or `.ogg` (Opus) file. It advances the export floor (`#121`, `#410`) so consecutive saves never overlap. It has a neutral face and a clear "No audio yet" caption when nothing new is buffered.
 - **`Live` (Continuous forward recording):** opens a single file that preserves the buffered past (`.aac` ADTS with AAC, playable while recording, or `.ogg` with Opus, to be played after recording ends) and keeps recording until the user taps `Save & end` (or `Stop`, which also saves it). Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit.
 
 ## Save audio format

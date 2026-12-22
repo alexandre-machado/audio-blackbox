@@ -11,12 +11,14 @@ import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
 import cc.machado.audioblackbox.ui.dashboard.ENGINE_SWITCH_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.MEMORY_TIME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.ForwardRecordingUiState
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.FORWARD_STOP_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
+import cc.machado.audioblackbox.ui.theme.HEADER_BADGE_SIZE
 import java.util.Locale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -114,10 +116,8 @@ class ScreenLayoutTest {
             saveButtonBounds.left >= rootBounds.left,
         )
 
-        // The panel button's caption, not the pre-#335 explanation paragraph -- see ActionPanelRow's
-        // doc for why the disabled reason moved there. ActionPanelRow renders it uppercased, the way
-        // every other panel label/caption is.
-        val explanationText = localizedString(locale, R.string.dashboard_panel_save_caption_no_audio).uppercase()
+        // The Save button's second line (issue #543 renders it in sentence case, as designed).
+        val explanationText = localizedString(locale, R.string.dashboard_panel_save_caption_no_audio)
         val explanationNode = composeRule.onNodeWithText(explanationText)
         explanationNode.performScrollTo()
         explanationNode.assertIsDisplayed()
@@ -740,25 +740,16 @@ class ScreenLayoutTest {
     }
 
     /**
-     * Regression test for issue #221, Finding A: the forward-recording start/stop buttons carried
-     * no `colors = ...` override at all, so they fell through to `MaterialTheme.colorScheme.primary`
-     * -- the wallpaper-derived dynamic colour on API 31+ -- while every sibling card-level primary
-     * CTA (Save; the Settings screen's own Apply button existed at the time but was removed by
-     * issue #299) overrode to `FlightOrange`. `dashboardFixture()`'s default forward
-     * state renders the *start* button (it is [ForwardRecordingUiState.Idle]-adjacent, not
-     * `Recording`), which is what this reads.
+     * Regression test for issue #221 Finding A, restated for the v3 dashboard (issue #543): a
+     * card-level primary CTA must render in the brand [FlightOrange], never the wallpaper-derived
+     * dynamic colour it once drifted to, and Live is deliberately the secondary, neutral key.
      *
-     * Oracle: fails if the pixel sampled from each button's container differs -- i.e. if the two
-     * card-level primary CTAs render in different colours. This is the exact defect: it must fail
-     * against pre-#221 `main` (dynamic colour vs. `FlightOrange`) and pass once both buttons share
-     * [cc.machado.audioblackbox.ui.theme.primaryCtaButtonColors]. The sample point is offset from
-     * dead centre towards the top of each button rather than exactly centred: a button's label is
-     * centred both ways, so the exact centre pixel can land on an anti-aliased text glyph (blended
-     * towards white) rather than the solid container colour underneath it, which is what this is
-     * actually about.
+     * Oracle: fails if the armed Save face's pixel is not FlightOrange (within rounding), or if the
+     * Live key's face is also orange (the "orange only on Save" rule of the v3 brief). The sample
+     * sits 8% down, inside the face below the 3dp highlight and above the centred title text.
      */
     @Test
-    fun forwardRecordingStartButtonMatchesSaveButtonsContainerColour() {
+    fun saveFaceIsBrandOrangeAndLiveKeyIsNot() {
         composeRule.setContent { CompactHarnessApp(Destination.DASHBOARD) }
 
         val saveButton = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
@@ -766,35 +757,31 @@ class ScreenLayoutTest {
         saveButton.assertIsDisplayed()
         val saveColor = saveButton.containerPixelColor()
 
-        val forwardStartButton = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG)
-        forwardStartButton.performScrollTo()
-        forwardStartButton.assertIsDisplayed()
-        val forwardColor = forwardStartButton.containerPixelColor()
+        val liveButton = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG)
+        liveButton.performScrollTo()
+        liveButton.assertIsDisplayed()
+        val liveColor = liveButton.containerPixelColor()
 
-        assertTrue(
-            "the forward-recording start button's container colour ($forwardColor) does not " +
-                "match the Save button's ($saveColor) -- every card-level primary CTA must share " +
-                "the same FlightOrange override (issue #221)",
-            saveColor == forwardColor,
-        )
+        fun close(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
+            (a.red - b.red).absoluteValue < 0.02f && (a.green - b.green).absoluteValue < 0.02f &&
+                (a.blue - b.blue).absoluteValue < 0.02f
+        assertTrue("Save face $saveColor is not FlightOrange", close(saveColor, cc.machado.audioblackbox.ui.theme.FlightOrange))
+        assertTrue("Live key face $liveColor must not be brand orange", !close(liveColor, cc.machado.audioblackbox.ui.theme.FlightOrange))
     }
 
     /**
      * Regression test for issue #221, Finding B point 1: Gallery used to host its own `Scaffold`
      * nested inside the app's single outer `Scaffold` (`AppScaffold.kt`), applying its own
      * `innerPadding` on top of the one `AppScaffold` already applied. Dashboard and Gallery now
-     * share the exact same header composable (`ScreenHeader`) and the exact same outer gutter
-     * (`SCREEN_GUTTER`), so their header titles must land at the same horizontal offset from the
-     * content area's left edge -- comparing the two directly, rather than asserting a hand-computed
-     * absolute offset, is what actually pins "no extra padding of Gallery's own stacked on top of
-     * AppScaffold's" without also having to hardcode the header badge's width and spacing here.
+     * share the same outer gutter (`SCREEN_GUTTER`). The approved #543 dashboard header has no
+     * badge, while Gallery retains its 44dp badge and 12dp gap. The offset between their titles
+     * therefore pins the Gallery header's position without mistaking the intentional badge for
+     * extra `Scaffold` padding.
      *
-     * Oracle: fails if Gallery's header title sits further right than Dashboard's (an extra,
-     * un-budgeted inset -- e.g. a second `Scaffold`'s own default content padding stacked on top of
-     * `AppScaffold`'s) or further left (no gutter applied at all).
+     * Oracle: fails if Gallery's title differs from the badge-plus-gap offset in either direction.
      */
     @Test
-    fun galleryHeaderAlignsWithDashboardHeaderUnderTheSharedGutter() {
+    fun galleryHeaderKeepsSharedGutterBesideItsBadge() {
         // A single setContent, switched via the tab -- as the other cross-destination tests in
         // this file do -- rather than a second setContent call, which AndroidComposeTestRule
         // rejects once an Activity already has content.
@@ -808,12 +795,12 @@ class ScreenLayoutTest {
         galleryTitle.assertIsDisplayed()
         val galleryTitleLeft = galleryTitle.getUnclippedBoundsInRoot().left
 
+        // The approved dashboard v3 removes its badge. Gallery retains the shared 44dp badge and
+        // 12dp gap; the remaining offset must be exactly those two, with no extra content gutter.
+        val expectedOffset = HEADER_BADGE_SIZE + 12.dp
         assertTrue(
-            "the gallery header title's left edge is at $galleryTitleLeft, but the dashboard " +
-                "header title's (the same ScreenHeader pattern, under the same SCREEN_GUTTER) is " +
-                "at $dashboardTitleLeft -- Gallery must not apply any padding of its own on top of " +
-                "AppScaffold's.",
-            (galleryTitleLeft - dashboardTitleLeft).value.absoluteValue <= GAP_TOLERANCE_DP,
+            "Gallery title offset ${galleryTitleLeft - dashboardTitleLeft} differs from its badge + gap $expectedOffset",
+            ((galleryTitleLeft - dashboardTitleLeft) - expectedOffset).value.absoluteValue <= GAP_TOLERANCE_DP,
         )
     }
 
@@ -867,26 +854,19 @@ class ScreenLayoutTest {
     }
 
     /**
-     * Regression test for issue #342: the circular-buffer retention row's label and value collided
-     * at compact width in pt-BR, where the label ("RETENÇÃO DO BUFFER CIRCULAR") is longer than its
-     * English counterpart and the value widens further at large capacities. Exercises the widest
-     * realistic value named in the issue: a 3-digit capacity, fully buffered (100%).
+     * Regression test for issues #342 and #543: the buffered-time readout must stay one complete
+     * line and inside the window at compact width in pt-BR with the widest realistic value, a
+     * 3-digit capacity fully buffered (300:00 / 300:00). The 64sp readout steps down to fit; the
+     * capacity text beside it must not be pushed off the right edge.
      *
-     * Oracle: fails if either the label or the value runs past the root's right edge, or if they
-     * horizontally overlap -- the exact failure mode of a plain `Row(fillMaxWidth, SpaceBetween)`
-     * with neither child weighted. Passes once both go through
-     * [cc.machado.audioblackbox.ui.theme.AvionicsLabelValueRow].
+     * Oracle: fails if the time wraps or overflows its slot, or if either the time or the
+     * "/ 300:00" capacity runs past the root's right edge or they overlap.
      */
     @Test
-    fun bufferRetentionRowDoesNotOverflowAtCompactWidthWithWidestValueInPortuguese() {
+    fun bufferedTimeReadoutDoesNotOverflowAtCompactWidthWithWidestValueInPortuguese() {
         val ptLocale = Locale.forLanguageTag("pt-BR")
         composeRule.setContent {
-            val ptConfig = Configuration(LocalConfiguration.current).apply { setLocale(ptLocale) }
-            val ptContext = LocalContext.current.createConfigurationContext(ptConfig)
-            CompositionLocalProvider(
-                LocalConfiguration provides ptConfig,
-                LocalContext provides ptContext,
-            ) {
+            InLocale(ptLocale) {
                 CompactHarnessApp(
                     Destination.DASHBOARD,
                     dashboardUiState = DashboardViewModel.mapUiState(
@@ -899,29 +879,28 @@ class ScreenLayoutTest {
             }
         }
 
-        val labelNode = composeRule.onNodeWithText(
-            localizedString(ptLocale, R.string.dashboard_card_tape_label),
+        val timeNode = composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true)
+        timeNode.performScrollTo()
+        timeNode.assertIsDisplayed()
+        val capacityNode = composeRule.onNodeWithText("/ 300:00")
+        capacityNode.assertIsDisplayed()
+
+        val layout = timeNode.textLayout()
+        assertTrue(
+            "the buffered time \"300:00\" must be one complete line: lines=${layout.lineCount}, " +
+                "overflow=${layout.hasVisualOverflow}",
+            layout.lineCount == 1 && !layout.hasVisualOverflow,
         )
-        labelNode.performScrollTo()
-        labelNode.assertIsDisplayed()
-
-        val valueNode = composeRule.onNodeWithText("300.0 / 300 min (100%)")
-        valueNode.assertIsDisplayed()
-
         val rootBounds = composeRule.onRoot().getUnclippedBoundsInRoot()
-        val labelBounds = labelNode.getUnclippedBoundsInRoot()
-        val valueBounds = valueNode.getUnclippedBoundsInRoot()
-
+        val timeBounds = timeNode.getUnclippedBoundsInRoot()
+        val capacityBounds = capacityNode.getUnclippedBoundsInRoot()
         assertTrue(
-            "the buffer retention value \"300.0 / 300 min (100%)\" overflows the right edge: its " +
-                "right edge is at ${valueBounds.right}, but the root window right edge is at " +
-                "${rootBounds.right}.",
-            valueBounds.right <= rootBounds.right,
+            "the capacity text overflows the right edge: ${capacityBounds.right} > ${rootBounds.right}",
+            capacityBounds.right <= rootBounds.right,
         )
         assertTrue(
-            "the buffer retention label overlaps the value: label right edge is at " +
-                "${labelBounds.right}, value left edge is at ${valueBounds.left}.",
-            labelBounds.right <= valueBounds.left,
+            "the buffered time overlaps the capacity: time right ${timeBounds.right}, capacity left ${capacityBounds.left}",
+            timeBounds.right <= capacityBounds.left,
         )
     }
 
@@ -1077,7 +1056,7 @@ class ScreenLayoutTest {
     private fun SemanticsNodeInteraction.containerPixelColor(): androidx.compose.ui.graphics.Color {
         val pixelMap = captureToImage().toPixelMap()
         val x = pixelMap.width / 2
-        val y = (pixelMap.height * 0.15f).toInt().coerceIn(0, pixelMap.height - 1)
+        val y = (pixelMap.height * 0.08f).toInt().coerceIn(0, pixelMap.height - 1)
         return pixelMap[x, y]
     }
 

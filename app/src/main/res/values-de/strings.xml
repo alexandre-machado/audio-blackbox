@@ -78,19 +78,9 @@
     <!-- Dashboard (Module 4, issue #6) -->
     <string name="dashboard_app_subtitle">Audiorekorder mit Dauerpuffer</string>
     <string name="dashboard_mic_level_label">Mikrofonpegel</string>
-    <string name="dashboard_card_annunciator_label">SYSTEMSTATUS // ANZEIGE</string>
-    <string name="dashboard_annunciator_armed">REKORDER SCHARF &amp; AKTIV</string>
-    <string name="dashboard_annunciator_armed_sub">CH-01 · 16-BIT · FLÜCHTIGER SPEICHER</string>
-    <string name="dashboard_annunciator_paused">PAUSIERT // MIC BELEGT</string>
-    <string name="dashboard_annunciator_paused_sub">TELEFONUNTERBRECHUNG // BEREIT</string>
-    <string name="dashboard_annunciator_standby">REKORDER BEREIT // NICHT SCHARF</string>
-    <string name="dashboard_annunciator_standby_sub">CH-01 · BEREIT ZUM SCHARFSCHALTEN</string>
-    <string name="dashboard_annunciator_error">HAUPTWARNUNG // FEHLER</string>
-    <string name="dashboard_annunciator_error_sub">CH-01 · HARDWARE-WIEDERHERSTELLUNG NÖTIG</string>
     <string name="dashboard_rbf_tag">REMOVE BEFORE FLIGHT // REKORDER BEREIT</string>
     <string name="dashboard_rbf_remove_action">Anhänger entfernen und Rekorder scharf schalten</string>
-    <string name="dashboard_card_vu_label">MIKROFONPEGEL (VU)</string>
-    <string name="dashboard_card_tape_label">RINGPUFFER-AUFBEWAHRUNG</string>
+    <string name="dashboard_card_vu_label">MIKROFONPEGEL</string>
 
     <!-- Issue #337: dashboard-only short form (Mono -> M, Stereo -> S). -->
     <string name="dashboard_preset_voice_specs">16 kHz · M</string>
@@ -114,7 +104,6 @@
     <!-- Not "MUTED": see values/strings.xml. -->
     <string name="dashboard_mic_level_no_signal">KEIN SIGNAL</string>
     <string name="dashboard_buffer_ram_label">Rollierender Puffer (RAM)</string>
-    <string name="dashboard_buffer_ram_explanation">Audio wird im RAM gehalten. Ist der Puffer voll, wird das älteste Audio fortlaufend überschrieben, ohne auf den Speicher zu schreiben.</string>
     <string name="dashboard_save_card_title">Vergangenheit speichern (Rückblick)</string>
     <string name="dashboard_forward_card_title">Fortlaufende Live-Aufnahme</string>
 
@@ -189,7 +178,6 @@
     <string name="dashboard_panel_save_caption_no_audio">Noch kein Audio</string>
     <string name="dashboard_panel_save_caption_saving">Schreibe auf Speicher…</string>
     <string name="dashboard_panel_save_caption_full">Puffer voll · %1$d min</string>
-    <string name="dashboard_panel_save_caption_buffered">%1$s gepuffert</string>
     <string name="dashboard_panel_live_caption_idle">Startet neue Datei</string>
     <string name="dashboard_panel_live_caption_recording">%1$s live</string>
 
@@ -392,4 +380,20 @@
     <string name="audio_format_ogg">Ogg</string>
     <string name="settings_format_next_recording_aac">Gilt für die nächste Aufnahme. Die aktuelle Live-Aufnahme wird in AAC (.aac) fortgesetzt.</string>
     <string name="settings_format_next_recording_opus">Gilt für die nächste Aufnahme. Die aktuelle Live-Aufnahme wird in Opus (.ogg) fortgesetzt.</string>
+
+    <!-- Dashboard v3 (issue #543) -->
+    <string name="dashboard_chassis_label">Systemstatus</string>
+    <string name="dashboard_state_recording_title">Aufnahme</string>
+    <string name="dashboard_state_recording_sub">Scharf und aktiv</string>
+    <string name="dashboard_state_paused_title">Pausiert</string>
+    <string name="dashboard_state_paused_sub">Mikrofon belegt</string>
+    <string name="dashboard_state_idle_title">Bereit</string>
+    <string name="dashboard_state_idle_sub">Entschärft</string>
+    <string name="dashboard_state_error_title">Fehler</string>
+    <string name="dashboard_state_error_sub">Rekorder gestoppt</string>
+    <string name="dashboard_switch_warning">Ausschalten löscht das Audio im Speicher.</string>
+    <string name="dashboard_idle_empty_explanation">Es wird nichts aufgenommen und es ist kein Audio im Speicher.</string>
+    <string name="dashboard_memory_label">Audio im Speicher</string>
+    <string name="dashboard_save_caption_last_min">die letzten %1$d min</string>
+    <string name="dashboard_save_caption_last_sec">die letzten %1$d Sek.</string>
 </resources>
