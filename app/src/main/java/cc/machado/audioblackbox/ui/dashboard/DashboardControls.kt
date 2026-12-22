@@ -77,6 +77,7 @@ const val SAVE_CAPTION_TEST_TAG = "dashboard_save_caption"
 
 /** Test tag of the striped frame, whose bounds (8dp wider than the face) must stay on screen. */
 const val SAVE_FRAME_TEST_TAG = "dashboard_save_frame"
+const val SAVE_FACE_TEST_TAG = "dashboard_save_face"
 
 /**
  * Saira Condensed ExtraBold (SIL OFL 1.1, 96,580 bytes, license shipped in
@@ -190,7 +191,8 @@ internal fun SaveHazardButton(
             border = BorderStroke(1.dp, Color.Black),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = SAVE_MIN_TARGET),
+                .heightIn(min = SAVE_MIN_TARGET)
+                .testTag(SAVE_FACE_TEST_TAG),
         ) {
             Box(
                 modifier = Modifier
@@ -203,9 +205,9 @@ internal fun SaveHazardButton(
                             drawRect(Color.White.copy(alpha = 0.08f), size = Size(size.width, 2.dp.toPx()))
                         }
                     }
-                    // At 100% text this keeps the whole framed control near the approved 104dp
-                    // while content still grows naturally for long translations and large fonts.
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 7.dp),
+                    // Leave 6dp between the caption and the 8dp dark lower lip. The 1dp reduction
+                    // in caption line spacing offsets the moved padding, preserving total height.
+                    .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
@@ -242,7 +244,7 @@ internal fun SaveHazardButton(
                         modifier = Modifier.fillMaxWidth().testTag(SAVE_CAPTION_TEST_TAG),
                         onTextLayout = onCaptionLayout,
                         fontSize = 14.sp,
-                        lineHeight = 18.sp,
+                        lineHeight = 17.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = ink,

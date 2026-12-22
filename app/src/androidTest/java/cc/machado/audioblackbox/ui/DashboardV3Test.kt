@@ -58,6 +58,7 @@ import cc.machado.audioblackbox.ui.dashboard.MEMORY_TIME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_TITLE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
@@ -379,7 +380,12 @@ class DashboardV3Test {
 
         val caption = composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true)
         assertNoMidWordBreak("$case: Save caption", caption.textLayout())
-        assertInside("$case: Save caption", caption.getUnclippedBoundsInRoot(), box)
+        val captionBounds = caption.getUnclippedBoundsInRoot()
+        assertInside("$case: Save caption", captionBounds, box)
+        val face = composeRule.onNodeWithTag(SAVE_FACE_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // 8dp dark lip + 6dp clear space; allow 1dp for raster/rounding at device density.
+        assertTrue("$case: caption touches Save's lower lip: ${face.bottom - captionBounds.bottom}",
+            face.bottom - captionBounds.bottom >= 13.dp)
     }
 
     private fun assertLiveWhole(case: String) {

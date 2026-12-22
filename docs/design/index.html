@@ -661,10 +661,10 @@
     /* SAVE: striped #BF360C / cockpit-bg frame when armed, smooth neutral when not. No fixed height. */
     .save-hazard { background: repeating-linear-gradient(135deg, var(--color-flight-orange-dark) 0 10px, var(--color-cockpit-bg) 10px 20px); border: 1px solid #000; border-radius: 4px; padding: 8px; }
     .save-hazard.off { background: var(--color-cockpit-frame-off); }
-    .save-face { width: 100%; min-height: 48px; box-sizing: border-box; background: var(--color-flight-orange); color: var(--color-cockpit-bg); border: 1px solid #000; box-shadow: inset 0 3px 0 var(--color-flight-orange-light), inset 0 -8px 0 var(--color-flight-orange-dark); border-radius: 2px; padding: 6px 16px 7px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .save-face { width: 100%; min-height: 48px; box-sizing: border-box; background: var(--color-flight-orange); color: var(--color-cockpit-bg); border: 1px solid #000; box-shadow: inset 0 3px 0 var(--color-flight-orange-light), inset 0 -8px 0 var(--color-flight-orange-dark); border-radius: 2px; padding: 0 16px 14px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
     .save-face:disabled { background: var(--color-cockpit-panel-raised); color: var(--color-text-muted); box-shadow: inset 0 2px 0 rgba(255,255,255,0.08); cursor: not-allowed; }
     .save-face .t { font: 800 38px/38px 'Saira Condensed', sans-serif; letter-spacing: 4px; text-transform: uppercase; }
-    .save-face .c { font: 700 14px/18px 'Inter', sans-serif; }
+    .save-face .c { font: 700 14px/17px 'Inter', sans-serif; }
     .live-key { width: 100%; min-height: 56px; box-sizing: border-box; background: var(--color-cockpit-panel-raised); border: 1px solid #334155; box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5); border-radius: 6px; color: var(--color-text-stencil); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
     .live-key .l { display: flex; align-items: center; gap: 10px; font: 800 16px 'JetBrains Mono', monospace; text-transform: uppercase; }
     .live-key .l i { width: 10px; height: 10px; border-radius: 5px; background: var(--color-flight-orange); }

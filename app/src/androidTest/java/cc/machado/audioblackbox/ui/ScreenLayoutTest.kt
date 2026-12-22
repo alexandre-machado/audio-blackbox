@@ -814,7 +814,7 @@ class ScreenLayoutTest {
      * Oracle: fails if the tag's right edge runs past the root window's right edge. Against the
      * pre-fix code (Settings' full-word `specLabelRes()` on the dashboard tag, no weight cap on
      * [cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar]'s tag slot) this fails; against the
-     * fix (short form + weighted tag slot) it passes.
+     * fix (complete channel label, with its own width, and a wrapping left label) it passes.
      */
     @Test
     fun dashboardSampleRateTagDoesNotOverflowAtCompactWidthWithHighFidelityPresetInPortuguese() {
@@ -840,7 +840,6 @@ class ScreenLayoutTest {
         }
 
         val tagText = localizedString(ptLocale, R.string.dashboard_preset_high_fidelity_specs)
-            .uppercase(ptLocale)
         val tagNode = composeRule.onNodeWithText(tagText)
         tagNode.performScrollTo()
         tagNode.assertIsDisplayed()
