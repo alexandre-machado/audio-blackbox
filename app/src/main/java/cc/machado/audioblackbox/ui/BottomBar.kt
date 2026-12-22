@@ -107,7 +107,7 @@ fun FloatingBottomBar(
     ) {
         if (LocalDensity.current.fontScale > 1f) {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 for ((destination, label) in listOf(
