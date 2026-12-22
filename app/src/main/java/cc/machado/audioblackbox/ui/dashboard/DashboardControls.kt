@@ -201,7 +201,10 @@ internal fun SaveHazardButton(
                     .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (inProgress) {
                             CircularProgressIndicator(
@@ -229,7 +232,7 @@ internal fun SaveHazardButton(
                     }
                     Text(
                         text = caption,
-                        modifier = Modifier.testTag(SAVE_CAPTION_TEST_TAG),
+                        modifier = Modifier.fillMaxWidth().testTag(SAVE_CAPTION_TEST_TAG),
                         onTextLayout = onCaptionLayout,
                         fontSize = 14.sp,
                         lineHeight = 18.sp,

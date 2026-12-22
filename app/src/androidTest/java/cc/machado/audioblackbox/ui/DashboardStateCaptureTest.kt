@@ -8,10 +8,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.ui.dashboard.DashboardUiState
@@ -62,11 +64,16 @@ class DashboardStateCaptureTest {
         )
         val dir = File(composeRule.activity.filesDir, "screenshots")
         assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
-        for ((name, fixture) in cases) {
+        for ((index, pair) in cases.withIndex()) {
+            val (name, fixture) = pair
             composeRule.runOnIdle { dashboard.value = fixture }
             composeRule.mainClock.advanceTimeByFrame()
             composeRule.mainClock.advanceTimeBy(2_000L)
-            composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).performScrollTo()
+            if (index == 0) {
+                composeRule.onNodeWithTag(APP_CONTENT_TEST_TAG).performTouchInput { swipeUp() }
+                composeRule.mainClock.advanceTimeBy(500L)
+            }
+            composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).assertIsDisplayed()
             val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
             assertTrue("$name is empty", bitmap.width > 0 && bitmap.height > 0)
             val file = File(dir, "$name.png")

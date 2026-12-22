@@ -23,7 +23,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.R
@@ -173,9 +175,11 @@ class ScreenshotCaptureTest {
                     // #545: the approved v3 Save control must appear whole in every store image.
                     // The reference has a taller 390x844 canvas than the pinned CI phone, so
                     // bring the actual action into the available viewport before capture.
+                    composeRule.onNodeWithTag(APP_CONTENT_TEST_TAG).performTouchInput { swipeUp() }
+                    composeRule.mainClock.advanceTimeBy(500L)
                     composeRule.onNodeWithTag(
                         cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG,
-                    ).performScrollTo()
+                    ).assertIsDisplayed()
                 }
                 written["$tag-$name"] = capture("$tag-$name")
             }
