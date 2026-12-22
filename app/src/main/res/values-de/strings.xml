@@ -108,7 +108,6 @@
     <string name="settings_card_specs_label">AUDIO-ENGINE-SPEZIFIKATIONEN</string>
     <string name="settings_card_privacy_label">DATENSCHUTZ &amp; LOKALE VERARBEITUNG</string>
     <string name="settings_tag_default">STANDARD</string>
-    <string name="settings_tag_live">LIVE (S25)</string>
     <string name="settings_retention_buffer_type">Ringpuffer im RAM</string>
     <string name="gallery_card_label">FLUGBUCH // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>

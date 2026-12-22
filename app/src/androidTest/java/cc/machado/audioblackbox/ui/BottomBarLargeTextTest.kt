@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -24,7 +25,7 @@ import org.junit.Test
 class BottomBarLargeTextTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    /** Oracle: a two-line tab must fit within its own bar without ellipsis at 200% text scale. */
+    /** Oracle: each full tab name is reachable and unbroken at 200% text scale. */
     private fun verify(tag: String) {
         val locale = Locale.forLanguageTag(tag)
         val config = Configuration(rule.activity.resources.configuration).apply {
@@ -45,6 +46,7 @@ class BottomBarLargeTextTest {
         for (id in listOf(R.string.nav_dashboard_label, R.string.nav_gallery_label, R.string.nav_settings_label)) {
             val label = context.getString(id)
             val node = rule.onNodeWithText(label, useUnmergedTree = true)
+            node.performScrollTo()
             node.assertIsDisplayed()
             val bounds = node.getUnclippedBoundsInRoot()
             assertTrue("$tag: $label lies outside the bar: $bounds / $bar",
@@ -53,7 +55,11 @@ class BottomBarLargeTextTest {
             val layouts = mutableListOf<TextLayoutResult>()
             node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
-            assertTrue("$tag: $label wraps beyond two lines", layout.lineCount <= 2)
+            assertTrue("$tag: $label wraps at 200% text scale", layout.lineCount == 1)
+            assertTrue(
+                "$tag: $label is clipped after ${layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)} characters",
+                layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) == label.length,
+            )
             assertTrue("$tag: $label is ellipsized", (0 until layout.lineCount).none(layout::isLineEllipsized))
         }
     }

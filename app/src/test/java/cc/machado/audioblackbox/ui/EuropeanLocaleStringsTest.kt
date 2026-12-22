@@ -78,7 +78,7 @@ class EuropeanLocaleStringsTest {
             val body = strings.getValue("gallery_empty_body").text
             assertTrue(
                 "values-$tag/gallery_empty_body must interpolate the visible label \"$label\"",
-                body.contains("\\\"%1\$s\\\"") && body.replace("%1\$s", label).contains(label),
+                body.contains("\\\"%1\$s\\\""),
             )
         }
     }

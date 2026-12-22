@@ -108,7 +108,6 @@
     <string name="settings_card_specs_label">SPECIFICHE DEL MOTORE AUDIO</string>
     <string name="settings_card_privacy_label">PRIVACY &amp; ELABORAZIONE LOCALE</string>
     <string name="settings_tag_default">PREDEFINITO</string>
-    <string name="settings_tag_live">LIVE (S25)</string>
     <string name="settings_retention_buffer_type">Buffer circolare in RAM</string>
     <string name="gallery_card_label">REGISTRO DI VOLO // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>

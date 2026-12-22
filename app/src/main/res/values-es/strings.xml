@@ -108,7 +108,6 @@
     <string name="settings_card_specs_label">ESPECIFICACIONES DEL MOTOR DE AUDIO</string>
     <string name="settings_card_privacy_label">PRIVACIDAD &amp; PROCESAMIENTO LOCAL</string>
     <string name="settings_tag_default">PREDETERMINADO</string>
-    <string name="settings_tag_live">EN DIRECTO (S25)</string>
     <string name="settings_retention_buffer_type">Búfer circular en RAM</string>
     <string name="gallery_card_label">REGISTRO DE VUELO // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>

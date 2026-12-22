@@ -34,7 +34,7 @@
     <color name="widget_annunciator_recording">#FF10B981</color>
     <color name="widget_annunciator_paused">#FFF59E0B</color>
     <color name="widget_annunciator_error">#FFEF4444</color>
-    <color name="widget_annunciator_idle">#FF64748B</color>
+    <color name="widget_annunciator_idle">#FF8494AA</color>
     <color name="widget_action_button">#FFFF5722</color>
     <color name="widget_action_button_pressed">#FFBF360C</color>
     <color name="widget_text_stencil">#FFF8FAFC</color>

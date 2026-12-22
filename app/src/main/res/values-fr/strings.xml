@@ -110,7 +110,6 @@
     <string name="settings_card_specs_label">SPÉCIFICATIONS DU MOTEUR AUDIO</string>
     <string name="settings_card_privacy_label">CONFIDENTIALITÉ &amp; TRAITEMENT LOCAL</string>
     <string name="settings_tag_default">PAR DÉFAUT</string>
-    <string name="settings_tag_live">EN DIRECT (S25)</string>
     <string name="settings_retention_buffer_type">Tampon circulaire en RAM</string>
     <string name="gallery_card_label">JOURNAL DE VOL // MEDIASTORE</string>
     <string name="dashboard_mic_level_dbfs">%1$d dBFS</string>

@@ -1,9 +1,11 @@
 package cc.machado.audioblackbox.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 
 /**
  * The app's one and only [androidx.compose.material3.ColorScheme]: the fixed avionics/cockpit
@@ -70,12 +72,17 @@ private val CockpitColorScheme = darkColorScheme(
     onErrorContainer = Color.White,
 )
 
+private val MaterialTypography = Typography()
+private val CockpitTypography = Typography(
+    labelSmall = MaterialTypography.labelSmall.copy(fontSize = 12.sp),
+)
+
 /**
  * Applies the fixed cockpit [ColorScheme] to [content]. Material 3 (stable 1.4.0 line, see
  * `[stack]` in `.agents/team.toml`) remains the component library and interaction model underneath
  * the theme -- this is about color/branding only, not about swapping frameworks or adopting
- * Material 3 Expressive. Typography/shapes are left at [MaterialTheme]'s own defaults for the same
- * reason.
+ * Material 3 Expressive. The small informational label is raised to 12 sp so the typography role
+ * cannot silently reintroduce 11 sp text; other type and shape roles keep Material defaults.
  */
 @Composable
 fun AudioBlackboxTheme(
@@ -83,6 +90,7 @@ fun AudioBlackboxTheme(
 ) {
     MaterialTheme(
         colorScheme = CockpitColorScheme,
+        typography = CockpitTypography,
         content = content,
     )
 }
