@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -61,6 +60,8 @@ import cc.machado.audioblackbox.ui.theme.WarningRed
 
 /** Test tag of the big buffered-time readout, so tests can read its real layout. */
 const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
+/** Bounds of the entire memory well, including its label and tape. */
+const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
 
 private const val VU_SEGMENTS = 20
 
@@ -163,8 +164,8 @@ private fun SegmentRow(
 
 /**
  * The engine chassis: status plate, annunciator well with the state-coloured switch and the
- * adjacent warning, the mic VU rack (also the REMOVE BEFORE FLIGHT tag's anchor), and the large
- * buffered-time readout with the 30-bar tape. Save and Live live outside it, below.
+ * adjacent warning, the buffered-time readout with its 30-bar tape, then the mic VU rack
+ * (also the REMOVE BEFORE FLIGHT tag's anchor). Save and Live live outside it, below.
  */
 @Composable
 internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> Unit, rbfSlot: RbfOverlaySlot) {
@@ -202,7 +203,7 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
         // pushes the other off at the narrowest width; stacked at large text).
         HeaderPair(
             label = stringResource(R.string.dashboard_chassis_label).uppercase(),
-            value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()).uppercase(),
+            value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
             color = TextMuted,
         )
 
@@ -271,7 +272,6 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
             }
             Text(
                 text = explanation,
-                modifier = Modifier.heightIn(min = 36.dp),
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 color = TextSoft,
@@ -284,6 +284,10 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
                 )
             }
         }
+
+        // The buffered time is the dashboard's key reading. Keep it before the mic rack so it
+        // remains visible above the pinned Save control on the approved phone viewports.
+        MemoryWell(uiState)
 
         // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
         // height and appearing/disappearing never reflows anything (issue #284).
@@ -301,8 +305,6 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
                 VuRack(level = uiState.inputLevel)
             }
         }
-
-        MemoryWell(uiState)
     }
 }
 
@@ -382,7 +384,7 @@ private fun MemoryWell(uiState: DashboardUiState) {
     val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
     val lit = tapeSegmentsLit(uiState.bufferedMillis, uiState.capacityMillis, TAPE_SEGMENTS)
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
-    InstrumentWell {
+    InstrumentWell(modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG)) {
         Text12(stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft)
         val time: @Composable (Modifier) -> Unit = { m ->
             // Stepped down to fit one line at any width/font scale (a 3-digit capacity at 200%).

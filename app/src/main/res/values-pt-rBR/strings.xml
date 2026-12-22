@@ -82,9 +82,9 @@
     <!-- Issue #337: dashboard header short-form spec tag (Mono -> M, Estéreo -> S). See the
          matching values/strings.xml comment; this abbreviation is dashboard-only, Settings keeps
          the full words. -->
-    <string name="dashboard_preset_voice_specs">16 kHz · M</string>
-    <string name="dashboard_preset_balanced_specs">32 kHz · M</string>
-    <string name="dashboard_preset_high_fidelity_specs">44.1 kHz · S</string>
+    <string name="dashboard_preset_voice_specs">16 kHz mono</string>
+    <string name="dashboard_preset_balanced_specs">32 kHz mono</string>
+    <string name="dashboard_preset_high_fidelity_specs">44.1 kHz estéreo</string>
 
     <string name="dashboard_card_save_outcome_label">STATUS DA EXPORTAÇÃO // MEDIASTORE</string>
     <string name="dashboard_card_forward_outcome_label">STATUS DA GRAVAÇÃO // MEDIASTORE</string>

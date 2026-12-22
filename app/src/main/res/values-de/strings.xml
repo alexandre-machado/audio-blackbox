@@ -83,9 +83,9 @@
     <string name="dashboard_card_vu_label">MIKROFONPEGEL</string>
 
     <!-- Issue #337: dashboard-only short form (Mono -> M, Stereo -> S). -->
-    <string name="dashboard_preset_voice_specs">16 kHz · M</string>
-    <string name="dashboard_preset_balanced_specs">32 kHz · M</string>
-    <string name="dashboard_preset_high_fidelity_specs">44.1 kHz · S</string>
+    <string name="dashboard_preset_voice_specs">16 kHz mono</string>
+    <string name="dashboard_preset_balanced_specs">32 kHz mono</string>
+    <string name="dashboard_preset_high_fidelity_specs">44.1 kHz stereo</string>
 
     <string name="dashboard_card_save_outcome_label">EXPORTSTATUS // MEDIASTORE</string>
     <string name="dashboard_card_forward_outcome_label">AUFNAHMESTATUS // MEDIASTORE</string>

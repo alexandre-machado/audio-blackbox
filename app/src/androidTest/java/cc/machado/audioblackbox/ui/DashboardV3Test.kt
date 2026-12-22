@@ -55,6 +55,7 @@ import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
 import cc.machado.audioblackbox.ui.dashboard.ENGINE_SWITCH_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_TIME_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
@@ -216,6 +217,14 @@ class DashboardV3Test {
                     )) {
                         val bounds = node.getUnclippedBoundsInRoot()
                         assertTrue("$case: header, state or switch needs scrolling: $bounds", bounds.top >= root.top && bounds.bottom <= barTop)
+                    }
+                    if (width == 360.dp) {
+                        val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+                            .getUnclippedBoundsInRoot()
+                        assertTrue(
+                            "$case: full memory well needs scrolling: $memory, barTop=$barTop",
+                            memory.top >= root.top && memory.bottom <= barTop,
+                        )
                     }
                     assertTrue("$case: Save frame is clipped horizontally: $frame", frame.left >= root.left && frame.right <= root.right)
                     assertTrue("$case: Save starts above the window: $frame", frame.top >= root.top)

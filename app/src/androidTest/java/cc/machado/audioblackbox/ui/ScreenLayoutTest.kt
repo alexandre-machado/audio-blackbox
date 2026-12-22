@@ -746,7 +746,8 @@ class ScreenLayoutTest {
      *
      * Oracle: fails if the armed Save face's pixel is not FlightOrange (within rounding), or if the
      * Live key's face is also orange (the "orange only on Save" rule of the v3 brief). The sample
-     * sits 8% down, inside the face below the 3dp highlight and above the centred title text.
+     * samples the Save face at 10% across and 25% down: inside its 8dp striped frame,
+     * below the 3dp highlight and clear of the centred title.
      */
     @Test
     fun saveFaceIsBrandOrangeAndLiveKeyIsNot() {
@@ -755,7 +756,7 @@ class ScreenLayoutTest {
         val saveButton = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
         saveButton.performScrollTo()
         saveButton.assertIsDisplayed()
-        val saveColor = saveButton.containerPixelColor()
+        val saveColor = saveButton.containerPixelColor(xFraction = 0.10f, yFraction = 0.25f)
 
         val liveButton = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG)
         liveButton.performScrollTo()
@@ -1044,19 +1045,17 @@ class ScreenLayoutTest {
     }
 
     /**
-     * Samples a pixel from this node's rendered container colour, for colour-equality assertions
-     * (issue #221) that a bounds/clipping check cannot express. Horizontally centred (clear of the
-     * rounded corners on either side) but offset towards the top rather than vertically centred: a
-     * button's label is centred both ways, so the exact centre pixel risks landing on an
-     * anti-aliased text glyph -- blended towards white -- rather than the solid container colour
-     * this is actually about. A point 15% down from the top, at the horizontal centre, sits inside
-     * the flat top edge of the rounded rect (no corner curvature at the horizontal centre) and
-     * above a vertically-centred label.
+     * Samples a caller-chosen interior patch of a rendered control (issue #221). The default
+     * samples the Live key above its centered text; Save overrides both fractions to stay clear
+     * of its striped rim, top highlight and centered title.
      */
-    private fun SemanticsNodeInteraction.containerPixelColor(): androidx.compose.ui.graphics.Color {
+    private fun SemanticsNodeInteraction.containerPixelColor(
+        xFraction: Float = 0.5f,
+        yFraction: Float = 0.08f,
+    ): androidx.compose.ui.graphics.Color {
         val pixelMap = captureToImage().toPixelMap()
-        val x = pixelMap.width / 2
-        val y = (pixelMap.height * 0.08f).toInt().coerceIn(0, pixelMap.height - 1)
+        val x = (pixelMap.width * xFraction).toInt().coerceIn(0, pixelMap.width - 1)
+        val y = (pixelMap.height * yFraction).toInt().coerceIn(0, pixelMap.height - 1)
         return pixelMap[x, y]
     }
 

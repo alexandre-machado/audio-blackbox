@@ -97,14 +97,12 @@
     <string name="dashboard_rbf_remove_action">Remove the tag and arm the recorder</string>
     <string name="dashboard_card_vu_label">MIC INPUT LEVEL</string>
 
-    <!-- Issue #337: the dashboard header's short-form spec tag, one channel-word letter
-         (Mono -> M, Stereo -> S) instead of the full word settings_preset_*_specs carries, since
-         44.1 kHz · Estéreo overflowed the tag's much tighter width budget on-device. Owner-decided
-         2026-09-05: this abbreviation applies to the dashboard tag only, not Settings. See
-         QualityPreset.dashboardTagLabelRes(). -->
-    <string name="dashboard_preset_voice_specs">16 kHz · M</string>
-    <string name="dashboard_preset_balanced_specs">32 kHz · M</string>
-    <string name="dashboard_preset_high_fidelity_specs">44.1 kHz · S</string>
+    <!-- AB-2212-07 supersedes the one-letter channel abbreviation from #337: the dashboard
+         now shows the complete, real channel format. HeaderPair gives the value its full width
+         and lets the label wrap when necessary. See QualityPreset.dashboardTagLabelRes(). -->
+    <string name="dashboard_preset_voice_specs">16 kHz mono</string>
+    <string name="dashboard_preset_balanced_specs">32 kHz mono</string>
+    <string name="dashboard_preset_high_fidelity_specs">44.1 kHz stereo</string>
 
     <string name="dashboard_card_save_outcome_label">EXPORT STATUS // MEDIASTORE</string>
     <string name="dashboard_card_forward_outcome_label">RECORDING STATUS // MEDIASTORE</string>

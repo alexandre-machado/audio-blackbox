@@ -203,7 +203,9 @@ internal fun SaveHazardButton(
                             drawRect(Color.White.copy(alpha = 0.08f), size = Size(size.width, 2.dp.toPx()))
                         }
                     }
-                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
+                    // At 100% text this keeps the whole framed control near the approved 104dp
+                    // while content still grows naturally for long translations and large fonts.
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
@@ -225,7 +227,7 @@ internal fun SaveHazardButton(
                             fontFamily = SairaCondensed,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.1.em, // em, so tracking shrinks with the stepped-down size
-                            lineHeight = 40.sp,
+                            lineHeight = 38.sp,
                             textAlign = TextAlign.Center,
                             color = ink,
                             maxLines = 1,
