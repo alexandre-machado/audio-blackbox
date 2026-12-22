@@ -578,7 +578,6 @@ class SettingsViewModel(
                 bufferMemoryMb = bufferMb,
                 usedHeapMb = usedHeapMb,
                 maxHeapMb = maxHeapMb,
-                estimatedDrainRate = "~1.0% – 1.5% / h",
             )
 
             return SettingsUiState(

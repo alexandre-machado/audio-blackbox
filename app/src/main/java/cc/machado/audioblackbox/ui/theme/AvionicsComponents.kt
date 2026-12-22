@@ -174,7 +174,7 @@ fun AvionicsCardHeaderBar(
         Text(
             text = label.uppercase(),
             fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.06.sp,
             color = TextDim,
@@ -213,7 +213,7 @@ fun AvionicsTag(
         Text(
             text = text.uppercase(),
             fontFamily = FontFamily.Monospace,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.04.sp,
             color = color,
@@ -337,11 +337,11 @@ private object PanelTitleAutoSize : TextAutoSize {
         constraints: Constraints, text: AnnotatedString,
     ): TextUnit {
         for (step in 8 downTo 0) {
-            val size = (11f + step * 0.25f).sp
+            val size = (12f + step * 0.125f).sp
             val layout = performLayout(constraints, text, size)
             if (layout.lineCount == 1 && !layout.hasVisualOverflow) return size
         }
-        return 11.sp
+        return 12.sp
     }
 }
 
@@ -451,7 +451,7 @@ internal fun AvionicsPanelButton(
                     text = caption,
                     onTextLayout = onCaptionTextLayout,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = captionColor,
                     modifier = Modifier
                         .padding(start = if (inProgress) PANEL_BUTTON_SPINNER_SIZE else PANEL_BUTTON_LED_SIZE)
@@ -505,7 +505,7 @@ fun PulsingDot(
  * smallest supported width (360dp, `CompactHarnessApp`) leaves only ~280dp inside the engine card
  * after its own padding, which is not enough for two labelled buttons with captions side by side
  * without truncating the caption issue #335 needs to keep visible (buffer duration / disable
- * reason). At wider widths both titles must also fit at 11sp in their half-width
+ * reason). At wider widths both titles must also fit at 12sp in their half-width
  * content areas, measured with the same style and density as the buttons.
  */
 val PANEL_ROW_STACK_BELOW = 400.dp
@@ -538,7 +538,7 @@ fun AvionicsPanelButtonRow(
     val saveScope = PanelButtonScope(saveLabel, saveInProgress)
     val liveScope = PanelButtonScope(liveLabel, false)
     val measurer = rememberTextMeasurer()
-    val style = panelTitleStyle().copy(fontSize = 11.sp)
+    val style = panelTitleStyle().copy(fontSize = 12.sp)
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // Each half loses 28dp padding, 9dp LED (14dp spinner) and 10dp gap.
@@ -822,7 +822,7 @@ fun RemoveBeforeFlightTag(
             Text(
                 text = text.uppercase(),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.08.sp,
                 color = Color.White,

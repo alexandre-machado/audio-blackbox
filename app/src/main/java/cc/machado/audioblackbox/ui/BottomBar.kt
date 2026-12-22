@@ -1,7 +1,17 @@
 package cc.machado.audioblackbox.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -11,9 +21,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,8 +59,8 @@ enum class Destination {
 const val FLOATING_BOTTOM_BAR_TEST_TAG = "floating_bottom_bar"
 
 /**
- * A floating bottom navigation bar built entirely from stock Material 3 primitives --
- * a [Surface] with a shape/elevation wrapping a stock [NavigationBar] -- rather than any
+ * A floating bottom navigation bar built from Material 3 primitives --
+ * a [Surface] with a shape/elevation wrapping a stock [NavigationBar] at normal font scale -- rather than any
  * Material 3 Expressive component, which is explicitly out of scope for this project (see issue
  * #9). "Floating" here means visually: a shaped, elevated surface inset from the screen edges by
  * the caller's [modifier] (a fixed margin, e.g. `Modifier.padding(16.dp)`), not a distinct stock
@@ -65,8 +79,8 @@ const val FLOATING_BOTTOM_BAR_TEST_TAG = "floating_bottom_bar"
  * structural way, not via a second, hand-added insets consumption here.
  *
  * Selected-state accessibility ("selected state announced, not merely visually indicated", per
- * issue #73) comes for free from stock [NavigationBarItem]: its `selected` parameter drives the
- * same `Role.Tab` + selected semantics TalkBack already knows how to announce for tabs, so no
+ * issue #73) comes from stock [NavigationBarItem] at normal scale and [selectable] with [Role.Tab]
+ * at enlarged scale. Both expose selected semantics to TalkBack, so no
  * extra content description is added here -- doing so would risk exactly the "content description
  * that only repeats what is already conveyed" problem issue #66 was filed over.
  */
@@ -92,7 +106,46 @@ fun FloatingBottomBar(
         color = CockpitPanelRaised,
         border = BorderStroke(1.dp, CockpitBorderStrong),
     ) {
-        NavigationBar(
+        if (LocalDensity.current.fontScale > 1f) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for ((destination, label) in listOf(
+                    Destination.DASHBOARD to stringResource(R.string.nav_dashboard_label),
+                    Destination.GALLERY to stringResource(R.string.nav_gallery_label),
+                    Destination.SETTINGS to stringResource(R.string.nav_settings_label),
+                )) {
+                    val isSelected = selected == destination
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 96.dp, minHeight = 80.dp)
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
+                                onClick = { onSelect(destination) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier
+                                .background(
+                                    if (isSelected) FlightOrangeContainer else Color.Transparent,
+                                    RoundedCornerShape(20.dp),
+                                )
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (isSelected) FlightOrange else TextDim,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        } else NavigationBar(
             containerColor = Color.Transparent,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0),
@@ -106,7 +159,9 @@ fun FloatingBottomBar(
                         text = stringResource(R.string.nav_dashboard_label),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                     )
                 },
                 colors = navItemColors,
@@ -120,7 +175,9 @@ fun FloatingBottomBar(
                         text = stringResource(R.string.nav_gallery_label),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                     )
                 },
                 colors = navItemColors,
@@ -134,7 +191,9 @@ fun FloatingBottomBar(
                         text = stringResource(R.string.nav_settings_label),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
                     )
                 },
                 colors = navItemColors,

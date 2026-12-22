@@ -70,18 +70,17 @@ class AccessibilityStringsTest {
         val enStrings = loadStringMap("src/main/res/values/strings.xml")
         val ptStrings = loadStringMap("src/main/res/values-pt-rBR/strings.xml")
 
-        // English canonical name
-        assertEquals("Save recent audio", enStrings["dashboard_save_button"])
+        // The gallery interpolates the same resource used by the visible dashboard button.
+        assertEquals("Save", enStrings["dashboard_panel_save_label"])
         assertTrue(
-            "gallery_empty_body must reference Save recent audio",
-            enStrings["gallery_empty_body"]?.contains("Save recent audio") == true,
+            "gallery_empty_body must interpolate the visible Save label",
+            enStrings["gallery_empty_body"]?.contains("%1\$s") == true,
         )
 
-        // Portuguese canonical name
-        assertEquals("Salvar o passado", ptStrings["dashboard_save_button"])
+        assertEquals("Salvar", ptStrings["dashboard_panel_save_label"])
         assertTrue(
-            "gallery_empty_body must reference Salvar o passado",
-            ptStrings["gallery_empty_body"]?.contains("Salvar o passado") == true,
+            "gallery_empty_body must interpolate the visible Salvar label",
+            ptStrings["gallery_empty_body"]?.contains("%1\$s") == true,
         )
     }
 

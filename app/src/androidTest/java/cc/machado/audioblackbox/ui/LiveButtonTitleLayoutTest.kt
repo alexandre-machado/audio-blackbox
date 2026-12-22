@@ -162,7 +162,7 @@ class LiveButtonTitleLayoutTest {
                         val resources = composeRule.activity.createConfigurationContext(config).resources
                         val saveTitle = resources.getString(R.string.dashboard_panel_save_label).uppercase()
                         val liveTitle = resources.getString(forwardActionResources(recording).label).uppercase()
-                        // Re-measure each actual rendered title at 11sp using its resolved
+                        // Re-measure each actual rendered title at the 12sp informational minimum using its resolved
                         // font and density, independently of the row's layout tag.
                         val layouts = listOf(SAVE_BUTTON_TEST_TAG to saveTitle, liveTag to liveTitle)
                             .map { (buttonTag, title) -> buttonTag to titleLayout(buttonTag, title) }
@@ -175,7 +175,7 @@ class LiveButtonTitleLayoutTest {
                             val input = layout.layoutInput
                             val paragraph = androidx.compose.ui.text.ParagraphIntrinsics(
                                 text = input.text.text,
-                                style = input.style.copy(fontSize = 11.sp),
+                                style = input.style.copy(fontSize = 12.sp),
                                 density = input.density,
                                 fontFamilyResolver = input.fontFamilyResolver,
                             )
@@ -202,7 +202,7 @@ class LiveButtonTitleLayoutTest {
                                 layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
                             if (scale < 2f) assertSingleLine("$case: $buttonTag", layout.lineCount)
                             val size = layout.layoutInput.style.fontSize.value
-                            assertTrue("$case: title size $size stays within 11–13sp", size in 11f..13f)
+                            assertTrue("$case: title size $size stays within 12–13sp", size in 12f..13f)
                         }
                         // Only a shared row promises equal geometry. Stacked buttons size
                         // independently, including when their localized captions wrap.

@@ -42,4 +42,4 @@ val CockpitRivetBorder = Color(0xFF334155) // Hardware border (opaque; distinct 
 // cockpit ColorScheme now maps its on* roles to these).
 val TextStencil = Color(0xFFF8FAFC) // index.html --color-text-stencil
 val TextMuted = Color(0xFF94A3B8) // index.html --color-text-muted
-val TextDim = Color(0xFF64748B) // index.html --color-text-dim
+val TextDim = Color(0xFF8494AA) // index.html --color-text-dim
