@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +36,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,7 +61,7 @@ import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ErrorLogEntry
 import cc.machado.audioblackbox.export.ErrorLogSeverity
 import cc.machado.audioblackbox.export.ExportFailureReason
-import cc.machado.audioblackbox.ui.ScreenHeader
+import cc.machado.audioblackbox.ui.theme.DashedDivider
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
@@ -218,11 +219,27 @@ fun DashboardScreen(
 
 @Composable
 private fun AppHeader() {
-    ScreenHeader(
-        icon = painterResource(R.drawable.ic_waveform_mic),
-        title = stringResource(R.string.app_name),
-        subtitle = stringResource(R.string.dashboard_app_subtitle),
-    )
+    // The approved v3 plate has no badge. Its full text width also lets the app name stay whole
+    // when Android text is enlarged to 200% in the smallest supported viewport.
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.app_name),
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = TextStencil,
+        )
+        Text(
+            text = stringResource(R.string.dashboard_app_subtitle).uppercase(),
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = FlightOrange,
+        )
+        Spacer(Modifier.height(12.dp))
+        DashedDivider()
+    }
 }
 
 /**

@@ -490,14 +490,23 @@ class DashboardV3Test {
     }
 }
 
-/** A text is whole if it does not overflow and every soft-wrapped line ends at whitespace or a dash. */
+/** A text is whole when every painted line fits and soft wraps occur only between words. */
 internal fun assertTextWhole(what: String, layout: TextLayoutResult) {
     val text = layout.layoutInput.text.text
+    for (line in 0 until layout.lineCount) {
+        // `didOverflowWidth` can be true when Compose wraps a paragraph at a legal word boundary;
+        // inspect the painted line instead of rejecting that valid multi-line layout.
+        val left = layout.getLineLeft(line)
+        val right = layout.getLineRight(line)
+        assertTrue(
+            "$what clips line $line horizontally: [$left,$right] outside [0,${layout.size.width}] for \"$text\"",
+            left >= -1f && right <= layout.size.width + 1f && !layout.isLineEllipsized(line),
+        )
+    }
     for (line in 0 until layout.lineCount - 1) {
         val end = layout.getLineEnd(line)
         val ok = end in 1 until text.length &&
             (text[end - 1].isWhitespace() || text[end].isWhitespace() || text[end - 1] in "-\u2013\u00B7")
         assertTrue("$what breaks inside a word at $end: \"$text\"", ok)
     }
-    assertTrue("$what overflows its width: ${layout.size} for \"$text\"", !layout.didOverflowWidth)
 }

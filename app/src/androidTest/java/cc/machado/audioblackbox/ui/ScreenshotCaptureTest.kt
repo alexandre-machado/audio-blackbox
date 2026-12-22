@@ -21,7 +21,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.R
@@ -167,6 +169,14 @@ class ScreenshotCaptureTest {
                 // land on a fixed point of the pulse animation.
                 composeRule.mainClock.advanceTimeByFrame()
                 composeRule.mainClock.advanceTimeBy(ANIMATION_SETTLE_MILLIS)
+                if (dest == Destination.DASHBOARD) {
+                    // #545: the approved v3 Save control must appear whole in every store image.
+                    // The reference has a taller 390x844 canvas than the pinned CI phone, so
+                    // bring the actual action into the available viewport before capture.
+                    composeRule.onNodeWithTag(
+                        cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG,
+                    ).performScrollTo()
+                }
                 written["$tag-$name"] = capture("$tag-$name")
             }
         }

@@ -18,6 +18,7 @@ import cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.FORWARD_STOP_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
+import cc.machado.audioblackbox.ui.theme.HEADER_BADGE_SIZE
 import java.util.Locale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -772,18 +773,15 @@ class ScreenLayoutTest {
      * Regression test for issue #221, Finding B point 1: Gallery used to host its own `Scaffold`
      * nested inside the app's single outer `Scaffold` (`AppScaffold.kt`), applying its own
      * `innerPadding` on top of the one `AppScaffold` already applied. Dashboard and Gallery now
-     * share the exact same header composable (`ScreenHeader`) and the exact same outer gutter
-     * (`SCREEN_GUTTER`), so their header titles must land at the same horizontal offset from the
-     * content area's left edge -- comparing the two directly, rather than asserting a hand-computed
-     * absolute offset, is what actually pins "no extra padding of Gallery's own stacked on top of
-     * AppScaffold's" without also having to hardcode the header badge's width and spacing here.
+     * share the same outer gutter (`SCREEN_GUTTER`). The approved #543 dashboard header has no
+     * badge, while Gallery retains its 44dp badge and 12dp gap. The offset between their titles
+     * therefore pins the Gallery header's position without mistaking the intentional badge for
+     * extra `Scaffold` padding.
      *
-     * Oracle: fails if Gallery's header title sits further right than Dashboard's (an extra,
-     * un-budgeted inset -- e.g. a second `Scaffold`'s own default content padding stacked on top of
-     * `AppScaffold`'s) or further left (no gutter applied at all).
+     * Oracle: fails if Gallery's title differs from the badge-plus-gap offset in either direction.
      */
     @Test
-    fun galleryHeaderAlignsWithDashboardHeaderUnderTheSharedGutter() {
+    fun galleryHeaderKeepsSharedGutterBesideItsBadge() {
         // A single setContent, switched via the tab -- as the other cross-destination tests in
         // this file do -- rather than a second setContent call, which AndroidComposeTestRule
         // rejects once an Activity already has content.
@@ -797,12 +795,12 @@ class ScreenLayoutTest {
         galleryTitle.assertIsDisplayed()
         val galleryTitleLeft = galleryTitle.getUnclippedBoundsInRoot().left
 
+        // The approved dashboard v3 removes its badge. Gallery retains the shared 44dp badge and
+        // 12dp gap; the remaining offset must be exactly those two, with no extra content gutter.
+        val expectedOffset = HEADER_BADGE_SIZE + 12.dp
         assertTrue(
-            "the gallery header title's left edge is at $galleryTitleLeft, but the dashboard " +
-                "header title's (the same ScreenHeader pattern, under the same SCREEN_GUTTER) is " +
-                "at $dashboardTitleLeft -- Gallery must not apply any padding of its own on top of " +
-                "AppScaffold's.",
-            (galleryTitleLeft - dashboardTitleLeft).value.absoluteValue <= GAP_TOLERANCE_DP,
+            "Gallery title offset ${galleryTitleLeft - dashboardTitleLeft} differs from its badge + gap $expectedOffset",
+            ((galleryTitleLeft - dashboardTitleLeft) - expectedOffset).value.absoluteValue <= GAP_TOLERANCE_DP,
         )
     }
 
