@@ -63,7 +63,7 @@ throughput_initial: 31,3 KB/s di flusso continuo
 visuals_tag: Immagini
 visuals_title: Interfaccia di strumenti avionici
 visuals_desc: Realizzata con Jetpack Compose e Material 3, con una palette fissa da cockpit — arancione internazionale FED-STD-595, verde NVIS e ambra delle spie Korry — per leggere lo stato del registratore a colpo d'occhio.
-dashboard_alt: Schermata del cockpit
+dashboard_alt: Cockpit di Audio Blackbox con livello del microfono, audio in memoria, pulsante arancione Salva e Live
 gallery_alt: Schermata delle registrazioni
 settings_alt: Schermata delle impostazioni
 privacy_title: Privacy nell'architettura

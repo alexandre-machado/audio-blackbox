@@ -63,7 +63,7 @@ throughput_initial: 31,3 KB/s kontinuierlicher Datendurchsatz
 visuals_tag: Bilder
 visuals_title: Oberfläche im Stil von Avionikinstrumenten
 visuals_desc: Entwickelt mit Jetpack Compose und Material 3, mit einer festen Cockpitpalette aus FED-STD-595 International Orange, NVIS-Grün und Korry-Anzeigegelb. So lässt sich der Aufnahmestatus auf einen Blick erkennen.
-dashboard_alt: Cockpit-Bildschirm
+dashboard_alt: Audio-Blackbox-Cockpit mit Mikrofonpegel, Audio im Speicher, orangefarbener Speichern-Taste und Live
 gallery_alt: Aufnahmen-Bildschirm
 settings_alt: Einstellungen-Bildschirm
 privacy_title: Datenschutz in der Architektur verankert

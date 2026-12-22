@@ -63,7 +63,7 @@ throughput_initial: 31,3 KB/s de fluxo contínuo
 visuals_tag: Imagens
 visuals_title: Interface de instrumentos aviônicos
 visuals_desc: Feita com Jetpack Compose e Material 3, com uma paleta fixa de cockpit — laranja internacional FED-STD-595, verde NVIS e âmbar de anunciadores Korry — para ler o estado do gravador de relance.
-dashboard_alt: Tela do painel
+dashboard_alt: Cockpit do Audio Blackbox com nível do microfone, áudio em memória, botão laranja Salvar e Ao vivo
 gallery_alt: Tela de gravações
 settings_alt: Tela de ajustes
 privacy_title: Privacidade na própria arquitetura

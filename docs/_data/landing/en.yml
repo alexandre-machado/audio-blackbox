@@ -63,7 +63,7 @@ throughput_initial: 31.3 KB/sec continuous throughput
 visuals_tag: Visuals
 visuals_title: Avionics Instrument Interface
 visuals_desc: Built on Jetpack Compose and Material 3, dressed in a fixed cockpit palette — FED-STD-595 International Orange, NVIS green, Korry annunciator amber — so the state of the recorder reads at a glance.
-dashboard_alt: Dashboard Screen
+dashboard_alt: Audio Blackbox cockpit showing microphone level, audio in memory, the orange Save button, and Live
 gallery_alt: Gallery Screen
 settings_alt: Settings Screen
 privacy_title: Architecturally Private by Design
