@@ -257,6 +257,7 @@ internal fun LiveKeyButton(
     modifier: Modifier = Modifier,
     onCaptionLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
+    val largeText = LocalDensity.current.fontScale >= 1.5f
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(6.dp),
@@ -281,37 +282,67 @@ internal fun LiveKeyButton(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.weight(1.3f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (pulsing) {
-                        PulsingDot(color = FlightOrange, size = 10.dp)
-                    } else {
-                        Box(Modifier.size(10.dp).background(FlightOrange, CircleShape))
+            if (largeText) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (pulsing) {
+                            PulsingDot(color = FlightOrange, size = 10.dp)
+                        } else {
+                            Box(Modifier.size(10.dp).background(FlightOrange, CircleShape))
+                        }
+                        Text(
+                            text = label.uppercase(),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = TextStencil,
+                        )
                     }
                     Text(
-                        text = label.uppercase(),
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp,
-                        color = TextStencil,
+                        text = caption,
+                        modifier = Modifier.fillMaxWidth(),
+                        onTextLayout = onCaptionLayout,
+                        fontSize = 13.sp,
+                        color = TextSoft,
                     )
                 }
-                Text(
-                    text = caption,
-                    modifier = Modifier.weight(0.7f),
-                    onTextLayout = onCaptionLayout,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.End,
-                    color = TextSoft,
-                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1.3f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (pulsing) {
+                            PulsingDot(color = FlightOrange, size = 10.dp)
+                        } else {
+                            Box(Modifier.size(10.dp).background(FlightOrange, CircleShape))
+                        }
+                        Text(
+                            text = label.uppercase(),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = TextStencil,
+                        )
+                    }
+                    Text(
+                        text = caption,
+                        modifier = Modifier.weight(0.7f),
+                        onTextLayout = onCaptionLayout,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.End,
+                        color = TextSoft,
+                    )
+                }
             }
         }
     }
