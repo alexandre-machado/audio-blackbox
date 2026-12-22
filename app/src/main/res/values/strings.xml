@@ -89,15 +89,6 @@
     <!-- Dashboard (Module 4, issue #6) -->
     <string name="dashboard_app_subtitle">Continuous Memory Audio Recorder</string>
     <string name="dashboard_mic_level_label">Mic input level</string>
-    <string name="dashboard_card_annunciator_label">SYS STATUS // ANNUNCIATOR</string>
-    <string name="dashboard_annunciator_armed">RECORDER ARMED &amp; RUNNING</string>
-    <string name="dashboard_annunciator_armed_sub">CH-01 · 16-BIT · VOLATILE MEMORY</string>
-    <string name="dashboard_annunciator_paused">PAUSED // MIC IN USE</string>
-    <string name="dashboard_annunciator_paused_sub">TELEPHONY INTERRUPTION // STANDBY</string>
-    <string name="dashboard_annunciator_standby">RECORDER STANDBY // DISARMED</string>
-    <string name="dashboard_annunciator_standby_sub">CH-01 · READY TO ARM</string>
-    <string name="dashboard_annunciator_error">MASTER WARNING // ERROR</string>
-    <string name="dashboard_annunciator_error_sub">CH-01 · HARDWARE RECOVERY REQUIRED</string>
     <string name="dashboard_rbf_tag">REMOVE BEFORE FLIGHT // RECORDER STANDBY</string>
     <!-- Named accessibility action on the REMOVE BEFORE FLIGHT tag (issue #284): the tag can be
          dragged off to arm the recorder, and this is the equivalent one-step route for anyone who
@@ -105,7 +96,6 @@
          way. -->
     <string name="dashboard_rbf_remove_action">Remove the tag and arm the recorder</string>
     <string name="dashboard_card_vu_label">MIC INPUT LEVEL (VU)</string>
-    <string name="dashboard_card_tape_label">CIRCULAR BUFFER RETENTION</string>
 
     <!-- Issue #337: the dashboard header's short-form spec tag, one channel-word letter
          (Mono -> M, Stereo -> S) instead of the full word settings_preset_*_specs carries, since
@@ -136,7 +126,6 @@
          rewritten to end. -->
     <string name="dashboard_mic_level_no_signal">NO SIGNAL</string>
     <string name="dashboard_buffer_ram_label">Rolling buffer (RAM)</string>
-    <string name="dashboard_buffer_ram_explanation">Holding audio in RAM. Once full, the oldest sound is overwritten continuously without writing to disk.</string>
     <string name="dashboard_save_card_title">Save recent audio (Lookback)</string>
     <string name="dashboard_forward_card_title">Continuous live recording</string>
 
@@ -219,7 +208,6 @@
     <string name="dashboard_panel_save_caption_no_audio">No audio yet</string>
     <string name="dashboard_panel_save_caption_saving">Writing to disk…</string>
     <string name="dashboard_panel_save_caption_full">Buffer full · %1$d min</string>
-    <string name="dashboard_panel_save_caption_buffered">%1$s buffered</string>
     <string name="dashboard_panel_live_caption_idle">Starts a new file</string>
     <string name="dashboard_panel_live_caption_recording">%1$s live</string>
 
@@ -443,4 +431,20 @@
     <string name="audio_format_ogg">Ogg</string>
     <string name="settings_format_next_recording_aac">Applies to the next recording. The current Live continues in AAC (.aac).</string>
     <string name="settings_format_next_recording_opus">Applies to the next recording. The current Live continues in Opus (.ogg).</string>
+
+    <!-- Dashboard v3 (issue #543) -->
+    <string name="dashboard_chassis_label">System status</string>
+    <string name="dashboard_state_recording_title">Recording</string>
+    <string name="dashboard_state_recording_sub">Armed and active</string>
+    <string name="dashboard_state_paused_title">Paused</string>
+    <string name="dashboard_state_paused_sub">Microphone in use</string>
+    <string name="dashboard_state_idle_title">Standby</string>
+    <string name="dashboard_state_idle_sub">Disarmed</string>
+    <string name="dashboard_state_error_title">Error</string>
+    <string name="dashboard_state_error_sub">Recorder stopped</string>
+    <string name="dashboard_switch_warning">Turning off erases the audio in memory.</string>
+    <string name="dashboard_idle_empty_explanation">Nothing is being recorded and there is no audio in memory.</string>
+    <string name="dashboard_memory_label">Audio in memory</string>
+    <string name="dashboard_save_caption_last_min">the last %1$d min</string>
+    <string name="dashboard_save_caption_last_sec">the last %1$d sec</string>
 </resources>

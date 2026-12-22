@@ -33,7 +33,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -62,10 +62,15 @@
       --color-cockpit-panel-raised: #1A2234;
       --color-cockpit-border: rgba(255, 255, 255, 0.08);
       --color-cockpit-border-strong: rgba(255, 255, 255, 0.16);
+      /* Dashboard v3 (issue #543): recessed instrument windows, disabled Save frame, chassis rivets. */
+      --color-cockpit-well: #05080E;
+      --color-cockpit-frame-off: #263044;
+      --color-cockpit-rivet: #64748B;
 
       --color-text-stencil: #F8FAFC;
       --color-text-muted: #94A3B8;
       --color-text-dim: #8494AA;
+      --color-text-soft: #CBD5E1;
 
       --radius-rivet: 4px;
       --radius-sm: 8px;
@@ -462,76 +467,13 @@
       text-transform: uppercase;
     }
 
-    /* Korry-Style Annunciator Switch Status */
-    .annunciator-box {
-      background: #090D15;
-      border: 1.5px solid var(--color-cockpit-border-strong);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      position: relative;
-      overflow: hidden;
-    }
 
-    .annunciator-indicator {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
 
-    .led-bulb {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--color-nvis-green);
-      box-shadow: 0 0 10px var(--color-nvis-green-glow);
-      animation: ledPulse 2s infinite ease-in-out;
-    }
 
-    @keyframes ledPulse {
-      0%, 100% { opacity: 0.7; transform: scale(0.95); }
-      50% { opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 6px var(--color-nvis-green)); }
-    }
 
-    .annunciator-text-top {
-      font-size: 0.75rem;
-      font-weight: 800;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--color-nvis-green);
-      letter-spacing: 0.05em;
-    }
 
-    .annunciator-text-sub {
-      font-size: 0.68rem;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--color-text-muted);
-    }
 
-    /* Switch Toggle */
-    .switch-toggle {
-      width: 44px;
-      height: 24px;
-      background: var(--color-flight-orange);
-      border-radius: var(--radius-pill);
-      padding: 2px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      transition: all 0.2s;
-    }
 
-    .switch-knob {
-      width: 20px;
-      height: 20px;
-      background: #FFFFFF;
-      border-radius: 50%;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
-      transform: translateX(20px);
-      transition: transform 0.2s;
-    }
 
     /* Remove Before Flight Tag Banner.
        Draggable: pull it off the panel in any direction and the recorder arms, the way the real
@@ -647,226 +589,88 @@
     }
 
     /* VU Meter Segmented LED Bars */
-    .vu-meter-rack {
-      background: #090D15;
-      border: 1px solid var(--color-cockpit-border);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
 
-    .vu-rack-header {
-      display: flex;
-      justify-content: space-between;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      color: var(--color-text-muted);
-      margin-bottom: 6px;
-    }
 
     .vu-rack-bars {
       display: flex;
       gap: 3px;
-      height: 22px;
-      align-items: flex-end;
+      height: 16px;
+      align-items: stretch;
     }
 
+    /* v3: flat full-height segments, unlit = #334155 (matches DashboardChassis.kt). */
     .vu-led-seg {
       flex: 1;
-      height: 20%;
-      background: #1E293B;
-      border-radius: 1.5px;
-      transition: height 0.06s ease, background-color 0.06s ease;
+      height: 100% !important;
+      background: #334155;
+      border-radius: 0;
     }
 
-    .vu-led-seg.active-green {
-      background: var(--color-nvis-green);
-      box-shadow: 0 0 6px var(--color-nvis-green-glow);
-    }
-    .vu-led-seg.active-amber {
-      background: var(--color-caution-amber);
-      box-shadow: 0 0 6px var(--color-caution-amber-glow);
-    }
-    .vu-led-seg.active-red {
-      background: var(--color-warning-red);
-      box-shadow: 0 0 8px var(--color-warning-red-glow);
-    }
+    .vu-led-seg.active-green { background: var(--color-nvis-green); }
+    .vu-led-seg.active-amber { background: var(--color-caution-amber); }
+    .vu-led-seg.active-red { background: var(--color-warning-red); }
 
-    /* FDR Flight Tape Ruler / Buffer RAM */
-    .tape-visualizer {
-      background: #090D15;
-      border: 1px solid var(--color-cockpit-border);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-    }
 
-    .tape-header {
-      display: flex;
-      justify-content: space-between;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      color: var(--color-text-muted);
-      margin-bottom: 6px;
-    }
 
-    .tape-ruler-track {
-      height: 14px;
-      background: #1E293B;
-      border-radius: 4px;
+
+
+
+    /* ===== Dashboard v3 (issue #543) =====
+       Chassis + recessed wells + state-coloured key switch, then SAVE (owner-amended v2 hazard
+       button) and LIVE outside the chassis. Compose: DashboardChassis.kt / DashboardControls.kt.
+       Sizes are dp==px. Corners: chassis 8 (--radius-sm), wells 4 (--radius-rivet), SAVE frame 4,
+       SAVE face 2, LIVE key 6. Orange is reserved for SAVE (face + lamp of LIVE only). */
+    .chassis {
       position: relative;
-      overflow: hidden;
-      background-image: repeating-linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.15) 0px,
-        rgba(255, 255, 255, 0.15) 1px,
-        transparent 1px,
-        transparent 8px
-      );
-    }
-
-    .tape-fill {
-      height: 100%;
-      width: 98%;
-      background: linear-gradient(90deg, #EA580C 0%, #FF5722 80%, #FF8A50 100%);
-      border-radius: 3px;
-      box-shadow: 0 0 10px rgba(255, 87, 34, 0.4);
-      position: relative;
-    }
-
-    .tape-fill::after {
-      content: "";
-      position: absolute;
-      right: 0;
-      top: 0;
-      bottom: 0;
-      width: 3px;
-      background: #FFFFFF;
-      box-shadow: 0 0 6px #FFFFFF;
-    }
-
-    /* Lookback Big Button (Flight Recorder CTA) */
-    .btn-lookback-cta {
-      width: 100%;
-      background: linear-gradient(135deg, #FF5722 0%, #D84315 100%);
-      color: #FFFFFF;
-      border: none;
-      border-radius: var(--radius-md);
-      padding: 16px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      font-family: 'Inter', sans-serif;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 6px 20px var(--color-flight-orange-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      transition: all 0.15s ease;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .btn-lookback-cta:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(255, 87, 34, 0.5);
-    }
-
-    .btn-lookback-cta:active {
-      transform: translateY(1px);
-      box-shadow: 0 3px 10px var(--color-flight-orange-glow);
-    }
-
-    /* --- Issue #335 proposal: aviation-panel button pair (SAVE / LIVE) ---
-       Replaces .btn-lookback-cta and the forward-recording button above with a rocker-switch-style
-       control pair that lives inside the engine chassis card. See .panel-btn-* below and the
-       "Issue #335" section box further down for every state this needs to cover. */
-    .panel-btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 4px;
-    }
-    /* Stacks below ~400px of available width -- the app's smallest supported width (360dp) leaves
-       ~280dp inside the engine card after its own padding, not enough for two captioned buttons
-       side by side without truncating the caption (buffer duration / disable reason). */
-    .panel-btn-row.stacked {
-      flex-direction: column;
-    }
-    .panel-btn {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 48px;
-      padding: 10px 14px;
-      background: var(--color-cockpit-panel-raised);
-      border: 1px solid rgba(255, 87, 34, 0.45);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      text-align: left;
-    }
-    .panel-btn.led-red { border-color: rgba(239, 68, 68, 0.5); }
-    .panel-btn.disabled {
       background: var(--color-cockpit-panel);
-      border-color: var(--color-cockpit-border);
-      cursor: not-allowed;
-    }
-    .panel-btn-led {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--color-flight-orange);
-      box-shadow: 0 0 6px var(--color-flight-orange-glow);
-      flex-shrink: 0;
-    }
-    .panel-btn.led-red .panel-btn-led {
-      background: var(--color-warning-red);
-      box-shadow: 0 0 6px var(--color-warning-red-glow);
-    }
-    .panel-btn.disabled .panel-btn-led {
-      background: var(--color-text-dim);
-      box-shadow: none;
-    }
-    .panel-btn-spinner {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      border: 2px solid rgba(255, 87, 34, 0.35);
-      border-top-color: var(--color-flight-orange);
-      border-radius: 50%;
-      animation: panelBtnSpin 0.8s linear infinite;
-    }
-    @keyframes panelBtnSpin { to { transform: rotate(360deg); } }
-    .panel-btn-label {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 800;
-      font-size: 0.78rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #FFFFFF;
-    }
-    .panel-btn.disabled .panel-btn-label { color: var(--color-text-dim); }
-    .panel-btn-caption {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.62rem;
-      color: var(--color-text-muted);
-      margin-top: 1px;
-    }
-    .panel-btn.disabled .panel-btn-caption { color: var(--color-text-dim); }
-    .panel-state-swatch {
-      background: var(--color-cockpit-bg);
-      border: 1px solid var(--color-cockpit-border);
+      border: 1px solid #334155;
       border-radius: var(--radius-sm);
-      padding: 10px;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5);
+      padding: 20px 16px;
+      display: flex; flex-direction: column; gap: 12px;
     }
-    .panel-state-swatch-title {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      color: var(--color-text-muted);
-      text-transform: uppercase;
-      margin-bottom: 8px;
+    .chassis .rivet {
+      position: absolute; width: 7px; height: 7px; border-radius: 4px;
+      background: var(--color-cockpit-rivet); box-shadow: inset 0 -2px 0 var(--color-cockpit-panel-raised);
     }
+    .chassis .rivet.tl { left: 7px; top: 7px; } .chassis .rivet.tr { right: 7px; top: 7px; }
+    .chassis .rivet.bl { left: 7px; bottom: 8px; } .chassis .rivet.br { right: 7px; bottom: 8px; }
+    .chassis-plate { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase; }
+    .well { background: var(--color-cockpit-well); border: 2px solid #334155; border-radius: var(--radius-rivet); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .well.compact { padding: 10px 12px; }
+    .well-head { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-soft); text-transform: uppercase; }
+    .v3-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .v3-status-id { display: flex; align-items: center; gap: 12px; }
+    .v3-lamp { width: 14px; height: 14px; border-radius: 7px; background: var(--color-nvis-green); }
+    .v3-title { font: 800 20px/24px 'JetBrains Mono', monospace; color: var(--color-nvis-green); text-transform: uppercase; }
+    .v3-sub { font: 400 12px/16px 'JetBrains Mono', monospace; color: var(--color-text-soft); }
+    .v3-note { margin: 0; min-height: 36px; font-size: 13px; line-height: 18px; color: var(--color-text-soft); }
+    /* Key switch: 68x48 (48dp target). Green = recording, amber = paused, neutral = off. */
+    .v3-switch { width: 68px; height: 48px; box-sizing: border-box; padding: 0 5px; border-radius: 4px; border: 2px solid var(--color-text-muted); background: var(--color-cockpit-panel-raised); display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; cursor: pointer; }
+    .v3-switch .knob { width: 26px; height: 32px; border-radius: 2px; background: var(--color-text-stencil); box-shadow: inset 0 -5px 0 var(--color-text-muted); }
+    .v3-switch.on { justify-content: flex-end; }
+    .v3-switch.rec { border-color: var(--color-nvis-green); background: var(--color-nvis-green-dim); }
+    .v3-switch.pause { border-color: var(--color-caution-amber); }
+    .v3-time { display: flex; align-items: baseline; gap: 8px; font-family: 'JetBrains Mono', monospace; }
+    .v3-time .big { font-size: 64px; line-height: 68px; font-weight: 800; color: var(--color-text-stencil); }
+    .v3-time .big.empty { color: var(--color-text-muted); }
+    .v3-time .cap { font-size: 16px; color: var(--color-text-soft); }
+    .v3-tape { display: flex; gap: 2px; } .v3-tape span { flex: 1; height: 30px; background: #334155; } .v3-tape span.lit { background: var(--color-text-soft); }
+    /* SAVE: striped #BF360C / cockpit-bg frame when armed, smooth neutral when not. No fixed height. */
+    .save-hazard { background: repeating-linear-gradient(135deg, var(--color-flight-orange-dark) 0 10px, var(--color-cockpit-bg) 10px 20px); border: 1px solid #000; border-radius: 4px; padding: 8px; }
+    .save-hazard.off { background: var(--color-cockpit-frame-off); }
+    .save-face { width: 100%; min-height: 48px; box-sizing: border-box; background: var(--color-flight-orange); color: var(--color-cockpit-bg); border: 1px solid #000; box-shadow: inset 0 3px 0 var(--color-flight-orange-light), inset 0 -8px 0 var(--color-flight-orange-dark); border-radius: 2px; padding: 14px 16px 20px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .save-face:disabled { background: var(--color-cockpit-panel-raised); color: var(--color-text-muted); box-shadow: inset 0 2px 0 rgba(255,255,255,0.08); cursor: not-allowed; }
+    .save-face .t { font: 800 38px/40px 'Saira Condensed', sans-serif; letter-spacing: 4px; text-transform: uppercase; }
+    .save-face .c { font: 700 14px/18px 'Inter', sans-serif; }
+    .live-key { width: 100%; min-height: 56px; box-sizing: border-box; background: var(--color-cockpit-panel-raised); border: 1px solid #334155; box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5); border-radius: 6px; color: var(--color-text-stencil); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+    .live-key .l { display: flex; align-items: center; gap: 10px; font: 800 16px 'JetBrains Mono', monospace; text-transform: uppercase; }
+    .live-key .l i { width: 10px; height: 10px; border-radius: 5px; background: var(--color-flight-orange); }
+    .live-key .c { font-size: 13px; color: var(--color-text-soft); text-align: right; }
+    .v3-stack { display: flex; flex-direction: column; gap: 12px; }
+    .v3-specimens { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .v3-specimen { background: var(--color-cockpit-bg); border: 1px solid var(--color-cockpit-border); border-radius: var(--radius-sm); padding: 10px; }
+    .v3-specimen-title { font: 700 11px 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px; }
 
     /* Gallery Compact Row in Model */
     .gallery-preview-card {
@@ -1189,43 +993,33 @@
               <div style="font-size: 1.2rem;">🔒</div>
             </div>
 
-            <!-- Annunciator / Status Card -->
-            <div class="avionics-card">
-              <div class="card-label-bar">
-                <span>SYS STATUS // ANNUNCIATOR</span>
-                <span id="annunciator-spec-tag">16.0 kHz PCM</span>
-              </div>
+            <!-- Dashboard v3 (issue #543): chassis, then SAVE and LIVE OUTSIDE it, below. -->
+            <div class="chassis" id="v3-chassis">
+              <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+              <div class="chassis-plate"><span>System status</span><span id="annunciator-spec-tag">16 kHz · M</span></div>
 
-              <!-- Active Annunciator Mode -->
-              <div class="annunciator-box" id="annunciator-active-box">
-                <div class="annunciator-indicator">
-                  <div class="led-bulb" id="annunciator-led"></div>
-                  <div>
-                    <div class="annunciator-text-top" id="annunciator-title">RECORDER ARMED & RUNNING</div>
-                    <div class="annunciator-text-sub" id="annunciator-sub">CH-01 · 16-BIT · VOLATILE MEMORY</div>
+              <div class="well">
+                <div class="v3-status">
+                  <div class="v3-status-id">
+                    <span class="v3-lamp" id="annunciator-led"></span>
+                    <div>
+                      <div class="v3-title" id="annunciator-title">Recording</div>
+                      <div class="v3-sub" id="annunciator-sub">Armed and active</div>
+                    </div>
                   </div>
+                  <button type="button" class="v3-switch on rec" id="engine-switch" role="switch" aria-checked="true" aria-label="Continuous recording" onclick="toggleEngineState()"><span class="knob" id="switch-knob"></span></button>
                 </div>
-                <div class="switch-toggle" id="engine-switch" onclick="toggleEngineState()">
-                  <div class="switch-knob" id="switch-knob"></div>
-                </div>
+                <p class="v3-note" id="annunciator-note">Turning off erases the audio in memory.</p>
               </div>
 
-              <!-- VU Meter, with the Remove Before Flight standby tag laid over it.
-                   Drag the tag off in any direction to arm the recorder; Enter/Space does the same
-                   thing in one step for anyone who cannot drag. The engine switch above remains
-                   the primary control either way.
-                   The tag sits inside .rbf-overlay rather than in the flow above the rack, so the
-                   rack neither moves nor resizes when the tag appears or disappears -- and the
-                   overlay's z-index lets a dragged tag travel over everything else on the panel. -->
+              <!-- VU rack with the Remove Before Flight standby tag laid over it (issue #284). The
+                   tag is an overlay: showing or hiding it moves and resizes nothing, and its slot is
+                   z-ordered above the SAVE/LIVE siblings that follow so a dragged tag paints over
+                   them (DashboardScreen: Modifier.zIndex(1f) on the engine card). -->
               <div class="vu-rack-slot">
-                <div class="vu-meter-rack">
-                  <div class="vu-rack-header">
-                    <span>MIC INPUT LEVEL (VU)</span>
-                    <span id="vu-db-readout">-18 dBFS</span>
-                  </div>
-                  <div class="vu-rack-bars" id="vu-rack-bars">
-                    <!-- 20 segments generated via JS -->
-                  </div>
+                <div class="well compact">
+                  <div class="well-head"><span>Mic input level (VU)</span><span id="vu-db-readout">-18 dBFS</span></div>
+                  <div class="vu-rack-bars" id="vu-rack-bars"><!-- 20 segments generated via JS --></div>
                 </div>
                 <div class="rbf-overlay">
                   <div class="rbf-tag" id="rbf-standby-tag" tabindex="0" role="button"
@@ -1235,36 +1029,18 @@
                 </div>
               </div>
 
-              <!-- Buffer RAM Flight Tape -->
-              <div class="tape-visualizer">
-                <div class="tape-header">
-                  <span>CIRCULAR BUFFER RETENTION</span>
-                  <span id="tape-time-readout" style="color:var(--color-flight-orange)">29:54 / 30:00 (54.8 MB)</span>
-                </div>
-                <div class="tape-ruler-track">
-                  <div class="tape-fill" id="tape-progress-fill"></div>
-                </div>
+              <div class="well">
+                <div class="well-head"><span>Audio in memory</span></div>
+                <div class="v3-time"><span class="big" id="tape-time-readout">18:00</span><span class="cap" id="tape-cap-readout">/ 30:00</span></div>
+                <div class="v3-tape" id="v3-tape" role="img" aria-label="Memory: 60% full"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
               </div>
+            </div>
 
-              <!-- Issue #335: the action panel now lives inside the engine chassis card, replacing
-                   the standalone .btn-lookback-cta button and the forward-recording card below it.
-                   See the "Issue #335" section box for every other state this pair must cover. -->
-              <div class="panel-btn-row" style="margin-top: 14px;">
-                <button class="panel-btn" onclick="triggerSnapshotSave()">
-                  <span class="panel-btn-led"></span>
-                  <span>
-                    <div class="panel-btn-label">Save</div>
-                    <div class="panel-btn-caption">03:45 buffered</div>
-                  </span>
-                </button>
-                <button class="panel-btn">
-                  <span class="panel-btn-led"></span>
-                  <span>
-                    <div class="panel-btn-label">Live</div>
-                    <div class="panel-btn-caption">Starts a new file</div>
-                  </span>
-                </button>
+            <div class="v3-stack">
+              <div class="save-hazard" id="save-hazard">
+                <button type="button" class="save-face" id="save-face" onclick="triggerSnapshotSave()"><span class="t">Save</span><span class="c" id="save-caption">the last 18 min</span></button>
               </div>
+              <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
             </div>
 
             <!-- Recent Flight Recording (Gallery Row) -->
@@ -1533,73 +1309,68 @@
         </div>
       </div>
 
-      <!-- Issue #335: engine-card action panel proposal, every state -->
+      <!-- Issue #543: dashboard v3 specimens -->
       <div class="section-box">
         <div class="section-box-title">
-          <span>🛩️ Issue #335 — Engine Action Panel (proposal)</span>
+          <span>🛩️ Issue #543 — Dashboard v3 (four reference states)</span>
         </div>
         <div class="section-box-desc">
-          SAVE and LIVE replace the two full-sentence CTAs (<code>dashboard_save_button</code>,
-          <code>dashboard_forward_start_button</code>/<code>_stop_button</code>) and move inside the
-          engine chassis card above, in place of the two standalone cards they used to sit in. There
-          is no light theme to show here -- the app is dark-always by owner decision (issue #225) --
-          so every swatch below is the app's one real theme; "light/dark" is answered by confirming
-          that constraint rather than inventing a second palette that contradicts it.
+          Supersedes the #335 in-chassis SAVE/LIVE pair (owner decision, 2026-12-22). SAVE is the
+          large owner-amended v2 hazard button <em>outside</em> and below the chassis; LIVE is the
+          secondary key below it. The switch is green when recording, amber when paused, neutral
+          when off; brand orange is only SAVE's face (and LIVE's lamp). Numbers shown are examples:
+          level, buffered time, preset and capacity always come from real state. The paused line
+          is shown only because the engine pauses solely when another app silences the microphone
+          and resumes by itself; any future second pause cause must use its own text.
         </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <div class="panel-state-swatch">
-            <div class="panel-state-swatch-title">Enabled · buffer partial</div>
-            <div class="panel-btn-row">
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Save</div><div class="panel-btn-caption">03:45 buffered</div></span></button>
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Live</div><div class="panel-btn-caption">Starts a new file</div></span></button>
+        <div class="v3-specimens">
+          <div class="v3-specimen"><div class="v3-specimen-title">Recording · 18 min</div><div class="v3-stack">
+            <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-nvis-green)"></span><div><div class="v3-title" style="color:var(--color-nvis-green)">Recording</div><div class="v3-sub">Armed and active</div></div></div><span class="v3-switch on rec"><span class="knob"></span></span></div><p class="v3-note">Turning off erases the audio in memory.</p></div>
+
+              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
-          </div>
-          <div class="panel-state-swatch">
-            <div class="panel-state-swatch-title">Enabled · buffer full</div>
-            <div class="panel-btn-row">
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Save</div><div class="panel-btn-caption">Buffer full · 30 min</div></span></button>
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Live</div><div class="panel-btn-caption">Starts a new file</div></span></button>
+            <div class="save-hazard"><button type="button" class="save-face"><span class="t">Save</span><span class="c">the last 18 min</span></button></div>
+            <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
+          </div></div>
+          <div class="v3-specimen"><div class="v3-specimen-title">Paused · microphone in use</div><div class="v3-stack">
+            <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-caution-amber)"></span><div><div class="v3-title" style="color:var(--color-caution-amber)">Paused</div><div class="v3-sub">Microphone in use</div></div></div><span class="v3-switch on pause"><span class="knob"></span></span></div><p class="v3-note">Recording is paused because another app is using the microphone. Recording will resume automatically once the microphone is free.</p></div>
+
+              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
-          </div>
-          <div class="panel-state-swatch">
-            <div class="panel-state-swatch-title">Disabled with reason · no audio yet</div>
-            <div class="panel-btn-row">
-              <button class="panel-btn disabled" disabled><span class="panel-btn-led"></span><span><div class="panel-btn-label">Save</div><div class="panel-btn-caption">No audio yet</div></span></button>
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Live</div><div class="panel-btn-caption">Starts a new file</div></span></button>
+            <div class="save-hazard"><button type="button" class="save-face"><span class="t">Save</span><span class="c">the last 18 min</span></button></div>
+            <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
+          </div></div>
+          <div class="v3-specimen"><div class="v3-specimen-title">Recording · no audio yet</div><div class="v3-stack">
+            <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-nvis-green)"></span><div><div class="v3-title" style="color:var(--color-nvis-green)">Recording</div><div class="v3-sub">Armed and active</div></div></div><span class="v3-switch on rec"><span class="knob"></span></span></div><p class="v3-note">Turning off erases the audio in memory.</p></div>
+
+              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
-          </div>
-          <div class="panel-state-swatch">
-            <div class="panel-state-swatch-title">Save in progress</div>
-            <div class="panel-btn-row">
-              <button class="panel-btn"><span class="panel-btn-spinner"></span><span><div class="panel-btn-label">Saving</div><div class="panel-btn-caption">Writing to disk…</div></span></button>
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Live</div><div class="panel-btn-caption">Starts a new file</div></span></button>
+            <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Save</span><span class="c">No audio yet</span></button></div>
+            <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
+          </div></div>
+          <div class="v3-specimen"><div class="v3-specimen-title">Off · standby (tag on panel)</div><div class="v3-stack">
+            <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-text-muted)"></span><div><div class="v3-title" style="color:var(--color-text-muted)">Standby</div><div class="v3-sub">Disarmed</div></div></div><span class="v3-switch"><span class="knob"></span></span></div><p class="v3-note">Nothing is being recorded and there is no audio in memory.</p></div>
+              <div class="rbf-tag" style="display:flex;position:static">REMOVE BEFORE FLIGHT // RECORDER STANDBY</div>
+              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
-          </div>
-          <div class="panel-state-swatch">
-            <div class="panel-state-swatch-title">Continuous recording (LIVE → STOP)</div>
-            <div class="panel-btn-row">
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Save</div><div class="panel-btn-caption">12:03 buffered</div></span></button>
-              <button class="panel-btn led-red"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Stop</div><div class="panel-btn-caption">00:42 live</div></span></button>
-            </div>
-          </div>
-          <div class="panel-state-swatch" style="max-width: 280px;">
-            <div class="panel-state-swatch-title">Smallest supported width (360dp) · stacked</div>
-            <div class="panel-btn-row stacked">
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Save</div><div class="panel-btn-caption">03:45 buffered</div></span></button>
-              <button class="panel-btn"><span class="panel-btn-led"></span><span><div class="panel-btn-label">Live</div><div class="panel-btn-caption">Starts a new file</div></span></button>
-            </div>
-          </div>
+            <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Save</span><span class="c">No audio yet</span></button></div>
+            <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
+          </div></div>
         </div>
         <div class="section-box-desc" style="margin-top: 10px;">
-          Accessibility: each <code>.panel-btn</code> keeps a 48dp/48px minimum touch target
-          regardless of label+caption height; the visible label shortens (SAVE/LIVE/STOP) but the
-          existing <code>dashboard_save_button_cd_full</code>/<code>_cd_partial</code> content
-          descriptions are unchanged and still carry the full sentence to TalkBack. Label text is
-          solid white (#FFFFFF) or <code>--color-text-dim</code> when disabled, both against the
-          <code>--color-cockpit-panel-raised</code>/<code>--color-cockpit-panel</code> fills --
-          contrast ratios ~14.9:1 (enabled) and ~3.4:1 (disabled, which is expected and matches
-          Material's own disabled-content convention of not meeting AA since the state itself is the
-          signal, not the text).
+          <strong>SAVE</strong> (Saira Condensed 800, SIL OFL 1.1, 38px/4px tracking, stepped down
+          on one line at large text; never a fixed height, 48px floor): armed = #BF360C / #0A0E17
+          135° 10px stripes, orange face #FF5722 with #FF8A50 top and #BF360C 8px base; disabled
+          (no audio yet, exporting, live running) = smooth #263044 frame, #1A2234 face, muted text.
+          Second line: the real buffered time, floored (&ldquo;the last 18 min&rdquo;, seconds below
+          one minute, &ldquo;Buffer full · 30 min&rdquo; when full, &ldquo;Writing to disk…&rdquo;
+          while exporting). <strong>LIVE</strong> swaps to &ldquo;Save &amp; end&rdquo; with an
+          elapsed clock live region while forward recording runs. Targets are at least 48px; text at
+          200% grows controls and scrolls (one scroll viewport) instead of clipping.
         </div>
       </div>
 
@@ -1740,10 +1511,10 @@
 
   <!-- Interactive JavaScript Engine -->
   <script>
-    // VU Meter Generator
+    // VU Meter Generator (20 flat segments, matches DashboardChassis.kt)
     const vuRack = document.getElementById('vu-rack-bars');
     const vuDbText = document.getElementById('vu-db-readout');
-    const totalBars = 22;
+    const totalBars = 20;
     const bars = [];
 
     for (let i = 0; i < totalBars; i++) {
@@ -1756,9 +1527,9 @@
     let currentState = 'RECORDING';
 
     function updateVu() {
-      if (currentState !== 'RECORDING') {
-        bars.forEach(b => { b.style.height = '15%'; b.className = 'vu-led-seg'; });
-        vuDbText.innerText = currentState === 'PAUSED' ? 'PAUSED' : 'MUTED';
+      if (currentState !== 'RECORDING' && currentState !== 'OVERFLOW') {
+        bars.forEach(b => { b.className = 'vu-led-seg'; });
+        vuDbText.innerText = currentState === 'PAUSED' ? 'NO SIGNAL' : 'NO SIGNAL';
         return;
       }
 
@@ -1771,12 +1542,10 @@
 
       bars.forEach((bar, idx) => {
         if (idx < activeCount) {
-          bar.style.height = `${30 + (idx / totalBars) * 70}%`;
-          if (idx < 14) bar.className = 'vu-led-seg active-green';
-          else if (idx < 19) bar.className = 'vu-led-seg active-amber';
-          else bar.className = 'vu-led-seg active-red';
+          if (idx >= 17) bar.className = 'vu-led-seg active-red';
+          else if (idx >= 13) bar.className = 'vu-led-seg active-amber';
+          else bar.className = 'vu-led-seg active-green';
         } else {
-          bar.style.height = '15%';
           bar.className = 'vu-led-seg';
         }
       });
@@ -1784,55 +1553,64 @@
 
     setInterval(updateVu, 80);
 
+    // v3 state table: real copy per state (the paused line is only valid because the engine pauses
+    // solely when another app silences the microphone and resumes automatically).
+    const SIM_STATES = {
+      RECORDING: { tone: 'rec', title: 'Recording', sub: 'Armed and active', on: true, buffered: 18,
+        note: 'Turning off erases the audio in memory.' },
+      PAUSED: { tone: 'pause', title: 'Paused', sub: 'Microphone in use', on: true, buffered: 18,
+        note: 'Recording is paused because another app is using the microphone. Recording will resume automatically once the microphone is free.' },
+      IDLE: { tone: '', title: 'Standby', sub: 'Disarmed', on: false, buffered: 0,
+        note: 'Nothing is being recorded and there is no audio in memory.' },
+      OVERFLOW: { tone: 'rec', title: 'Recording', sub: 'Armed and active', on: true, buffered: null,
+        note: 'Turning off erases the audio in memory.' },
+    };
+    const TONE_COLOR = { rec: 'var(--color-nvis-green)', pause: 'var(--color-caution-amber)', '': 'var(--color-text-muted)' };
+
+    // Buffered time, 30-segment tape and the SAVE second line, all from one number.
+    function renderMemory() {
+      const cap = (typeof currentRetentionMinutes === 'number') ? currentRetentionMinutes : 30;
+      const st = SIM_STATES[currentState] || SIM_STATES.RECORDING;
+      const minutes = st.buffered === null ? cap : Math.min(st.buffered, cap);
+      const pad = n => String(n).padStart(2, '0');
+      const big = document.getElementById('tape-time-readout');
+      big.innerText = `${pad(minutes)}:00`;
+      big.classList.toggle('empty', minutes === 0);
+      document.getElementById('tape-cap-readout').innerText = `/ ${pad(cap)}:00`;
+      const lit = Math.floor(minutes * 30 / cap);
+      document.querySelectorAll('#v3-tape span').forEach((el, i) => el.classList.toggle('lit', i < lit));
+      const face = document.getElementById('save-face');
+      const frame = document.getElementById('save-hazard');
+      const caption = document.getElementById('save-caption');
+      const armed = minutes > 0;
+      face.disabled = !armed;
+      frame.classList.toggle('off', !armed);
+      caption.innerText = !armed ? 'No audio yet' : (minutes >= cap ? `Buffer full · ${cap} min` : `the last ${minutes} min`);
+    }
+
     // State Handler
     function setSimState(state) {
       currentState = state;
       document.querySelectorAll('.state-btn').forEach(btn => btn.classList.remove('active'));
-      
+      event && event.target && event.target.classList && event.target.classList.add('active');
+      const st = SIM_STATES[state];
       const led = document.getElementById('annunciator-led');
       const title = document.getElementById('annunciator-title');
-      const sub = document.getElementById('annunciator-sub');
-      const rbfTag = document.getElementById('rbf-standby-tag');
-      const annunciatorBox = document.getElementById('annunciator-active-box');
-      const knob = document.getElementById('switch-knob');
       const sw = document.getElementById('engine-switch');
-
-      if (state === 'RECORDING') {
-        event && event.target && event.target.classList.add('active');
-        led.style.background = 'var(--color-nvis-green)';
-        led.style.boxShadow = '0 0 10px var(--color-nvis-green-glow)';
-        title.innerText = 'RECORDER ARMED & RUNNING';
-        title.style.color = 'var(--color-nvis-green)';
-        sub.innerText = 'CH-01 · 16.0 kHz PCM · VOLATILE RAM';
-        rbfTag.style.display = 'none';
-        annunciatorBox.style.display = 'flex';
-        knob.style.transform = 'translateX(20px)';
-        sw.style.background = 'var(--color-flight-orange)';
-      } else if (state === 'PAUSED') {
-        event && event.target && event.target.classList.add('active');
-        led.style.background = 'var(--color-caution-amber)';
-        led.style.boxShadow = '0 0 10px var(--color-caution-amber-glow)';
-        title.innerText = '▲ MASTER CAUTION: MIC BUSY';
-        title.style.color = 'var(--color-caution-amber)';
-        sub.innerText = 'PHONE CALL IN PROGRESS · GAP PRESERVED';
-        rbfTag.style.display = 'none';
-        annunciatorBox.style.display = 'flex';
-      } else if (state === 'IDLE') {
-        event && event.target && event.target.classList.add('active');
-        rbfTag.style.display = 'flex';
-        refitRbfTag();
-        annunciatorBox.style.display = 'none';
-      } else if (state === 'OVERFLOW') {
-        event && event.target && event.target.classList.add('active');
-        led.style.background = 'var(--color-flight-orange)';
-        title.innerText = 'BUFFER SATURATED // ROLLING';
-        title.style.color = 'var(--color-flight-orange)';
-        sub.innerText = 'OVERWRITING OLDEST AUDIO IN RAM';
-      }
+      led.style.background = TONE_COLOR[st.tone];
+      title.style.color = TONE_COLOR[st.tone];
+      title.innerText = st.title;
+      document.getElementById('annunciator-sub').innerText = st.sub;
+      document.getElementById('annunciator-note').innerText = st.note;
+      sw.className = `v3-switch${st.on ? ' on' : ''}${st.tone ? ' ' + st.tone : ''}`;
+      sw.setAttribute('aria-checked', String(st.on));
+      const rbfTag = document.getElementById('rbf-standby-tag');
+      if (state === 'IDLE') { rbfTag.style.display = 'flex'; refitRbfTag(); } else { rbfTag.style.display = 'none'; }
+      renderMemory();
     }
 
     function toggleEngineState() {
-      if (currentState === 'RECORDING') {
+      if (currentState === 'RECORDING' || currentState === 'PAUSED' || currentState === 'OVERFLOW') {
         setSimState('IDLE');
       } else {
         setSimState('RECORDING');
@@ -2028,11 +1806,8 @@
       const totalBytes = currentRetentionMinutes * 60 * bytesPerSec;
       const totalMB = (totalBytes / (1024 * 1024)).toFixed(1);
 
-      // Update Cockpit Tape Readout
-      const tapeTimeEl = document.getElementById('tape-time-readout');
-      if (tapeTimeEl) {
-        tapeTimeEl.innerText = `${currentRetentionMinutes - 1}:54 / ${currentRetentionMinutes}:00 (${totalMB} MB)`;
-      }
+      // Update Cockpit buffered time / tape / SAVE caption
+      if (typeof renderMemory === 'function') renderMemory();
 
       // Update Settings Window & Memory Tag
       const winText = document.getElementById('settings-window-text');
@@ -2051,17 +1826,8 @@
       }
     }
 
-    // Snapshot Trigger
+    // Snapshot Trigger (SAVE keeps its face; the prototype only vibrates)
     function triggerSnapshotSave() {
-      const btn = document.getElementById('main-lookback-btn');
-      if (btn) {
-        btn.style.background = 'linear-gradient(135deg, #10B981 0%, #065F46 100%)';
-        btn.innerHTML = `<span>✅ SNAPSHOT SAVED (${currentRetentionMinutes} MIN)</span>`;
-        setTimeout(() => {
-          btn.style.background = '';
-          btn.innerHTML = `<span id="lookback-btn-text">💾 EXTRACT PAST ${currentRetentionMinutes} MIN (.M4A)</span>`;
-        }, 2200);
-      }
       if (navigator.vibrate) navigator.vibrate([20, 50, 20]);
     }
 

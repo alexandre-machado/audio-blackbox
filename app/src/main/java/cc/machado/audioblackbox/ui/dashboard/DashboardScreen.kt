@@ -1,8 +1,5 @@
 package cc.machado.audioblackbox.ui.dashboard
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,36 +14,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -60,7 +48,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,41 +61,25 @@ import cc.machado.audioblackbox.export.ErrorLogEntry
 import cc.machado.audioblackbox.export.ErrorLogSeverity
 import cc.machado.audioblackbox.export.ExportFailureReason
 import cc.machado.audioblackbox.ui.ScreenHeader
-import cc.machado.audioblackbox.ui.dashboardTagLabelRes
-import cc.machado.audioblackbox.ui.forwardActionResources
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
-import cc.machado.audioblackbox.ui.theme.AvionicsGreenGlow
-import cc.machado.audioblackbox.ui.theme.AvionicsLabelValueRow
 import cc.machado.audioblackbox.ui.theme.AvionicsModal
-import cc.machado.audioblackbox.ui.theme.AvionicsPanelButton
-import cc.machado.audioblackbox.ui.theme.AvionicsPanelButtonRow
 import cc.machado.audioblackbox.ui.theme.AvionicsTag
-import cc.machado.audioblackbox.ui.theme.CARD_INNER_PADDING
-import cc.machado.audioblackbox.ui.theme.CARD_SHAPE
-import cc.machado.audioblackbox.ui.theme.CautionAmber
-import cc.machado.audioblackbox.ui.theme.CautionAmberGlow
 import cc.machado.audioblackbox.ui.theme.CockpitBorder
-import cc.machado.audioblackbox.ui.theme.CockpitBorderStrong
-import cc.machado.audioblackbox.ui.theme.CockpitPanel
 import cc.machado.audioblackbox.ui.theme.CockpitSlate
 import cc.machado.audioblackbox.ui.theme.FlightOrange
-import cc.machado.audioblackbox.ui.theme.FlightTapeRulerTrack
-import cc.machado.audioblackbox.ui.theme.PulsingDot
 import cc.machado.audioblackbox.ui.theme.RADIUS_SM
 import cc.machado.audioblackbox.ui.theme.RemoveBeforeFlightTag
 import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
 import cc.machado.audioblackbox.ui.theme.SECTION_SPACING
 import cc.machado.audioblackbox.ui.theme.TelemetryCyan
-import cc.machado.audioblackbox.ui.theme.TextDim
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextStencil
 import cc.machado.audioblackbox.ui.theme.WarningRed
 import cc.machado.audioblackbox.ui.theme.WarningRedGlow
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * Hosts [DashboardViewModel] and renders [DashboardScreen] against its live state. The seam
@@ -187,16 +158,20 @@ fun DashboardScreen(
         EngineCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
+            // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted inside this
+            // card's slot (see [EngineCard]), and while it is dragged it has to be able to travel
+            // over whatever is below it. Issue #543 moved Save and Live back out of the chassis, so
+            // they are now ordinary later siblings the tag must paint over (and stay hit-testable
+            // above) mid-drag, together with the outcome notices. Nothing moves: zIndex only
+            // reorders drawing and hit-testing.
+            modifier = Modifier.zIndex(1f),
+        )
+        // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
+        SaveAndLiveControls(
+            uiState = uiState,
             onSaveRecent = onSaveRecent,
             onStartForwardRecording = onStartForwardRecording,
             onStopForwardRecording = onStopForwardRecording,
-            // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted inside this
-            // card's slot (see [EngineCard]), and while it is dragged it has to be able to travel
-            // over whatever is below it. Issue #335 folded Save/forward-recording into this card
-            // itself, so the only later siblings left are SaveOutcomeNotice/ForwardOutcomeNotice
-            // below -- they are still ordinary Column items the tag must be able to paint over
-            // mid-drag. Nothing moves: zIndex only reorders drawing and hit-testing.
-            modifier = Modifier.zIndex(1f),
         )
         if (errorLogUiState.hasCrashOrErrorEntries) {
             DurableErrorLogCard(
@@ -274,7 +249,7 @@ private class RbfTagReturn {
  * scroll and the overlay is not re-laid-out for one: the tag scrolls with the card because it is
  * inside the same scrolling Column, not because anything recomputes per frame.
  */
-private class RbfOverlaySlot {
+internal class RbfOverlaySlot {
     private var host: LayoutCoordinates? = null
     private var anchor: LayoutCoordinates? = null
 
@@ -368,9 +343,6 @@ private fun BoxScope.RbfTagOverlay(
 private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
-    onSaveRecent: () -> Unit,
-    onStartForwardRecording: () -> Unit,
-    onStopForwardRecording: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -380,9 +352,6 @@ private fun EngineCard(
         EngineChassisCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
-            onSaveRecent = onSaveRecent,
-            onStartForwardRecording = onStartForwardRecording,
-            onStopForwardRecording = onStopForwardRecording,
             rbfSlot = rbfSlot,
         )
 
@@ -414,455 +383,6 @@ private fun EngineCard(
             tagReturn.hasBeenAway = true
         }
     }
-}
-
-@Composable
-private fun EngineChassisCard(
-    uiState: DashboardUiState,
-    onToggleEngine: () -> Unit,
-    onSaveRecent: () -> Unit,
-    onStartForwardRecording: () -> Unit,
-    onStopForwardRecording: () -> Unit,
-    rbfSlot: RbfOverlaySlot,
-) {
-    val status = uiState.captureStatus
-    val (annunciatorTitleRes, annunciatorSubRes) = when (status) {
-        is CaptureStatus.Idle -> R.string.dashboard_annunciator_standby to R.string.dashboard_annunciator_standby_sub
-        is CaptureStatus.Recording -> R.string.dashboard_annunciator_armed to R.string.dashboard_annunciator_armed_sub
-        is CaptureStatus.Paused -> R.string.dashboard_annunciator_paused to R.string.dashboard_annunciator_paused_sub
-        is CaptureStatus.Error -> R.string.dashboard_annunciator_error to R.string.dashboard_annunciator_error_sub
-    }
-    val (labelRes, explanationRes) = when (status) {
-        is CaptureStatus.Idle -> R.string.dashboard_status_idle to R.string.dashboard_idle_explanation
-        is CaptureStatus.Recording -> R.string.dashboard_status_recording to R.string.dashboard_recording_explanation
-        is CaptureStatus.Paused -> R.string.dashboard_status_paused to R.string.dashboard_paused_explanation
-        is CaptureStatus.Error -> R.string.dashboard_status_error to status.reason.toUserMessageRes()
-    }
-    val label = stringResource(labelRes)
-    val explanation = stringResource(explanationRes)
-    val announcement = stringResource(R.string.dashboard_status_announcement, label)
-
-    AvionicsCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = announcement
-            },
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            // Chassis Header / Data Plate Bar
-            AvionicsCardHeaderBar(
-                label = stringResource(R.string.dashboard_card_annunciator_label),
-                tag = {
-                    // Derived from the active QualityPreset (issue #334) -- was a fixed
-                    // "16.0 kHz PCM" string that never changed with the selected preset. Issue
-                    // #337: this reads the dashboard's own short form (channel word abbreviated to
-                    // one letter), not Settings' specLabelRes() -- the full word overflowed this
-                    // tag's tighter width budget on-device. See
-                    // QualityPreset.dashboardTagLabelRes().
-                    AvionicsTag(text = stringResource(uiState.qualityPreset.dashboardTagLabelRes()))
-                },
-            )
-
-            // Korry-Style Annunciator Switch Status
-            Surface(
-                shape = RoundedCornerShape(RADIUS_SM),
-                color = CockpitSlate,
-                border = BorderStroke(1.5.dp, CockpitBorderStrong),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (status is CaptureStatus.Recording) {
-                            PulsingDot(color = AvionicsGreen, size = 10.dp)
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .background(statusColor(status), CircleShape),
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = stringResource(annunciatorTitleRes),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.05.sp,
-                                color = statusColor(status),
-                            )
-                            Text(
-                                text = stringResource(annunciatorSubRes),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = TextMuted,
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = uiState.engineSwitch.checked,
-                        onCheckedChange = { onToggleEngine() },
-                        enabled = uiState.engineSwitch.enabled,
-                        modifier = Modifier.testTag(ENGINE_SWITCH_TEST_TAG),
-                    )
-                }
-            }
-
-            // VU Meter Recessed Rack -- also the REMOVE BEFORE FLIGHT tag's anchor: the tag is laid
-            // over this rack rather than sitting above it in the flow, so it costs the card no
-            // height and the rack cannot be reflowed by it appearing or disappearing.
-            Surface(
-                shape = RoundedCornerShape(RADIUS_SM),
-                color = CockpitSlate,
-                border = BorderStroke(1.dp, CockpitBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned(rbfSlot::onAnchor),
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_card_vu_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = TextMuted,
-                        )
-                        Text(
-                            text = uiState.inputLevel.let { level ->
-                                if (level <= 0f) {
-                                    stringResource(R.string.dashboard_mic_level_no_signal)
-                                } else {
-                                    stringResource(R.string.dashboard_mic_level_dbfs, dbfsFor(level))
-                                }
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    MicLevelMeter(level = uiState.inputLevel)
-                }
-            }
-
-            // FDR Flight Tape / Circular Buffer Visualizer
-            BufferRamVisualizer(uiState)
-
-            // Action Panel -- issue #335: the two card-level primary actions (Save the lookback
-            // buffer; start/stop live forward recording), as an aviation-panel button pair rather
-            // than the two full-sentence `Button`s that used to live in their own cards below this
-            // one (`SaveSection`/`ForwardRecordingSection`, removed). See [ActionPanelRow] for every
-            // state each button carries forward from those.
-            ActionPanelRow(
-                uiState = uiState,
-                onSaveRecent = onSaveRecent,
-                onStartForwardRecording = onStartForwardRecording,
-                onStopForwardRecording = onStopForwardRecording,
-            )
-
-            if (explanation.isNotEmpty()) {
-                Text(
-                    text = explanation,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (status is CaptureStatus.Error && status.message.isNotBlank()) {
-                Text(
-                    text = status.message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-    }
-}
-
-/**
- * Segmented meter driven by the microphone's real peak level (issue #175).
- *
- * [level] comes from [cc.machado.audioblackbox.audio.AudioLevel.peakLevel] over the PCM actually
- * captured. It previously came from an `infiniteRepeatable` animation swinging 0.25..0.75 next to
- * a hardcoded "45%", which meant the meter reported a healthy signal whether or not the microphone
- * was hearing anything -- including while capture was silenced by another app.
- *
- * A short `animateFloatAsState` smooths the bar between measurements. That is presentation only:
- * it interpolates towards a value the microphone really produced and settles on it, unlike the
- * previous animation, which *was* the value. Zero must therefore be reachable and visibly empty --
- * `activeSegments` floors rather than coercing to a minimum of 1, so silence shows no lit segment
- * at all.
- */
-@Composable
-private fun MicLevelMeter(
-    level: Float,
-    modifier: Modifier = Modifier,
-    segmentCount: Int = 20,
-) {
-    val smoothedLevel by animateFloatAsState(
-        targetValue = level.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 120, easing = LinearEasing),
-        label = "mic-level",
-    )
-
-    val activeSegments = (smoothedLevel * segmentCount).toInt().coerceIn(0, segmentCount)
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (i in 0 until segmentCount) {
-            val isActive = i < activeSegments
-            val color = if (isActive) {
-                if (i >= (segmentCount * 0.85f).toInt()) {
-                    WarningRed
-                } else if (i >= (segmentCount * 0.65f).toInt()) {
-                    CautionAmber
-                } else {
-                    AvionicsGreen
-                }
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(color),
-            )
-        }
-    }
-}
-
-@Composable
-private fun BufferRamVisualizer(uiState: DashboardUiState) {
-    val bufferedMin = uiState.bufferedMillis.toFloat() / 60_000f
-    val capacityMin = uiState.capacityMillis.toFloat() / 60_000f
-    val percentage = if (capacityMin > 0f) ((bufferedMin / capacityMin) * 100f).toInt().coerceIn(0, 100) else 0
-    val fraction = if (uiState.capacityMillis > 0) {
-        (uiState.bufferedMillis.toFloat() / uiState.capacityMillis.toFloat()).coerceIn(0f, 1f)
-    } else 0f
-
-    val bufferedLabel = formatMillisAsClock(uiState.bufferedMillis)
-    val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
-    val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
-
-    Surface(
-        shape = RoundedCornerShape(RADIUS_SM),
-        color = CockpitSlate,
-        border = BorderStroke(1.dp, CockpitBorder),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            // Issue #342: was a bare Row(fillMaxWidth, SpaceBetween) with neither Text weighted,
-            // so pt-BR's longer label ("RETENÇÃO DO BUFFER CIRCULAR", 27 chars) collided with the
-            // value at the app's smallest supported width. AvionicsLabelValueRow (issue #337/#342)
-            // is the shared fix: the label yields (wraps, then ellipsizes) before the value can be
-            // pushed off the card; the value itself never wraps or truncates.
-            //
-            // Locale.US is deliberate here, not the same bug as the overflow: every other
-            // numeric-format call site in this app (RecorderNotification's elapsed clock,
-            // DashboardFormat/GalleryFormat's clocks and file sizes) also formats through
-            // Locale.US, as a consistent avionics-instrument numeric style independent of the
-            // device locale -- the "12.3 / 30 min" decimal point reads the same way "02:34" does
-            // elsewhere on this screen. Switching only this one call site to the default locale
-            // would make this row's decimal separator disagree with every other number on the same
-            // screen in pt-BR, which is a worse inconsistency than the one being fixed. Unifying
-            // all of them onto locale-aware formatting is a real option but is a repo-wide decision
-            // (it touches RecorderNotification, DashboardFormat and GalleryFormat too), not one
-            // scoped to this row -- left as a follow-up rather than done partially and silently
-            // here.
-            AvionicsLabelValueRow(
-                label = stringResource(R.string.dashboard_card_tape_label),
-                value = String.format(Locale.US, "%.1f / %.0f min (%d%%)", bufferedMin, capacityMin, percentage),
-            )
-
-            Box(modifier = Modifier.semantics { contentDescription = progressCd }) {
-                FlightTapeRulerTrack(fraction = fraction)
-            }
-
-            Text(
-                text = stringResource(R.string.dashboard_buffer_ram_explanation),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private fun statusColor(status: CaptureStatus): Color = when (status) {
-    is CaptureStatus.Idle -> TextDim
-    is CaptureStatus.Paused -> CautionAmber
-    is CaptureStatus.Error -> WarningRed
-    is CaptureStatus.Recording -> AvionicsGreen
-}
-
-/**
- * Issue #335's aviation-panel button pair, replacing the two full-sentence `Button`s that used to
- * live in their own cards below [EngineChassisCard] (`SaveSection`/`ForwardRecordingSection`,
- * removed by this change along with the cards themselves). Every state-dependent affordance those
- * two carried moves here unchanged:
- * - Save: enabled only once the buffer holds audio and no export is already running, an
- *   in-progress spinner while exporting, and a caption that always shows the relevant buffer
- *   duration (buffered so far, or full-buffer capacity once the ring is full).
- * - Live: starts forward recording when idle, or stops it and shows the elapsed clock while it
- *   runs -- one control whose label/caption/LED change with state, not two controls (see
- *   [AvionicsPanelButton]'s doc).
- *
- * The owner's addition to #335: the Live LED pulses in [FlightOrange] for exactly as long as
- * forward recording is active, the same way the annunicator's own LED pulses in [AvionicsGreen]
- * for exactly as long as the buffer is capturing -- both now share [PulsingDot] rather than each
- * carrying a private copy of that animation.
- *
- * `dashboard_save_button_cd_full`/`_partial` (issue #66) and `dashboard_forward_start_button`/
- * `dashboard_forward_stop_button` -- the full-sentence strings the two old buttons used to render
- * as their visible text -- are unchanged in meaning, only repurposed as [AvionicsPanelButton]'s
- * `contentDescription`: the panel label shortens for the physical-switch framing, the accessible
- * name does not.
- */
-@Composable
-internal fun ActionPanelRow(
-    uiState: DashboardUiState,
-    onSaveRecent: () -> Unit,
-    onStartForwardRecording: () -> Unit,
-    onStopForwardRecording: () -> Unit,
-) {
-    var lastSaveClickTime by remember { mutableLongStateOf(0L) }
-    val isExporting = uiState.saveState is SaveUiState.Exporting
-    val canSave = uiState.canSave
-    val isSavingToLive = uiState.forwardRecordingState is ForwardRecordingUiState.Recording
-    val bufferedClock = formatMillisAsClock(uiState.bufferedMillis)
-    val capacityMinutes = (uiState.capacityMillis / 60_000L).toInt()
-
-    val saveLabel = if (isExporting) {
-        stringResource(R.string.dashboard_panel_save_saving_label)
-    } else {
-        stringResource(R.string.dashboard_panel_save_label)
-    }
-    val saveCaption = when (val activeCaption = activeSaveCaptionResource(isExporting, isSavingToLive)) {
-        null -> when {
-            uiState.bufferedMillis == 0L -> stringResource(R.string.dashboard_panel_save_caption_no_audio)
-            uiState.isBufferFull -> stringResource(R.string.dashboard_panel_save_caption_full, capacityMinutes)
-            else -> stringResource(R.string.dashboard_panel_save_caption_buffered, bufferedClock)
-        }
-        else -> stringResource(activeCaption)
-    }.uppercase()
-    val saveCd = when {
-        isExporting -> stringResource(R.string.dashboard_save_exporting_title)
-        isSavingToLive -> stringResource(R.string.dashboard_save_button_cd_live)
-        uiState.bufferedMillis == 0L -> stringResource(R.string.dashboard_save_disabled_no_audio)
-        uiState.isBufferFull -> stringResource(R.string.dashboard_save_button_cd_full, capacityMinutes)
-        else -> stringResource(R.string.dashboard_save_button_cd_partial, bufferedClock)
-    }
-
-    val forwardState = uiState.forwardRecordingState
-    val isForwardRecording = forwardState is ForwardRecordingUiState.Recording
-    // Non-null only while forward recording is live -- computed once so the caption and the
-    // accessibility announcement below format the same clock reading rather than risking two
-    // separate `formatMillisAsClock` calls drifting a frame apart.
-    val elapsedClock = (forwardState as? ForwardRecordingUiState.Recording)?.let {
-        formatMillisAsClock(it.elapsedMillis)
-    }
-    val liveAction = forwardActionResources(isForwardRecording)
-    val liveLabel = stringResource(liveAction.label)
-    // Issue #443: the engine's own countdown (null for Pro/Unknown, i.e. uncapped), shown only
-    // inside the final FREE_CAP_WARNING_MILLIS so the caption is not a permanent upsell.
-    val freeRemainingClock = (forwardState as? ForwardRecordingUiState.Recording)?.freeRemainingMillis
-        ?.takeIf { it < FREE_CAP_WARNING_MILLIS }
-        ?.let { formatMillisAsClock(it) }
-    val liveCaption = if (freeRemainingClock != null) {
-        stringResource(R.string.pro_remaining, freeRemainingClock)
-    } else if (elapsedClock != null) {
-        stringResource(R.string.dashboard_panel_live_caption_recording, elapsedClock)
-    } else {
-        stringResource(R.string.dashboard_panel_live_caption_idle)
-    }.uppercase()
-    // `@sec`'s PR #343 round-2 finding: the deleted `ForwardRecordingSection` exposed the ticking
-    // elapsed clock through its own `liveRegion = Polite` node (AGENTS.md §5), which this dropped --
-    // note issue #291's live-region finding does NOT excuse that: #291 is about a `RemoteViews`
-    // widget's *reflective* `setInt(..., "setAccessibilityLiveRegion", ...)` call being rejected by
-    // `RemoteViews.getMethod`'s `@RemotableViewMethod` allowlist, an Android-widget-specific
-    // restriction. This is a plain Compose `Modifier.semantics { liveRegion = ... }`, the same
-    // mechanism already in live use elsewhere on this same screen (the annunciator's own
-    // `liveRegion` a few lines up in `EngineChassisCard`, `SaveOutcomeNotice`,
-    // `ForwardOutcomeNotice`) -- #291 never touched that mechanism and has nothing to say about it.
-    // The live button's contentDescription therefore carries the elapsed announcement, not just the
-    // static action name, and only while recording -- restoring the original behaviour rather than
-    // adding a second announcing node.
-    val liveCd = if (elapsedClock != null) {
-        stringResource(
-            R.string.dashboard_forward_live_announcement,
-            if (freeRemainingClock != null) {
-                stringResource(R.string.pro_remaining_cd, freeRemainingClock)
-            } else {
-                stringResource(R.string.dashboard_forward_elapsed_cd, elapsedClock)
-            },
-            stringResource(liveAction.contentDescription),
-        )
-    } else {
-        stringResource(liveAction.contentDescription)
-    }
-
-    AvionicsPanelButtonRow(
-        saveLabel = saveLabel, liveLabel = liveLabel, saveInProgress = isExporting,
-        save = {
-            AvionicsPanelButton(
-                onClick = {
-                    val now = System.currentTimeMillis()
-                    if (now - lastSaveClickTime >= 500L) {
-                        lastSaveClickTime = now
-                        onSaveRecent()
-                    }
-                },
-                enabled = canSave,
-                caption = saveCaption,
-                ledColor = FlightOrange,
-                contentDescription = saveCd,
-                modifier = Modifier.testTag(SAVE_BUTTON_TEST_TAG),
-            )
-        },
-        live = {
-            AvionicsPanelButton(
-                onClick = if (isForwardRecording) onStopForwardRecording else onStartForwardRecording,
-                caption = liveCaption,
-                ledColor = FlightOrange,
-                pulsing = isForwardRecording,
-                contentDescription = liveCd,
-                modifier = Modifier
-                    .testTag(
-                        if (isForwardRecording) FORWARD_STOP_BUTTON_TEST_TAG else FORWARD_START_BUTTON_TEST_TAG,
-                    )
-                    .semantics { if (isForwardRecording) liveRegion = LiveRegionMode.Polite },
-            )
-        },
-    )
 }
 
 @Composable
