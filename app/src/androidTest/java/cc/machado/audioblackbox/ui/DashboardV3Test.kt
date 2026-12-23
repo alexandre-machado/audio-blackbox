@@ -49,11 +49,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.audio.CaptureState
+import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.export.ExportFailureReason
 import cc.machado.audioblackbox.ui.dashboard.DashboardScreen
 import cc.machado.audioblackbox.ui.dashboard.DashboardUiState
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
 import cc.machado.audioblackbox.ui.dashboard.ENGINE_SWITCH_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.FORWARD_STOP_BUTTON_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.ForwardRecordingUiState
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_TIME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
@@ -62,6 +66,7 @@ import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_TITLE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
+import cc.machado.audioblackbox.ui.dashboard.VU_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.CautionAmber
@@ -105,12 +110,14 @@ class DashboardV3Test {
         capture: CaptureState,
         bufferedMinutes: Int,
         save: SaveUiState = SaveUiState.Idle,
+        forward: ForwardRecordingUiState = ForwardRecordingUiState.Idle,
         level: Float = 0f,
     ): DashboardUiState = DashboardViewModel.mapUiState(
         captureState = capture,
         bufferedMillis = bufferedMinutes * 60_000L,
         capacityMinutes = 30,
         saveState = save,
+        forwardRecordingState = forward,
         inputLevel = level,
     )
 
@@ -169,20 +176,32 @@ class DashboardV3Test {
     }
 
     private fun settle() {
-        if (!composeRule.mainClock.autoAdvance) repeat(4) { composeRule.mainClock.advanceTimeByFrame() }
+        if (!composeRule.mainClock.autoAdvance) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.mainClock.advanceTimeBy(400L)
+            repeat(4) { composeRule.mainClock.advanceTimeByFrame() }
+        }
     }
+
+    /** Bottom edge of the dashboard's scroll viewport, in the same scaled dp as child bounds. */
+    private fun scrollViewportBottom(): Dp =
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .getUnclippedBoundsInRoot().bottom
 
     // ---- the four reference states ---------------------------------------------------------
 
     /**
-     * Oracle for #543/#546: on the two approved phone viewports, Save's entire striped frame is
-     * visible above navigation before any scroll, in every locale and every reference state.
-     * The pre-fix dashboard fails because Save begins below the first viewport.
+     * Oracle for #543/#546: on the two approved phone viewports (with status bar + 48dp 3-button
+     * navigation bar subtracted from available height), Save's entire striped frame is visible
+     * above navigation before any scroll, and header, status, switch, buffered-time digits
+     * (including `/ 30:00`) — plus the REMOVE BEFORE FLIGHT tag in Idle — sit whole above Save's
+     * top edge and inside the real scroll viewport. Fails if any of them clips behind pinned Save.
      */
     @Test
     fun saveIsWholeWithoutScrollingOnApprovedPhones() {
         composeRule.mainClock.autoAdvance = false
-        setPhone(width = 360.dp, height = 780.dp, fitToDevice = true)
+        val systemBarInsets = 24.dp + 48.dp
+        setPhone(width = 360.dp, height = 780.dp - systemBarInsets, fitToDevice = true)
         val locales = listOf("en", "pt-BR", "es", "fr", "de", "it").map(Locale::forLanguageTag)
         val states = listOf(
             "recording" to fixture(CaptureState.Recording, 18, level = 0.62f),
@@ -190,8 +209,10 @@ class DashboardV3Test {
             "empty" to fixture(CaptureState.Recording, 0, level = 0.21f),
             "idle" to fixture(CaptureState.Idle, 0),
         )
-        for ((width, height) in listOf(360.dp to 780.dp, 411.dp to 731.dp)) {
-            // Recreate the window at the second size; the content state stays driven by the mapper.
+        for ((width, height) in listOf(
+            360.dp to (780.dp - systemBarInsets),
+            411.dp to (731.dp - systemBarInsets),
+        )) {
             if (width == 411.dp) composeRule.runOnIdle {
                 phoneWidth.value = width
                 phoneHeight.value = height
@@ -206,6 +227,12 @@ class DashboardV3Test {
                     val root = composeRule.onRoot().getUnclippedBoundsInRoot()
                     val barTop = composeRule.onNodeWithTag(FLOATING_BOTTOM_BAR_TEST_TAG)
                         .getUnclippedBoundsInRoot().top
+                    val viewportBottom = scrollViewportBottom()
+                    assertTrue(
+                        "$case: scroll viewport extends behind Save: viewport=$viewportBottom, saveTop=${frame.top}",
+                        viewportBottom <= frame.top + 1.dp,
+                    )
+                    val visibleBottom = minOf(frame.top, viewportBottom)
                     val titleRes = when (name) {
                         "paused" -> R.string.dashboard_state_paused_title
                         "idle" -> R.string.dashboard_state_idle_title
@@ -216,16 +243,39 @@ class DashboardV3Test {
                         composeRule.onNodeWithText(str(titleRes).uppercase()),
                         composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true),
                     )) {
+                        node.assertIsDisplayed()
                         val bounds = node.getUnclippedBoundsInRoot()
-                        assertTrue("$case: header, state or switch needs scrolling: $bounds", bounds.top >= root.top && bounds.bottom <= barTop)
+                        assertTrue(
+                            "$case: header, state or switch clipped or behind Save: $bounds, visibleBottom=$visibleBottom",
+                            bounds.top >= root.top && bounds.bottom <= visibleBottom,
+                        )
                     }
-                    if (width == 360.dp) {
-                        val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+                    if (name == "idle") {
+                        val tag = composeRule.onNodeWithText(rbfText())
+                        tag.assertIsDisplayed()
+                        val tagBounds = tag.getUnclippedBoundsInRoot()
+                        assertTrue(
+                            "$case: RBF tag clipped or behind Save: $tagBounds, visibleBottom=$visibleBottom",
+                            tagBounds.top >= root.top && tagBounds.bottom <= visibleBottom,
+                        )
+                        val memoryBounds = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
                             .getUnclippedBoundsInRoot()
                         assertTrue(
-                            "$case: full memory well needs scrolling: $memory, barTop=$barTop",
-                            memory.top >= root.top && memory.bottom <= barTop,
+                            "$case: RBF tag must sit above Audio in memory in Idle: tag=$tagBounds, memory=$memoryBounds",
+                            tagBounds.bottom <= memoryBounds.top,
                         )
+                    } else {
+                        for (node in listOf(
+                            composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true),
+                            composeRule.onNodeWithText("/ 30:00"),
+                        )) {
+                            node.assertIsDisplayed()
+                            val bounds = node.getUnclippedBoundsInRoot()
+                            assertTrue(
+                                "$case: time digits or / 30:00 clipped or behind Save: $bounds, visibleBottom=$visibleBottom",
+                                bounds.top >= root.top && bounds.bottom <= visibleBottom,
+                            )
+                        }
                     }
                     assertTrue("$case: Save frame is clipped horizontally: $frame", frame.left >= root.left && frame.right <= root.right)
                     assertTrue("$case: Save starts above the window: $frame", frame.top >= root.top)
@@ -233,6 +283,102 @@ class DashboardV3Test {
                     composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).assertIsDisplayed()
                 }
             }
+        }
+    }
+
+    /**
+     * Oracle: with Save and Live pinned on approved phone viewports (minus status + 48dp 3-button
+     * nav insets), entering Save Success or Save Error automatically brings the full notice (title
+     * and action buttons) into view above Save without manual scrolling — once per new outcome,
+     * without overriding a user who scrolls back up afterwards.
+     */
+    @Test
+    fun saveOutcomesBecomeVisibleWithoutManualScrolling() {
+        val systemBarInsets = 24.dp + 48.dp
+        state.value = fixture(CaptureState.Paused, 18)
+        setPhone(width = 360.dp, height = 780.dp - systemBarInsets, fitToDevice = true)
+        composeRule.waitForIdle()
+
+        val errorState = SaveUiState.Error(
+            reason = ExportFailureReason.SINK_OPEN_FAILED,
+            message = "MediaStore insert rejected",
+            timestampMillis = 1_755_000_000_000L,
+            bufferedMillis = 18 * 60_000L,
+            capacityMillis = 30 * 60_000L,
+            qualityPreset = QualityPreset.DEFAULT,
+        )
+
+        for ((width, height) in listOf(
+            360.dp to (780.dp - systemBarInsets),
+            411.dp to (731.dp - systemBarInsets),
+        )) {
+            val case = "$width x $height"
+            composeRule.runOnIdle {
+                phoneWidth.value = width
+                phoneHeight.value = height
+                state.value = fixture(CaptureState.Paused, 18)
+            }
+            composeRule.waitForIdle()
+
+            // Save Success: appears below the fold, auto-scrolls into view without performScrollTo.
+            composeRule.runOnIdle {
+                state.value = fixture(
+                    CaptureState.Paused,
+                    18,
+                    save = SaveUiState.Success("blackbox_2026-12-23_10-00-00_18min.m4a"),
+                )
+            }
+            composeRule.waitForIdle()
+            val rootTop = composeRule.onRoot().getUnclippedBoundsInRoot().top
+            val visibleBottomSuccess = minOf(
+                composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top,
+                scrollViewportBottom(),
+            )
+            for (text in listOf(
+                str(R.string.dashboard_save_success_title),
+                str(R.string.dashboard_save_notice_dismiss),
+            )) {
+                val node = composeRule.onNodeWithText(text)
+                node.assertIsDisplayed()
+                val bounds = node.getUnclippedBoundsInRoot()
+                assertTrue(
+                    "$case / success: \"$text\" not whole above Save: $bounds, visibleBottom=$visibleBottomSuccess",
+                    bounds.top >= rootTop && bounds.bottom <= visibleBottomSuccess,
+                )
+            }
+
+            // Reset to Idle, then enter Save Error: title and all four action buttons must be whole.
+            composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18) }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18, save = errorState) }
+            composeRule.waitForIdle()
+            val visibleBottomError = minOf(
+                composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top,
+                scrollViewportBottom(),
+            )
+            for (text in listOf(
+                str(R.string.dashboard_save_error_title),
+                str(R.string.dashboard_error_action_copy),
+                str(R.string.dashboard_error_action_share),
+                str(R.string.dashboard_save_notice_dismiss),
+                str(R.string.dashboard_error_action_retry),
+            )) {
+                val node = composeRule.onNodeWithText(text)
+                node.assertIsDisplayed()
+                val bounds = node.getUnclippedBoundsInRoot()
+                assertTrue(
+                    "$case / error: \"$text\" not whole above Save: $bounds, visibleBottom=$visibleBottomError",
+                    bounds.top >= rootTop && bounds.bottom <= visibleBottomError,
+                )
+            }
+
+            // Scrolling back up must survive later recompositions with the same outcome.
+            composeRule.onNodeWithText(str(R.string.app_name)).performScrollTo()
+            composeRule.runOnIdle {
+                state.value = state.value.copy(bufferedMillis = state.value.bufferedMillis + 500L)
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()
         }
     }
 
@@ -454,6 +600,79 @@ class DashboardV3Test {
     }
 
     /**
+     * Oracle: at 360x640dp and 200% text in all six locales, active Live recording keeps its stop
+     * title ("SAVE & END" / "SPEICHERN & BEENDEN" / ...), Save's live caption ("Saving live") and
+     * the free-cap countdown (`pro_remaining`) whole, inside their buttons and clear of the bar.
+     * Runs on a manual clock because the active Live lamp pulses continuously (`PulsingDot`).
+     */
+    @Test
+    fun liveRecordingIsWholeAndReachableAt200PercentInEverySupportedLocale() {
+        composeRule.mainClock.autoAdvance = false
+        fontScale.floatValue = 2f
+        setPhone()
+        val locales = listOf("en", "pt-BR", "es", "fr", "de", "it").map(Locale::forLanguageTag)
+        val states = listOf(
+            "live" to fixture(
+                CaptureState.Paused,
+                18,
+                forward = ForwardRecordingUiState.Recording("live.aac", elapsedMillis = 74_000L),
+            ),
+            "live free cap" to fixture(
+                CaptureState.Paused,
+                18,
+                forward = ForwardRecordingUiState.Recording(
+                    "live.aac",
+                    elapsedMillis = 115L * 60_000L,
+                    freeRemainingMillis = 5L * 60_000L,
+                ),
+            ),
+        )
+        for (tag in locales) {
+            for ((name, ui) in states) {
+                composeRule.runOnIdle { locale.value = tag; state.value = ui }
+                settle()
+                val case = "${tag.toLanguageTag()}/$name"
+                val save = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
+                save.assertIsNotEnabled()
+                assertEquals(
+                    str(R.string.dashboard_panel_save_caption_live),
+                    composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true)
+                        .textLayout().layoutInput.text.text,
+                )
+                assertSaveWhole(case)
+
+                val live = composeRule.onNodeWithTag(FORWARD_STOP_BUTTON_TEST_TAG)
+                live.performScrollTo()
+                live.assertIsDisplayed()
+                val box = live.getUnclippedBoundsInRoot()
+                val root = composeRule.onRoot().getUnclippedBoundsInRoot()
+                assertTrue("$case: Live stop leaves the window: $box", box.left >= root.left && box.right <= root.right)
+                assertClearOfBar("$case: Live stop", box.bottom)
+                assertTrue("$case: Live stop is under 48dp tall", box.bottom - box.top >= 48.dp)
+
+                val stopTitle = composeRule.onNodeWithText(
+                    str(R.string.dashboard_panel_live_stop_label).uppercase(),
+                    useUnmergedTree = true,
+                )
+                assertNoMidWordBreak("$case: Live stop label", stopTitle.textLayout())
+                assertInside("$case: Live stop label", stopTitle.getUnclippedBoundsInRoot(), box)
+
+                val expectedCaption = if (name == "live free cap") {
+                    str(R.string.pro_remaining, "05:00")
+                } else {
+                    str(R.string.dashboard_panel_live_caption_recording, "01:14")
+                }
+                val liveCaption = composeRule.onNodeWithText(expectedCaption, useUnmergedTree = true)
+                assertNoMidWordBreak("$case: Live caption", liveCaption.textLayout())
+                assertInside("$case: Live caption", liveCaption.getUnclippedBoundsInRoot(), box)
+
+                assertSingleScrollViewport(case)
+                assertAllTextWhole(case)
+            }
+        }
+    }
+
+    /**
      * Oracle: chassis status titles ("ENREGISTREMENT", "REGISTRAZIONE", "PAUSADO"...) are whole in
      * every state and locale at 360x640dp and 200% text. Recording has an infinite pulse, so this
      * runs on a manual clock.
@@ -503,18 +722,35 @@ class DashboardV3Test {
     // ---- REMOVE BEFORE FLIGHT regression ---------------------------------------------------
 
     /**
-     * Oracle (PR #284/#320 behaviour kept by #543): with the recorder off the tag is on the panel and
-     * (a) its accessibility action arms the recorder exactly once, (b) a real pull past the
-     * threshold arms it exactly once, (c) neither changes where Save sits (the tag is an overlay,
-     * not a layout item). Draw order over the memory well is covered separately.
+     * Oracle (PR #284/#320 behaviour kept by #543): with the recorder off the tag is on the panel
+     * directly below status and above MemoryWell, and (a) its accessibility action arms the
+     * recorder exactly once, (b) a real pull past the threshold arms it exactly once, and (c) the
+     * tag is a true overlay over the VU well: in Idle it sits within the VU well's bounds, and
+     * transitioning to Recording removes the tag from composition without changing the VU well's
+     * height while returning MemoryWell above the VU well.
      */
     @Test
     fun removeBeforeFlightTagStillArmsByActionAndPullAndStaysAnOverlay() {
+        composeRule.mainClock.autoAdvance = false
         state.value = fixture(CaptureState.Idle, 0)
         setPhone(height = 900.dp)
+        settle()
+
         val tag = composeRule.onNodeWithText(rbfText())
         tag.assertIsDisplayed()
-        val saveTopBefore = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).getUnclippedBoundsInRoot().top
+        val tagBounds = tag.getUnclippedBoundsInRoot()
+        val vuBoundsIdle = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val memoryBoundsIdle = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "RBF tag must overlay the VU well rather than occupy its own slot: tag=$tagBounds, vu=$vuBoundsIdle",
+            tagBounds.top >= vuBoundsIdle.top && tagBounds.bottom <= vuBoundsIdle.bottom,
+        )
+        assertTrue(
+            "RBF tag must sit above MemoryWell in Idle: tag=$tagBounds, memory=$memoryBoundsIdle",
+            tagBounds.bottom <= memoryBoundsIdle.top,
+        )
 
         // (a) accessibility action.
         val label = str(R.string.dashboard_rbf_remove_action)
@@ -526,12 +762,27 @@ class DashboardV3Test {
         tag.performTouchInput {
             swipe(center, Offset(center.x, center.y + 260.dp.toPx()), durationMillis = 200)
         }
-        composeRule.waitForIdle()
+        settle()
         assertEquals("a pull must arm exactly once more", 2, toggles)
 
-        // (c) nothing reflowed.
-        val saveTopAfter = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).getUnclippedBoundsInRoot().top
-        assertEquals("Save moved while the tag was used", saveTopBefore, saveTopAfter)
+        // (c) transitioning to Recording removes the tag without altering the VU well's height.
+        composeRule.runOnIdle { state.value = fixture(CaptureState.Recording, 0, level = 0.2f) }
+        settle()
+        composeRule.onNodeWithText(rbfText()).assertDoesNotExist()
+        val vuBoundsRecording = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val memoryBoundsRecording = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val vuHeightIdle = vuBoundsIdle.bottom - vuBoundsIdle.top
+        val vuHeightRecording = vuBoundsRecording.bottom - vuBoundsRecording.top
+        assertTrue(
+            "VU well height changed when RBF tag left composition: idle=$vuHeightIdle, recording=$vuHeightRecording",
+            (vuHeightIdle - vuHeightRecording).value.absoluteValue <= 1f,
+        )
+        assertTrue(
+            "Recording must place MemoryWell back above the VU well: memory=$memoryBoundsRecording, vu=$vuBoundsRecording",
+            memoryBoundsRecording.bottom <= vuBoundsRecording.top,
+        )
     }
 
     /**

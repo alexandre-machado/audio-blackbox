@@ -74,9 +74,10 @@ class DashboardPresentationTest {
     }
 
     /**
-     * Oracle: the Save caption never claims more audio than the buffer holds. Fails if the minutes
-     * are rounded instead of floored (18:59 must read 18), if a sub-minute buffer reads "0 min", or
-     * if the 60 s boundary is off by one.
+     * Oracle: the Save caption never claims more audio than the buffer holds for >= 1 s, and never
+     * reads "0 s" for a non-empty sub-second buffer (`1..999 ms` clamps to 1 s). Fails if minutes
+     * are rounded instead of floored, if sub-second audio produces `Seconds(0)`, or if the 60 s
+     * boundary is off by one.
      */
     @Test fun bufferedSpanFloorsAndNeverRoundsUp() {
         assertEquals(BufferedSpan.Minutes(18), bufferedSpan(18 * 60_000L))
@@ -84,8 +85,49 @@ class DashboardPresentationTest {
         assertEquals(BufferedSpan.Seconds(59), bufferedSpan(59_999L))
         assertEquals(BufferedSpan.Seconds(30), bufferedSpan(30_000L))
         assertEquals(BufferedSpan.Minutes(1), bufferedSpan(60_000L))
+        assertEquals(BufferedSpan.Minutes(1), bufferedSpan(119_999L))
+        assertEquals(BufferedSpan.Seconds(1), bufferedSpan(1_000L))
+        assertEquals(BufferedSpan.Seconds(1), bufferedSpan(1_999L))
+        assertEquals(BufferedSpan.Seconds(1), bufferedSpan(999L))
+        assertEquals(BufferedSpan.Seconds(1), bufferedSpan(500L))
+        assertEquals(BufferedSpan.Seconds(1), bufferedSpan(1L))
         assertEquals(BufferedSpan.Seconds(0), bufferedSpan(0L))
         assertEquals(BufferedSpan.Seconds(0), bufferedSpan(-5L))
+    }
+
+    /**
+     * Oracle: singular caption resources are selected for 1 min and 1 s (including sub-second
+     * non-empty buffers), and plural resources for counts != 1.
+     */
+    @Test fun bufferedSpanCaptionUsesSingularForOneAndPluralOtherwise() {
+        assertEquals(
+            R.string.dashboard_save_caption_last_min_one,
+            bufferedSpanCaptionRes(BufferedSpan.Minutes(1)),
+        )
+        assertEquals(
+            R.string.dashboard_save_caption_last_min,
+            bufferedSpanCaptionRes(BufferedSpan.Minutes(2)),
+        )
+        assertEquals(
+            R.string.dashboard_save_caption_last_min,
+            bufferedSpanCaptionRes(BufferedSpan.Minutes(18)),
+        )
+        assertEquals(
+            R.string.dashboard_save_caption_last_sec_one,
+            bufferedSpanCaptionRes(BufferedSpan.Seconds(1)),
+        )
+        assertEquals(
+            R.string.dashboard_save_caption_last_sec_one,
+            bufferedSpanCaptionRes(bufferedSpan(500L)),
+        )
+        assertEquals(
+            R.string.dashboard_save_caption_last_sec,
+            bufferedSpanCaptionRes(BufferedSpan.Seconds(2)),
+        )
+        assertEquals(
+            R.string.dashboard_save_caption_last_sec,
+            bufferedSpanCaptionRes(BufferedSpan.Seconds(30)),
+        )
     }
 
     /**

@@ -400,5 +400,7 @@
     <string name="dashboard_idle_empty_explanation">Rien n\'est enregistré et il n\'y a pas d\'audio en mémoire.</string>
     <string name="dashboard_memory_label">Audio en mémoire</string>
     <string name="dashboard_save_caption_last_min">les %1$d dernières min</string>
+    <string name="dashboard_save_caption_last_min_one">la dernière minute</string>
     <string name="dashboard_save_caption_last_sec">les %1$d dernières s</string>
+    <string name="dashboard_save_caption_last_sec_one">la dernière seconde</string>
 </resources>

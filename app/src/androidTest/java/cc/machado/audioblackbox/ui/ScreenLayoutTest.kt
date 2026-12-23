@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
@@ -742,12 +744,13 @@ class ScreenLayoutTest {
     /**
      * Regression test for issue #221 Finding A, restated for the v3 dashboard (issue #543): a
      * card-level primary CTA must render in the brand [FlightOrange], never the wallpaper-derived
-     * dynamic colour it once drifted to, and Live is deliberately the secondary, neutral key.
+     * dynamic colour it once drifted to, and Live is deliberately the neutral raised panel key
+     * ([CockpitPanelRaised]).
      *
      * Oracle: fails if the armed Save face's pixel is not FlightOrange (within rounding), or if the
-     * Live key's face is also orange (the "orange only on Save" rule of the v3 brief). The sample
-     * samples the Save face at 10% across and 25% down: inside its 8dp striped frame,
-     * below the 3dp highlight and clear of the centred title.
+     * Live key's face is not CockpitPanelRaised. Save is sampled at 10% across and 25% down (inside
+     * its 8dp striped frame, below the 3dp highlight and clear of the centred title); Live is
+     * sampled at 50% across and 12% down (below its 2dp top highlight and above its centred text).
      */
     @Test
     fun saveFaceIsBrandOrangeAndLiveKeyIsNot() {
@@ -761,13 +764,16 @@ class ScreenLayoutTest {
         val liveButton = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG)
         liveButton.performScrollTo()
         liveButton.assertIsDisplayed()
-        val liveColor = liveButton.containerPixelColor()
+        val liveColor = liveButton.containerPixelColor(xFraction = 0.5f, yFraction = 0.12f)
 
         fun close(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
             (a.red - b.red).absoluteValue < 0.02f && (a.green - b.green).absoluteValue < 0.02f &&
                 (a.blue - b.blue).absoluteValue < 0.02f
         assertTrue("Save face $saveColor is not FlightOrange", close(saveColor, cc.machado.audioblackbox.ui.theme.FlightOrange))
-        assertTrue("Live key face $liveColor must not be brand orange", !close(liveColor, cc.machado.audioblackbox.ui.theme.FlightOrange))
+        assertTrue(
+            "Live key face $liveColor is not CockpitPanelRaised",
+            close(liveColor, cc.machado.audioblackbox.ui.theme.CockpitPanelRaised),
+        )
     }
 
     /**
@@ -922,7 +928,7 @@ class ScreenLayoutTest {
         val cockpitHeight = cockpitBounds.bottom - cockpitBounds.top
         val rootBounds = composeRule.onRoot().getUnclippedBoundsInRoot()
 
-        for (labelRes in listOf(R.string.nav_gallery_label, R.string.nav_settings_label)) {
+        for (labelRes in listOf(R.string.nav_dashboard_label, R.string.nav_gallery_label, R.string.nav_settings_label)) {
             val labelText = localizedString(locale, labelRes)
             val node = composeRule.onNodeWithText(labelText)
             node.assertIsDisplayed()
@@ -1009,6 +1015,58 @@ class ScreenLayoutTest {
     fun bottomNavLabelsFitAtCompactWidthInFrench() {
         composeRule.setContent { InLocale(FRENCH) { CompactHarnessApp(Destination.DASHBOARD) } }
         assertNavLabelsFitOnOneLineAtCompactWidth(FRENCH)
+    }
+
+    /** Spanish nav labels ("Cockpit"/"Grabaciones"/"Aviónica") under the one-line 360dp oracle. */
+    @Test
+    fun bottomNavLabelsFitAtCompactWidthInSpanish() {
+        composeRule.setContent { InLocale(SPANISH) { CompactHarnessApp(Destination.DASHBOARD) } }
+        assertNavLabelsFitOnOneLineAtCompactWidth(SPANISH)
+    }
+
+    /** Italian nav labels ("Cockpit"/"Registrazioni"/"Avionica"): 13 chars must stay on one line. */
+    @Test
+    fun bottomNavLabelsFitAtCompactWidthInItalian() {
+        composeRule.setContent { InLocale(ITALIAN) { CompactHarnessApp(Destination.DASHBOARD) } }
+        assertNavLabelsFitOnOneLineAtCompactWidth(ITALIAN)
+    }
+
+    /**
+     * Oracle: at >100% font scale (horizontalScroll branch), the active tab's 3dp orange top bar
+     * must still measure to the tab's full width (> 0dp) and the label stay centered in the tab.
+     */
+    @Test
+    fun activeBottomNavIndicatorHasFullTabWidthAt130PercentFontScale() {
+        composeRule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = 1.3f)) {
+                CompactHarnessApp(Destination.DASHBOARD)
+            }
+        }
+        val activeTab = dashboardTab()
+        activeTab.assertIsSelected()
+        val tabBounds = activeTab.getUnclippedBoundsInRoot()
+        val indicator = composeRule.onNodeWithTag(ACTIVE_TAB_INDICATOR_TEST_TAG, useUnmergedTree = true)
+        indicator.assertIsDisplayed()
+        val indicatorBounds = indicator.getUnclippedBoundsInRoot()
+        val indicatorWidth = indicatorBounds.right - indicatorBounds.left
+        val tabWidth = tabBounds.right - tabBounds.left
+        assertTrue(
+            "active tab indicator width must be > 0dp at 130% font scale: $indicatorBounds",
+            indicatorWidth > 0.dp,
+        )
+        assertTrue(
+            "active tab indicator ($indicatorWidth) must span the active tab ($tabWidth)",
+            (indicatorWidth - tabWidth).value.absoluteValue <= GAP_TOLERANCE_DP,
+        )
+        val labelBounds = composeRule.onNodeWithText(string(R.string.nav_dashboard_label), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val leftGap = labelBounds.left - tabBounds.left
+        val rightGap = tabBounds.right - labelBounds.right
+        assertTrue(
+            "active tab label is not centered inside its >=96dp tab: leftGap=$leftGap, rightGap=$rightGap",
+            (leftGap - rightGap).value.absoluteValue <= GAP_TOLERANCE_DP,
+        )
     }
 
     // ---- helpers ----
@@ -1123,5 +1181,7 @@ class ScreenLayoutTest {
 
         val GERMAN: Locale = Locale.forLanguageTag("de")
         val FRENCH: Locale = Locale.forLanguageTag("fr")
+        val SPANISH: Locale = Locale.forLanguageTag("es")
+        val ITALIAN: Locale = Locale.forLanguageTag("it")
     }
 }

@@ -444,5 +444,7 @@
     <string name="dashboard_idle_empty_explanation">Nothing is being recorded and there is no audio in memory.</string>
     <string name="dashboard_memory_label">Audio in memory</string>
     <string name="dashboard_save_caption_last_min">the last %1$d min</string>
+    <string name="dashboard_save_caption_last_min_one">the last minute</string>
     <string name="dashboard_save_caption_last_sec">the last %1$d sec</string>
+    <string name="dashboard_save_caption_last_sec_one">the last second</string>
 </resources>

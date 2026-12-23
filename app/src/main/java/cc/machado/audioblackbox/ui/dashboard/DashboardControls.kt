@@ -375,6 +375,7 @@ internal fun SaveAndLiveControls(
     onSaveCaptionLayout: ((TextLayoutResult) -> Unit)? = null,
     showSave: Boolean = true,
     showLive: Boolean = true,
+    compact: Boolean = false,
 ) {
     var lastSaveClickTime by remember { mutableLongStateOf(0L) }
     val isExporting = uiState.saveState is SaveUiState.Exporting
@@ -389,9 +390,10 @@ internal fun SaveAndLiveControls(
         null -> when {
             uiState.bufferedMillis == 0L -> stringResource(R.string.dashboard_panel_save_caption_no_audio)
             uiState.isBufferFull -> stringResource(R.string.dashboard_panel_save_caption_full, capacityMinutes)
-            else -> when (val span = bufferedSpan(uiState.bufferedMillis)) {
-                is BufferedSpan.Minutes -> stringResource(R.string.dashboard_save_caption_last_min, span.value)
-                is BufferedSpan.Seconds -> stringResource(R.string.dashboard_save_caption_last_sec, span.value)
+            else -> {
+                val span = bufferedSpan(uiState.bufferedMillis)
+                val res = bufferedSpanCaptionRes(span)
+                if (span.value == 1) stringResource(res) else stringResource(res, span.value)
             }
         }
         else -> stringResource(active)
@@ -437,7 +439,10 @@ internal fun SaveAndLiveControls(
         stringResource(liveAction.contentDescription)
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+    ) {
         if (showSave) SaveHazardButton(
             title = saveTitle,
             caption = saveCaption,

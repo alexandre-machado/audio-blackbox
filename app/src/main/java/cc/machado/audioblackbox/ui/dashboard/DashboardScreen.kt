@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,11 +26,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -83,6 +89,8 @@ import cc.machado.audioblackbox.ui.theme.TextStencil
 import cc.machado.audioblackbox.ui.theme.WarningRed
 import cc.machado.audioblackbox.ui.theme.WarningRedGlow
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 
 /**
  * Hosts [DashboardViewModel] and renders [DashboardScreen] against its live state. The seam
@@ -152,7 +160,8 @@ fun DashboardScreen(
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
     // relative to font scale, Live joins the scroll first, then Save.
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val extraScale = (fontScale - 1f).coerceAtLeast(0f)
         // Viewport budgets, not button heights: enlarged controls need more room, while a taller
@@ -166,103 +175,189 @@ fun DashboardScreen(
         }
         val pinSave = pin != DashboardPin.None
         val pinLive = pin == DashboardPin.SaveAndLive
+        // Tighten vertical breathing room only when height is tight, so the digits and / 30:00
+        // stay whole above pinned Save on 360x780 and 411x731 even with 3-button nav + status bar.
+        val compactHeight = maxHeight < COMPACT_HEIGHT_MAX
+        val scrollTopPadding = if (compactHeight) 12.dp else SCREEN_GUTTER
+        val scrollBottomPadding = if (pinSave) 8.dp else SCREEN_GUTTER
+        val sectionSpacing = if (compactHeight) 10.dp else SECTION_SPACING
+        val topPaddingPx = with(density) { scrollTopPadding.roundToPx() }
+        val bottomPaddingPx = with(density) { scrollBottomPadding.roundToPx() }
+
+        val scrollState = rememberScrollState()
+        var saveNoticeBounds by remember { mutableStateOf<IntRange?>(null) }
+        var forwardNoticeBounds by remember { mutableStateOf<IntRange?>(null) }
+
+        val saveOutcomeKey = uiState.saveState.takeIf { it is SaveUiState.Success || it is SaveUiState.Error }
+        val forwardOutcomeKey = uiState.forwardRecordingState.takeIf {
+            it is ForwardRecordingUiState.Success || it is ForwardRecordingUiState.Error
+        }
+        // Bring each new outcome notice into view once, without overriding manual scrolls later.
+        LaunchedEffect(saveOutcomeKey) {
+            if (saveOutcomeKey != null) {
+                scrollState.scrollOutcomeIntoView({ saveNoticeBounds }, bottomPaddingPx)
+            }
+        }
+        LaunchedEffect(forwardOutcomeKey) {
+            if (forwardOutcomeKey != null) {
+                scrollState.scrollOutcomeIntoView({ forwardNoticeBounds }, bottomPaddingPx)
+            }
+        }
+
         Column(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(start = SCREEN_GUTTER, end = SCREEN_GUTTER, top = SCREEN_GUTTER, bottom = if (pinSave) 8.dp else SCREEN_GUTTER),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(SECTION_SPACING),
-    ) {
-        AppHeader()
-        EngineCard(
-            uiState = uiState,
-            onToggleEngine = onToggleEngine,
-            // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted inside this
-            // card's slot (see [EngineCard]), and while it is dragged it has to be able to travel
-            // over whatever is below it. Issue #543 moved Save and Live back out of the chassis, so
-            // they are now ordinary later siblings the tag must paint over (and stay hit-testable
-            // above) mid-drag, together with the outcome notices. Nothing moves: zIndex only
-            // reorders drawing and hit-testing.
-            modifier = Modifier.zIndex(1f),
-        )
-        // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
-        if (!pinSave || !pinLive) {
-            SaveAndLiveControls(
-                uiState = uiState,
-                onSaveRecent = onSaveRecent,
-                onStartForwardRecording = onStartForwardRecording,
-                onStopForwardRecording = onStopForwardRecording,
-                showSave = !pinSave,
-                showLive = !pinLive,
-            )
-        }
-        if (errorLogUiState.hasCrashOrErrorEntries) {
-            DurableErrorLogCard(
-                errorCount = errorLogUiState.errorCount,
-                crashCount = errorLogUiState.crashCount,
-                onClick = onOpenErrorLog,
-            )
-        }
-        if (errorLogUiState.isModalOpen) {
-            ErrorLogModal(
-                errorLogUiState = errorLogUiState,
-                onDismiss = onDismissErrorLog,
-                onNextPage = onNextErrorLogPage,
-                onPreviousPage = onPreviousErrorLogPage,
-                onRequestClear = onRequestClearErrorLog,
-                onDismissClearConfirmation = onDismissClearErrorLogConfirmation,
-                onConfirmClear = onConfirmClearErrorLog,
-                onCopyPage = onCopyErrorLogPage,
-            )
-        }
-        if (uiState.saveState is SaveUiState.Success || uiState.saveState is SaveUiState.Error) {
-            SaveOutcomeNotice(
-                saveState = uiState.saveState,
-                onDismiss = onDismissSaveNotice,
-                onRetry = onSaveRecent,
-            )
-        }
-        if (uiState.forwardRecordingState is ForwardRecordingUiState.Success ||
-            uiState.forwardRecordingState is ForwardRecordingUiState.Error
-        ) {
-            ForwardOutcomeNotice(
-                forwardState = uiState.forwardRecordingState,
-                onDismiss = onDismissForwardNotice,
-                onRetry = onStartForwardRecording,
-            )
-        }
-        // Issue #443: the cap notice links to the same purchase flow as Settings. Shown only for
-        // a session the engine itself reports as stopped at the free limit, never inferred here.
-        if ((uiState.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
-            cc.machado.audioblackbox.ui.ProCard(state = proState, onPurchase = onPurchase)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(
+                        start = SCREEN_GUTTER,
+                        end = SCREEN_GUTTER,
+                        top = scrollTopPadding,
+                        bottom = scrollBottomPadding,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+            ) {
+                AppHeader(compact = compactHeight)
+                EngineCard(
+                    uiState = uiState,
+                    onToggleEngine = onToggleEngine,
+                    compact = compactHeight,
+                    // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted
+                    // inside this card's slot (see [EngineCard]). zIndex(1f) keeps a dragged tag
+                    // painted (and hit-testable) above later siblings inside this scroll container
+                    // — including non-pinned controls and outcome notices — while the scroll
+                    // viewport itself bounds the drag above pinned Save/Live.
+                    modifier = Modifier.zIndex(1f),
+                )
+                // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
+                if (!pinSave || !pinLive) {
+                    SaveAndLiveControls(
+                        uiState = uiState,
+                        onSaveRecent = onSaveRecent,
+                        onStartForwardRecording = onStartForwardRecording,
+                        onStopForwardRecording = onStopForwardRecording,
+                        showSave = !pinSave,
+                        showLive = !pinLive,
+                        compact = compactHeight,
+                    )
+                }
+                if (errorLogUiState.hasCrashOrErrorEntries) {
+                    DurableErrorLogCard(
+                        errorCount = errorLogUiState.errorCount,
+                        crashCount = errorLogUiState.crashCount,
+                        onClick = onOpenErrorLog,
+                    )
+                }
+                if (errorLogUiState.isModalOpen) {
+                    ErrorLogModal(
+                        errorLogUiState = errorLogUiState,
+                        onDismiss = onDismissErrorLog,
+                        onNextPage = onNextErrorLogPage,
+                        onPreviousPage = onPreviousErrorLogPage,
+                        onRequestClear = onRequestClearErrorLog,
+                        onDismissClearConfirmation = onDismissClearErrorLogConfirmation,
+                        onConfirmClear = onConfirmClearErrorLog,
+                        onCopyPage = onCopyErrorLogPage,
+                    )
+                }
+                if (saveOutcomeKey != null) {
+                    DisposableEffect(Unit) { onDispose { saveNoticeBounds = null } }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                val top = topPaddingPx + coords.positionInParent().y.roundToInt()
+                                saveNoticeBounds = top..(top + coords.size.height)
+                            },
+                    ) {
+                        SaveOutcomeNotice(
+                            saveState = uiState.saveState,
+                            onDismiss = onDismissSaveNotice,
+                            onRetry = onSaveRecent,
+                        )
+                    }
+                }
+                if (forwardOutcomeKey != null) {
+                    DisposableEffect(Unit) { onDispose { forwardNoticeBounds = null } }
+                    // Group the forward outcome and free-limit ProCard together so auto-scroll
+                    // fits both when they fit, or aligns the notice's top edge when taller.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                val top = topPaddingPx + coords.positionInParent().y.roundToInt()
+                                forwardNoticeBounds = top..(top + coords.size.height)
+                            },
+                        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                    ) {
+                        ForwardOutcomeNotice(
+                            forwardState = uiState.forwardRecordingState,
+                            onDismiss = onDismissForwardNotice,
+                            onRetry = onStartForwardRecording,
+                        )
+                        // Issue #443: the cap notice links to the same purchase flow as Settings.
+                        // Shown only for a session the engine itself reports as stopped at the
+                        // free limit, never inferred here.
+                        if ((uiState.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
+                            cc.machado.audioblackbox.ui.ProCard(state = proState, onPurchase = onPurchase)
+                        }
+                    }
+                }
+            }
+            if (pinSave) {
+                SaveAndLiveControls(
+                    uiState = uiState,
+                    onSaveRecent = onSaveRecent,
+                    onStartForwardRecording = onStartForwardRecording,
+                    onStopForwardRecording = onStopForwardRecording,
+                    showSave = true,
+                    showLive = pinLive,
+                    compact = compactHeight,
+                    modifier = Modifier.padding(
+                        start = SCREEN_GUTTER,
+                        end = SCREEN_GUTTER,
+                        top = 8.dp,
+                        bottom = if (compactHeight) 12.dp else SCREEN_GUTTER,
+                    ),
+                )
+            }
         }
     }
-    if (pinSave) {
-        SaveAndLiveControls(
-            uiState = uiState,
-            onSaveRecent = onSaveRecent,
-            onStartForwardRecording = onStartForwardRecording,
-            onStopForwardRecording = onStopForwardRecording,
-            showSave = true,
-            showLive = pinLive,
-            modifier = Modifier
-                .padding(start = SCREEN_GUTTER, end = SCREEN_GUTTER, top = 8.dp, bottom = SCREEN_GUTTER),
-        )
-    }
-        }
-    }
+}
+
+/**
+ * Scrolls a newly-shown outcome notice into view: shows the whole notice (including its buttons)
+ * when it fits in the viewport, or aligns its top edge with the top of the viewport when taller.
+ */
+private suspend fun ScrollState.scrollOutcomeIntoView(
+    boundsProvider: () -> IntRange?,
+    bottomPaddingPx: Int,
+) {
+    withFrameNanos {}
+    val bounds = snapshotFlow {
+        val b = boundsProvider() ?: return@snapshotFlow null
+        val viewport = viewportSize
+        if (viewport <= 0) return@snapshotFlow null
+        if (b.last + bottomPaddingPx > viewport + maxValue + 2) return@snapshotFlow null
+        b
+    }.first { it != null }!!
+    val target = minOf(
+        bounds.first,
+        (bounds.last + bottomPaddingPx - viewportSize).coerceAtLeast(0),
+    ).coerceIn(0, maxValue)
+    scrollTo(target)
 }
 
 private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
 private val PIN_BOTH_MIN_HEIGHT = 560.dp
+private val COMPACT_HEIGHT_MAX = 680.dp
 
 @Composable
-private fun AppHeader() {
+private fun AppHeader(compact: Boolean = false) {
     // The approved v3 plate has no badge. Its full text width also lets the app name stay whole
     // when Android text is enlarged to 200% in the smallest supported viewport.
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -281,7 +376,7 @@ private fun AppHeader() {
             fontWeight = FontWeight.Bold,
             color = FlightOrange,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
         DashedDivider()
     }
 }
@@ -341,7 +436,9 @@ internal class RbfOverlaySlot {
 /**
  * Hosts the REMOVE BEFORE FLIGHT tag over the mic-input-level rack (issue #284, the owner's verdict
  * after testing the gesture on the device: *"poderia ficar por cima do 'mic input level' de modo
- * que o card abaixo não sofra resize, e a etiqueta sobreponha qualquer elemento da tela"*).
+ * que o card abaixo não sofra resize, e a etiqueta sobreponha qualquer elemento da tela"*). In Idle
+ * that anchor well sits directly under status and above MemoryWell so the tag is visible without
+ * scrolling and drags over MemoryWell inside the scroll viewport.
  *
  * Two invariants, and how each is met:
  *
@@ -404,6 +501,7 @@ private fun BoxScope.RbfTagOverlay(
 private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -414,6 +512,7 @@ private fun EngineCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
             rbfSlot = rbfSlot,
+            compact = compact,
         )
 
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.

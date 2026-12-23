@@ -8,11 +8,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +58,9 @@ enum class Destination {
  * bar's own padding -- the strip PR #74's defect actually covered content with.
  */
 const val FLOATING_BOTTOM_BAR_TEST_TAG = "floating_bottom_bar"
+
+/** Test tag on the selected tab's 3dp orange top bar, so tests verify it has non-zero width. */
+const val ACTIVE_TAB_INDICATOR_TEST_TAG = "active_tab_indicator"
 
 /**
  * Flat bottom navigation built from Material 3 primitives. The legacy function and test-tag names
@@ -118,7 +123,12 @@ fun FloatingBottomBar(
 private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
-            .then(if (enlarged) Modifier.defaultMinSize(minWidth = 96.dp) else Modifier.weight(1f))
+            .then(
+                // Inside horizontalScroll maxWidth is infinite; IntrinsicSize.Max gives the Column
+                // a bounded width (at least 96dp) so the 3dp indicator and centered label fill it.
+                if (enlarged) Modifier.defaultMinSize(minWidth = 96.dp).width(IntrinsicSize.Max)
+                else Modifier.weight(1f),
+            )
             .defaultMinSize(minHeight = 56.dp)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick),
     ) {
@@ -126,10 +136,14 @@ private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolea
             Modifier
                 .fillMaxWidth()
                 .height(3.dp)
-                .background(if (isSelected) FlightOrange else Color.Transparent),
+                .background(if (isSelected) FlightOrange else Color.Transparent)
+                .then(if (isSelected) Modifier.testTag(ACTIVE_TAB_INDICATOR_TEST_TAG) else Modifier),
         )
         Box(
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 53.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 53.dp)
+                .padding(horizontal = if (enlarged) 16.dp else 6.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

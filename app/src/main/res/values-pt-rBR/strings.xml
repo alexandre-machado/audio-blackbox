@@ -416,5 +416,7 @@
     <string name="dashboard_idle_empty_explanation">Nada está sendo gravado e não há áudio na memória.</string>
     <string name="dashboard_memory_label">Áudio na memória</string>
     <string name="dashboard_save_caption_last_min">os últimos %1$d min</string>
+    <string name="dashboard_save_caption_last_min_one">o último minuto</string>
     <string name="dashboard_save_caption_last_sec">os últimos %1$d s</string>
+    <string name="dashboard_save_caption_last_sec_one">o último segundo</string>
 </resources>

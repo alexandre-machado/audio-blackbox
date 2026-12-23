@@ -67,20 +67,36 @@ internal fun engineSwitchStateRes(status: CaptureStatus, switch: EngineSwitchUiS
 
 /** How the Save caption describes the buffer: whole minutes, floored, or seconds under a minute. */
 internal sealed interface BufferedSpan {
-    data class Minutes(val value: Int) : BufferedSpan
-    data class Seconds(val value: Int) : BufferedSpan
+    val value: Int
+    data class Minutes(override val value: Int) : BufferedSpan
+    data class Seconds(override val value: Int) : BufferedSpan
 }
 
 /**
- * Never rounds up: a buffer holding 18:59 reads "the last 18 min", and 30 s reads "the last 30
- * sec" rather than "the last 0 min". The caption must not claim more audio than exists.
- * Callers handle an empty buffer (0 ms) separately ("No audio yet"); this returns Seconds(0)
- * for it so it can never silently read as minutes.
+ * Floors minutes and seconds above 1 s so the caption never claims more audio than exists, while
+ * clamping any non-empty sub-second buffer (`1..999 ms`) to `Seconds(1)` so an armed Save button
+ * never reads "0 s". Callers handle an empty buffer (`0 ms`) separately ("No audio yet"); this
+ * returns `Seconds(0)` for `<= 0L` so it can never silently read as minutes.
  */
 internal fun bufferedSpan(bufferedMillis: Long): BufferedSpan {
-    val totalSeconds = (bufferedMillis.coerceAtLeast(0L) / 1000L)
+    if (bufferedMillis <= 0L) return BufferedSpan.Seconds(0)
+    val totalSeconds = (bufferedMillis / 1000L).coerceAtLeast(1L)
     return if (totalSeconds >= 60L) BufferedSpan.Minutes((totalSeconds / 60L).toInt())
     else BufferedSpan.Seconds(totalSeconds.toInt())
+}
+
+/**
+ * String resource for [span]: dedicated singular resource when `value == 1`, `%1$d` plural
+ * resource otherwise. Callers pass `span.value` only when `span.value != 1`.
+ */
+@StringRes
+internal fun bufferedSpanCaptionRes(span: BufferedSpan): Int = when (span) {
+    is BufferedSpan.Minutes ->
+        if (span.value == 1) R.string.dashboard_save_caption_last_min_one
+        else R.string.dashboard_save_caption_last_min
+    is BufferedSpan.Seconds ->
+        if (span.value == 1) R.string.dashboard_save_caption_last_sec_one
+        else R.string.dashboard_save_caption_last_sec
 }
 
 /**

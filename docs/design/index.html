@@ -638,6 +638,11 @@
     .chassis-plate { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-muted); }
     .chassis-plate > :first-child { min-width: 0; text-transform: uppercase; }
     .chassis-plate > :last-child { flex-shrink: 0; text-align: right; white-space: nowrap; }
+    /* Standby (IDLE): place the RBF/VU slot directly under status and above Audio in memory,
+       matching DashboardChassis.kt; other states keep status -> memory -> mic. */
+    .chassis.is-idle .v3-memory-well { order: 3; }
+    .chassis.is-idle .vu-rack-slot { order: 2; }
+    .chassis.is-idle .vu-rack-slot .well { visibility: hidden; }
     .well { background: var(--color-cockpit-well); border: 2px solid #334155; border-radius: var(--radius-rivet); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .well.compact { padding: 10px 12px; }
     .well-head { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-soft); text-transform: uppercase; }
@@ -1025,16 +1030,16 @@
                 <p class="v3-note" id="annunciator-note">Turning off erases the audio in memory.</p>
               </div>
 
-              <div class="well">
+              <div class="well v3-memory-well">
                 <div class="well-head"><span>Audio in memory</span></div>
                 <div class="v3-time"><span class="big" id="tape-time-readout">18:00</span><span class="cap" id="tape-cap-readout">/ 30:00</span></div>
                 <div class="v3-tape" id="v3-tape" role="img" aria-label="Memory: 60% full"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
               </div>
 
-              <!-- VU rack with the Remove Before Flight standby tag laid over it (issue #284). The
-                   tag is an overlay: showing or hiding it moves and resizes nothing, and its slot is
-                   z-ordered above the SAVE/LIVE siblings that follow so a dragged tag paints over
-                   them (DashboardScreen: Modifier.zIndex(1f) on the engine card). -->
+              <!-- VU rack with the Remove Before Flight standby tag laid over it (issue #284).
+                   In IDLE this slot moves directly under status and above Audio in memory so the
+                   standby ribbon stays whole without scrolling and drags over the memory well
+                   inside the scroll viewport (DashboardChassis.kt / DashboardScreen.kt). -->
               <div class="vu-rack-slot">
                 <div class="well compact">
                   <div class="well-head"><span>Mic input level</span><span id="vu-db-readout">-18 dBFS</span></div>
@@ -1623,6 +1628,7 @@
       sw.className = `v3-switch${st.on ? ' on' : ''}${st.tone ? ' ' + st.tone : ''}`;
       sw.setAttribute('aria-checked', String(st.on));
       const rbfTag = document.getElementById('rbf-standby-tag');
+      document.getElementById('v3-chassis').classList.toggle('is-idle', state === 'IDLE');
       if (state === 'IDLE') { rbfTag.style.display = 'flex'; refitRbfTag(); } else { rbfTag.style.display = 'none'; }
       renderMemory();
     }

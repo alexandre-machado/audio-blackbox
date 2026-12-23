@@ -384,16 +384,18 @@
     <!-- Dashboard v3 (issue #543) -->
     <string name="dashboard_chassis_label">Estado del sistema</string>
     <string name="dashboard_state_recording_title">Grabando</string>
-    <string name="dashboard_state_recording_sub">Armado y activo</string>
+    <string name="dashboard_state_recording_sub">Armada y activa</string>
     <string name="dashboard_state_paused_title">En pausa</string>
     <string name="dashboard_state_paused_sub">Micrófono en uso</string>
     <string name="dashboard_state_idle_title">En espera</string>
-    <string name="dashboard_state_idle_sub">Desarmado</string>
+    <string name="dashboard_state_idle_sub">Desarmada</string>
     <string name="dashboard_state_error_title">Error</string>
     <string name="dashboard_state_error_sub">Grabadora detenida</string>
     <string name="dashboard_switch_warning">Apagar borra el audio que está en la memoria.</string>
     <string name="dashboard_idle_empty_explanation">No se está grabando nada y no hay audio en la memoria.</string>
     <string name="dashboard_memory_label">Audio en memoria</string>
     <string name="dashboard_save_caption_last_min">los últimos %1$d min</string>
+    <string name="dashboard_save_caption_last_min_one">el último minuto</string>
     <string name="dashboard_save_caption_last_sec">los últimos %1$d s</string>
+    <string name="dashboard_save_caption_last_sec_one">el último segundo</string>
 </resources>

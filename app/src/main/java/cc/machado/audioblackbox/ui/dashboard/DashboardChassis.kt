@@ -62,6 +62,8 @@ import cc.machado.audioblackbox.ui.theme.WarningRed
 const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
 /** Bounds of the entire memory well, including its label and tape. */
 const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
+/** Bounds of the mic VU well (also the REMOVE BEFORE FLIGHT tag's anchor). */
+const val VU_WELL_TEST_TAG = "dashboard_vu_well"
 
 private const val VU_SEGMENTS = 20
 
@@ -88,7 +90,11 @@ private fun StatusTone.color(): Color = when (this) {
  * Matches the spec's `.chassis` (docs/design/index.html), 8dp corners.
  */
 @Composable
-private fun ChassisPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun ChassisPlate(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val shape = RoundedCornerShape(RADIUS_SM)
     Box(
         modifier = modifier
@@ -114,8 +120,8 @@ private fun ChassisPlate(modifier: Modifier = Modifier, content: @Composable () 
             },
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = if (compact) 14.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
             content = { content() },
         )
     }
@@ -126,6 +132,7 @@ private fun ChassisPlate(modifier: Modifier = Modifier, content: @Composable () 
 private fun InstrumentWell(
     modifier: Modifier = Modifier,
     verticalPadding: Dp = 12.dp,
+    spacing: Dp = 10.dp,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(RADIUS_RIVET)
@@ -135,7 +142,7 @@ private fun InstrumentWell(
             .background(CockpitWell, shape)
             .border(2.dp, CockpitRivetBorder, shape)
             .padding(horizontal = 12.dp, vertical = verticalPadding),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing),
     ) { content() }
 }
 
@@ -164,11 +171,18 @@ private fun SegmentRow(
 
 /**
  * The engine chassis: status plate, annunciator well with the state-coloured switch and the
- * adjacent warning, the buffered-time readout with its 30-bar tape, then the mic VU rack
- * (also the REMOVE BEFORE FLIGHT tag's anchor). Save and Live live outside it, below.
+ * adjacent warning, plus the buffered-time readout and the mic VU rack (also the REMOVE BEFORE
+ * FLIGHT tag's anchor). In Idle the tag's well sits directly below status and above MemoryWell so
+ * the standby ribbon is whole without scrolling; in all other states MemoryWell precedes the mic
+ * rack. Save and Live live outside the chassis, below.
  */
 @Composable
-internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> Unit, rbfSlot: RbfOverlaySlot) {
+internal fun EngineChassisCard(
+    uiState: DashboardUiState,
+    onToggleEngine: () -> Unit,
+    rbfSlot: RbfOverlaySlot,
+    compact: Boolean = false,
+) {
     val status = uiState.captureStatus
     val chassis = chassisStatus(status)
     val tone = chassis.tone
@@ -198,6 +212,7 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
+        compact = compact,
     ) {
         // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
         // pushes the other off at the narrowest width; stacked at large text).
@@ -207,7 +222,10 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
             color = TextMuted,
         )
 
-        InstrumentWell {
+        InstrumentWell(
+            verticalPadding = if (compact) 8.dp else 12.dp,
+            spacing = if (compact) 6.dp else 10.dp,
+        ) {
             val identity: @Composable (Modifier) -> Unit = { m ->
                 Row(
                     modifier = m,
@@ -285,25 +303,37 @@ internal fun EngineChassisCard(uiState: DashboardUiState, onToggleEngine: () -> 
             }
         }
 
-        // The buffered time is the dashboard's key reading. Keep it before the mic rack so it
-        // remains visible above the pinned Save control on the approved phone viewports.
-        MemoryWell(uiState)
-
         // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
         // height and appearing/disappearing never reflows anything (issue #284).
-        InstrumentWell(
-            modifier = Modifier.onGloballyPositioned(rbfSlot::onAnchor),
-            verticalPadding = 10.dp,
-        ) {
-            // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well keeps
-            // its height and nothing reflows) but is invisible and out of the accessibility tree,
-            // so the draggable tag is the only thing a user or TalkBack meets there.
-            val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(uiState.captureStatus, uiState.engineSwitch)
-            Column(
-                modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
+        val vuWell: @Composable () -> Unit = {
+            InstrumentWell(
+                modifier = Modifier
+                    .testTag(VU_WELL_TEST_TAG)
+                    .onGloballyPositioned(rbfSlot::onAnchor),
+                verticalPadding = if (compact) 8.dp else 10.dp,
             ) {
-                VuRack(level = uiState.inputLevel)
+                // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
+                // keeps its height and nothing reflows) but is invisible and out of the
+                // accessibility tree, so the draggable tag is the only thing a user or TalkBack
+                // meets there.
+                val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(uiState.captureStatus, uiState.engineSwitch)
+                Column(
+                    modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    VuRack(level = uiState.inputLevel)
+                }
             }
+        }
+
+        if (status is CaptureStatus.Idle) {
+            vuWell()
+            MemoryWell(uiState, compact = compact)
+        } else {
+            // Active/paused/error: buffered time is the dashboard's key reading, so keep it before
+            // the mic rack above the pinned Save control on the approved phone viewports.
+            MemoryWell(uiState, compact = compact)
+            vuWell()
         }
     }
 }
@@ -379,12 +409,16 @@ private fun VuRack(level: Float) {
 
 /** Large buffered time, `/ capacity`, and the 30-segment tape. All values are the real buffer's. */
 @Composable
-private fun MemoryWell(uiState: DashboardUiState) {
+private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
     val bufferedLabel = formatMillisAsClock(uiState.bufferedMillis)
     val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
     val lit = tapeSegmentsLit(uiState.bufferedMillis, uiState.capacityMillis, TAPE_SEGMENTS)
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
-    InstrumentWell(modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG)) {
+    InstrumentWell(
+        modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG),
+        verticalPadding = if (compact) 8.dp else 12.dp,
+        spacing = if (compact) 4.dp else 10.dp,
+    ) {
         Text12(stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft)
         val time: @Composable (Modifier) -> Unit = { m ->
             // Stepped down to fit one line at any width/font scale (a 3-digit capacity at 200%).
