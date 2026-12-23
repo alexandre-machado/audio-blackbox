@@ -183,6 +183,29 @@ class DashboardV3Test {
         }
     }
 
+    /**
+     * [performScrollTo] that also works on a manual clock, where it refuses to run: scrolls the
+     * dashboard's own viewport by the missing distance and advances the clock past the animation.
+     */
+    private fun SemanticsNodeInteraction.bringIntoView() {
+        if (composeRule.mainClock.autoAdvance) {
+            performScrollTo()
+            return
+        }
+        val scroller = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val viewport = scroller.getUnclippedBoundsInRoot()
+        val bounds = getUnclippedBoundsInRoot()
+        val delta = when {
+            bounds.bottom > viewport.bottom -> bounds.bottom - viewport.bottom
+            bounds.top < viewport.top -> bounds.top - viewport.top
+            else -> return
+        }
+        val deltaPx = with(composeRule.density) { delta.toPx() }
+        scroller.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, deltaPx) }
+        composeRule.mainClock.advanceTimeBy(1_000L)
+        settle()
+    }
+
     /** Bottom edge of the dashboard's scroll viewport, in the same scaled dp as child bounds. */
     private fun scrollViewportBottom(): Dp =
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
@@ -505,7 +528,7 @@ class DashboardV3Test {
 
     private fun assertSaveWhole(case: String) {
         val save = composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
-        save.performScrollTo()
+        save.bringIntoView()
         save.assertIsDisplayed()
         val root = composeRule.onRoot().getUnclippedBoundsInRoot()
         val box = save.getUnclippedBoundsInRoot()
@@ -642,7 +665,7 @@ class DashboardV3Test {
                 assertSaveWhole(case)
 
                 val live = composeRule.onNodeWithTag(FORWARD_STOP_BUTTON_TEST_TAG)
-                live.performScrollTo()
+                live.bringIntoView()
                 live.assertIsDisplayed()
                 val box = live.getUnclippedBoundsInRoot()
                 val root = composeRule.onRoot().getUnclippedBoundsInRoot()
