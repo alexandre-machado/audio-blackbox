@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cc.machado.audioblackbox.R
+import cc.machado.audioblackbox.audio.CaptureErrorReason
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ExportFailureReason
@@ -216,9 +217,10 @@ class DashboardV3Test {
     /**
      * Oracle for #543/#546: on the two approved phone viewports (with status bar + 48dp 3-button
      * navigation bar subtracted from available height), Save's entire striped frame is visible
-     * above navigation before any scroll, and header, status, switch, buffered-time digits
-     * (including `/ 30:00`) — plus the REMOVE BEFORE FLIGHT tag in Idle — sit whole above Save's
-     * top edge and inside the real scroll viewport. Fails if any of them clips behind pinned Save.
+     * above navigation before any scroll, and header, status and switch sit whole above Save's top
+     * edge and inside the real scroll viewport. So do the buffered-time digits (including
+     * `/ 30:00`) while there is a capture, and the REMOVE BEFORE FLIGHT tag in Idle and Error,
+     * where it takes the place above the memory well. The tape may scroll. Fails if any of them clips behind pinned Save.
      */
     @Test
     fun saveIsWholeWithoutScrollingOnApprovedPhones() {
@@ -231,6 +233,7 @@ class DashboardV3Test {
             "paused" to fixture(CaptureState.Paused, 18),
             "empty" to fixture(CaptureState.Recording, 0, level = 0.21f),
             "idle" to fixture(CaptureState.Idle, 0),
+            "error" to fixture(CaptureState.Error(CaptureErrorReason.UNSUPPORTED_CONFIG, "AudioRecord failed"), 0),
         )
         for ((width, height) in listOf(
             360.dp to (780.dp - systemBarInsets),
@@ -259,6 +262,7 @@ class DashboardV3Test {
                     val titleRes = when (name) {
                         "paused" -> R.string.dashboard_state_paused_title
                         "idle" -> R.string.dashboard_state_idle_title
+                        "error" -> R.string.dashboard_state_error_title
                         else -> R.string.dashboard_state_recording_title
                     }
                     for (node in listOf(
@@ -273,7 +277,7 @@ class DashboardV3Test {
                             bounds.top >= root.top && bounds.bottom <= visibleBottom,
                         )
                     }
-                    if (name == "idle") {
+                    if (name == "idle" || name == "error") {
                         val tag = composeRule.onNodeWithText(rbfText())
                         tag.assertIsDisplayed()
                         val tagBounds = tag.getUnclippedBoundsInRoot()
@@ -284,7 +288,7 @@ class DashboardV3Test {
                         val memoryBounds = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
                             .getUnclippedBoundsInRoot()
                         assertTrue(
-                            "$case: RBF tag must sit above Audio in memory in Idle: tag=$tagBounds, memory=$memoryBounds",
+                            "$case: RBF tag must sit above Audio in memory: tag=$tagBounds, memory=$memoryBounds",
                             tagBounds.bottom <= memoryBounds.top,
                         )
                     } else {

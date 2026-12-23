@@ -172,9 +172,9 @@ private fun SegmentRow(
 /**
  * The engine chassis: status plate, annunciator well with the state-coloured switch and the
  * adjacent warning, plus the buffered-time readout and the mic VU rack (also the REMOVE BEFORE
- * FLIGHT tag's anchor). In Idle the tag's well sits directly below status and above MemoryWell so
- * the standby ribbon is whole without scrolling; in all other states MemoryWell precedes the mic
- * rack. Save and Live live outside the chassis, below.
+ * FLIGHT tag's anchor). While the tag is on the panel (Idle or Error) its well sits directly below
+ * status and above MemoryWell so the ribbon is whole without scrolling; otherwise MemoryWell
+ * precedes the mic rack. Save and Live live outside the chassis, below.
  */
 @Composable
 internal fun EngineChassisCard(
@@ -303,6 +303,7 @@ internal fun EngineChassisCard(
             }
         }
 
+        val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(status, uiState.engineSwitch)
         // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
         // height and appearing/disappearing never reflows anything (issue #284).
         val vuWell: @Composable () -> Unit = {
@@ -316,7 +317,6 @@ internal fun EngineChassisCard(
                 // keeps its height and nothing reflows) but is invisible and out of the
                 // accessibility tree, so the draggable tag is the only thing a user or TalkBack
                 // meets there.
-                val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(uiState.captureStatus, uiState.engineSwitch)
                 Column(
                     modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -326,11 +326,11 @@ internal fun EngineChassisCard(
             }
         }
 
-        if (status is CaptureStatus.Idle) {
+        if (tagOnPanel) {
             vuWell()
             MemoryWell(uiState, compact = compact)
         } else {
-            // Active/paused/error: buffered time is the dashboard's key reading, so keep it before
+            // Recording/paused: buffered time is the dashboard's key reading, so keep it before
             // the mic rack above the pinned Save control on the approved phone viewports.
             MemoryWell(uiState, compact = compact)
             vuWell()

@@ -1341,10 +1341,10 @@
           level, buffered time, preset and capacity always come from real state. The paused line
           is shown only because the engine pauses solely when another app silences the microphone
           and resumes by itself; any future second pause cause must use its own text.
-          At 360×780dp and 100% text, the app name, state, switch, complete memory well and framed
-          SAVE control must all appear before scrolling in every locale and reference state. At
-          411×731dp, the app name, state, switch and framed SAVE remain visible before scrolling.
-          The memory well precedes the mic rack; in standby, the tag replaces that rack below memory.
+          At 360×780dp and 100% text, and at 411×731dp, both less the system bars, the app name, state, switch, buffered-time
+          digits (while capturing) and framed SAVE control must all appear before scrolling in every
+          locale; the tape may scroll. The memory well precedes the mic rack. In standby or error the
+          tag replaces that rack and moves above memory, whole before scrolling.
         </div>
         <div class="v3-specimens">
           <div class="v3-specimen"><div class="v3-specimen-title">Recording · 18 min</div><div class="v3-stack">
@@ -1377,8 +1377,8 @@
           <div class="v3-specimen"><div class="v3-specimen-title">Off · standby (tag on panel)</div><div class="v3-stack">
             <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
               <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-text-muted)"></span><div><div class="v3-title" style="color:var(--color-text-muted)">Standby</div><div class="v3-sub">Disarmed</div></div></div><span class="v3-switch"><span class="knob"></span></span></div><p class="v3-note">Nothing is being recorded and there is no audio in memory.</p></div>
-              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
               <div class="rbf-tag" style="display:flex;position:static">REMOVE BEFORE FLIGHT // RECORDER STANDBY</div>
+              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
             <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Save</span><span class="c">No audio yet</span></button></div>
             <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
