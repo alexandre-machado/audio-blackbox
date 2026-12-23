@@ -314,8 +314,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # Shared WSL network (#462): other distros' emulators can hold any port in the action's
-      # range, so no port is hardcoded. Pick the first even console port N in 5554-5584 (the
-      # range the pinned action accepts) whose N and N+1 (adb) are both free; never evict an
+      # range, so no port is hardcoded. Pick the highest even console port N in 5554-5584 (the
+      # range the pinned action accepts) whose N and N+1 (adb) are both free: other repositories'
+      # jobs on this host default to 5554 without checking it is taken (PR #549). Never evict an
       # owner. Every later step uses only emulator-$N.
       - name: Pick a free emulator port
         id: emu-port
@@ -340,7 +341,7 @@ jobs:
             done
             return 1
           }
-          for ((port = 5554; port <= 5584; port += 2)); do
+          for ((port = 5584; port >= 5554; port -= 2)); do
             if ! port_busy "$port" && ! port_busy "$((port + 1))"; then
               echo "Using emulator console port $port (adb $((port + 1)))."
               echo "port=$port" >> "$GITHUB_OUTPUT"
