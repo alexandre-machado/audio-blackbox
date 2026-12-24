@@ -1,10 +1,13 @@
 package cc.machado.audioblackbox.ui
 
+import cc.machado.audioblackbox.ui.theme.RADIUS_SM
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +41,6 @@ import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.AvionicsTag
 import cc.machado.audioblackbox.ui.theme.FlightOrange
-import cc.machado.audioblackbox.ui.theme.TextStencil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -159,10 +161,11 @@ fun ProCard(state: ProCardState, onPurchase: () -> Unit, modifier: Modifier = Mo
                 )
                 // Card-level primary CTA: FlightOrange (AGENTS.md §5). Sized by content, no height().
                 Button(
+                    shape = RoundedCornerShape(RADIUS_SM),
                     onClick = onPurchase,
                     enabled = state.canPurchase,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = FlightOrange, contentColor = TextStencil),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = FlightOrange, contentColor = cc.machado.audioblackbox.ui.theme.CockpitSlate),
                 ) {
                     Text(stringResource(R.string.pro_unlock))
                 }

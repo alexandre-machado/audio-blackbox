@@ -1,5 +1,6 @@
 package cc.machado.audioblackbox.ui.theme
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Color
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -31,6 +32,25 @@ class TextContrastTest {
                 contrast(TextDim, background) >= 4.5,
             )
         }
+    }
+
+    /** Oracle: the actual common text roles, notice and orange-key ink all reach 4.5:1. */
+    @Test
+    fun v3TextAndActionInkMeetAaOnTheirRealSurfaces() {
+        for (background in listOf(CockpitSlate, CockpitPanel, CockpitWell, CockpitPanelRaised)) {
+            for (foreground in listOf(TextStencil, TextMuted, TextDim, TextSoft)) {
+                assertTrue("$foreground on $background", contrast(foreground, background) >= 4.5)
+            }
+        }
+        for ((hue, fill) in listOf(FlightOrange to FlightOrangeContainer, WarningRed to WarningRedGlow)) {
+            assertTrue("tag text over its actual tinted fill",
+                contrast(avionicsTagTextColor(hue), fill.compositeOver(CockpitPanel)) >= 4.5)
+        }
+        assertTrue("theme CTA ink on its actual fill",
+            contrast(CockpitColorScheme.onPrimary, CockpitColorScheme.primary) >= 4.5)
+        assertTrue("orange header on cockpit ground", contrast(FlightOrange, CockpitSlate) >= 4.5)
+        assertTrue("orange option on recessed well", contrast(FlightOrange, CockpitWell) >= 4.5)
+        assertTrue("error title on chassis", contrast(WarningRed, CockpitPanel) >= 4.5)
     }
 
     @Test

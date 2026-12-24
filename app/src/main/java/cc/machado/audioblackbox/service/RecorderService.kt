@@ -289,31 +289,36 @@ class RecorderService : Service() {
         // still per-instance) while still giving external observers a StateFlow that survives this
         // Service instance being recreated, matching `engine.state`'s companion-object visibility.
         serviceScope.launch {
-            exportEngine.state.collect { state ->
-                _exportState.value = state
-                refreshNotification()
-                if (state is ExportState.Success || state is ExportState.Error) {
-                    delay(EXPORT_OUTCOME_VISIBLE_MILLIS)
-                    exportEngine.acknowledgeTerminalState()
-                }
-            }
+            publishOutcomes(
+                exportEngine.state,
+                EXPORT_OUTCOME_VISIBLE_MILLIS,
+                expires = { it is ExportState.Success || it is ExportState.Error },
+                publish = { state ->
+                    _exportState.value = state
+                    refreshNotification()
+                },
+                acknowledge = { exportEngine.acknowledgeTerminalState() },
+            )
         }
         serviceScope.launch {
-            forwardRecordingEngine.state.collect { state ->
-                _forwardRecordingState.value = state
-                refreshNotification()
-                // Issue #443: a session stopped by the free limit keeps its terminal state (and so
-                // its notification text and dashboard notice) until the next session starts, or the
-                // entitlement becomes Pro (clearFreeLimitNoticeOnPro below). Two hours in, the user
-                // is rarely looking during an 8 s window.
-                val stoppedAtFreeLimit = state is ForwardRecordingState.Success && state.freeLimitReached
-                if (!stoppedAtFreeLimit &&
-                    (state is ForwardRecordingState.Success || state is ForwardRecordingState.Error)
-                ) {
-                    delay(EXPORT_OUTCOME_VISIBLE_MILLIS)
-                    forwardRecordingEngine.acknowledgeTerminalState(state)
-                }
-            }
+            publishOutcomes(
+                forwardRecordingEngine.state,
+                EXPORT_OUTCOME_VISIBLE_MILLIS,
+                expires = { state ->
+                    // Issue #443: a session stopped by the free limit keeps its terminal state (and
+                    // so its notification text and dashboard notice) until the next session starts,
+                    // or the entitlement becomes Pro (clearFreeLimitNoticeOnPro below). Two hours
+                    // in, the user is rarely looking during an 8 s window.
+                    val stoppedAtFreeLimit = state is ForwardRecordingState.Success && state.freeLimitReached
+                    !stoppedAtFreeLimit &&
+                        (state is ForwardRecordingState.Success || state is ForwardRecordingState.Error)
+                },
+                publish = { state ->
+                    _forwardRecordingState.value = state
+                    refreshNotification()
+                },
+                acknowledge = { forwardRecordingEngine.acknowledgeTerminalState(it) },
+            )
         }
         // PR #447 `@rev` finding 5: "Pro removes this limit" stops being true once the user is Pro,
         // so the cap notice is cleared from both the notification and the dashboard then. The

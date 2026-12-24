@@ -25,9 +25,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -38,7 +35,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,22 +65,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.export.StreamingAdtsWriter
+import cc.machado.audioblackbox.ui.theme.InstrumentWell
+import cc.machado.audioblackbox.ui.theme.AvionicsConfirmation
+import androidx.compose.ui.text.style.TextOverflow
 import cc.machado.audioblackbox.ui.ScreenHeader
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.AvionicsTag
-import cc.machado.audioblackbox.ui.theme.CARD_INNER_PADDING
 import cc.machado.audioblackbox.ui.theme.CARD_SHAPE
-import cc.machado.audioblackbox.ui.theme.CockpitBorder
-import cc.machado.audioblackbox.ui.theme.CockpitBorderStrong
-import cc.machado.audioblackbox.ui.theme.CockpitPanel
 import cc.machado.audioblackbox.ui.theme.CockpitSlate
 import cc.machado.audioblackbox.ui.theme.DashedDivider
 import cc.machado.audioblackbox.ui.theme.FlightOrange
 import cc.machado.audioblackbox.ui.theme.FlightOrangeContainer
-import cc.machado.audioblackbox.ui.theme.RADIUS_RIVET
 import cc.machado.audioblackbox.ui.theme.RADIUS_SM
 import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
 import cc.machado.audioblackbox.ui.theme.SECTION_SPACING
@@ -240,7 +235,6 @@ fun GalleryScreen(
     val pendingDelete = uiState.pendingDelete
     if (pendingDelete != null) {
         DeleteConfirmationDialog(
-            recording = pendingDelete,
             onConfirm = onDeleteConfirmed,
             onDismiss = onDeleteCancelled,
         )
@@ -253,30 +247,19 @@ fun GalleryScreen(
 
 @Composable
 private fun GalleryHeader(onRefreshClicked: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        ScreenHeader(
-            icon = painterResource(R.drawable.ic_gallery_folder),
-            title = stringResource(R.string.gallery_title),
-            subtitle = stringResource(R.string.gallery_subtitle),
-        )
-        // The non-gesture path for issue #375 Part B: PullToRefreshBox's drag gesture has no
-        // TalkBack or keyboard-only equivalent, so this real, always-present button is what keeps
-        // "refresh the list" reachable for those users too, matching the existing per-item
-        // icon-button + contentDescription convention (play/pause/share/delete in RecordingCard).
-        val refreshCd = stringResource(R.string.gallery_refresh_cd)
-        IconButton(
-            onClick = onRefreshClicked,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .semantics { contentDescription = refreshCd },
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = null,
-                tint = FlightOrange,
-            )
-        }
-    }
+    ScreenHeader(
+        title = stringResource(R.string.gallery_title),
+        subtitle = stringResource(R.string.gallery_subtitle),
+        action = {
+            val refreshCd = stringResource(R.string.gallery_refresh_cd)
+            IconButton(
+                onClick = onRefreshClicked,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = refreshCd },
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = null, tint = FlightOrange)
+            }
+        },
+    )
 }
 
 @Composable
@@ -419,7 +402,7 @@ private fun RecordingCard(
 
     AvionicsCard(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("recording_card")
             .then(if (isNewlySaved) Modifier.border(2.dp, TelemetryCyan, CARD_SHAPE) else Modifier)
             // Live region only on the newly saved card: a polite live region on every card would
             // re-announce ordinary content changes (playback progress, refinalized durations).
@@ -438,17 +421,19 @@ private fun RecordingCard(
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = recording.displayName,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.MiddleEllipsis,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
@@ -481,12 +466,13 @@ private fun RecordingCard(
                     FilledIconButton(
                         onClick = onPlayPauseClicked,
                         enabled = !waitingForOpus,
+                        shape = RoundedCornerShape(RADIUS_SM),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = FlightOrange,
+                            contentColor = CockpitSlate,
                         ),
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .semantics { contentDescription = playPauseCd },
                     ) {
                         if (isPlaying) {
@@ -506,7 +492,7 @@ private fun RecordingCard(
                     IconButton(
                         onClick = onShareClicked,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .semantics { contentDescription = shareCd },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -521,7 +507,7 @@ private fun RecordingCard(
                     IconButton(
                         onClick = onDeleteClicked,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .semantics { contentDescription = deleteCd },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -609,65 +595,54 @@ private fun RecordingSpecificationsCard(recording: RecordingItem) {
         "AAC (.m4a)"
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        shape = RoundedCornerShape(RADIUS_SM),
-        color = CockpitSlate,
-        border = BorderStroke(1.dp, CockpitBorder),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.gallery_details_title),
-                style = MaterialTheme.typography.labelMedium,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = FlightOrange,
-            )
+    InstrumentWell(modifier = Modifier.padding(top = 4.dp), spacing = 6.dp) {
+        Text(recording.displayName, fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall)
+        Text(
+            text = stringResource(R.string.gallery_details_title),
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = FlightOrange,
+        )
+        DetailRow(
+            label = stringResource(R.string.gallery_details_created_at),
+            value = formatFullDateTime(recording.capturedAtMillis),
+        )
+        if (recording.savedAtMillis > 0L) {
             DetailRow(
-                label = stringResource(R.string.gallery_details_created_at),
-                value = formatFullDateTime(recording.capturedAtMillis),
-            )
-            if (recording.savedAtMillis > 0L) {
-                DetailRow(
-                    label = stringResource(R.string.gallery_details_saved_at),
-                    value = formatFullDateTime(recording.savedAtMillis),
-                )
-            }
-            DetailRow(
-                label = stringResource(R.string.gallery_details_duration),
-                value = formatDurationClock(recording.durationMillis),
-            )
-            DetailRow(
-                label = stringResource(R.string.gallery_details_size),
-                value = formatFileSize(recording.sizeBytes),
-            )
-            DetailRow(
-                label = stringResource(R.string.gallery_details_format),
-                value = formatLabel,
-            )
-            DetailRow(
-                label = stringResource(R.string.gallery_details_quality),
-                value = inferAudioQuality(recording, stringResource(R.string.audio_format_ogg)),
-            )
-            DetailRow(
-                label = stringResource(R.string.gallery_details_storage),
-                value = stringResource(R.string.gallery_details_storage_value),
+                label = stringResource(R.string.gallery_details_saved_at),
+                value = formatFullDateTime(recording.savedAtMillis),
             )
         }
+        DetailRow(
+            label = stringResource(R.string.gallery_details_duration),
+            value = formatDurationClock(recording.durationMillis),
+        )
+        DetailRow(
+            label = stringResource(R.string.gallery_details_size),
+            value = formatFileSize(recording.sizeBytes),
+        )
+        DetailRow(
+            label = stringResource(R.string.gallery_details_format),
+            value = formatLabel,
+        )
+        DetailRow(
+            label = stringResource(R.string.gallery_details_quality),
+            value = inferAudioQuality(recording, stringResource(R.string.audio_format_ogg)),
+        )
+        DetailRow(
+            label = stringResource(R.string.gallery_details_storage),
+            value = stringResource(R.string.gallery_details_storage_value),
+        )
     }
 }
 
 @Composable
 private fun DetailRow(label: String, value: String) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = label,
@@ -685,47 +660,17 @@ private fun DetailRow(label: String, value: String) {
 
 @Composable
 private fun DeleteConfirmationDialog(
-    recording: RecordingItem,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AvionicsConfirmation(
         onDismissRequest = onDismiss,
-        shape = CARD_SHAPE,
-        containerColor = CockpitPanel,
-        tonalElevation = 6.dp,
-        title = {
-            Text(
-                text = stringResource(R.string.gallery_delete_confirm_title),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.gallery_delete_confirm_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    text = stringResource(R.string.gallery_delete_confirm_action),
-                    fontWeight = FontWeight.Bold,
-                    color = WarningRed,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(R.string.gallery_delete_cancel_action),
-                    color = TextMuted,
-                )
-            }
-        },
+        title = stringResource(R.string.gallery_delete_confirm_title),
+        message = stringResource(R.string.gallery_delete_confirm_body),
+        confirmLabel = stringResource(R.string.gallery_delete_confirm_action),
+        onConfirm = onConfirm,
+        dismissLabel = stringResource(R.string.gallery_delete_cancel_action),
+        confirmColor = WarningRed,
     )
 }
 
@@ -735,35 +680,13 @@ private fun DeleteConfirmationDialog(
  * (issue #29's rule). */
 @Composable
 private fun DeleteErrorDialog(onDismiss: () -> Unit) {
-    AlertDialog(
+    AvionicsConfirmation(
         onDismissRequest = onDismiss,
-        shape = CARD_SHAPE,
-        containerColor = CockpitPanel,
-        tonalElevation = 6.dp,
-        title = {
-            Text(
-                text = stringResource(R.string.gallery_delete_error_title),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = WarningRed,
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.gallery_delete_error_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(R.string.gallery_delete_error_dismiss),
-                    fontWeight = FontWeight.Bold,
-                    color = FlightOrange,
-                )
-            }
-        },
+        title = stringResource(R.string.gallery_delete_error_title),
+        titleColor = WarningRed,
+        message = stringResource(R.string.gallery_delete_error_body),
+        confirmLabel = stringResource(R.string.gallery_delete_error_dismiss),
+        onConfirm = onDismiss,
     )
 }
 

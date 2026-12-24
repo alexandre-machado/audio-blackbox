@@ -447,7 +447,7 @@ class DashboardViewModel(
      *     [onSaveIntent] returns normally but the dispatch still never reaches the service (an
      *     Intent silently dropped, the service failing to start) -- no exception to catch there,
      *     so only a bounded timeout can recover it. Both releases are safe no-ops once a real,
-     *     genuinely in-flight export is underway: [exportState]'s own `!is Idle` check in the
+     *     genuinely in-flight export is underway: [exportState]'s own `is Exporting` check in the
      *     guard above already covers that case on its own, independent of this flag.
      *
      * The backstop's [Job] is captured in [dispatchTimeoutJob] and explicitly cancelled by every
@@ -468,9 +468,12 @@ class DashboardViewModel(
      * guaranteed to be shown once it lands. */
     fun requestSave() {
         if (uiState.value.bufferedMillis <= 0L) return
-        if (saveDispatchPending || exportState.value !is ExportState.Idle) return
+        // Only a running export blocks. The service keeps a finished one for a few seconds, and Save
+        // already looks armed by then, so refusing here would silently drop the tap.
+        if (saveDispatchPending || exportState.value is ExportState.Exporting) return
         saveDispatchPending = true
-        _dismissedExportState.value = null
+        // Same reason as in startForwardRecording(): do not bring the previous file's tip back.
+        if (exportState.value !is ExportState.Success) _dismissedExportState.value = null
 
         dispatchTimeoutJob = viewModelScope.launch {
             delay(DISPATCH_TIMEOUT_MILLIS)
@@ -510,7 +513,12 @@ class DashboardViewModel(
     fun startForwardRecording() {
         if (forwardDispatchPending || forwardRecordingState.value is ForwardRecordingState.Recording) return
         forwardDispatchPending = true
-        _dismissedForwardRecordingState.value = null
+        // The service still reports the previous Success until Recording arrives, so forgetting that
+        // it was dismissed would show the old file again. A new Success has its own timestamped name
+        // and never equals the dismissed one; an Error can, so that one is cleared here.
+        if (forwardRecordingState.value !is ForwardRecordingState.Success) {
+            _dismissedForwardRecordingState.value = null
+        }
 
         forwardDispatchTimeoutJob = viewModelScope.launch {
             delay(DISPATCH_TIMEOUT_MILLIS)

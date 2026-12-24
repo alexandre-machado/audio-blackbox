@@ -34,7 +34,7 @@ val CockpitPanel = Color(0xFF111827) // Avionics Card Container -- index.html --
 val CockpitPanelRaised = Color(0xFF1A2234) // index.html --color-cockpit-panel-raised
 val CockpitBorder = Color(0x14FFFFFF) // index.html --color-cockpit-border (rgba(255,255,255,0.08))
 val CockpitBorderStrong = Color(0x29FFFFFF) // index.html --color-cockpit-border-strong (rgba(255,255,255,0.16))
-val CockpitRivetBorder = Color(0xFF334155) // Hardware border (opaque; distinct from the translucent tokens above)
+val CockpitRivetBorder = Color(0xFF334155) // index.html --color-cockpit-rivet-border (opaque hardware border)
 
 // Dashboard v3 (issue #543) -- each traces to a :root token in docs/design/index.html.
 val CockpitWell = Color(0xFF05080E) // index.html --color-cockpit-well (recessed instrument window)

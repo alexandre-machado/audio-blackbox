@@ -4,7 +4,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import cc.machado.audioblackbox.ui.theme.ChassisPlate
+import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,17 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -46,13 +43,8 @@ import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.ui.dashboardTagLabelRes
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.CautionAmber
-import cc.machado.audioblackbox.ui.theme.CockpitPanel
-import cc.machado.audioblackbox.ui.theme.CockpitRivet
 import cc.machado.audioblackbox.ui.theme.CockpitRivetBorder
-import cc.machado.audioblackbox.ui.theme.CockpitWell
 import cc.machado.audioblackbox.ui.theme.PulsingDot
-import cc.machado.audioblackbox.ui.theme.RADIUS_RIVET
-import cc.machado.audioblackbox.ui.theme.RADIUS_SM
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextSoft
 import cc.machado.audioblackbox.ui.theme.TextStencil
@@ -83,67 +75,6 @@ private fun StatusTone.color(): Color = when (this) {
     StatusTone.PAUSED -> CautionAmber
     StatusTone.OFF -> TextMuted
     StatusTone.ERROR -> WarningRed
-}
-
-/**
- * The metal chassis: panel fill, firm 1dp frame, top highlight / bottom shade, four rivets.
- * Matches the spec's `.chassis` (docs/design/index.html), 8dp corners.
- */
-@Composable
-private fun ChassisPlate(
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(RADIUS_SM)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(CockpitPanel)
-            .border(1.dp, CockpitRivetBorder, shape)
-            .drawBehind {
-                drawRect(Color.White.copy(alpha = 0.10f), size = Size(size.width, 2.dp.toPx()))
-                val shade = 3.dp.toPx()
-                drawRect(
-                    Color.Black.copy(alpha = 0.5f),
-                    topLeft = Offset(0f, size.height - shade),
-                    size = Size(size.width, shade),
-                )
-                val r = 3.5.dp.toPx()
-                val inset = 7.dp.toPx() + r
-                for (x in listOf(inset, size.width - inset)) {
-                    for (y in listOf(inset, size.height - inset)) {
-                        drawCircle(CockpitRivet, radius = r, center = Offset(x, y))
-                    }
-                }
-            },
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = if (compact) 14.dp else 20.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
-            content = { content() },
-        )
-    }
-}
-
-/** A recessed instrument window: darkest fill, firm 2dp frame, square-ish corners. */
-@Composable
-private fun InstrumentWell(
-    modifier: Modifier = Modifier,
-    verticalPadding: Dp = 12.dp,
-    spacing: Dp = 10.dp,
-    content: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(RADIUS_RIVET)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(CockpitWell, shape)
-            .border(2.dp, CockpitRivetBorder, shape)
-            .padding(horizontal = 12.dp, vertical = verticalPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-    ) { content() }
 }
 
 /** Equal-width flat segments; lit ones take [litColor], the rest [unlit]. */
@@ -212,7 +143,8 @@ internal fun EngineChassisCard(
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        compact = compact,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (compact) 12.dp else 20.dp),
+        spacing = if (compact) 4.dp else 12.dp,
     ) {
         // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
         // pushes the other off at the narrowest width; stacked at large text).
@@ -223,8 +155,8 @@ internal fun EngineChassisCard(
         )
 
         InstrumentWell(
-            verticalPadding = if (compact) 8.dp else 12.dp,
-            spacing = if (compact) 6.dp else 10.dp,
+            verticalPadding = if (compact) 6.dp else 12.dp,
+            spacing = if (compact) 4.dp else 10.dp,
         ) {
             val identity: @Composable (Modifier) -> Unit = { m ->
                 Row(
@@ -311,6 +243,7 @@ internal fun EngineChassisCard(
                 modifier = Modifier
                     .testTag(VU_WELL_TEST_TAG)
                     .onGloballyPositioned(rbfSlot::onAnchor),
+                // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
                 verticalPadding = if (compact) 8.dp else 10.dp,
             ) {
                 // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
@@ -416,8 +349,8 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
     InstrumentWell(
         modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG),
-        verticalPadding = if (compact) 8.dp else 12.dp,
-        spacing = if (compact) 4.dp else 10.dp,
+        verticalPadding = if (compact) 6.dp else 12.dp,
+        spacing = if (compact) 2.dp else 10.dp,
     ) {
         Text12(stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft)
         val time: @Composable (Modifier) -> Unit = { m ->
@@ -464,7 +397,7 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
                 lit = lit,
                 litColor = { TextSoft },
                 unlit = CockpitRivetBorder,
-                segmentHeight = 30.dp,
+                segmentHeight = if (compact) 22.dp else 30.dp,
                 gap = 2.dp,
             )
         }

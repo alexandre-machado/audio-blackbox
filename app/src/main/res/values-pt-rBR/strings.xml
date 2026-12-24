@@ -152,7 +152,6 @@
     <string name="dashboard_save_disabled_no_audio">Aguarde o buffer encher para poder salvar.</string>
 
     <string name="dashboard_save_exporting_title">Salvando…</string>
-    <string name="dashboard_save_exporting_body">Gravando a janela selecionada no armazenamento do aparelho.</string>
     <string name="dashboard_save_success_title">Gravação salva</string>
     <string name="dashboard_save_success_body">Arquivo: %1$s</string>
     <string name="dashboard_save_error_title">Falha ao salvar</string>
@@ -239,7 +238,6 @@
     <string name="settings_privacy_title">Privacidade e processamento local</string>
     <string name="settings_privacy_explanation">O Audio Blackbox mantém as gravações no aparelho e não envia áudio nem análises de uso. O áudio do buffer fica na RAM até você salvar ou iniciar Ao vivo, que grava em um arquivo local. Sem anúncios, conta ou armazenamento na nuvem. O Google Play Billing (serviços do Google Play) se comunica com o Google para processar a compra opcional, verificar o direito ao Pro e enviar seus próprios diagnósticos.</string>
     <string name="settings_retention_title">Janela de retenção do buffer</string>
-    <string name="settings_retention_value">%1$d min (~%2$d MB)</string>
     <!-- Not a plural: AudioConfig.RETENTION_WINDOW_MIN_MINUTES/MAX_MINUTES/STEP_MINUTES limitam o
          controle a múltiplos de 5 no intervalo [5, 45] (clamp temporário da issue #72, antes era
          [5, 60]), então o valor nunca é 1, e a forma plural "minutos" é sempre correta aqui. Isso já

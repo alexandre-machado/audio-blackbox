@@ -12,6 +12,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,6 +22,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -30,8 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,7 +53,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,112 +72,44 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
-/**
- * An avionics chassis card matching `docs/design/index.html`'s `.avionics-card`:
- * - Dark cockpit panel fill ([CockpitPanel])
- * - Translucent border ([CockpitBorderStrong])
- * - 14dp rounded corners ([CARD_SHAPE])
- * - Subtle corner rivet screws (`＋`) in slate on top corners
- */
+/** The same v3 chassis used on the dashboard, shared by cards and modal windows. */
 @Composable
 fun AvionicsCard(
     modifier: Modifier = Modifier,
-    shape: Shape = CARD_SHAPE,
     showRivets: Boolean = true,
     innerPadding: Dp = CARD_INNER_PADDING,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(
-            containerColor = CockpitPanel,
-        ),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (showRivets) {
-                // Top-left rivet screw
-                Text(
-                    text = "＋",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF475569),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 8.dp, top = 6.dp),
-                )
-                // Top-right rivet screw
-                Text(
-                    text = "＋",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF475569),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = 8.dp, top = 6.dp),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(innerPadding),
-                content = content,
-            )
-        }
-    }
+    ChassisPlate(
+        modifier = modifier,
+        showRivets = showRivets,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(innerPadding),
+        content = content,
+    )
 }
 
-/**
- * Top data plate header bar matching `docs/design/index.html`'s `.card-label-bar`:
- * Monospace uppercase label with optional trailing status tag.
- *
- * Issue #337: the trailing [tag] slot is wrapped in `Modifier.weight(1f, fill = false)`, so it is
- * capped to whatever width [label] does not use rather than measured at its own unbounded
- * intrinsic width -- a plain `Row` with neither child weighted lets a long tag (`44.1 kHz ·
- * Estéreo`, confirmed overflowing on-device) run past the card's right edge instead of shrinking.
- * The dashboard sample-rate tag's actual fix is a shorter string
- * ([cc.machado.audioblackbox.ui.dashboardTagLabelRes]), but this bar is reused by three other
- * header/tag pairs on this screen (buffer status, save outcome, forward outcome), so the width cap
- * is added here once rather than trusting every future caller to hand this bar a string that
- * happens to fit. `label` keeps its own single line -- it is the fixed, short half of every call
- * site here -- while [tag] gets `maxLines = 1` + ellipsis inside [AvionicsTag] as a last-resort
- * degrade if a future value is still too wide for its capped share.
- */
+/** Monospace label with an optional tag at the end; the tag wraps below when both do not fit. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AvionicsCardHeaderBar(
     label: String,
     modifier: Modifier = Modifier,
     tag: (@Composable () -> Unit)? = null,
+    labelColor: Color = TextMuted,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
+    FlowRow(
+        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = label.uppercase(),
-            fontFamily = FontFamily.Monospace,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.06.sp,
-            color = TextDim,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            // The end padding keeps a minimum gap when label and tag share the line.
+            modifier = Modifier.padding(end = 8.dp),
+            text = label.uppercase(), fontFamily = FontFamily.Monospace,
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = labelColor,
         )
-        if (tag != null) {
-            // Weighted with fill = false: Row measures `label` first at its own natural width
-            // (unweighted children go first), then this Box is capped to whatever width is left
-            // over, rather than to its own unbounded intrinsic width. That is what actually stops
-            // a too-wide tag from running past the card's right edge.
-            Box(modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false)) {
-                tag()
-            }
-        }
+        tag?.invoke()
     }
 }
 
@@ -203,12 +136,17 @@ fun AvionicsTag(
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.04.sp,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            color = avionicsTagTextColor(color),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
+}
+
+/** Bright ink for the two tag fills whose original foreground falls below 4.5:1. */
+internal fun avionicsTagTextColor(color: Color): Color = when (color) {
+    FlightOrange -> FlightOrangeLight
+    WarningRed -> TextStencil
+    else -> color
 }
 
 /**
@@ -667,7 +605,7 @@ fun DashedDivider(
  * exceed that height (issue #346's list does, via `LazyColumn`).
  *
  * [title] renders through the same [AvionicsCardHeaderBar] every other avionics card uses, so a
- * long pt-BR title behaves identically to any other card header (single line, ellipsized) rather
+ * long pt-BR title wraps like any other card header, including at 200% text, rather
  * than needing its own overflow handling -- see [AvionicsCardHeaderBar]'s own doc for why that
  * matters at this screen's narrowest supported width.
  */
@@ -676,22 +614,68 @@ fun AvionicsModal(
     onDismissRequest: () -> Unit,
     title: String,
     modifier: Modifier = Modifier,
+    titleColor: Color = TextMuted,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             AvionicsCard(
                 modifier = modifier
                     .widthIn(max = maxWidth * 0.92f)
                     .heightIn(max = maxHeight * 0.8f),
                 content = {
-                    AvionicsCardHeaderBar(label = title)
+                    AvionicsCardHeaderBar(label = title, labelColor = titleColor)
                     content()
                 },
             )
+        }
+    }
+}
+
+/** Small confirmations use the same chassis and scroll all content at large text. */
+@Composable
+fun AvionicsConfirmation(
+    onDismissRequest: () -> Unit,
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String? = null,
+    confirmColor: Color = FlightOrange,
+    titleColor: Color = TextStencil,
+) {
+    AvionicsModal(onDismissRequest = onDismissRequest, title = title, titleColor = titleColor) {
+        AvionicsConfirmationContent(message, confirmLabel, onConfirm, dismissLabel, onDismissRequest, confirmColor)
+    }
+}
+
+/** The body of [AvionicsConfirmation], outside the platform window so tests can lay it out at any size. */
+@Composable
+internal fun AvionicsConfirmationContent(
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String?,
+    onDismiss: () -> Unit,
+    confirmColor: Color = FlightOrange,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(message, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.material3.OutlinedButton(
+            onClick = onConfirm, shape = RoundedCornerShape(RADIUS_SM),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(confirmLabel, color = confirmColor) }
+        if (dismissLabel != null) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onDismiss, shape = RoundedCornerShape(RADIUS_SM),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(dismissLabel, color = TextMuted) }
         }
     }
 }

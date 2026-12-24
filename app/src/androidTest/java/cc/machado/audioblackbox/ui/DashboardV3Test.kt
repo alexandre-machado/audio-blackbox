@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,6 +28,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -68,6 +72,8 @@ import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_TITLE_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.SUCCESS_LIVE_REGION_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.SUCCESS_NOTICE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.dashboard.VU_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
@@ -108,6 +114,25 @@ class DashboardV3Test {
     private val phoneWidth = mutableStateOf(360.dp)
     private val phoneHeight = mutableStateOf(640.dp)
     private var toggles = 0
+    private var saves = 0
+    private var starts = 0
+    private var saveConsumptions = 0
+    private var forwardConsumptions = 0
+    private var acknowledgeSuccess = false
+    private var recommendedTimeout = 4_000L
+    private val dashboardVisible = mutableStateOf(true)
+    private val accessibility = object : AccessibilityManager {
+        override fun calculateRecommendedTimeoutMillis(
+            originalTimeoutMillis: Long,
+            containsIcons: Boolean,
+            containsText: Boolean,
+            containsControls: Boolean,
+        ): Long {
+            assertEquals(4_000L, originalTimeoutMillis)
+            assertTrue(containsText && containsIcons && !containsControls)
+            return recommendedTimeout
+        }
+    }
 
     private fun fixture(
         capture: CaptureState,
@@ -149,6 +174,7 @@ class DashboardV3Test {
                     maxHeight.value / phoneHeight.value.value,
                 ) * 0.98f else 1f
                 CompositionLocalProvider(
+                    LocalAccessibilityManager provides accessibility,
                     LocalConfiguration provides config,
                     LocalContext provides context,
                     LocalDensity provides Density(base.density * fit, fontScale = scale),
@@ -160,14 +186,20 @@ class DashboardV3Test {
                                 onSelectDestination = {},
                                 showBottomBar = true,
                             ) {
-                                DashboardScreen(
+                                if (dashboardVisible.value) DashboardScreen(
                                     uiState = state.value,
                                     onToggleEngine = { toggles++ },
-                                    onSaveRecent = {},
-                                    onDismissSaveNotice = {},
-                                    onStartForwardRecording = {},
+                                    onSaveRecent = { saves++ },
+                                    onDismissSaveNotice = {
+                                        saveConsumptions++
+                                        if (acknowledgeSuccess) state.value = state.value.copy(saveState = SaveUiState.Idle)
+                                    },
+                                    onStartForwardRecording = { starts++ },
                                     onStopForwardRecording = {},
-                                    onDismissForwardNotice = {},
+                                    onDismissForwardNotice = {
+                                        forwardConsumptions++
+                                        if (acknowledgeSuccess) state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Idle)
+                                    },
                                 )
                             }
                         }
@@ -228,7 +260,8 @@ class DashboardV3Test {
      * above navigation before any scroll, and header, status and switch sit whole above Save's top
      * edge and inside the real scroll viewport. So do the buffered-time digits (including
      * `/ 30:00`) while there is a capture, and the REMOVE BEFORE FLIGHT tag in Idle and Error,
-     * where it takes the place above the memory well. The tape may scroll. Fails if any of them clips behind pinned Save.
+     * where it takes the place above the memory well. The complete memory well (tape included)
+     * stays above Save during capture. Fails if any of them clips behind pinned Save.
      */
     @Test
     fun saveIsWholeWithoutScrollingOnApprovedPhones() {
@@ -301,6 +334,7 @@ class DashboardV3Test {
                         )
                     } else {
                         for (node in listOf(
+                            composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true),
                             composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true),
                             composeRule.onNodeWithText("/ 30:00"),
                         )) {
@@ -323,12 +357,12 @@ class DashboardV3Test {
 
     /**
      * Oracle: with Save and Live pinned on approved phone viewports (minus status + 48dp 3-button
-     * nav insets), entering Save Success or Save Error automatically brings the full notice (title
+     * nav insets), entering Save Error automatically brings the full notice (title
      * and action buttons) into view above Save without manual scrolling — once per new outcome,
      * without overriding a user who scrolls back up afterwards.
      */
     @Test
-    fun saveOutcomesBecomeVisibleWithoutManualScrolling() {
+    fun saveErrorsBecomeVisibleWithoutManualScrolling() {
         val systemBarInsets = 24.dp + 48.dp
         state.value = fixture(CaptureState.Paused, 18)
         setPhone(width = 360.dp, height = 780.dp - systemBarInsets, fitToDevice = true)
@@ -355,38 +389,13 @@ class DashboardV3Test {
             }
             composeRule.waitForIdle()
 
-            // Save Success: appears below the fold, auto-scrolls into view without performScrollTo.
-            composeRule.runOnIdle {
-                state.value = fixture(
-                    CaptureState.Paused,
-                    18,
-                    save = SaveUiState.Success("blackbox_2026-12-23_10-00-00_18min.m4a"),
-                )
-            }
-            composeRule.waitForIdle()
             val rootTop = composeRule.onRoot().getUnclippedBoundsInRoot().top
-            val visibleBottomSuccess = minOf(
-                composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top,
-                scrollViewportBottom(),
-            )
-            for (text in listOf(
-                str(R.string.dashboard_save_success_title),
-                str(R.string.dashboard_save_notice_dismiss),
-            )) {
-                val node = composeRule.onNodeWithText(text)
-                node.assertIsDisplayed()
-                val bounds = node.getUnclippedBoundsInRoot()
-                assertTrue(
-                    "$case / success: \"$text\" not whole above Save: $bounds, visibleBottom=$visibleBottomSuccess",
-                    bounds.top >= rootTop && bounds.bottom <= visibleBottomSuccess,
-                )
-            }
-
             // Reset to Idle, then enter Save Error: title and all four action buttons must be whole.
             composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18) }
             composeRule.waitForIdle()
             composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18, save = errorState) }
             composeRule.waitForIdle()
+            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
             val visibleBottomError = minOf(
                 composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top,
                 scrollViewportBottom(),
@@ -418,7 +427,7 @@ class DashboardV3Test {
     }
 
     /**
-     * Oracle: every save and Live outcome scrolls its title into view by itself, and disposing and
+     * Oracle: errors and free-limit outcomes scroll its title into view by itself, and disposing and
      * restoring the screen (tab switch, rotation) with the notice still open keeps the position the
      * user left. Fails if either auto-scroll is removed or runs again for an outcome already shown.
      */
@@ -428,11 +437,6 @@ class DashboardV3Test {
         state.value = fixture(CaptureState.Paused, 18)
         setPhone(width = 360.dp, height = 708.dp, fitToDevice = true, restoration = restoration)
         val outcomes = listOf(
-            R.string.dashboard_save_success_title to
-                fixture(CaptureState.Paused, 18, save = SaveUiState.Success("blackbox_18min.m4a")),
-            R.string.dashboard_forward_success_title to fixture(
-                CaptureState.Paused, 18, forward = ForwardRecordingUiState.Success("live.aac", 4_096L),
-            ),
             R.string.dashboard_forward_success_title to fixture(
                 CaptureState.Paused, 18,
                 forward = ForwardRecordingUiState.Success("live.aac", 4_096L, freeLimitReached = true),
@@ -460,6 +464,10 @@ class DashboardV3Test {
 
             composeRule.runOnIdle { state.value = ui }
             composeRule.waitForIdle()
+            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+            if ((ui.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
+                composeRule.onNodeWithText(str(R.string.pro_card_label).uppercase()).assertExists()
+            }
             val title = composeRule.onNodeWithText(str(titleRes))
             title.assertIsDisplayed()
             assertTrue(
@@ -475,6 +483,161 @@ class DashboardV3Test {
             composeRule.waitForIdle()
             assertEquals("$case: the restored screen moved", left.value, headerTop().value, 1f)
         }
+    }
+
+    /**
+     * Oracle: real Save/Live success is consumed once, does not change measured header, memory,
+     * controls or scroll range, sits above Save, and disappears on the accessibility deadline.
+     * Removing acknowledgement, placing it in the Column, or replaying on recomposition fails.
+     */
+    @Test
+    fun successFloatsWithoutReflowAndExpiresAtRecommendedTimeout() {
+        composeRule.mainClock.autoAdvance = false
+        recommendedTimeout = 8_000L
+        setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
+        settle()
+        // The region exists before any result and only then gets its description, so TalkBack sees a change.
+        val region = composeRule.onNodeWithTag(SUCCESS_LIVE_REGION_TEST_TAG)
+        region.assertExists()
+        region.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        fun bounds(tag: String) = composeRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val header = bounds(SCREEN_HEADER_TEST_TAG)
+        val memory = bounds(MEMORY_WELL_TEST_TAG)
+        val save = bounds(SAVE_FRAME_TEST_TAG)
+        val live = bounds(FORWARD_START_BUTTON_TEST_TAG)
+        val scroller = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val rangeBefore = scroller.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
+        composeRule.runOnIdle {
+            state.value = state.value.copy(saveState = SaveUiState.Success("first.m4a"))
+        }
+        settle()
+        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true)
+        notice.assertIsDisplayed()
+        region.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
+        region.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+        assertTrue(notice.getUnclippedBoundsInRoot().bottom <= save.top)
+        assertEquals(header, bounds(SCREEN_HEADER_TEST_TAG))
+        assertEquals(memory, bounds(MEMORY_WELL_TEST_TAG))
+        assertEquals(save, bounds(SAVE_FRAME_TEST_TAG))
+        assertEquals(live, bounds(FORWARD_START_BUTTON_TEST_TAG))
+        assertEquals(rangeBefore, scroller.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue(), 0f)
+        assertEquals(1, saveConsumptions)
+        // Real hit testing, not semantics dispatch: the overlay must not swallow either control.
+        composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).performTouchInput { click() }
+        composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).performTouchInput { click() }
+        assertEquals(1, saves)
+        assertEquals(1, starts)
+        composeRule.mainClock.advanceTimeBy(4_000L)
+        notice.assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(4_100L)
+        notice.assertDoesNotExist()
+        composeRule.runOnIdle { state.value = state.value.copy(bufferedMillis = 18 * 60_000L + 1_000L) }
+        settle()
+        notice.assertDoesNotExist()
+        assertEquals(1, saveConsumptions)
+    }
+
+    /** Oracle: the newest result replaces the previous one and gets its own complete lifetime. */
+    @Test
+    fun consecutiveSaveAndLiveResultsReplaceRatherThanQueue() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(fitToDevice = true)
+        settle()
+        composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("first.m4a")) }
+        settle()
+        composeRule.mainClock.advanceTimeBy(2_000L)
+        composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("second.m4a")) }
+        settle()
+        composeRule.onNodeWithText("first.m4a", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("second.m4a", substring = true).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(2_000L)
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.runOnIdle {
+            state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("latest.aac", 4096))
+        }
+        settle()
+        composeRule.onNodeWithText("second.m4a", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("latest.aac", substring = true).assertIsDisplayed()
+        assertEquals(2, saveConsumptions)
+        assertEquals(1, forwardConsumptions)
+        composeRule.mainClock.advanceTimeBy(4_100L)
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** Oracle: a stale Live success re-emitted while Live restarts leaves as soon as recording begins. */
+    @Test
+    fun startingLiveAgainRetiresThePreviousTip() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(fitToDevice = true)
+        settle()
+        composeRule.runOnIdle {
+            state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("old.aac", 4096))
+        }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Recording("new.aac", 0L)) }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        // A save made while Live keeps running still shows its own tip.
+        composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("during-live.m4a")) }
+        settle()
+        composeRule.onNodeWithText("during-live.m4a", substring = true).assertIsDisplayed()
+    }
+
+    /** Oracle: only consumed identities are saved; an active notice is not restored after rotation. */
+    @Test
+    fun activeSuccessDoesNotReplayAfterStateRestoration() {
+        composeRule.mainClock.autoAdvance = false
+        val restoration = StateRestorationTester(composeRule)
+        setPhone(fitToDevice = true, restoration = restoration)
+        settle()
+        composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        // The tester only disposes the old content on a recomposition, which a stopped clock never runs.
+        composeRule.mainClock.autoAdvance = true
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(1, saveConsumptions)
+    }
+
+    /** Oracle: acknowledgement reaches the state owner before leaving, even before the 4s timeout. */
+    @Test
+    fun consumedSuccessDoesNotReplayWhenReturningToTab() {
+        composeRule.mainClock.autoAdvance = false
+        acknowledgeSuccess = true
+        setPhone(fitToDevice = true)
+        settle()
+        composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("saved.aac", 4096)) }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(ForwardRecordingUiState.Idle, state.value.forwardRecordingState)
+        composeRule.runOnIdle { dashboardVisible.value = false }
+        settle()
+        composeRule.runOnIdle { dashboardVisible.value = true }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(1, forwardConsumptions)
+    }
+
+    /** Oracle: on a short viewport the overlay sits above tabs without moving scrolling controls. */
+    @Test
+    fun unpinnedSuccessFloatsAboveTabsAndLeavesScrollPositionAlone() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 420.dp, fitToDevice = true)
+        settle()
+        composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).bringIntoView()
+        val before = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
+        composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
+        settle()
+        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true)
+        notice.assertIsDisplayed()
+        assertEquals(before, composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot())
+        assertTrue(notice.getUnclippedBoundsInRoot().bottom <=
+            composeRule.onNodeWithTag(FLOATING_BOTTOM_BAR_TEST_TAG).getUnclippedBoundsInRoot().top)
+        composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).performTouchInput { click() }
+        assertEquals(1, starts)
     }
 
     /**

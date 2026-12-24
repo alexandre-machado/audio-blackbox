@@ -170,7 +170,6 @@
     <string name="dashboard_save_disabled_no_audio">Wait for the buffer to fill before you can save.</string>
 
     <string name="dashboard_save_exporting_title">Saving…</string>
-    <string name="dashboard_save_exporting_body">Writing the selected window to device storage.</string>
     <string name="dashboard_save_success_title">Recording saved</string>
     <string name="dashboard_save_success_body">File: %1$s</string>
     <string name="dashboard_save_error_title">Save failed</string>
@@ -262,7 +261,6 @@
     <string name="settings_privacy_title">Privacy &amp; local processing</string>
     <string name="settings_privacy_explanation">Audio Blackbox keeps recordings on your device and itself sends no audio or usage analytics. Buffered audio stays in RAM until you save it or start Live, which records to a local file. No ads, account or cloud storage. Google Play Billing (Play services) communicates with Google to process the optional purchase, check entitlement and send its own diagnostics.</string>
     <string name="settings_retention_title">Rolling buffer retention window</string>
-    <string name="settings_retention_value">%1$d min (~%2$d MB)</string>
     <!-- Not a plural: AudioConfig.RETENTION_WINDOW_MIN_MINUTES/STEP_MINUTES bound the stepper to
          multiples of 5, at least 5 (issue #298 removed the fixed upper MAX_MINUTES in favor of a
          per-device DeviceMemoryBudget ceiling, always itself a multiple of 5), so the value is

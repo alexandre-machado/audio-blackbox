@@ -1,84 +1,64 @@
 package cc.machado.audioblackbox.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cc.machado.audioblackbox.ui.theme.DashedDivider
 import cc.machado.audioblackbox.ui.theme.FlightOrange
-import cc.machado.audioblackbox.ui.theme.FlightOrangeContainer
-import cc.machado.audioblackbox.ui.theme.HEADER_BADGE_ICON_SIZE
-import cc.machado.audioblackbox.ui.theme.HEADER_BADGE_SHAPE
-import cc.machado.audioblackbox.ui.theme.HEADER_BADGE_SIZE
+import cc.machado.audioblackbox.ui.theme.TextStencil
 
-/**
- * The 44dp orange icon-badge header row shared by Dashboard, Gallery and Settings: a badge next to
- * a title/subtitle pair with an avionics data plate dashed divider at the bottom (matching
- * `docs/design/index.html`'s `.app-header-plate`).
- */
+const val SCREEN_HEADER_TEST_TAG = "screen_header"
+const val SCREEN_SUBTITLE_TEST_TAG = "screen_subtitle"
+
+/** Shared v3 header. Actions reserve their own space and stack below enlarged text. */
 @Composable
 fun ScreenHeader(
-    icon: Painter,
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                shape = HEADER_BADGE_SHAPE,
-                color = FlightOrangeContainer,
-                border = BorderStroke(1.dp, FlightOrange.copy(alpha = 0.4f)),
-                modifier = Modifier.size(HEADER_BADGE_SIZE),
+    val labels: @Composable () -> Unit = {
+        Text(
+            title, fontSize = 24.sp, lineHeight = 30.sp,
+            fontWeight = FontWeight.ExtraBold, color = TextStencil,
+        )
+        Text(
+            subtitle.uppercase(), modifier = Modifier.testTag(SCREEN_SUBTITLE_TEST_TAG),
+            fontSize = 12.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold, color = FlightOrange,
+        )
+    }
+    Column(modifier.fillMaxWidth().testTag(SCREEN_HEADER_TEST_TAG)) {
+        if (action == null) {
+            labels()
+        } else if (LocalDensity.current.fontScale > 1.15f) {
+            labels()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { action() }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = icon,
-                        contentDescription = null,
-                        tint = FlightOrange,
-                        modifier = Modifier.size(HEADER_BADGE_ICON_SIZE),
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = subtitle.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Medium,
-                    color = FlightOrange,
-                )
+                Column(Modifier.weight(1f)) { labels() }
+                action()
             }
         }
+        Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
         DashedDivider()
     }
 }

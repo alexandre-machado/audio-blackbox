@@ -152,7 +152,6 @@
     <string name="dashboard_save_disabled_no_audio">Attendez que la mémoire tampon se remplisse pour pouvoir sauvegarder.</string>
 
     <string name="dashboard_save_exporting_title">Sauvegarde…</string>
-    <string name="dashboard_save_exporting_body">Écriture de la période sélectionnée dans le stockage de l\'appareil.</string>
     <string name="dashboard_save_success_title">Enregistrement sauvegardé</string>
     <string name="dashboard_save_success_body">Fichier\u00A0: %1$s</string>
     <string name="dashboard_save_error_title">Échec de la sauvegarde</string>
@@ -236,7 +235,6 @@
     <string name="settings_privacy_title">Confidentialité &amp; traitement local</string>
     <string name="settings_privacy_explanation">Audio Blackbox garde les enregistrements sur votre appareil et n’envoie lui-même ni audio ni analyses d’utilisation. L’audio du tampon reste en RAM jusqu’à la sauvegarde ou au lancement de Direct, qui enregistre dans un fichier local. Sans publicité, compte ni stockage cloud. Google Play Billing (services Play) communique avec Google pour traiter l’achat facultatif, vérifier les droits et envoyer ses propres diagnostics.</string>
     <string name="settings_retention_title">Fenêtre de conservation de la mémoire tampon</string>
-    <string name="settings_retention_value">%1$d min (~%2$d Mo)</string>
     <!-- Not a plural: values are always multiples of 5, never 1 (see values/strings.xml). -->
     <string name="settings_retention_value_active_cd" tools:ignore="PluralsCandidate">%1$d minutes, environ %2$d mégaoctets, actif</string>
     <string name="settings_retention_value_pending_cd" tools:ignore="PluralsCandidate">%1$d minutes, environ %2$d mégaoctets, pas encore appliqué</string>

@@ -20,7 +20,6 @@ import cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.FORWARD_STOP_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
-import cc.machado.audioblackbox.ui.theme.HEADER_BADGE_SIZE
 import java.util.Locale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -40,7 +39,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -776,39 +774,18 @@ class ScreenLayoutTest {
         )
     }
 
-    /**
-     * Regression test for issue #221, Finding B point 1: Gallery used to host its own `Scaffold`
-     * nested inside the app's single outer `Scaffold` (`AppScaffold.kt`), applying its own
-     * `innerPadding` on top of the one `AppScaffold` already applied. Dashboard and Gallery now
-     * share the same outer gutter (`SCREEN_GUTTER`). The approved #543 dashboard header has no
-     * badge, while Gallery retains its 44dp badge and 12dp gap. The offset between their titles
-     * therefore pins the Gallery header's position without mistaking the intentional badge for
-     * extra `Scaffold` padding.
-     *
-     * Oracle: fails if Gallery's title differs from the badge-plus-gap offset in either direction.
-     */
+    /** Oracle: all three badge-free headers start on the same content gutter. */
     @Test
-    fun galleryHeaderKeepsSharedGutterBesideItsBadge() {
-        // A single setContent, switched via the tab -- as the other cross-destination tests in
-        // this file do -- rather than a second setContent call, which AndroidComposeTestRule
-        // rejects once an Activity already has content.
+    fun mainHeadersShareTheSameGutter() {
         composeRule.setContent { HarnessApp(Destination.DASHBOARD) }
-        val dashboardTitleLeft = composeRule.onNodeWithText(string(R.string.app_name))
-            .getUnclippedBoundsInRoot().left
-
+        composeRule.onNodeWithText(string(R.string.app_name)).performScrollTo()
+        val dashboardLeft = composeRule.onNodeWithText(string(R.string.app_name)).getUnclippedBoundsInRoot().left
         galleryTab().performClick()
-
-        val galleryTitle = composeRule.onNodeWithText(string(R.string.gallery_title))
-        galleryTitle.assertIsDisplayed()
-        val galleryTitleLeft = galleryTitle.getUnclippedBoundsInRoot().left
-
-        // The approved dashboard v3 removes its badge. Gallery retains the shared 44dp badge and
-        // 12dp gap; the remaining offset must be exactly those two, with no extra content gutter.
-        val expectedOffset = HEADER_BADGE_SIZE + 12.dp
-        assertTrue(
-            "Gallery title offset ${galleryTitleLeft - dashboardTitleLeft} differs from its badge + gap $expectedOffset",
-            ((galleryTitleLeft - dashboardTitleLeft) - expectedOffset).value.absoluteValue <= GAP_TOLERANCE_DP,
-        )
+        val galleryLeft = composeRule.onNodeWithText(string(R.string.gallery_title)).getUnclippedBoundsInRoot().left
+        settingsTab().performClick()
+        val settingsLeft = composeRule.onNodeWithText(string(R.string.settings_title)).getUnclippedBoundsInRoot().left
+        assertTrue((galleryLeft - dashboardLeft).value.absoluteValue <= GAP_TOLERANCE_DP)
+        assertTrue((settingsLeft - dashboardLeft).value.absoluteValue <= GAP_TOLERANCE_DP)
     }
 
     /**
