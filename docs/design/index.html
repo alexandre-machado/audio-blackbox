@@ -66,6 +66,8 @@
       --color-cockpit-well: #05080E;
       --color-cockpit-frame-off: #263044;
       --color-cockpit-rivet: #64748B;
+      --color-cockpit-rivet-border: #334155;
+      --screen-gutter: 16px; /* all four edges, including compact viewports and onboarding */
 
       --color-text-stencil: #F8FAFC;
       --color-text-muted: #94A3B8;
@@ -354,7 +356,7 @@
       }
       .phone-screen {
         height: 600px;
-        padding: 10px 12px 18px;
+        padding: var(--screen-gutter);
         gap: 12px;
       }
       .phone-bottom-nav {
@@ -387,7 +389,7 @@
 
     /* Phone Screen Content */
     .phone-screen {
-      padding: 12px 18px 24px;
+      padding: var(--screen-gutter);
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -419,40 +421,57 @@
     }
 
     .plate-title-group :is(h1, h2) {
-      font-size: 1.15rem;
+      font-size: 24px;
+      line-height: 30px;
       font-weight: 800;
       letter-spacing: -0.01em;
       color: #FFFFFF;
     }
 
     .plate-subtitle {
-      font-size: 0.72rem;
+      font-size: 12px;
+      line-height: 16px;
       font-family: 'JetBrains Mono', monospace;
       color: var(--color-flight-orange);
       text-transform: uppercase;
     }
 
-    /* Avionics Rivet Card */
-    .avionics-card {
-      background: var(--color-cockpit-panel);
-      border: 1px solid var(--color-cockpit-border-strong);
-      border-radius: var(--radius-lg);
-      padding: 14px 16px;
+    /* Shared chassis geometry for Dashboard, cards, onboarding and confirmations. */
+    :is(.chassis, .avionics-card) {
       position: relative;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      background: var(--color-cockpit-panel);
+      border: 1px solid var(--color-cockpit-rivet-border);
+      border-radius: var(--radius-sm);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5);
     }
-
-    /* Subtle Screw Rivets on Card Corners */
-    .avionics-card::before, .avionics-card::after {
-      content: "＋";
-      position: absolute;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 9px;
-      color: #475569;
-      line-height: 1;
+    .avionics-card { padding: 16px; }
+    .plate-title-group { flex: 1; min-width: 0; }
+    .app-header-plate { gap: 8px; align-items: flex-start; padding-bottom: 12px; }
+    .header-refresh {
+      flex: 0 0 48px; width: 48px; height: 48px; border: 0;
+      border-radius: var(--radius-sm); color: var(--color-flight-orange);
+      background: transparent; font-size: 24px; cursor: pointer;
     }
-    .avionics-card::before { top: 6px; left: 8px; }
-    .avionics-card::after { top: 6px; right: 8px; }
+    .success-tip {
+      position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4;
+      display: flex; gap: 8px; align-items: center; padding: 12px;
+      background: var(--color-cockpit-bg); color: var(--color-text-stencil);
+      border: 1px solid var(--color-cockpit-rivet-border); border-radius: var(--radius-sm);
+      pointer-events: none;
+    }
+    .success-tip[hidden] { display: none; }
+    .success-tip::before { content: ""; width: 8px; height: 8px; flex-shrink: 0;
+      border-radius: 50%; background: var(--color-nvis-green); }
+    .success-tip span { display: -webkit-box; -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; }
+    #dashboard-controls { position: relative; }
+    .cockpit-scroll { overflow-y: auto; min-height: 0; flex: 1;
+      display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+    #view-cockpit { height: 100%; min-height: 0; gap: 8px; flex-shrink: 0; }
+    @media (max-width: 480px) {
+      .app-header-plate { flex-wrap: wrap; }
+      .plate-title-group { flex-basis: calc(100% - 56px); }
+    }
 
     .card-label-bar {
       display: flex;
@@ -620,21 +639,13 @@
        button) and LIVE outside the chassis. Compose: DashboardChassis.kt / DashboardControls.kt.
        Sizes are dp==px. Corners: chassis 8 (--radius-sm), wells 4 (--radius-rivet), SAVE frame 4,
        SAVE face 2, LIVE key 6. Orange is reserved for SAVE (face + lamp of LIVE only). */
-    .chassis {
-      position: relative;
-      background: var(--color-cockpit-panel);
-      border: 1px solid #334155;
-      border-radius: var(--radius-sm);
-      box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5);
-      padding: 20px 16px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    .chassis .rivet {
-      position: absolute; width: 7px; height: 7px; border-radius: 4px;
+    .chassis { padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+    :is(.chassis, .avionics-card) .rivet {
+      position: absolute; width: 7px; height: 7px; border-radius: 50%; pointer-events: none;
       background: var(--color-cockpit-rivet); box-shadow: inset 0 -2px 0 var(--color-cockpit-panel-raised);
     }
-    .chassis .rivet.tl { left: 7px; top: 7px; } .chassis .rivet.tr { right: 7px; top: 7px; }
-    .chassis .rivet.bl { left: 7px; bottom: 8px; } .chassis .rivet.br { right: 7px; bottom: 8px; }
+    :is(.chassis, .avionics-card) .rivet.tl { left: 7px; top: 7px; } :is(.chassis, .avionics-card) .rivet.tr { right: 7px; top: 7px; }
+    :is(.chassis, .avionics-card) .rivet.bl { left: 7px; bottom: 8px; } :is(.chassis, .avionics-card) .rivet.br { right: 7px; bottom: 8px; }
     .chassis-plate { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-muted); }
     .chassis-plate > :first-child { min-width: 0; text-transform: uppercase; }
     .chassis-plate > :last-child { flex-shrink: 0; text-align: right; white-space: nowrap; }
@@ -679,21 +690,17 @@
     .v3-specimen { background: var(--color-cockpit-bg); border: 1px solid var(--color-cockpit-border); border-radius: var(--radius-sm); padding: 10px; }
     .v3-specimen-title { font: 700 11px 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px; }
 
-    /* Gallery Compact Row in Model */
-    .gallery-preview-card {
-      background: rgba(26, 34, 52, 0.7);
-      border: 1px solid var(--color-cockpit-border-strong);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-    }
-
     .gallery-row-header {
       display: flex;
+      flex-direction: column;
+      gap: 8px;
       justify-content: space-between;
       align-items: center;
     }
 
+    .gallery-meta { width: 100%; min-width: 0; }
     .gallery-meta :is(h2, h3) {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       font-size: 0.85rem;
       font-weight: 700;
       color: #FFFFFF;
@@ -711,9 +718,9 @@
     }
 
     .gallery-icon-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-sm);
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--color-cockpit-border);
       color: var(--color-text-stencil);
@@ -727,7 +734,7 @@
     .gallery-icon-btn.play {
       background: var(--color-flight-orange);
       border-color: var(--color-flight-orange-light);
-      color: white;
+      color: var(--color-cockpit-bg);
     }
 
     .gallery-icon-btn:hover {
@@ -736,10 +743,10 @@
 
     /* Preset Option Selection */
     .preset-option {
-      background: #090D15;
-      border: 1px solid var(--color-cockpit-border);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
+      background: var(--color-cockpit-well);
+      border: 2px solid var(--color-cockpit-rivet-border);
+      border-radius: var(--radius-rivet);
+      padding: 12px;
       cursor: pointer;
       transition: all 0.2s ease;
       display: flex;
@@ -751,7 +758,7 @@
       background: #0D131F;
     }
     .preset-option.active {
-      background: rgba(255, 87, 34, 0.12);
+      background: var(--color-cockpit-well);
       border-color: var(--color-flight-orange);
       box-shadow: inset 0 0 0 1px var(--color-flight-orange);
     }
@@ -1002,13 +1009,13 @@
 
           <!-- VIEW 1: COCKPIT (DASHBOARD) -->
           <div class="screen-view" id="view-cockpit">
+            <div class="cockpit-scroll">
             <!-- Header / Data Plate -->
             <div class="app-header-plate">
               <div class="plate-title-group">
                 <h1>Audio Blackbox</h1>
                 <div class="plate-subtitle">FLIGHT RECORDER // VOLATILE RAM</div>
               </div>
-              <div style="font-size: 1.2rem;">🔒</div>
             </div>
 
             <!-- Dashboard v3 (issue #543): chassis, then SAVE and LIVE OUTSIDE it, below. -->
@@ -1055,34 +1062,15 @@
 
             </div>
 
-            <div class="v3-stack">
+            </div><!-- cockpit-scroll: excludes the pinned controls -->
+            <div class="v3-stack" id="dashboard-controls">
+              <div class="success-tip" id="success-tip" role="status" aria-live="polite" hidden><span></span></div>
               <div class="save-hazard" id="save-hazard">
                 <button type="button" class="save-face" id="save-face" onclick="triggerSnapshotSave()"><span class="t">Save</span><span class="c" id="save-caption">the last 18 min</span></button>
               </div>
               <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
             </div>
 
-            <!-- Recent Flight Recording (Gallery Row) -->
-            <div class="avionics-card" style="padding-top: 16px;">
-              <div class="card-label-bar">
-                <span>LATEST FLIGHT LOG // MEDIASTORE</span>
-                <span onclick="switchPhoneTab('gallery')" style="color:var(--color-flight-orange); cursor:pointer;">VIEW ALL →</span>
-              </div>
-
-              <div class="gallery-preview-card">
-                <div class="gallery-row-header">
-                  <div class="gallery-meta">
-                    <h2>11:39 AM · Aug 28, 2026</h2>
-                    <span>05:00 · 2.4 MB · AAC M4A</span>
-                  </div>
-                  <div class="gallery-actions-rack">
-                    <button class="gallery-icon-btn play" onclick="togglePlayLog(1)" title="Play">▶</button>
-                    <button class="gallery-icon-btn" onclick="shareLog('11:39 AM · Aug 28, 2026')" title="Share">↗</button>
-                    <button class="gallery-icon-btn" onclick="deleteLog(1)" style="color:#F87171" title="Delete">🗑</button>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           <!-- VIEW 2: RECORDINGS (GALLERY) -->
@@ -1093,8 +1081,10 @@
                 <h2>Recordings</h2>
                 <div class="plate-subtitle">FLIGHT LOGS // MEDIASTORE</div>
               </div>
-              <div class="top-tag" id="gallery-count-tag" style="font-size: 0.68rem;">3 LOGS · 24.0 MB</div>
+              <button type="button" class="header-refresh" aria-label="Refresh recordings" onclick="updateGalleryCount()">↻</button>
             </div>
+
+            <div class="top-tag" id="gallery-count-tag">3 LOGS · 24.0 MB</div>
 
             <!-- Search Bar -->
             <div style="background: rgba(17, 24, 39, 0.85); border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; align-items: center; gap: 8px;">
@@ -1105,7 +1095,7 @@
             <!-- List of Recordings -->
             <div id="gallery-items-list" style="display: flex; flex-direction: column; gap: 10px;">
               <!-- Item 1 -->
-              <div class="avionics-card gallery-item" id="log-item-1" style="padding: 12px 14px;">
+              <div class="avionics-card gallery-item" id="log-item-1">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
                     <h3>11:39 AM · Aug 28, 2026</h3>
@@ -1129,7 +1119,7 @@
               </div>
 
               <!-- Item 2 -->
-              <div class="avionics-card gallery-item" id="log-item-2" style="padding: 12px 14px;">
+              <div class="avionics-card gallery-item" id="log-item-2">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
                     <h3>09:15 AM · Aug 28, 2026</h3>
@@ -1153,7 +1143,7 @@
               </div>
 
               <!-- Item 3 -->
-              <div class="avionics-card gallery-item" id="log-item-3" style="padding: 12px 14px;">
+              <div class="avionics-card gallery-item" id="log-item-3">
                 <div class="gallery-row-header">
                   <div class="gallery-meta">
                     <h3>Yesterday · 04:30 PM</h3>
@@ -1186,7 +1176,6 @@
                 <h2>Settings</h2>
                 <div class="plate-subtitle">SYSTEM CONFIG // AUDIO ENGINE</div>
               </div>
-              <div style="font-size: 1.1rem;">⚙️</div>
             </div>
 
             <!-- Quality Preset Card -->
@@ -1232,13 +1221,13 @@
                 <span>RETENTION WINDOW</span>
                 <span id="settings-ram-tag">~54.9 MB</span>
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; background:#090D15; border:1px solid var(--color-cockpit-border); border-radius:var(--radius-sm); padding:10px 14px;">
-                <button onclick="stepRetention(-5)" style="background:rgba(255,255,255,0.06); border:1px solid var(--color-cockpit-border); color:white; width:36px; height:36px; border-radius:4px; font-weight:800; font-size:1.1rem; cursor:pointer;">−</button>
+              <div class="well" style="flex-direction:row; justify-content:space-between; align-items:center;">
+                <button onclick="stepRetention(-5)" style="background:rgba(255,255,255,0.06); border:1px solid var(--color-cockpit-border); color:white; width:48px; height:48px; border-radius:4px; font-weight:800; font-size:1.1rem; cursor:pointer;">−</button>
                 <div style="text-align:center;">
                   <div id="settings-window-text" style="font-weight:800; font-size:1.15rem; font-family:'JetBrains Mono'; color:#FFF;">30 min</div>
                   <div style="font-size:0.65rem; color:var(--color-text-muted);">Circular Ring Buffer in RAM</div>
                 </div>
-                <button onclick="stepRetention(5)" style="background:rgba(255,255,255,0.06); border:1px solid var(--color-cockpit-border); color:white; width:36px; height:36px; border-radius:4px; font-weight:800; font-size:1.1rem; cursor:pointer;">+</button>
+                <button onclick="stepRetention(5)" style="background:rgba(255,255,255,0.06); border:1px solid var(--color-cockpit-border); color:white; width:48px; height:48px; border-radius:4px; font-weight:800; font-size:1.1rem; cursor:pointer;">+</button>
               </div>
             </div>
 
@@ -1248,7 +1237,7 @@
                 <span>⚡ POWER & SYSTEM TELEMETRY</span>
                 <span style="color:var(--color-nvis-green)">LIVE DEVICE</span>
               </div>
-              <div style="display:flex; flex-direction:column; gap:6px; font-family:'JetBrains Mono'; font-size:0.72rem;">
+              <div class="well" style="font-family:'JetBrains Mono'; font-size:12px;">
                 <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
                   <span>Device battery status</span>
                   <span style="color:var(--color-text-stencil)">100% (Nominal)</span>
@@ -1272,7 +1261,7 @@
             </div>
 
             <!-- Privacy Badge Card -->
-            <div class="avionics-card" style="background:rgba(6, 78, 59, 0.2); border-color:rgba(16, 185, 129, 0.3);">
+            <div class="avionics-card">
               <div style="display:flex; gap:10px; align-items:center;">
                 <span style="font-size:1.3rem;">🛡️</span>
                 <div style="font-size:0.72rem; color:var(--color-text-muted);">
@@ -1343,9 +1332,28 @@
           and resumes by itself; any future second pause cause must use its own text.
           At 360×780dp and 100% text, and at 411×731dp, both less the system bars, the app name, state, switch, buffered-time
           digits (while capturing) and framed SAVE control must all appear before scrolling in every
-          locale; the tape may scroll. The memory well precedes the mic rack. In standby or error the
+          locale, including the entire memory tape. Compact spacing contracts inside the chassis; outer gutters stay 16dp. The memory well precedes the mic rack. In standby or error the
           tag replaces that rack and moves above memory, whole before scrolling.
         </div>
+        <p class="section-box-desc">
+          AB-2412-01: all four screen gutters are 16dp (SCREEN_GUTTER), including compact layouts
+          and introduction. Compact mode reduces section gaps, never outer gutters. Save remains
+          unchanged. Normal Save and Live success show a non-interactive, two-line cockpit notice
+          above pinned Save (above tabs when Save scrolls), for 4 seconds or the Android
+          accessibility-recommended timeout. Consume each result when shown; no replay on tab
+          return or rotation. Errors retain retry/copy/share cards and auto-scroll. An engine-reported
+          free-limit stop retains its card and Pro offer; ordinary successes have no card.
+        </p>
+        <p class="section-box-desc">
+          Recordings, Avionics, introduction and confirmations share ChassisPlate (8dp corners,
+          four rivets) and InstrumentWell (4dp corners, 2dp frame). ScreenHeader uses a 24sp/30sp
+          ExtraBold title, 12sp/16sp orange subtitle, dashed rule, no badge. Refresh reserves a
+          48dp slot and moves below the full-width subtitle at large text. Filenames use one line
+          with middle ellipsis in Android and retain their full value in expanded details. Buttons
+          use 8dp corners and 48dp targets; only one filled orange action per card. Orange button
+          ink is CockpitSlate (contrast above 4.5:1); hazard stripes belong only to dashboard Save.
+          All text must remain readable at 200% in en, pt-BR, es, fr, de and it.
+        </p>
         <div class="v3-specimens">
           <div class="v3-specimen"><div class="v3-specimen-title">Recording · 18 min</div><div class="v3-stack">
             <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
@@ -1503,29 +1511,20 @@
         </div>
 
         <div class="code-box">
-<span class="code-comment">// Material 3 Avionics Data Plate Card</span>
+<span class="code-comment">// Shared v3 primitives from ui/theme/Chassis.kt</span>
 <span class="code-keyword">@Composable</span>
-<span class="code-keyword">fun</span> <span class="code-func">AvionicsCard</span>(
+<span class="code-keyword">fun</span> <span class="code-func">SettingsPlate</span>(
     title: <span class="code-keyword">String</span>,
-    specTag: <span class="code-keyword">String</span>,
-    content: <span class="code-keyword">@Composable</span> () -> <span class="code-keyword">Unit</span>
+    content: <span class="code-keyword">@Composable</span> ColumnScope.() -> <span class="code-keyword">Unit</span>
 ) {
-    <span class="code-func">Card</span>(
-        shape = <span class="code-func">RoundedCornerShape</span>(<span class="code-string">16.dp</span>),
-        colors = <span class="code-func">CardDefaults</span>.cardColors(
-            containerColor = Color(<span class="code-string">0xFF111827</span>)
-        ),
-        border = <span class="code-func">BorderStroke</span>(<span class="code-string">1.dp</span>, Color(<span class="code-string">0xFF334155</span>))
-    ) {
-        <span class="code-func">Column</span>(modifier = Modifier.padding(<span class="code-string">16.dp</span>)) {
-            <span class="code-func">Row</span>(horizontalArrangement = Arrangement.SpaceBetween) {
-                <span class="code-func">Text</span>(text = title.uppercase(), fontFamily = FontFamily.Monospace)
-                <span class="code-func">Text</span>(text = specTag, color = Color(<span class="code-string">0xFFFF5722</span>))
-            }
-            content()
-        }
+    <span class="code-func">ChassisPlate</span> {
+        <span class="code-func">AvionicsCardHeaderBar</span>(label = title)
+        <span class="code-func">InstrumentWell</span>(content = content)
     }
 }
+<span class="code-comment">// Chassis: RADIUS_SM (8dp), CockpitPanel, four rivets.</span>
+<span class="code-comment">// Well: RADIUS_RIVET (4dp), CockpitWell, 2dp frame.</span>
+<span class="code-comment">// Screens consume the single Scaffold padding, then SCREEN_GUTTER (16dp).</span>
         </div>
       </div>
 
@@ -1772,6 +1771,7 @@
 
     // Phone Tab Navigation
     function switchPhoneTab(tabName) {
+      hideSuccessTip(); // Returning to a tab never replays an old result.
       // Update Tab Buttons
       document.querySelectorAll('.nav-tab-item').forEach(el => el.classList.remove('active'));
       const activeBtn = document.getElementById(`tab-btn-${tabName}`);
@@ -1851,9 +1851,39 @@
       }
     }
 
-    // Snapshot Trigger (SAVE keeps its face; the prototype only vibrates)
+    // Prototype event only: no file is created. Android uses its real export result and
+    // AccessibilityManager.calculateRecommendedTimeoutMillis(4000, icons/text, no controls).
+    let successTipTimer;
+    function hideSuccessTip() {
+      clearTimeout(successTipTimer);
+      document.getElementById('success-tip').hidden = true;
+    }
+    function showSuccessTip(filename) {
+      hideSuccessTip();
+      const tip = document.getElementById('success-tip');
+      tip.querySelector('span').textContent = 'File: ' + filename;
+      tip.setAttribute('aria-label', 'Recording saved. File: ' + filename);
+      tip.hidden = false;
+      successTipTimer = setTimeout(hideSuccessTip, 4000);
+    }
     function triggerSnapshotSave() {
+      showSuccessTip('blackbox_2026-12-24_11-39-07_18min.m4a');
       if (navigator.vibrate) navigator.vibrate([20, 50, 20]);
+    }
+
+    // Cards share exactly the chassis rivets; no Unicode screw glyphs.
+    document.querySelectorAll('.avionics-card').forEach(card => {
+      ['tl', 'tr', 'bl', 'br'].forEach(corner => {
+        const rivet = document.createElement('span');
+        rivet.className = 'rivet ' + corner;
+        rivet.setAttribute('aria-hidden', 'true');
+        card.appendChild(rivet);
+      });
+    });
+
+    function updateGalleryCount() {
+      const count = document.querySelectorAll('#gallery-items-list .gallery-item').length;
+      document.getElementById('gallery-count-tag').textContent = count + ' LOGS';
     }
 
     // Gallery Player Simulation

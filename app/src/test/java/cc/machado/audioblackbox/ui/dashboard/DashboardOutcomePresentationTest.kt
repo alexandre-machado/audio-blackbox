@@ -1,0 +1,86 @@
+package cc.machado.audioblackbox.ui.dashboard
+
+import cc.machado.audioblackbox.audio.CaptureState
+import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.export.ExportFailureReason
+import cc.machado.audioblackbox.export.ExportState
+import cc.machado.audioblackbox.export.ForwardRecordingFailureReason
+import cc.machado.audioblackbox.export.ForwardRecordingState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.resetMain
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DashboardOutcomePresentationTest {
+    /** Oracle: only errors and engine-reported free-cap success enter the scrollable card path. */
+    @Test
+    fun ordinarySuccessHasNoCardButFailuresAndFreeLimitKeepTheirCards() {
+        assertFalse(SaveUiState.Idle.needsOutcomeCard())
+        assertFalse(SaveUiState.Exporting.needsOutcomeCard())
+        assertFalse(SaveUiState.Success("saved.m4a").needsOutcomeCard())
+        assertTrue(SaveUiState.Error(
+            ExportFailureReason.SINK_OPEN_FAILED, "rejected", 1L, 1_000L, 30 * 60_000L, QualityPreset.DEFAULT,
+        ).needsOutcomeCard())
+        assertFalse(ForwardRecordingUiState.Idle.needsOutcomeCard())
+        assertFalse(ForwardRecordingUiState.Success("live.aac", 4096).needsOutcomeCard())
+        assertTrue(ForwardRecordingUiState.Success("limited.aac", 4096, freeLimitReached = true).needsOutcomeCard())
+        assertTrue(ForwardRecordingUiState.Error(
+            ForwardRecordingFailureReason.CAPTURE_NOT_ACTIVE, "inactive", 1L, 30 * 60_000L, QualityPreset.DEFAULT,
+        ).needsOutcomeCard())
+    }
+
+    /**
+     * Oracle: the production ViewModel keeps acknowledged successes hidden when the UI collector
+     * leaves and returns; a later real result is still delivered. A local-only dismissal fails.
+     */
+    @Test
+    fun consumingSuccessSurvivesResubscriptionWithoutSuppressingTheNextResult() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        try {
+            val exports = MutableStateFlow<ExportState>(ExportState.Idle)
+            val forwards = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
+            val model = DashboardViewModel(
+                captureState = MutableStateFlow(CaptureState.Paused),
+                bufferedDurationMillisProvider = { 60_000L },
+                capacityMinutesFlow = MutableStateFlow(30),
+                exportState = exports,
+                forwardRecordingState = forwards,
+            )
+            var collector = backgroundScope.launch { model.uiState.collect {} }
+            runCurrent()
+            exports.value = ExportState.Success("first.m4a", 4096)
+            forwards.value = ForwardRecordingState.Success("first.aac", 4096)
+            runCurrent()
+            assertEquals(SaveUiState.Success("first.m4a"), model.uiState.value.saveState)
+            assertEquals(ForwardRecordingUiState.Success("first.aac", 4096), model.uiState.value.forwardRecordingState)
+            model.dismissSaveNotice()
+            model.dismissForwardRecordingNotice()
+            runCurrent()
+            collector.cancel()
+            runCurrent()
+            collector = backgroundScope.launch { model.uiState.collect {} }
+            runCurrent()
+            assertEquals(SaveUiState.Idle, model.uiState.value.saveState)
+            assertEquals(ForwardRecordingUiState.Idle, model.uiState.value.forwardRecordingState)
+            exports.value = ExportState.Success("second.m4a", 8192)
+            forwards.value = ForwardRecordingState.Success("second.aac", 8192)
+            runCurrent()
+            assertEquals(SaveUiState.Success("second.m4a"), model.uiState.value.saveState)
+            assertEquals(ForwardRecordingUiState.Success("second.aac", 8192), model.uiState.value.forwardRecordingState)
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+}

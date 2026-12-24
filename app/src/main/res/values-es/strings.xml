@@ -150,7 +150,6 @@
     <string name="dashboard_save_disabled_no_audio">Espera a que se llene el búfer para poder guardar.</string>
 
     <string name="dashboard_save_exporting_title">Guardando…</string>
-    <string name="dashboard_save_exporting_body">Escribiendo el intervalo seleccionado en el almacenamiento del dispositivo.</string>
     <string name="dashboard_save_success_title">Grabación guardada</string>
     <string name="dashboard_save_success_body">Archivo: %1$s</string>
     <string name="dashboard_save_error_title">Error al guardar</string>
@@ -231,7 +230,6 @@
     <string name="settings_privacy_title">Privacidad &amp; procesamiento local</string>
     <string name="settings_privacy_explanation">Audio Blackbox guarda las grabaciones en tu dispositivo y no envía audio ni análisis de uso. El audio del búfer permanece en RAM hasta que guardas o inicias Directo, que graba en un archivo local. Sin anuncios, cuenta ni almacenamiento en la nube. Google Play Billing (servicios de Play) se comunica con Google para procesar la compra opcional, comprobar el derecho de acceso y enviar sus propios diagnósticos.</string>
     <string name="settings_retention_title">Ventana de retención del búfer</string>
-    <string name="settings_retention_value">%1$d min (~%2$d MB)</string>
     <!-- Not a plural: values are always multiples of 5, never 1 (see values/strings.xml). -->
     <string name="settings_retention_value_active_cd" tools:ignore="PluralsCandidate">%1$d minutos, unos %2$d megabytes, activo ahora</string>
     <string name="settings_retention_value_pending_cd" tools:ignore="PluralsCandidate">%1$d minutos, unos %2$d megabytes, aún no aplicado</string>

@@ -1,8 +1,6 @@
 package cc.machado.audioblackbox.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,29 +10,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +40,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.settings.ClampNotice
+import cc.machado.audioblackbox.ui.theme.InstrumentWell
+import cc.machado.audioblackbox.ui.theme.AvionicsConfirmation
+import androidx.compose.foundation.layout.heightIn
 import cc.machado.audioblackbox.ui.ScreenHeader
 import cc.machado.audioblackbox.ui.specLabelRes
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
@@ -57,17 +50,10 @@ import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.AvionicsTag
-import cc.machado.audioblackbox.ui.theme.CARD_INNER_PADDING
-import cc.machado.audioblackbox.ui.theme.CARD_SHAPE
 import cc.machado.audioblackbox.ui.theme.CautionAmber
 import cc.machado.audioblackbox.ui.theme.CockpitBorder
-import cc.machado.audioblackbox.ui.theme.CockpitBorderStrong
-import cc.machado.audioblackbox.ui.theme.CockpitPanel
-import cc.machado.audioblackbox.ui.theme.CockpitPanelRaised
-import cc.machado.audioblackbox.ui.theme.CockpitSlate
 import cc.machado.audioblackbox.ui.theme.FlightOrange
 import cc.machado.audioblackbox.ui.theme.FlightOrangeContainer
-import cc.machado.audioblackbox.ui.theme.RADIUS_RIVET
 import cc.machado.audioblackbox.ui.theme.RADIUS_SM
 import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
 import cc.machado.audioblackbox.ui.theme.SECTION_SPACING
@@ -242,7 +228,6 @@ private fun RetentionLimitNotice(limit: ClampNotice?) {
 @Composable
 private fun SettingsHeader() {
     ScreenHeader(
-        icon = painterResource(R.drawable.ic_settings_gear),
         title = stringResource(R.string.settings_title),
         subtitle = stringResource(R.string.settings_subtitle),
     )
@@ -260,7 +245,6 @@ private fun RetentionStepperSection(
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
 ) {
-    val valueLabel = stringResource(R.string.settings_retention_value, stepper.pendingMinutes, stepper.approxPendingRamMb)
     val decrementCd = stringResource(R.string.settings_retention_decrement_cd)
     val incrementCd = stringResource(R.string.settings_retention_increment_cd)
     val stateAnnouncement = if (stepper.isDirty) {
@@ -303,93 +287,39 @@ private fun RetentionStepperSection(
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(RADIUS_SM),
-                color = CockpitSlate,
-                border = BorderStroke(1.dp, CockpitBorder),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .semantics(mergeDescendants = true) {
-                            liveRegion = LiveRegionMode.Polite
-                            contentDescription = stateAnnouncement
-                        },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            InstrumentWell {
+                Column(
+                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = stateAnnouncement
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val canDec = stepper.canDecrement
-                    Surface(
-                        shape = RoundedCornerShape(RADIUS_RIVET),
-                        color = if (canDec) CockpitPanelRaised else CockpitPanel,
-                        border = BorderStroke(1.dp, if (canDec) FlightOrange.copy(alpha = 0.5f) else CockpitBorder),
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable(
-                                enabled = canDec,
-                                onClick = onDecrement,
-                            )
+                    Text(
+                        text = "${stepper.pendingMinutes} min",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_retention_buffer_type),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace, color = TextMuted,
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    OutlinedButton(
+                        shape = RoundedCornerShape(RADIUS_SM),
+                        onClick = onDecrement, enabled = stepper.canDecrement,
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = decrementCd },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "−",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = if (canDec) FlightOrange else TextDim,
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "${stepper.pendingMinutes} min",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_retention_buffer_type),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = TextMuted,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    val canInc = stepper.canIncrement
-                    Surface(
-                        shape = RoundedCornerShape(RADIUS_RIVET),
-                        color = if (canInc) CockpitPanelRaised else CockpitPanel,
-                        border = BorderStroke(1.dp, if (canInc) FlightOrange.copy(alpha = 0.5f) else CockpitBorder),
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable(
-                                enabled = canInc,
-                                onClick = onIncrement,
-                            )
+                    ) { Text("−") }
+                    OutlinedButton(
+                        shape = RoundedCornerShape(RADIUS_SM),
+                        onClick = onIncrement, enabled = stepper.canIncrement,
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = incrementCd },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "+",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = if (canInc) FlightOrange else TextDim,
-                            )
-                        }
-                    }
+                    ) { Text("+") }
                 }
             }
 
@@ -439,54 +369,42 @@ private fun QualityPresetSection(
                 // header tag above uses, rather than a second parallel mapping (issue #334).
                 val specsRes = option.preset.specLabelRes()
 
-                Surface(
-                    shape = RoundedCornerShape(RADIUS_SM),
-                    color = if (isSelected) FlightOrangeContainer.copy(alpha = 0.15f) else CockpitSlate,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isSelected) FlightOrange else CockpitBorder,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectQualityPreset(option.preset) },
+                InstrumentWell(
+                    selected = isSelected,
+                    spacing = 4.dp,
+                    modifier = Modifier.clickable { onSelectQualityPreset(option.preset) },
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(titleRes),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                        Text(
+                            text = stringResource(titleRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (option.preset == QualityPreset.VOICE) {
+                            AvionicsTag(
+                                text = stringResource(R.string.settings_tag_default),
+                                color = FlightOrange,
+                                containerColor = FlightOrangeContainer,
                             )
-                            if (option.preset == QualityPreset.VOICE) {
-                                AvionicsTag(
-                                    text = stringResource(R.string.settings_tag_default),
-                                    color = FlightOrange,
-                                    containerColor = FlightOrangeContainer,
-                                )
-                            }
                         }
-                        Text(
-                            text = stringResource(descRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted,
-                        )
-                        Text(
-                            text = "${stringResource(specsRes)} · ${stringResource(R.string.settings_preset_max_window, option.maxRetentionMinutes)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) FlightOrange else TextDim,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
                     }
+                    Text(
+                        text = stringResource(descRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                    )
+                    Text(
+                        text = "${stringResource(specsRes)} · ${stringResource(R.string.settings_preset_max_window, option.maxRetentionMinutes)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSelected) FlightOrange else TextDim,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
         }
@@ -505,56 +423,53 @@ private fun AudioSpecsSection(selectedPreset: QualityPreset = QualityPreset.DEFA
                 label = stringResource(R.string.settings_card_specs_label),
             )
 
-            SpecRow(label = stringResource(R.string.settings_specs_format_label), value = stringResource(R.string.settings_specs_format_value), isMonospace = true)
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(label = stringResource(R.string.settings_specs_export_label), value = when (saveAudioFormat) {
-                SaveAudioFormat.AAC -> stringResource(R.string.settings_specs_export_value)
-                SaveAudioFormat.OPUS -> stringResource(R.string.audio_format_opus_extension)
-                null -> ""
-            }, isMonospace = true)
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
-                label = stringResource(R.string.settings_specs_sample_rate_label),
-                value = "${selectedPreset.sampleRateHz} Hz",
-                isMonospace = true,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
-                label = stringResource(R.string.settings_specs_channels_label),
-                value = if (selectedPreset.channelCount == 1) {
-                    stringResource(R.string.settings_specs_channels_value)
-                } else {
-                    stringResource(R.string.settings_specs_channels_stereo_value)
-                },
-                isMonospace = true,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(label = stringResource(R.string.settings_specs_persistence_label), value = stringResource(R.string.settings_specs_persistence_value), isMonospace = true)
+            InstrumentWell(spacing = 12.dp) {
+                SpecRow(label = stringResource(R.string.settings_specs_format_label), value = stringResource(R.string.settings_specs_format_value), isMonospace = true)
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(label = stringResource(R.string.settings_specs_export_label), value = when (saveAudioFormat) {
+                    SaveAudioFormat.AAC -> stringResource(R.string.settings_specs_export_value)
+                    SaveAudioFormat.OPUS -> stringResource(R.string.audio_format_opus_extension)
+                    null -> ""
+                }, isMonospace = true)
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(
+                    label = stringResource(R.string.settings_specs_sample_rate_label),
+                    value = "${selectedPreset.sampleRateHz} Hz",
+                    isMonospace = true,
+                )
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(
+                    label = stringResource(R.string.settings_specs_channels_label),
+                    value = if (selectedPreset.channelCount == 1) {
+                        stringResource(R.string.settings_specs_channels_value)
+                    } else {
+                        stringResource(R.string.settings_specs_channels_stereo_value)
+                    },
+                    isMonospace = true,
+                )
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(label = stringResource(R.string.settings_specs_persistence_label), value = stringResource(R.string.settings_specs_persistence_value), isMonospace = true)
+            }
         }
     }
 }
 
 @Composable
 private fun SpecRow(label: String, value: String, isMonospace: Boolean = false) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .padding(end = 12.dp),
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             fontFamily = if (isMonospace) FontFamily.Monospace else FontFamily.Default,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
     }
 }
@@ -609,39 +524,41 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
                 telemetry.maxHeapMb,
             )
 
-            SpecRow(
-                label = stringResource(R.string.settings_consumption_battery_level_label),
-                value = batteryLevelValue,
-                isMonospace = true,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
-                label = stringResource(R.string.settings_consumption_battery_opt_label),
-                value = batteryOptValue,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
-                label = stringResource(R.string.settings_consumption_ram_buffer_label),
-                value = ramBufferValue,
-                isMonospace = true,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
-                label = stringResource(R.string.settings_consumption_ram_heap_label),
-                value = ramHeapValue,
-                isMonospace = true,
-            )
-            HorizontalDivider(color = CockpitBorder)
-            SpecRow(
-                label = stringResource(R.string.settings_consumption_battery_drain_label),
-                value = stringResource(R.string.settings_consumption_battery_drain_value),
-                isMonospace = true,
-            )
-            Text(
-                text = stringResource(R.string.settings_consumption_battery_drain_context),
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-            )
+            InstrumentWell(spacing = 12.dp) {
+                SpecRow(
+                    label = stringResource(R.string.settings_consumption_battery_level_label),
+                    value = batteryLevelValue,
+                    isMonospace = true,
+                )
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(
+                    label = stringResource(R.string.settings_consumption_battery_opt_label),
+                    value = batteryOptValue,
+                )
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(
+                    label = stringResource(R.string.settings_consumption_ram_buffer_label),
+                    value = ramBufferValue,
+                    isMonospace = true,
+                )
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(
+                    label = stringResource(R.string.settings_consumption_ram_heap_label),
+                    value = ramHeapValue,
+                    isMonospace = true,
+                )
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(
+                    label = stringResource(R.string.settings_consumption_battery_drain_label),
+                    value = stringResource(R.string.settings_consumption_battery_drain_value),
+                    isMonospace = true,
+                )
+                Text(
+                    text = stringResource(R.string.settings_consumption_battery_drain_context),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted,
+                )
+            }
         }
     }
 }
@@ -675,9 +592,10 @@ private fun DiagnosticsSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OutlinedButton(
+                shape = RoundedCornerShape(RADIUS_SM),
                 onClick = onExportDiagnosticLog,
                 enabled = !isExporting,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Share,
@@ -706,7 +624,7 @@ private fun PrivacySection(
     val privacyPolicyDisplayUrl = privacyPolicyUrl.removePrefix("https://")
 
     AvionicsCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("settings_last_card"),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -723,6 +641,7 @@ private fun PrivacySection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable { uriHandler.openUri(productUrl) },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -748,6 +667,7 @@ private fun PrivacySection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable { uriHandler.openUri(privacyPolicyUrl) },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -771,6 +691,7 @@ private fun PrivacySection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable(onClick = onSupportClick)
                     .testTag(SETTINGS_SUPPORT_ROW_TEST_TAG),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -812,39 +733,13 @@ private fun PrivacySection(
 /** Shown when the user's stored retention window was clamped down on load (issue #84). */
 @Composable
 private fun ClampNoticeDialog(notice: ClampNotice, onAcknowledge: () -> Unit) {
-    AlertDialog(
+    AvionicsConfirmation(
         onDismissRequest = onAcknowledge,
-        shape = CARD_SHAPE,
-        containerColor = CockpitPanel,
-        tonalElevation = 6.dp,
-        title = {
-            Text(
-                text = stringResource(R.string.settings_retention_clamp_notice_title),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = CautionAmber,
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(
-                    R.string.settings_retention_clamp_notice_body,
-                    notice.previousMinutes,
-                    notice.newMinutes,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onAcknowledge) {
-                Text(
-                    text = stringResource(R.string.settings_retention_clamp_notice_dismiss),
-                    fontWeight = FontWeight.Bold,
-                    color = FlightOrange,
-                )
-            }
-        },
+        title = stringResource(R.string.settings_retention_clamp_notice_title),
+        titleColor = CautionAmber,
+        message = stringResource(R.string.settings_retention_clamp_notice_body, notice.previousMinutes, notice.newMinutes),
+        confirmLabel = stringResource(R.string.settings_retention_clamp_notice_dismiss),
+        onConfirm = onAcknowledge,
     )
 }
 
@@ -862,35 +757,13 @@ private fun ResizeErrorDialog(errorInfo: ResizeErrorInfo, onAcknowledge: () -> U
     val message = errorInfo.requestedMb?.let { requestedMb ->
         stringResource(R.string.settings_resize_error_body, errorInfo.requestedMinutes, requestedMb)
     } ?: stringResource(R.string.settings_resize_error_body_no_mb, errorInfo.requestedMinutes)
-    AlertDialog(
+    AvionicsConfirmation(
         onDismissRequest = onAcknowledge,
-        shape = CARD_SHAPE,
-        containerColor = CockpitPanel,
-        tonalElevation = 6.dp,
-        title = {
-            Text(
-                text = stringResource(R.string.settings_resize_error_title),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = WarningRed,
-            )
-        },
-        text = {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onAcknowledge) {
-                Text(
-                    text = stringResource(R.string.settings_resize_error_dismiss),
-                    fontWeight = FontWeight.Bold,
-                    color = FlightOrange,
-                )
-            }
-        },
+        title = stringResource(R.string.settings_resize_error_title),
+        titleColor = WarningRed,
+        message = message,
+        confirmLabel = stringResource(R.string.settings_resize_error_dismiss),
+        onConfirm = onAcknowledge,
     )
 }
 
