@@ -22,6 +22,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -86,7 +88,8 @@ fun AvionicsCard(
     )
 }
 
-/** Wrapping monospace label and optional tag; enlarged/localized text is never truncated. */
+/** Monospace label with an optional tag at the end; the tag wraps below when both do not fit. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AvionicsCardHeaderBar(
     label: String,
@@ -94,9 +97,11 @@ fun AvionicsCardHeaderBar(
     tag: (@Composable () -> Unit)? = null,
     labelColor: Color = TextMuted,
 ) {
-    Column(
+    FlowRow(
         modifier = modifier.fillMaxWidth().padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label.uppercase(), fontFamily = FontFamily.Monospace,

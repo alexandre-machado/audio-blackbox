@@ -568,8 +568,10 @@ class DashboardV3Test {
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
         settle()
         composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
+        // The tester only disposes the old content on a recomposition, which a stopped clock never runs.
+        composeRule.mainClock.autoAdvance = true
         restoration.emulateSavedInstanceStateRestore()
-        settle()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
         assertEquals(1, saveConsumptions)
     }

@@ -2,6 +2,8 @@ package cc.machado.audioblackbox.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -327,6 +329,7 @@ private fun RetentionStepperSection(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QualityPresetSection(
     presets: List<QualityPresetOption>,
@@ -374,9 +377,11 @@ private fun QualityPresetSection(
                     spacing = 4.dp,
                     modifier = Modifier.clickable { onSelectQualityPreset(option.preset) },
                 ) {
-                    Column(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = stringResource(titleRes),

@@ -396,7 +396,7 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
                 lit = lit,
                 litColor = { TextSoft },
                 unlit = CockpitRivetBorder,
-                segmentHeight = 30.dp,
+                segmentHeight = if (compact) 22.dp else 30.dp,
                 gap = 2.dp,
             )
         }

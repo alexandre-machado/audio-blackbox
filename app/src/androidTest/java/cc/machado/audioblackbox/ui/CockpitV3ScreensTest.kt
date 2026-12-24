@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -20,6 +21,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -63,6 +66,7 @@ class CockpitV3ScreensTest {
     private val scale = mutableFloatStateOf(1f)
     private val destination = mutableStateOf(Destination.DASHBOARD)
     private val language = mutableStateOf(Locale.forLanguageTag("pt-BR"))
+    private val recordingCount = mutableIntStateOf(1)
     private var refreshes = 0
     private var deleteConfirmations = 0
     private var deleteCancellations = 0
@@ -99,7 +103,12 @@ class CockpitV3ScreensTest {
                                     Destination.GALLERY -> GalleryScreen(
                                         GalleryUiState(
                                             isLoading = false,
-                                            items = listOf(RecordingListItem(recording, ItemPlaybackState.Stopped)),
+                                            items = List(recordingCount.intValue) { i ->
+                                                RecordingListItem(
+                                                    recording.copy(uri = "content://media/external/audio/media/${i + 1}".toUri()),
+                                                    ItemPlaybackState.Stopped,
+                                                )
+                                            },
                                             pendingDelete = if (deleteModal) recording else null,
                                         ),
                                         {}, {}, {}, {},
@@ -119,6 +128,15 @@ class CockpitV3ScreensTest {
     private fun str(id: Int): String {
         val config = Configuration(rule.activity.resources.configuration).apply { setLocale(language.value) }
         return rule.activity.createConfigurationContext(config).getString(id)
+    }
+
+    /** Real glyph extents, because hasVisualOverflow also reports unused constraint width as overflow. */
+    private fun assertGlyphsInside(label: String, layout: TextLayoutResult) {
+        for (line in 0 until layout.lineCount) {
+            assertFalse("$label ellipsized", layout.isLineEllipsized(line))
+            assertTrue("$label cut at the side", layout.getLineRight(line) <= layout.size.width + 1f)
+        }
+        assertTrue("$label cut at the bottom", layout.getLineBottom(layout.lineCount - 1) <= layout.size.height + 1f)
     }
 
     private fun scrollToEnd() {
@@ -146,15 +164,15 @@ class CockpitV3ScreensTest {
                 assertEquals("$screen right", expected, (area.right - header.right).value, 1f)
                 assertEquals("$screen top", expected, (header.top - area.top).value, 1f)
                 if (screen == Destination.GALLERY) {
-                    // Expanded specifications at 200% force this real LazyColumn item to overflow.
-                    rule.runOnIdle { scale.floatValue = 2f }
-                    rule.onNodeWithTag("recording_card").performClick()
+                    // Enough recordings for the list to overflow, so its end gutter is reached by scrolling.
+                    rule.runOnIdle { recordingCount.intValue = 8 }
+                    rule.waitForIdle()
                     scrollToEnd()
-                    val card = rule.onNodeWithTag("recording_card").getUnclippedBoundsInRoot()
+                    val card = rule.onAllNodesWithTag("recording_card").onLast().getUnclippedBoundsInRoot()
                     assertEquals(expected, (card.left - area.left).value, 1f)
                     assertEquals(expected, (area.right - card.right).value, 1f)
                     assertEquals("$screen bottom", expected, (area.bottom - card.bottom).value, 1f)
-                    rule.runOnIdle { scale.floatValue = 1f }
+                    rule.runOnIdle { recordingCount.intValue = 1 }
                 } else {
                     if (screen == Destination.SETTINGS) scrollToEnd()
                     val last = rule.onNodeWithTag(if (screen == Destination.SETTINGS)
@@ -181,7 +199,7 @@ class CockpitV3ScreensTest {
             val factor = area.width.value / width.value.value
             val layouts = mutableListOf<TextLayoutResult>()
             subtitle.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertFalse("subtitle was clipped at $fontScale", layouts.single().hasVisualOverflow)
+            assertGlyphsInside("subtitle at $fontScale", layouts.single())
             assertFalse("refresh overlaps subtitle at $fontScale",
                 textBounds.left < button.right && textBounds.right > button.left &&
                     textBounds.top < button.bottom && textBounds.bottom > button.top)
@@ -246,7 +264,7 @@ class CockpitV3ScreensTest {
             val title = rule.onNodeWithText(str(R.string.gallery_delete_confirm_title).uppercase())
             val layouts = mutableListOf<TextLayoutResult>()
             title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertFalse("$locale title clipped", layouts.single().hasVisualOverflow)
+            assertGlyphsInside("$locale title", layouts.single())
             title.assertIsDisplayed()
             for (label in listOf(R.string.gallery_delete_confirm_action, R.string.gallery_delete_cancel_action)) {
                 rule.onNodeWithText(str(label)).performScrollTo().assertIsDisplayed().performClick()
