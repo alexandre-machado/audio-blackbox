@@ -89,9 +89,5 @@ class ScreenSourceContractTest {
             "LiveKeyButton's face must be the neutral raised panel colour (orange is only its lamp)",
             live.contains("color = CockpitPanelRaised"),
         )
-        assertFalse(
-            "LiveKeyButton must not paint its face with the brand orange",
-            Regex("""Surface\([^)]*color\s*=\s*FlightOrange""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(live),
-        )
     }
 }

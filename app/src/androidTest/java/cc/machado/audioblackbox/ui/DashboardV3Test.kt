@@ -30,6 +30,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -52,6 +53,7 @@ import cc.machado.audioblackbox.audio.CaptureErrorReason
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ExportFailureReason
+import cc.machado.audioblackbox.export.ForwardRecordingFailureReason
 import cc.machado.audioblackbox.ui.dashboard.DashboardScreen
 import cc.machado.audioblackbox.ui.dashboard.DashboardUiState
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
@@ -122,10 +124,15 @@ class DashboardV3Test {
         inputLevel = level,
     )
 
-    private fun setPhone(width: Dp = 360.dp, height: Dp = 640.dp, fitToDevice: Boolean = false) {
+    private fun setPhone(
+        width: Dp = 360.dp,
+        height: Dp = 640.dp,
+        fitToDevice: Boolean = false,
+        restoration: StateRestorationTester? = null,
+    ) {
         phoneWidth.value = width
         phoneHeight.value = height
-        composeRule.setContent {
+        val content: @Composable () -> Unit = {
             val l by locale
             val scale by fontScale
             val config = Configuration(LocalConfiguration.current).apply { setLocale(l) }
@@ -168,6 +175,7 @@ class DashboardV3Test {
                 }
             }
         }
+        if (restoration != null) restoration.setContent(content) else composeRule.setContent(content)
     }
 
     private fun str(id: Int, vararg args: Any): String {
@@ -406,6 +414,66 @@ class DashboardV3Test {
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()
+        }
+    }
+
+    /**
+     * Oracle: every save and Live outcome scrolls its title into view by itself, and disposing and
+     * restoring the screen (tab switch, rotation) with the notice still open keeps the position the
+     * user left. Fails if either auto-scroll is removed or runs again for an outcome already shown.
+     */
+    @Test
+    fun eachOutcomeScrollsOnceAndNotAgainAfterTheScreenIsRestored() {
+        val restoration = StateRestorationTester(composeRule)
+        state.value = fixture(CaptureState.Paused, 18)
+        setPhone(width = 360.dp, height = 708.dp, fitToDevice = true, restoration = restoration)
+        val outcomes = listOf(
+            R.string.dashboard_save_success_title to
+                fixture(CaptureState.Paused, 18, save = SaveUiState.Success("blackbox_18min.m4a")),
+            R.string.dashboard_forward_success_title to fixture(
+                CaptureState.Paused, 18, forward = ForwardRecordingUiState.Success("live.aac", 4_096L),
+            ),
+            R.string.dashboard_forward_success_title to fixture(
+                CaptureState.Paused, 18,
+                forward = ForwardRecordingUiState.Success("live.aac", 4_096L, freeLimitReached = true),
+            ),
+            R.string.dashboard_forward_error_title to fixture(
+                CaptureState.Paused, 18,
+                forward = ForwardRecordingUiState.Error(
+                    reason = ForwardRecordingFailureReason.CAPTURE_NOT_ACTIVE,
+                    message = "Capture is not active",
+                    timestampMillis = 1_755_000_000_000L,
+                    capacityMillis = 30 * 60_000L,
+                    qualityPreset = QualityPreset.DEFAULT,
+                ),
+            ),
+        )
+        fun headerTop() = composeRule.onNodeWithText(str(R.string.app_name)).getUnclippedBoundsInRoot().top
+        for ((index, outcome) in outcomes.withIndex()) {
+            val (titleRes, ui) = outcome
+            val case = "outcome $index"
+            composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18) }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText(str(R.string.app_name)).performScrollTo()
+            composeRule.waitForIdle()
+            val home = headerTop()
+
+            composeRule.runOnIdle { state.value = ui }
+            composeRule.waitForIdle()
+            val title = composeRule.onNodeWithText(str(titleRes))
+            title.assertIsDisplayed()
+            assertTrue(
+                "$case: title behind Save: ${title.getUnclippedBoundsInRoot()}",
+                title.getUnclippedBoundsInRoot().bottom <= scrollViewportBottom(),
+            )
+            assertTrue("$case: the notice did not scroll into view", headerTop() < home)
+
+            composeRule.onNodeWithText(str(R.string.app_name)).performScrollTo()
+            composeRule.waitForIdle()
+            val left = headerTop()
+            restoration.emulateSavedInstanceStateRestore()
+            composeRule.waitForIdle()
+            assertEquals("$case: the restored screen moved", left.value, headerTop().value, 1f)
         }
     }
 

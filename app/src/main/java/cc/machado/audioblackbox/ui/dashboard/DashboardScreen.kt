@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -192,16 +193,11 @@ fun DashboardScreen(
         val forwardOutcomeKey = uiState.forwardRecordingState.takeIf {
             it is ForwardRecordingUiState.Success || it is ForwardRecordingUiState.Error
         }
-        // Bring each new outcome notice into view once, without overriding manual scrolls later.
-        LaunchedEffect(saveOutcomeKey) {
-            if (saveOutcomeKey != null) {
-                scrollState.scrollOutcomeIntoView({ saveNoticeBounds }, bottomPaddingPx)
-            }
+        ScrollNewOutcomeIntoViewOnce(saveOutcomeKey) {
+            scrollState.scrollOutcomeIntoView({ saveNoticeBounds }, bottomPaddingPx)
         }
-        LaunchedEffect(forwardOutcomeKey) {
-            if (forwardOutcomeKey != null) {
-                scrollState.scrollOutcomeIntoView({ forwardNoticeBounds }, bottomPaddingPx)
-            }
+        ScrollNewOutcomeIntoViewOnce(forwardOutcomeKey) {
+            scrollState.scrollOutcomeIntoView({ forwardNoticeBounds }, bottomPaddingPx)
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -323,6 +319,23 @@ fun DashboardScreen(
                     ),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Runs [scroll] once per new [outcome], without overriding manual scrolls later. The outcome stays
+ * in the ViewModel until dismissed while this screen is disposed on a tab switch or rotation, so
+ * the last one shown is saved: coming back to an old notice must not move the screen again.
+ */
+@Composable
+private fun ScrollNewOutcomeIntoViewOnce(outcome: Any?, scroll: suspend () -> Unit) {
+    var shown by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(outcome) {
+        val key = outcome?.toString()?.hashCode()
+        if (key != shown) {
+            shown = key
+            if (key != null) scroll()
         }
     }
 }
