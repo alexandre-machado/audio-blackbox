@@ -72,6 +72,7 @@ import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_TITLE_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.SUCCESS_LIVE_REGION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SUCCESS_NOTICE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.dashboard.VU_WELL_TEST_TAG
@@ -495,6 +496,10 @@ class DashboardV3Test {
         recommendedTimeout = 8_000L
         setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
         settle()
+        // The region exists before any result and only then gets its description, so TalkBack sees a change.
+        val region = composeRule.onNodeWithTag(SUCCESS_LIVE_REGION_TEST_TAG)
+        region.assertExists()
+        region.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         fun bounds(tag: String) = composeRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val header = bounds(SCREEN_HEADER_TEST_TAG)
         val memory = bounds(MEMORY_WELL_TEST_TAG)
@@ -508,7 +513,8 @@ class DashboardV3Test {
         settle()
         val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG)
         notice.assertIsDisplayed()
-        notice.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
+        region.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
+        region.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
         assertTrue(notice.getUnclippedBoundsInRoot().bottom <= save.top)
         assertEquals(header, bounds(SCREEN_HEADER_TEST_TAG))
         assertEquals(memory, bounds(MEMORY_WELL_TEST_TAG))
@@ -556,6 +562,26 @@ class DashboardV3Test {
         assertEquals(1, forwardConsumptions)
         composeRule.mainClock.advanceTimeBy(4_100L)
         composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+    }
+
+    /** Oracle: a stale Live success re-emitted while Live restarts leaves as soon as recording begins. */
+    @Test
+    fun startingLiveAgainRetiresThePreviousTip() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(fitToDevice = true)
+        settle()
+        composeRule.runOnIdle {
+            state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("old.aac", 4096))
+        }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
+        composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Recording("new.aac", 0L)) }
+        settle()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+        // A save made while Live keeps running still shows its own tip.
+        composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("during-live.m4a")) }
+        settle()
+        composeRule.onNodeWithText("during-live.m4a", substring = true).assertIsDisplayed()
     }
 
     /** Oracle: only consumed identities are saved; an active notice is not restored after rotation. */

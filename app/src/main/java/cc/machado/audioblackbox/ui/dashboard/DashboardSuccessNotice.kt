@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +41,7 @@ import cc.machado.audioblackbox.ui.theme.TextStencil
 import kotlinx.coroutines.delay
 
 const val SUCCESS_NOTICE_TEST_TAG = "dashboard_success_notice"
+const val SUCCESS_LIVE_REGION_TEST_TAG = "dashboard_success_live_region"
 internal const val SUCCESS_NOTICE_DURATION_MILLIS = 4_000L
 
 internal data class SuccessNoticeText(val body: String, val announcement: String)
@@ -85,6 +87,12 @@ internal fun rememberSuccessNotice(
     LaunchedEffect(saveCard, forwardCard) {
         if (saveCard != null || forwardCard != null) visible = null
     }
+    // A new operation retires the previous tip at once. Restarting Live briefly re-emits the old
+    // success before Recording arrives, and that flash must not stay up for a whole timeout.
+    val savingNow = save is SaveUiState.Exporting
+    val recordingNow = forward is ForwardRecordingUiState.Recording
+    LaunchedEffect(savingNow) { if (savingNow) visible = null }
+    LaunchedEffect(recordingNow) { if (recordingNow) visible = null }
     LaunchedEffect(save, forward) {
         // A new operation may legitimately reuse a filename in a preview/test or custom sink.
         if (save is SaveUiState.Exporting) consumedSave = null
@@ -115,17 +123,30 @@ internal fun rememberSuccessNotice(
     return visible?.second
 }
 
-/** No Surface, clickable or pointerInput: this overlay cannot intercept the controls underneath. */
+/**
+ * No Surface, clickable or pointerInput: this overlay cannot intercept the controls underneath.
+ * The live region is always present, with non-zero bounds, and only its description changes: a
+ * region mounted together with its text can go unannounced, and this tip does not wait for the user.
+ */
 @Composable
-internal fun SuccessNotice(text: SuccessNoticeText, modifier: Modifier = Modifier) {
+internal fun SuccessNotice(text: SuccessNoticeText?, modifier: Modifier = Modifier) {
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 1.dp).testTag(SUCCESS_LIVE_REGION_TEST_TAG).semantics {
+            liveRegion = LiveRegionMode.Polite
+            if (text != null) contentDescription = text.announcement
+        },
+    ) {
+        if (text != null) SuccessPlate(text)
+    }
+}
+
+@Composable
+private fun SuccessPlate(text: SuccessNoticeText) {
     val shape = RoundedCornerShape(RADIUS_SM)
     Row(
-        modifier = modifier.fillMaxWidth().testTag(SUCCESS_NOTICE_TEST_TAG)
+        modifier = Modifier.fillMaxWidth().testTag(SUCCESS_NOTICE_TEST_TAG)
             .background(CockpitSlate, shape).border(1.dp, CockpitRivetBorder, shape)
-            .semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = text.announcement
-            }
+            .semantics(mergeDescendants = true) {}
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

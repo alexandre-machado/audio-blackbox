@@ -86,5 +86,5 @@ fun InstrumentWell(
             .border(2.dp, if (selected) FlightOrange else CockpitRivetBorder, shape)
             .padding(horizontal = 12.dp, vertical = verticalPadding),
         verticalArrangement = Arrangement.spacedBy(spacing),
-    ) { content() }
+    ) { CompositionLocalProvider(LocalContentColor provides TextStencil) { content() } }
 }

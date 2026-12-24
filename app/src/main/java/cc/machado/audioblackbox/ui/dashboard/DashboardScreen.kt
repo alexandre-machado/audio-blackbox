@@ -308,14 +308,12 @@ fun DashboardScreen(
                         }
                     }
                 }
-                successNotice?.let { text ->
-                    SuccessNotice(
-                        text,
-                        Modifier.align(Alignment.BottomCenter)
-                            .padding(horizontal = SCREEN_GUTTER)
-                            .padding(bottom = if (pinSave) 0.dp else SCREEN_GUTTER),
-                    )
-                }
+                SuccessNotice(
+                    successNotice,
+                    Modifier.align(Alignment.BottomCenter)
+                        .padding(horizontal = SCREEN_GUTTER)
+                        .padding(bottom = if (pinSave) 0.dp else SCREEN_GUTTER),
+                )
             }
             if (pinSave) {
                 SaveAndLiveControls(
