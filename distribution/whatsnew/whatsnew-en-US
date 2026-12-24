@@ -1,1 +1,6 @@
-Pro: optional one-time unlock. Installs before 2026-12-20 03:00 UTC get Pro free. Live saves buffered past and continues in one file: AAC (default), .aac ADTS playable while recording; optional Opus (.ogg), playable after recording ends. Free: auto-save after 2 h live; buffered past lengthens the file. Pro removes the cap. The app sends no audio or usage analytics. Google Play Billing contacts Google for purchases and entitlement checks, with its own diagnostics.
+New main screen.
+• Save is now a large button that shows how much audio it will save.
+• The time of audio in memory is shown in large digits.
+• The switch is green while recording and amber when paused. Next to it, a reminder that turning off erases the audio in memory.
+• Saved and failed notices come into view without scrolling.
+• Small text is larger and easier to read.

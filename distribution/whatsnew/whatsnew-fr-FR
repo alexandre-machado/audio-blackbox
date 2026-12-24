@@ -1,1 +1,6 @@
-Pro : achat unique facultatif. Installations avant le 20/12/2026 03:00 UTC : Pro offert. Direct garde le tampon et continue dans le même fichier : AAC (par défaut), .aac ADTS lisible en enregistrant ; Opus (.ogg) facultatif, lisible après la fin. Gratuit : sauvegarde après 2 h de direct ; le tampon allonge le fichier. Pro retire ce plafond. L’app n’envoie ni audio ni statistiques d’utilisation. Google Play Billing contacte Google pour achats et droits Pro, avec ses propres diagnostics.
+Nouvel écran principal.
+• Sauver est maintenant un grand bouton qui indique la durée à sauvegarder.
+• La durée de l’audio en mémoire s’affiche en grands chiffres.
+• L’interrupteur est vert pendant l’enregistrement et ambre en pause. À côté, un rappel : désactiver efface l’audio en mémoire.
+• Les avis de réussite ou d’échec s’affichent sans défilement.
+• Les petits textes sont plus grands et plus lisibles.
