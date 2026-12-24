@@ -117,4 +117,39 @@ class DashboardOutcomePresentationTest {
         runCurrent()
         assertEquals(ForwardRecordingUiState.Success("second.aac", 8192), model.uiState.value.forwardRecordingState)
     }
+
+    /**
+     * Oracle: with the last file still reported by the service, a second Save is dispatched, does
+     * not show the first file again, and delivers its own result. Requiring Idle drops the tap.
+     */
+    @Test
+    fun savingAgainRightAwayIsDispatchedWithoutReplayingTheFirstFile() = runTest {
+        val exports = MutableStateFlow<ExportState>(ExportState.Idle)
+        var dispatched = 0
+        val model = DashboardViewModel(
+            captureState = MutableStateFlow(CaptureState.Recording),
+            bufferedDurationMillisProvider = { 60_000L },
+            capacityMinutesFlow = MutableStateFlow(30),
+            exportState = exports,
+            onSaveIntent = { dispatched++ },
+        )
+        backgroundScope.launch { model.uiState.collect {} }
+        runCurrent()
+        exports.value = ExportState.Success("first.m4a", 4096)
+        runCurrent()
+        model.dismissSaveNotice()
+        runCurrent()
+        model.requestSave()
+        model.requestSave()
+        runCurrent()
+        assertEquals("One dispatch for a double tap", 1, dispatched)
+        assertEquals(SaveUiState.Idle, model.uiState.value.saveState)
+        exports.value = ExportState.Exporting
+        runCurrent()
+        model.requestSave()
+        assertEquals("A running export still blocks", 1, dispatched)
+        exports.value = ExportState.Success("second.m4a", 8192)
+        runCurrent()
+        assertEquals(SaveUiState.Success("second.m4a"), model.uiState.value.saveState)
+    }
 }
