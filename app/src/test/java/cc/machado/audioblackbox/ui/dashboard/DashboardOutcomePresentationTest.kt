@@ -89,4 +89,32 @@ class DashboardOutcomePresentationTest {
         assertEquals(ForwardRecordingUiState.Success("second.aac", 8192), model.uiState.value.forwardRecordingState)
         collector.cancel()
     }
+
+    /**
+     * Oracle: the service keeps the old Success until Recording arrives. Clearing the dismissal as
+     * soon as Live is tapped shows the old file again while the new recording is starting.
+     */
+    @Test
+    fun restartingLiveDoesNotShowThePreviousFileAgain() = runTest {
+        val forwards = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
+        val model = DashboardViewModel(
+            captureState = MutableStateFlow(CaptureState.Recording),
+            bufferedDurationMillisProvider = { 60_000L },
+            capacityMinutesFlow = MutableStateFlow(30),
+            exportState = MutableStateFlow(ExportState.Idle),
+            forwardRecordingState = forwards,
+        )
+        backgroundScope.launch { model.uiState.collect {} }
+        runCurrent()
+        forwards.value = ForwardRecordingState.Success("first.aac", 4096)
+        runCurrent()
+        model.dismissForwardRecordingNotice()
+        runCurrent()
+        model.startForwardRecording()
+        runCurrent()
+        assertEquals(ForwardRecordingUiState.Idle, model.uiState.value.forwardRecordingState)
+        forwards.value = ForwardRecordingState.Success("second.aac", 8192)
+        runCurrent()
+        assertEquals(ForwardRecordingUiState.Success("second.aac", 8192), model.uiState.value.forwardRecordingState)
+    }
 }

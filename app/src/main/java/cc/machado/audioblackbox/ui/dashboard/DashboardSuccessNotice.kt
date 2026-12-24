@@ -131,10 +131,12 @@ internal fun rememberSuccessNotice(
 @Composable
 internal fun SuccessNotice(text: SuccessNoticeText?, modifier: Modifier = Modifier) {
     Box(
-        modifier.fillMaxWidth().heightIn(min = 1.dp).testTag(SUCCESS_LIVE_REGION_TEST_TAG).semantics {
-            liveRegion = LiveRegionMode.Polite
-            if (text != null) contentDescription = text.announcement
-        },
+        modifier.fillMaxWidth().heightIn(min = 1.dp).testTag(SUCCESS_LIVE_REGION_TEST_TAG)
+            // One TalkBack stop while the tip shows, and none while the region is empty.
+            .semantics(mergeDescendants = text != null) {
+                liveRegion = LiveRegionMode.Polite
+                if (text != null) contentDescription = text.announcement
+            },
     ) {
         if (text != null) SuccessPlate(text)
     }
@@ -146,7 +148,6 @@ private fun SuccessPlate(text: SuccessNoticeText) {
     Row(
         modifier = Modifier.fillMaxWidth().testTag(SUCCESS_NOTICE_TEST_TAG)
             .background(CockpitSlate, shape).border(1.dp, CockpitRivetBorder, shape)
-            .semantics(mergeDescendants = true) {}
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

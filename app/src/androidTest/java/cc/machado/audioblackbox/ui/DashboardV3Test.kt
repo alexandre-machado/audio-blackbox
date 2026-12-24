@@ -395,7 +395,7 @@ class DashboardV3Test {
             composeRule.waitForIdle()
             composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18, save = errorState) }
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
             val visibleBottomError = minOf(
                 composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top,
                 scrollViewportBottom(),
@@ -464,7 +464,7 @@ class DashboardV3Test {
 
             composeRule.runOnIdle { state.value = ui }
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
             if ((ui.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
                 composeRule.onNodeWithText(str(R.string.pro_card_label).uppercase()).assertExists()
             }
@@ -511,7 +511,7 @@ class DashboardV3Test {
             state.value = state.value.copy(saveState = SaveUiState.Success("first.m4a"))
         }
         settle()
-        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG)
+        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true)
         notice.assertIsDisplayed()
         region.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
         region.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
@@ -551,7 +551,7 @@ class DashboardV3Test {
         composeRule.onNodeWithText("first.m4a", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("second.m4a", substring = true).assertIsDisplayed()
         composeRule.mainClock.advanceTimeBy(2_000L)
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
         composeRule.runOnIdle {
             state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("latest.aac", 4096))
         }
@@ -561,7 +561,7 @@ class DashboardV3Test {
         assertEquals(2, saveConsumptions)
         assertEquals(1, forwardConsumptions)
         composeRule.mainClock.advanceTimeBy(4_100L)
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     /** Oracle: a stale Live success re-emitted while Live restarts leaves as soon as recording begins. */
@@ -574,10 +574,10 @@ class DashboardV3Test {
             state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("old.aac", 4096))
         }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
         composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Recording("new.aac", 0L)) }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
         // A save made while Live keeps running still shows its own tip.
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("during-live.m4a")) }
         settle()
@@ -593,12 +593,12 @@ class DashboardV3Test {
         settle()
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
         // The tester only disposes the old content on a recomposition, which a stopped clock never runs.
         composeRule.mainClock.autoAdvance = true
         restoration.emulateSavedInstanceStateRestore()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
         assertEquals(1, saveConsumptions)
     }
 
@@ -611,13 +611,13 @@ class DashboardV3Test {
         settle()
         composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("saved.aac", 4096)) }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
         assertEquals(ForwardRecordingUiState.Idle, state.value.forwardRecordingState)
         composeRule.runOnIdle { dashboardVisible.value = false }
         settle()
         composeRule.runOnIdle { dashboardVisible.value = true }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
         assertEquals(1, forwardConsumptions)
     }
 
@@ -631,7 +631,7 @@ class DashboardV3Test {
         val before = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
         settle()
-        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG)
+        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true)
         notice.assertIsDisplayed()
         assertEquals(before, composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot())
         assertTrue(notice.getUnclippedBoundsInRoot().bottom <=

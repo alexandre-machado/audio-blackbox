@@ -510,7 +510,12 @@ class DashboardViewModel(
     fun startForwardRecording() {
         if (forwardDispatchPending || forwardRecordingState.value is ForwardRecordingState.Recording) return
         forwardDispatchPending = true
-        _dismissedForwardRecordingState.value = null
+        // The service still reports the previous Success until Recording arrives, so forgetting that
+        // it was dismissed would show the old file again. A new Success has its own timestamped name
+        // and never equals the dismissed one; an Error can, so that one is cleared here.
+        if (forwardRecordingState.value !is ForwardRecordingState.Success) {
+            _dismissedForwardRecordingState.value = null
+        }
 
         forwardDispatchTimeoutJob = viewModelScope.launch {
             delay(DISPATCH_TIMEOUT_MILLIS)
