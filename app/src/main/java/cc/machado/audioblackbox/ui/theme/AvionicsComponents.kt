@@ -104,6 +104,8 @@ fun AvionicsCardHeaderBar(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
+            // The end padding keeps a minimum gap when label and tag share the line.
+            modifier = Modifier.padding(end = 8.dp),
             text = label.uppercase(), fontFamily = FontFamily.Monospace,
             fontSize = 12.sp, fontWeight = FontWeight.Bold, color = labelColor,
         )
@@ -646,21 +648,34 @@ fun AvionicsConfirmation(
     titleColor: Color = TextStencil,
 ) {
     AvionicsModal(onDismissRequest = onDismissRequest, title = title, titleColor = titleColor) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(message, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+        AvionicsConfirmationContent(message, confirmLabel, onConfirm, dismissLabel, onDismissRequest, confirmColor)
+    }
+}
+
+/** The body of [AvionicsConfirmation], outside the platform window so tests can lay it out at any size. */
+@Composable
+internal fun AvionicsConfirmationContent(
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String?,
+    onDismiss: () -> Unit,
+    confirmColor: Color = FlightOrange,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(message, color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.material3.OutlinedButton(
+            onClick = onConfirm, shape = RoundedCornerShape(RADIUS_SM),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(confirmLabel, color = confirmColor) }
+        if (dismissLabel != null) {
             androidx.compose.material3.OutlinedButton(
-                onClick = onConfirm, shape = RoundedCornerShape(RADIUS_SM),
+                onClick = onDismiss, shape = RoundedCornerShape(RADIUS_SM),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(confirmLabel, color = confirmColor) }
-            if (dismissLabel != null) {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = onDismissRequest, shape = RoundedCornerShape(RADIUS_SM),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(dismissLabel, color = TextMuted) }
-            }
+            ) { Text(dismissLabel, color = TextMuted) }
         }
     }
 }

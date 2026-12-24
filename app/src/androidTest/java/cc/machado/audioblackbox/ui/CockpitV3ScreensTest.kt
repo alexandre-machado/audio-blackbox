@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,11 +19,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +54,9 @@ import cc.machado.audioblackbox.ui.gallery.RecordingListItem
 import cc.machado.audioblackbox.ui.onboarding.OnboardingScreen
 import cc.machado.audioblackbox.ui.settings.SettingsScreen
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
+import cc.machado.audioblackbox.ui.theme.AvionicsCard
+import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
+import cc.machado.audioblackbox.ui.theme.AvionicsConfirmationContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -168,7 +175,12 @@ class CockpitV3ScreensTest {
                     rule.runOnIdle { recordingCount.intValue = 8 }
                     rule.waitForIdle()
                     scrollToEnd()
-                    val card = rule.onAllNodesWithTag("recording_card").onLast().getUnclippedBoundsInRoot()
+                    // Prefetched cards are composed but not placed, and report NaN bounds.
+                    val cards = rule.onAllNodesWithTag("recording_card")
+                    val card = cards.fetchSemanticsNodes().indices
+                        .map { cards[it].getUnclippedBoundsInRoot() }
+                        .filterNot { it.bottom.value.isNaN() }
+                        .maxBy { it.bottom.value }
                     assertEquals(expected, (card.left - area.left).value, 1f)
                     assertEquals(expected, (area.right - card.right).value, 1f)
                     assertEquals("$screen bottom", expected, (area.bottom - card.bottom).value, 1f)
@@ -222,9 +234,12 @@ class CockpitV3ScreensTest {
         assertEquals(1, layouts.single().lineCount)
         rule.onNodeWithTag("recording_card").performClick()
         scrollToEnd()
-        val names = rule.onAllNodes(androidx.compose.ui.test.hasText(recording.displayName), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertEquals("collapsed name plus full details", 2, names.size)
+        val names = rule.onAllNodesWithText(recording.displayName, useUnmergedTree = true)
+        names.assertCountEquals(2)
+        val full = names.onLast().performScrollTo().assertIsDisplayed()
+        val fullLayouts = mutableListOf<TextLayoutResult>()
+        full.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(fullLayouts) }
+        assertGlyphsInside("full name in the details", fullLayouts.single())
     }
 
     /** Oracle: introduction uses the same outer inset even when legal copy forces scrolling. */
@@ -253,11 +268,60 @@ class CockpitV3ScreensTest {
         }
     }
 
-    /** Oracle: the real delete dialog wraps its translated title and both actions remain reachable. */
+    /**
+     * Oracle: the production plate and body stay whole at 200% in the space the window grants on a
+     * 360x708 screen. Laid out here because a Dialog window resets LocalDensity to the device's.
+     */
     @Test
-    fun confirmationKeepsBothActionsAndUnclippedTitleAtTwoHundredPercent() {
+    fun confirmationPlateIsWholeAtTwoHundredPercentInSixLanguages() {
+        var confirmed = 0
+        var dismissed = 0
+        rule.setContent {
+            val config = Configuration(LocalConfiguration.current).apply { setLocale(language.value) }
+            CompositionLocalProvider(
+                LocalContext provides LocalContext.current.createConfigurationContext(config),
+                LocalConfiguration provides config,
+                LocalDensity provides Density(LocalDensity.current.density, 2f),
+            ) {
+                AudioBlackboxTheme {
+                    AvionicsCard(Modifier.widthIn(max = 360.dp * 0.92f).heightIn(max = 708.dp * 0.8f)) {
+                        AvionicsCardHeaderBar(label = str(R.string.gallery_delete_confirm_title))
+                        AvionicsConfirmationContent(
+                            str(R.string.gallery_delete_confirm_body),
+                            str(R.string.gallery_delete_confirm_action), { confirmed++ },
+                            str(R.string.gallery_delete_cancel_action), { dismissed++ },
+                        )
+                    }
+                }
+            }
+        }
+        for (locale in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+            rule.runOnIdle { language.value = Locale.forLanguageTag(locale) }
+            rule.waitForIdle()
+            for (text in listOf(
+                str(R.string.gallery_delete_confirm_title).uppercase(),
+                str(R.string.gallery_delete_confirm_body),
+                str(R.string.gallery_delete_confirm_action),
+                str(R.string.gallery_delete_cancel_action),
+            )) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                rule.onNodeWithText(text, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertEquals(2f, layouts.single().layoutInput.density.fontScale, 0f)
+                assertGlyphsInside("$locale '$text'", layouts.single())
+            }
+            for (label in listOf(R.string.gallery_delete_confirm_action, R.string.gallery_delete_cancel_action)) {
+                rule.onNodeWithText(str(label)).performScrollTo().assertIsDisplayed().performClick()
+            }
+        }
+        assertEquals(6, confirmed)
+        assertEquals(6, dismissed)
+    }
+
+    /** Oracle: the real delete dialog shows its translated title and both actions work. */
+    @Test
+    fun deleteDialogKeepsItsTitleAndBothActionsInSixLanguages() {
         destination.value = Destination.GALLERY
-        scale.floatValue = 2f
         content(deleteModal = true)
         for (locale in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
             rule.runOnIdle { language.value = Locale.forLanguageTag(locale) }

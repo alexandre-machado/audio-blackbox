@@ -243,7 +243,8 @@ internal fun EngineChassisCard(
                 modifier = Modifier
                     .testTag(VU_WELL_TEST_TAG)
                     .onGloballyPositioned(rbfSlot::onAnchor),
-                verticalPadding = if (compact) 6.dp else 10.dp,
+                // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
+                verticalPadding = if (compact) 8.dp else 10.dp,
             ) {
                 // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
                 // keeps its height and nothing reflows) but is invisible and out of the
@@ -251,7 +252,7 @@ internal fun EngineChassisCard(
                 // meets there.
                 Column(
                     modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     VuRack(level = uiState.inputLevel)
                 }

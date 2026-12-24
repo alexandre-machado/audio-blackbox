@@ -384,6 +384,7 @@ private fun QualityPresetSection(
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
+                            modifier = Modifier.padding(end = 8.dp),
                             text = stringResource(titleRes),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Bold,
