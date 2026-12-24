@@ -236,7 +236,9 @@ jobs:
     # Security guard: never execute external fork PRs on self-hosted runner. Issue #399: also
     # skip on a workflow_dispatch requesting sync_only, same reasoning as the `build` job above.
     if: github.repository == 'alexandre-machado/audio-blackbox' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'workflow_dispatch' && inputs.sync_only)
-    timeout-minutes: 30
+    # 45, not 30: the suite grew to about 29 min on this shared machine, and run 51678097837 was
+    # cancelled during cache cleanup after every test had passed.
+    timeout-minutes: 45
     # Scoped to this job only -- the workflow-level permissions block keeps contents: read at workflow level for every
     # other job. Needed here, and only here, so the "commit refreshed screenshots" step below
     # (issue #231) can push to the PR head branch. The fork guard above (job-level `if:`) already
@@ -823,45 +825,19 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Check listing metadata changes
-        id: listing_changes
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_REF: ${{ github.ref }}
-          BEFORE_SHA: ${{ github.event.before }}
-          CURRENT_SHA: ${{ github.sha }}
-        run: |
-          should_sync=true
-          if [[ "$EVENT_NAME" == "push" && "$EVENT_REF" == "refs/heads/main" ]]; then
-            if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" =~ ^0+$ ]]; then
-              echo "Missing/zero before SHA; running diff-aware listing sync."
-            elif ! git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
-              echo "Cannot fetch before SHA; running diff-aware listing sync."
-            else
-              diff_status=0
-              git diff --quiet "$BEFORE_SHA" "$CURRENT_SHA" -- distribution/metadata/ || diff_status=$?
-              if [[ "$diff_status" == 0 ]]; then
-                should_sync=false
-                echo "Skipping listing sync: push changed no files under distribution/metadata/."
-              elif [[ "$diff_status" != 1 ]]; then
-                echo "Cannot compare push range; running diff-aware listing sync."
-              else
-                echo "Listing metadata changed; running diff-aware listing sync."
-              fi
-            fi
-          else
-            echo "Tag/manual event; running listing sync (sync_only forces full sync)."
-          fi
-          echo "run=$should_sync" >> "$GITHUB_OUTPUT"
-
+      # Test version or final version (owner, 2026-12-24). The store listing is public and has no
+      # test track, so a test version (internal, alpha, beta) never touches it: users would see
+      # screens their app does not have. The final version (track=production) takes the listing
+      # along. The script compares with what Play already has and commits nothing when equal, so
+      # every listing change merged since the last final version is included.
       - name: Set up Python
-        if: steps.listing_changes.outputs.run == 'true'
+        if: ${{ inputs.track == 'production' || inputs.sync_only }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Sync Store Listing Metadata
-        if: steps.listing_changes.outputs.run == 'true'
+        if: ${{ inputs.track == 'production' || inputs.sync_only }}
         env:
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
           PACKAGE_NAME: cc.machado.audioblackbox
