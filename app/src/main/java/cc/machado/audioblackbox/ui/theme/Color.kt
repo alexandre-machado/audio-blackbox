@@ -36,6 +36,11 @@ val CockpitBorder = Color(0x14FFFFFF) // index.html --color-cockpit-border (rgba
 val CockpitBorderStrong = Color(0x29FFFFFF) // index.html --color-cockpit-border-strong (rgba(255,255,255,0.16))
 val CockpitRivetBorder = Color(0xFF334155) // Hardware border (opaque; distinct from the translucent tokens above)
 
+// Dashboard v3 (issue #543) -- each traces to a :root token in docs/design/index.html.
+val CockpitWell = Color(0xFF05080E) // index.html --color-cockpit-well (recessed instrument window)
+val CockpitFrameOff = Color(0xFF263044) // index.html --color-cockpit-frame-off (Save frame when disabled)
+val CockpitRivet = Color(0xFF64748B) // index.html --color-cockpit-rivet (chassis corner rivets)
+
 // Text scale -- index.html:43-45. Compose text previously fell back to Material's onSurface /
 // onSurfaceVariant, which under dynamic color were wallpaper-derived rather than these fixed
 // values (AGENTS.md #5's "no text-color-scale constants" gap, closed by issue #225: the fixed
@@ -43,3 +48,4 @@ val CockpitRivetBorder = Color(0xFF334155) // Hardware border (opaque; distinct 
 val TextStencil = Color(0xFFF8FAFC) // index.html --color-text-stencil
 val TextMuted = Color(0xFF94A3B8) // index.html --color-text-muted
 val TextDim = Color(0xFF8494AA) // index.html --color-text-dim
+val TextSoft = Color(0xFFCBD5E1) // index.html --color-text-soft (secondary text on instrument wells)

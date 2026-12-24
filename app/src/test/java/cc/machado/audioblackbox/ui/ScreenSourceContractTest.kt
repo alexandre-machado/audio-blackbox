@@ -22,12 +22,9 @@ import org.junit.Test
  *   share one colour, so none of them can drift back to the wallpaper-derived dynamic colour the
  *   others override away from.
  *
- * Issue #335 changed *how* the second bullet holds for Save/forward-recording: they moved off
- * `Material3`'s `Button` (and therefore off `colors = primaryCtaButtonColors()`) entirely, onto
- * [cc.machado.audioblackbox.ui.theme.AvionicsPanelButton] -- both calls in `ActionPanelRow` now
- * share that one primitive, which is a stronger guarantee than matching colour arguments ever was
- * (there is no second colour to drift to). [forwardRecordingButtonsShareTheSaveButtonsColourOverride]
- * checks that structural sharing instead of counting `primaryCtaButtonColors()` call sites.
+ * Issue #543 restated the second bullet for the v3 dashboard: Save is the only brand-orange
+ * control; Live is a neutral key and the engine switch uses state colours.
+ * [saveOwnsBrandOrangeAndTheSwitchAndLiveKeyDoNot] checks that role split in the source.
  */
 class ScreenSourceContractTest {
 
@@ -64,29 +61,33 @@ class ScreenSourceContractTest {
         )
     }
 
+    /**
+     * Oracle (issue #543 replaces the #335 shared-primitive check): the card-level primary CTA is
+     * the one place that owns the brand orange. Fails if the Save face stops using [FlightOrange],
+     * and fails if the Live key or the engine switch borrow it -- state colours (green/amber) belong
+     * to the switch, a neutral key to Live (AGENTS.md §5 semantic colour-role rules).
+     */
     @Test
-    fun forwardRecordingButtonsShareTheSaveButtonsColourOverride() {
-        val dashboardSource = readSource("src/main/java/cc/machado/audioblackbox/ui/dashboard/DashboardScreen.kt")
-        val panelButtonCallSites = Regex("""AvionicsPanelButton\s*\(""").findAll(dashboardSource).count()
+    fun saveOwnsBrandOrangeAndTheSwitchAndLiveKeyDoNot() {
+        val controls = readSource("src/main/java/cc/machado/audioblackbox/ui/dashboard/DashboardControls.kt")
+        fun body(name: String): String {
+            val start = controls.indexOf("internal fun $name(")
+            assertTrue("$name not found in DashboardControls.kt", start >= 0)
+            val next = Regex("""\n(/\*\*|@Composable)""").find(controls, start)?.range?.first ?: controls.length
+            return controls.substring(start, next)
+        }
         assertTrue(
-            "expected the Save button and the Live (forward-recording) button to both be built " +
-                "from AvionicsPanelButton in DashboardScreen.kt -- found $panelButtonCallSites call " +
-                "site(s), expected at least 2 (issue #335 moved both off Material3's Button, so " +
-                "there is no separate primaryCtaButtonColors() override left to drift apart)",
-            panelButtonCallSites >= 2,
+            "SaveHazardButton's face must be FlightOrange when armed",
+            body("SaveHazardButton").contains("if (armed) FlightOrange"),
         )
-
-        // `@sec`'s PR #343 round-2 finding: sharing one primitive is not by itself proof of shared
-        // colour -- AvionicsPanelButton takes ledColor as a per-call argument, so this still checks
-        // issue #221's actual concern (a CTA colour drifting off the app's brand colour) rather than
-        // assuming the shared call site makes that impossible.
-        val flightOrangeLedSites = Regex("""ledColor\s*=\s*FlightOrange""").findAll(dashboardSource).count()
+        assertFalse(
+            "EngineKeySwitch must use state colours only, never the brand orange",
+            body("EngineKeySwitch").contains("FlightOrange"),
+        )
+        val live = body("LiveKeyButton")
         assertTrue(
-            "expected both AvionicsPanelButton call sites (Save, Live) to set ledColor = " +
-                "FlightOrange -- found $flightOrangeLedSites site(s), expected at least 2 " +
-                "(issue #221's concern, restated for the #335 primitive: no card-level primary " +
-                "action may drift off the app's brand colour)",
-            flightOrangeLedSites >= 2,
+            "LiveKeyButton's face must be the neutral raised panel colour (orange is only its lamp)",
+            live.contains("color = CockpitPanelRaised"),
         )
     }
 }

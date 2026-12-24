@@ -17,11 +17,15 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.R
@@ -167,6 +171,19 @@ class ScreenshotCaptureTest {
                 // land on a fixed point of the pulse animation.
                 composeRule.mainClock.advanceTimeByFrame()
                 composeRule.mainClock.advanceTimeBy(ANIMATION_SETTLE_MILLIS)
+                if (dest == Destination.DASHBOARD) {
+                    // #545: app name, recorder state, switch and Save share the unscrolled frame.
+                    composeRule.onNodeWithTag(
+                        cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG,
+                    ).assertIsDisplayed()
+                    val saveFrame = composeRule.onNodeWithTag(
+                        cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG,
+                        useUnmergedTree = true,
+                    ).getUnclippedBoundsInRoot()
+                    val barTop = composeRule.onNodeWithTag(FLOATING_BOTTOM_BAR_TEST_TAG)
+                        .getUnclippedBoundsInRoot().top
+                    assertTrue("$tag: Save frame is cut off before capture: $saveFrame", saveFrame.top >= 0.dp && saveFrame.bottom <= barTop)
+                }
                 written["$tag-$name"] = capture("$tag-$name")
             }
         }

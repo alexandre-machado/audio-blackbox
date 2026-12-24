@@ -3,7 +3,6 @@ package cc.machado.audioblackbox.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -56,11 +55,9 @@ fun AppScaffold(
                 FloatingBottomBar(
                     selected = selectedDestination,
                     onSelect = onSelectDestination,
-                    // A fixed visual margin above the system navigation bar (3-button or gesture).
-                    // Scaffold measures the bar including this inset and reserves it in innerPadding.
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(BOTTOM_BAR_MARGIN),
+                    // Flat and flush with the bottom edge; the bar pads its own content by the
+                    // navigation-bar insets, and Scaffold reserves its measured height.
+                    modifier = Modifier.padding(BOTTOM_BAR_MARGIN),
                 )
             }
         },
@@ -75,8 +72,8 @@ fun AppScaffold(
     }
 }
 
-/** The floating bar's margin from the screen edges -- see [AppScaffold]. */
-val BOTTOM_BAR_MARGIN = 16.dp
+/** The bar's margin from the screen edges: none, it is flush with the bottom (AB-2212-02). */
+val BOTTOM_BAR_MARGIN = 0.dp
 
 /**
  * Identifies the region [AppScaffold] leaves for screen content, i.e. what is left of the window

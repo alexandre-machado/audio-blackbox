@@ -16,19 +16,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,16 +32,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,15 +56,12 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -287,182 +274,6 @@ fun AvionicsLabelValueRow(
 }
 
 /**
- * Design proposal for issue #335: an aviation-panel button primitive, sized and lit like a
- * physical rocker/press switch rather than a `Material3` `Button` -- a rectangular bezel, a status
- * LED, an all-caps monospace label, and an optional one-line caption underneath it for the state
- * detail a caption-less icon button would otherwise lose. It is meant to sit in a
- * [AvionicsPanelButtonRow] of two, inside [EngineCard]'s chassis, replacing the two full-sentence
- * `Button`s that used to live in `SaveSection`/`ForwardRecordingSection` (see the PR for #335 for
- * the full writeup of what moved and why).
- *
- * States, all of which the two real actions need (issue #335's "cover every state" requirement):
- * - **Enabled**, [ledColor] lit ([FlightOrange] by default -- the brand CTA colour, matching
- *   [primaryCtaButtonColors]).
- * - **Disabled with a reason**: pass `enabled = false` and put the reason in [caption] (e.g. "NO
- *   AUDIO YET" for Save with an empty buffer). The LED dims to [TextDim] and the whole control's
- *   alpha drops, same visual language `Button` already uses for its disabled state.
- * - **In progress**: pass `inProgress = true`. The LED is replaced by a small spinner and the
- *   caption should describe the operation ("WRITING TO DISK…"); [onClick] is still wired by the
- *   caller but the control also renders disabled-styled so a second tap mid-export cannot double
- *   fire (mirrors the existing 500 ms debounce in `SaveSection`, which callers keep doing
- *   independently -- this primitive does not replace that guard).
- * - **Toggled / save-and-end state**: same primitive, different [label]/[caption] and
- *   matching title styling. The live primary action retains [FlightOrange]; state colors belong
- *   to annunciators. This is one control whose action changes with the recording state.
- *
- * Content description: pass the *existing* accessibility strings
- * (`dashboard_save_button_cd_full`/`_partial`, etc.) as [contentDescription] unchanged -- this
- * primitive does not shorten or replace them, only the visible [label] shortens for panel framing.
- *
- * Touch target: the control enforces a 48dp minimum height ([PANEL_BUTTON_MIN_HEIGHT]) regardless
- * of how little [label] + [caption] need, per the platform accessibility minimum -- previously this
- * came for free from `Button`'s own defaults, so it has to be asserted explicitly now that the
- * control is hand-rolled.
- */
-val PANEL_BUTTON_MIN_HEIGHT = 48.dp
-private val PANEL_BUTTON_HORIZONTAL_PADDING = 14.dp
-private val PANEL_BUTTON_VERTICAL_PADDING = 10.dp
-private val PANEL_BUTTON_LED_SIZE = 9.dp
-private val PANEL_BUTTON_SPINNER_SIZE = 14.dp
-private val PANEL_BUTTON_LED_GAP = 10.dp
-private val PANEL_PAIR_GAP = 8.dp
-const val PANEL_ROW_STACKED_TAG = "panel-row-stacked"
-const val PANEL_ROW_SIDE_BY_SIDE_TAG = "panel-row-side-by-side"
-
-// Prefer one line at every step; if none fits, wrap at the readable minimum.
-private object PanelTitleAutoSize : TextAutoSize {
-    override fun equals(other: Any?) = other === this
-    override fun hashCode() = javaClass.hashCode()
-    override fun TextAutoSizeLayoutScope.getFontSize(
-        constraints: Constraints, text: AnnotatedString,
-    ): TextUnit {
-        for (step in 8 downTo 0) {
-            val size = (12f + step * 0.125f).sp
-            val layout = performLayout(constraints, text, size)
-            if (layout.lineCount == 1 && !layout.hasVisualOverflow) return size
-        }
-        return 12.sp
-    }
-}
-
-@Composable
-private fun panelTitleStyle() = LocalTextStyle.current.copy(
-    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold,
-    fontSize = 13.sp, letterSpacing = 0.06.sp,
-)
-
-@Composable
-internal fun AvionicsPanelButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    inProgress: Boolean = false,
-    pulsing: Boolean = false,
-    caption: String? = null,
-    ledColor: Color = FlightOrange,
-    contentDescription: String? = null,
-    // Exposes the actual caption layout for bounds checks; null keeps the normal text fast path.
-    onCaptionTextLayout: ((TextLayoutResult) -> Unit)? = null,
-) {
-    // `interactable`, not `enabled`, drives every visual below: an in-progress control is not
-    // `enabled = false` (the caller still wants the click wired so a second tap is absorbed rather
-    // than dead), but it must still *look* disabled -- a lit LED/full-brightness label mid-export
-    // reads as "you can tap this again" (PR #339 review, `@rev`).
-    val interactable = enabled && !inProgress
-    val displayLedColor = if (interactable) ledColor else TextDim
-    val labelColor = if (interactable) TextStencil else TextDim
-    val captionColor = if (interactable) TextMuted else TextDim
-    val borderColor = if (interactable) ledColor.copy(alpha = 0.45f) else CockpitBorder
-
-    Surface(
-        onClick = onClick,
-        enabled = interactable,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = PANEL_BUTTON_MIN_HEIGHT)
-            .semantics {
-                if (contentDescription != null) {
-                    this.contentDescription = contentDescription
-                }
-            },
-        shape = RoundedCornerShape(RADIUS_SM),
-        color = if (interactable) CockpitPanelRaised else CockpitPanel,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = PANEL_BUTTON_HORIZONTAL_PADDING, vertical = PANEL_BUTTON_VERTICAL_PADDING),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().testTag("panel-title-row"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(PANEL_BUTTON_LED_GAP),
-            ) {
-                Box(Modifier.testTag("panel-title-indicator")) {
-                    if (inProgress) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(PANEL_BUTTON_SPINNER_SIZE),
-                            color = ledColor,
-                            strokeWidth = 2.dp,
-                        )
-                    } else if (pulsing && interactable) {
-                        // The owner's addition to #335: the LED pulses while the action it represents is
-                        // live (forward recording in progress), the same way the annunciator's own LED
-                        // pulses while the buffer is capturing -- see [PulsingDot], shared by both rather
-                        // than reimplemented here.
-                        PulsingDot(color = displayLedColor, size = PANEL_BUTTON_LED_SIZE)
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(PANEL_BUTTON_LED_SIZE)
-                                .background(displayLedColor, CircleShape)
-                                .then(
-                                    if (interactable) {
-                                        Modifier.background(
-                                            Brush.radialGradient(
-                                                colors = listOf(displayLedColor.copy(alpha = 0.55f), Color.Transparent),
-                                            ),
-                                            CircleShape,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
-                    }
-                }
-                // Shrink first; at extreme font scales preserve the complete title by wrapping.
-                // Equal-height pairs may have different caption line counts. Keep the title
-                // and its indicator together above the independently wrapping caption.
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = label.uppercase(),
-                    style = panelTitleStyle(),
-                    autoSize = PanelTitleAutoSize,
-                    softWrap = true,
-                    maxLines = Int.MAX_VALUE,
-                    color = labelColor,
-                )
-            }
-            if (caption != null) {
-                Text(
-                    text = caption,
-                    onTextLayout = onCaptionTextLayout,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    color = captionColor,
-                    modifier = Modifier
-                        .padding(start = if (inProgress) PANEL_BUTTON_SPINNER_SIZE else PANEL_BUTTON_LED_SIZE)
-                        .padding(start = PANEL_BUTTON_LED_GAP, top = 1.dp),
-                )
-            }
-        }
-    }
-}
-
-/**
  * A softly breathing status LED: matches the annunciator's own recording indicator
  * (`DashboardScreen`'s green pulse, issue #6) exactly -- same 900ms linear tween, same
  * 0.35..1f alpha swing, reversed rather than restarted -- so every "this is live right now" light
@@ -497,84 +308,6 @@ fun PulsingDot(
             .background(color, CircleShape)
             .clearAndSetSemantics {},
     )
-}
-
-/**
- * Lays out the two `AvionicsPanelButton`s ([save] and [live]) as a "control pair": side by side
- * whenever there is width to spare, stacked full-width below [PANEL_ROW_STACK_BELOW] -- the app's
- * smallest supported width (360dp, `CompactHarnessApp`) leaves only ~280dp inside the engine card
- * after its own padding, which is not enough for two labelled buttons with captions side by side
- * without truncating the caption issue #335 needs to keep visible (buffer duration / disable
- * reason). At wider widths both titles must also fit at 12sp in their half-width
- * content areas, measured with the same style and density as the buttons.
- */
-val PANEL_ROW_STACK_BELOW = 400.dp
-
-/** The row owns the measured label and indicator; the slot supplies only action/caption styling. */
-class PanelButtonScope internal constructor(private val label: String, private val inProgress: Boolean) {
-    @Composable
-    fun AvionicsPanelButton(
-        onClick: () -> Unit,
-        modifier: Modifier = Modifier,
-        enabled: Boolean = true,
-        pulsing: Boolean = false,
-        caption: String? = null,
-        ledColor: Color = FlightOrange,
-        contentDescription: String? = null,
-        onCaptionTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    ) = AvionicsPanelButton(label, onClick, modifier, enabled, inProgress, pulsing,
-        caption, ledColor, contentDescription, onCaptionTextLayout)
-}
-
-@Composable
-fun AvionicsPanelButtonRow(
-    saveLabel: String,
-    liveLabel: String,
-    saveInProgress: Boolean = false,
-    modifier: Modifier = Modifier,
-    save: @Composable PanelButtonScope.() -> Unit,
-    live: @Composable PanelButtonScope.() -> Unit,
-) {
-    val saveScope = PanelButtonScope(saveLabel, saveInProgress)
-    val liveScope = PanelButtonScope(liveLabel, false)
-    val measurer = rememberTextMeasurer()
-    val style = panelTitleStyle().copy(fontSize = 12.sp)
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        // Each half loses 28dp padding, 9dp LED (14dp spinner) and 10dp gap.
-        val halfWidth = (constraints.maxWidth - with(density) { PANEL_PAIR_GAP.roundToPx() }) / 2
-        val titlesFit = listOf(saveLabel to saveInProgress, liveLabel to false).all { (label, progress) ->
-            val chromeWidth = with(density) {
-                2 * PANEL_BUTTON_HORIZONTAL_PADDING.roundToPx() + PANEL_BUTTON_LED_GAP.roundToPx() +
-                    (if (progress) PANEL_BUTTON_SPINNER_SIZE else PANEL_BUTTON_LED_SIZE).roundToPx()
-            }
-            val contentWidth = (halfWidth - chromeWidth).coerceAtLeast(0)
-            !measurer.measure(
-                label.uppercase(), style = style, softWrap = false,
-                constraints = Constraints(maxWidth = contentWidth),
-            ).hasVisualOverflow
-        }
-        if (maxWidth < PANEL_ROW_STACK_BELOW || !titlesFit) {
-            Column(
-                modifier = Modifier.testTag(PANEL_ROW_STACKED_TAG),
-                verticalArrangement = Arrangement.spacedBy(PANEL_PAIR_GAP),
-            ) {
-                saveScope.save()
-                liveScope.live()
-            }
-        } else {
-            // Equal heights (PR #454 `@rev` REV-8): the taller button sets the row height and
-            // propagateMinConstraints stretches the other to match, so a wrapped caption on
-            // one side never leaves the pair visibly uneven.
-            Row(
-                modifier = Modifier.testTag(PANEL_ROW_SIDE_BY_SIDE_TAG).height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(PANEL_PAIR_GAP),
-            ) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { saveScope.save() }
-                Box(modifier = Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { liveScope.live() }
-            }
-        }
-    }
 }
 
 /** How far the tag must be pulled before releasing it counts as removing it (issue #284). */

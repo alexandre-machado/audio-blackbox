@@ -86,6 +86,10 @@ class SaveAudioFormatColorsTest {
 
     private fun openMenu() {
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
+        // ExposedDropdownMenu is hosted in a Popup with its own fade transition. The failed
+        // capture sampled #070A10, exactly CockpitPanel (#111827) at 40% opacity, and likewise
+        // missed opaque TextStencil. Drive that animation to its end before testing paint colors.
+        rule.mainClock.advanceTimeBy(500L)
         rule.waitForIdle()
         rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
     }

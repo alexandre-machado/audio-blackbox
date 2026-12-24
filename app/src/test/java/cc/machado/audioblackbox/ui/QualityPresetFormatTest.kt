@@ -133,22 +133,26 @@ class QualityPresetFormatTest {
         }
     }
 
-    /**
-     * Pins the exact expected strings from the owner's decision comment on #337: `44.1 kHz · S`,
-     * `32 kHz · M`, `16 kHz · M` (the `AvionicsTag` composable uppercases at render time, so the
-     * resource itself is mixed-case).
-     */
+    /** AB-2212-07: the cockpit header names the actual channel format in every locale. */
     @Test
-    fun `dashboard short forms match the owner-decided abbreviations in both locales`() {
+    fun `dashboard format labels are complete in all locales`() {
         val en = loadStringMap("src/main/res/values/strings.xml")
         val pt = loadStringMap("src/main/res/values-pt-rBR/strings.xml")
-        for (map in listOf(en, pt)) {
-            assertEquals("16 kHz · M", map[dashboardResourceNameFor(QualityPreset.VOICE)])
-            assertEquals("32 kHz · M", map[dashboardResourceNameFor(QualityPreset.BALANCED)])
-            assertEquals("44.1 kHz · S", map[dashboardResourceNameFor(QualityPreset.HIGH_FIDELITY)])
+        val locales = mapOf(
+            "values" to "stereo",
+            "values-pt-rBR" to "estéreo",
+            "values-es" to "estéreo",
+            "values-fr" to "stéréo",
+            "values-de" to "stereo",
+            "values-it" to "stereo",
+        )
+        for ((folder, stereo) in locales) {
+            val map = loadStringMap("src/main/res/$folder/strings.xml")
+            assertEquals("16 kHz mono", map[dashboardResourceNameFor(QualityPreset.VOICE)])
+            assertEquals("32 kHz mono", map[dashboardResourceNameFor(QualityPreset.BALANCED)])
+            assertEquals("44.1 kHz $stereo", map[dashboardResourceNameFor(QualityPreset.HIGH_FIDELITY)])
         }
-        // Settings' full words must be completely unaffected by this change (owner decision: the
-        // abbreviation applies to the dashboard tag only).
+        // Settings labels remain their independently translated full forms.
         assertEquals("44.1 kHz · Estéreo", pt[resourceNameFor(QualityPreset.HIGH_FIDELITY)])
         assertEquals("44.1 kHz · Stereo", en[resourceNameFor(QualityPreset.HIGH_FIDELITY)])
     }
