@@ -63,7 +63,7 @@ throughput_initial: 31,3 KB/s de flujo continuo
 visuals_tag: Imágenes
 visuals_title: Interfaz de instrumentos de aviónica
 visuals_desc: Creada con Jetpack Compose y Material 3, con una paleta fija de cabina — naranja internacional FED-STD-595, verde NVIS y ámbar de indicadores Korry — para ver el estado del grabador de un vistazo.
-dashboard_alt: Pantalla del panel
+dashboard_alt: Cabina de Audio Blackbox con el interruptor de grabación, 18 minutos de audio en memoria, el botón naranja Guardar y Directo
 gallery_alt: Pantalla de grabaciones
 settings_alt: Pantalla de ajustes
 privacy_title: Privacidad desde la arquitectura

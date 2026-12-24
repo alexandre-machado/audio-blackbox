@@ -63,7 +63,7 @@ throughput_initial: Débit continu de 31,3 Ko/s
 visuals_tag: Images
 visuals_title: Interface d'instruments avioniques
 visuals_desc: Construite avec Jetpack Compose et Material 3, habillée d'une palette fixe de cockpit — orange international FED-STD-595, vert NVIS et ambre des voyants Korry — pour lire l'état de l'enregistreur d'un coup d'œil.
-dashboard_alt: Écran du tableau de bord
+dashboard_alt: Cockpit d’Audio Blackbox avec l’interrupteur d’enregistrement, 18 minutes d’audio en mémoire, le bouton orange Sauver et Direct
 gallery_alt: Écran des enregistrements
 settings_alt: Écran des paramètres
 privacy_title: Confidentialité inscrite dans l'architecture
