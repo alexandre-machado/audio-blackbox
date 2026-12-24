@@ -825,15 +825,19 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      # Always runs: the script compares hashes and text with what Play already has and deletes the
-      # edit when nothing differs. Deciding from the push range instead would lose a listing change
-      # whenever the run that carried it failed or was cancelled.
+      # Test version or final version (owner, 2026-12-24). The store listing is public and has no
+      # test track, so a test version (internal, alpha, beta) never touches it: users would see
+      # screens their app does not have. The final version (track=production) takes the listing
+      # along. The script compares with what Play already has and commits nothing when equal, so
+      # every listing change merged since the last final version is included.
       - name: Set up Python
+        if: ${{ inputs.track == 'production' || inputs.sync_only }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Sync Store Listing Metadata
+        if: ${{ inputs.track == 'production' || inputs.sync_only }}
         env:
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
           PACKAGE_NAME: cc.machado.audioblackbox
