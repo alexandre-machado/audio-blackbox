@@ -825,45 +825,15 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Check listing metadata changes
-        id: listing_changes
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_REF: ${{ github.ref }}
-          BEFORE_SHA: ${{ github.event.before }}
-          CURRENT_SHA: ${{ github.sha }}
-        run: |
-          should_sync=true
-          if [[ "$EVENT_NAME" == "push" && "$EVENT_REF" == "refs/heads/main" ]]; then
-            if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" =~ ^0+$ ]]; then
-              echo "Missing/zero before SHA; running diff-aware listing sync."
-            elif ! git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
-              echo "Cannot fetch before SHA; running diff-aware listing sync."
-            else
-              diff_status=0
-              git diff --quiet "$BEFORE_SHA" "$CURRENT_SHA" -- distribution/metadata/ || diff_status=$?
-              if [[ "$diff_status" == 0 ]]; then
-                should_sync=false
-                echo "Skipping listing sync: push changed no files under distribution/metadata/."
-              elif [[ "$diff_status" != 1 ]]; then
-                echo "Cannot compare push range; running diff-aware listing sync."
-              else
-                echo "Listing metadata changed; running diff-aware listing sync."
-              fi
-            fi
-          else
-            echo "Tag/manual event; running listing sync (sync_only forces full sync)."
-          fi
-          echo "run=$should_sync" >> "$GITHUB_OUTPUT"
-
+      # Always runs: the script compares hashes and text with what Play already has and deletes the
+      # edit when nothing differs. Deciding from the push range instead would lose a listing change
+      # whenever the run that carried it failed or was cancelled.
       - name: Set up Python
-        if: steps.listing_changes.outputs.run == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Sync Store Listing Metadata
-        if: steps.listing_changes.outputs.run == 'true'
         env:
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
           PACKAGE_NAME: cc.machado.audioblackbox
