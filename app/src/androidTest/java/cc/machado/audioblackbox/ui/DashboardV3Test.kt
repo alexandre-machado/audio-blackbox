@@ -58,6 +58,7 @@ import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ExportFailureReason
 import cc.machado.audioblackbox.export.ForwardRecordingFailureReason
+import cc.machado.audioblackbox.ui.dashboard.CHASSIS_PLATE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.DashboardScreen
 import cc.machado.audioblackbox.ui.dashboard.DashboardUiState
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
@@ -83,6 +84,7 @@ import cc.machado.audioblackbox.ui.dashboard.statusExplanationRes
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.CautionAmber
+import cc.machado.audioblackbox.ui.theme.RIVET_ZONE
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import java.util.Locale
 import kotlin.math.absoluteValue
@@ -297,8 +299,10 @@ class DashboardV3Test {
                     val case = "$width x $height / $scale / $language / $name"
                     if (memory.bottom > bottom) failures += "$case: cut, ${memory.bottom} > $bottom"
                     // Spare height belongs to the instruments, on short and tall phones alike.
-                    val hole = (bottom - memory.bottom) / deviceFit
-                    if (hole > 24.dp) failures += "$case: hole of $hole above Save"
+                    val plate = composeRule.onScreenTag(CHASSIS_PLATE_TEST_TAG).getUnclippedBoundsInRoot()
+                    val hole = (bottom - plate.bottom) / deviceFit
+                    if ((plate.bottom - memory.bottom) / deviceFit < RIVET_ZONE) failures += "$case: memory reaches the rivets"
+                    if (hole > 16.dp) failures += "$case: hole of $hole above Save"
                 }
             }
         }

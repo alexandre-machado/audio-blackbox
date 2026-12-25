@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import cc.machado.audioblackbox.ui.theme.ChassisPlate
+import cc.machado.audioblackbox.ui.theme.RIVET_ZONE
 import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
 /** Bounds of the mic VU well (also the REMOVE BEFORE FLIGHT tag's anchor). */
 const val VU_WELL_TEST_TAG = "dashboard_vu_well"
 const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
+const val CHASSIS_PLATE_TEST_TAG = "dashboard_chassis_plate"
 const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
@@ -144,11 +146,12 @@ internal fun EngineChassisCard(
     val explanation = stringResource(statusExplanationRes(status, uiState.bufferedMillis))
 
     ChassisPlate(
-        modifier = Modifier.semantics {
+        modifier = Modifier.testTag(CHASSIS_PLATE_TEST_TAG).semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        // The last well ends above the bottom rivets, as the first one starts below the top ones.
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = RIVET_ZONE + 4.dp),
     ) {
         // Spare height goes mostly to memory, the reading that matters most from a distance.
         SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {

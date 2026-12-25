@@ -23,6 +23,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+private val RIVET_RADIUS = 3.5.dp
+private val RIVET_MARGIN = 7.dp
+
+/** How far the corner rivets of a [ChassisPlate] reach in from its edges. */
+val RIVET_ZONE = RIVET_MARGIN + RIVET_RADIUS * 2
+
 /**
  * The metal chassis: panel fill, firm 1dp frame, top highlight / bottom shade, four rivets.
  * Matches the spec's `.chassis` (docs/design/index.html), 8dp corners.
@@ -50,8 +56,8 @@ fun ChassisPlate(
                     topLeft = Offset(0f, size.height - shade),
                     size = Size(size.width, shade),
                 )
-                val r = 3.5.dp.toPx()
-                val inset = 7.dp.toPx() + r
+                val r = RIVET_RADIUS.toPx()
+                val inset = RIVET_MARGIN.toPx() + r
                 for (x in if (showRivets) listOf(inset, size.width - inset) else emptyList()) {
                     for (y in listOf(inset, size.height - inset)) {
                         drawCircle(CockpitRivet, radius = r, center = Offset(x, y))
