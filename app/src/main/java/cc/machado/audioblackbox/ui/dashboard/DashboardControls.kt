@@ -376,6 +376,9 @@ internal fun LiveKeyButton(
                         modifier = Modifier.weight(0.7f),
                         onTextLayout = onCaptionLayout,
                         fontSize = 13.sp,
+                        // Two lines fit the key's minimum height, so Save sits at the same place in
+                        // every language and leaves the instruments the same room.
+                        lineHeight = 17.sp,
                         textAlign = TextAlign.End,
                         color = TextSoft,
                     )

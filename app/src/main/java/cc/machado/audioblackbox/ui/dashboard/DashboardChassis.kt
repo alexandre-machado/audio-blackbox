@@ -232,6 +232,7 @@ internal fun EngineChassisCard(
                 Text(
                     text = status.message,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = WarningRed,
                 )
             }

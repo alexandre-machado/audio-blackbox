@@ -547,9 +547,10 @@ private fun RecordingCard(
                             // Only the separator is a wrapping opportunity. Each number and its
                             // unit stay together, even for very long files at large font scales.
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                for ((index, part) in durationSizeLabel.split(" · ").withIndex()) {
+                                val metadataParts = durationSizeLabel.split(" · ")
+                                for ((index, part) in metadataParts.withIndex()) {
                                     Text(
-                                        text = if (index == 0) "$part ·" else part,
+                                        text = if (index < metadataParts.lastIndex) "$part ·" else part,
                                         style = metadataStyle,
                                         color = FlightOrange,
                                         softWrap = false,

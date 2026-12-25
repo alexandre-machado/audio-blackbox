@@ -297,8 +297,8 @@ class CockpitV3ScreensTest {
                                     (actions.top + actions.bottom).value / 2f, 1f)
                             }
                         }
-                        if (fontScale == 2f) {
-                            assertTrue("$case: large text requires its own row", metadataBottom <= actions.top)
+                        if (fontScale == 2f || size == Long.MAX_VALUE) {
+                            assertTrue("$case: long or large text requires its own row", metadataBottom <= actions.top)
                         }
                         val config = Configuration(rule.activity.resources.configuration).apply { setLocale(language.value) }
                         val resources = rule.activity.createConfigurationContext(config).resources
@@ -312,7 +312,7 @@ class CockpitV3ScreensTest {
                             previousRight = b.right
                         }
                         val name = rule.onNodeWithText(recording.displayName, useUnmergedTree = true).getUnclippedBoundsInRoot()
-                        val badge = rule.onNodeWithText(str(R.string.gallery_recording_badge), useUnmergedTree = true)
+                        val badge = rule.onNodeWithText(str(R.string.gallery_recording_badge).uppercase(), useUnmergedTree = true)
                             .getUnclippedBoundsInRoot()
                         assertTrue("$case: badge must be below name and above metadata", name.bottom <= badge.top && badge.bottom <= row.top)
                     }
