@@ -218,7 +218,7 @@ mus_good_title: Conviene saber
 mus_good:
   - El perfil Voz da la ventana más larga y está pensado para la voz hablada. Si quieres más del timbre del instrumento, prueba Equilibrado o Alta fidelidad (estéreo); el mismo teléfono guardará entonces una ventana más corta.
   - El micrófono de un teléfono no es un micrófono de estudio. Usa Audio Blackbox para conservar la idea y grábala bien después.
-  - Si una llamada u otra app toma el micrófono, la grabación se pausa y se reanuda cuando queda libre. Durante ese tramo, el tiempo del archivo guardado puede no coincidir con el tiempo real.
+  - Si una llamada u otra app toma el micrófono, la grabación se pausa y se reanuda cuando queda libre. Esta pausa automática requiere Android 11 o posterior; en Android 10 la app sigue grabando y ese tramo puede quedar en silencio. Durante ese tramo, el tiempo del archivo guardado puede no coincidir con el tiempo real.
   - Grabar a tus compañeros de banda o a otras personas puede requerir su consentimiento. Pregunta antes y consulta las leyes de grabación de tu zona.
 mus_calc_link: Mira cuánta memoria ocupa una ventana de retención
 mus_privacy: "Audio Blackbox nunca sube tus grabaciones. Se guardan en tu teléfono y solo tú decides si compartirlas, así que tus ideas siguen siendo tuyas."
@@ -249,7 +249,7 @@ jour_good_title: "Conviene saber"
 jour_good:
   - "El perfil Voz da la ventana más larga y está pensado para la voz hablada. Si vas a publicar el audio, prueba Equilibrado o Alta fidelidad (estéreo); el mismo teléfono guardará entonces una ventana más corta."
   - "Deja el teléfono cerca de quien habla, con el micrófono descubierto. En un sitio ruidoso, las voces lejanas cuestan de entender."
-  - "Audio Blackbox no es una grabadora de llamadas. Si una llamada u otra app toma el micrófono, la grabación se pausa y se reanuda cuando queda libre. Durante ese tramo, el tiempo del archivo guardado puede no coincidir con el tiempo real."
+  - "Audio Blackbox no es una grabadora de llamadas. Si una llamada u otra app toma el micrófono, la grabación se pausa y se reanuda cuando queda libre. Esta pausa automática requiere Android 11 o posterior; en Android 10 la app sigue grabando y ese tramo puede quedar en silencio. Durante ese tramo, el tiempo del archivo guardado puede no coincidir con el tiempo real."
   - "Si tu grabadora principal es una app en el mismo teléfono, las dos pueden disputarse el micrófono. Usa otro dispositivo para una de ellas."
   - "La app no transcribe. Vuelve a escuchar el archivo antes de publicar una declaración."
   - "Grabar a otras personas puede requerir su consentimiento, aunque solo sea una copia de seguridad. Pregunta antes y consulta las leyes de grabación de tu zona."

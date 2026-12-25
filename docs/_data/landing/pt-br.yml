@@ -218,7 +218,7 @@ mus_good_title: Bom saber
 mus_good:
   - O preset Voz dá a janela mais longa e é pensado para fala. Para mais do timbre do instrumento, experimente Equilibrado ou Alta fidelidade (estéreo); o mesmo celular comporta então uma janela menor.
   - O microfone do celular não é um microfone de estúdio. Use o Audio Blackbox para guardar a ideia e depois grave direito.
-  - Se uma chamada ou outro app pegar o microfone, a gravação pausa e retoma quando ele ficar livre. O tempo no arquivo salvo pode diferir do tempo real nesse trecho.
+  - Se uma chamada ou outro app pegar o microfone, a gravação pausa e retoma quando ele ficar livre. Essa pausa automática vale do Android 11 em diante; no Android 10 o app continua gravando, e esse trecho pode ficar em silêncio. O tempo no arquivo salvo pode diferir do tempo real nesse trecho.
   - Gravar a banda ou outras pessoas pode exigir o consentimento delas. Pergunte antes e confira as leis de gravação do seu local.
 mus_calc_link: Veja quanta memória uma janela de retenção ocupa
 mus_privacy: "O Audio Blackbox nunca envia suas gravações. Elas são salvas no seu celular, e só você decide se vai compartilhá-las, então suas ideias continuam sendo suas."
@@ -249,7 +249,7 @@ jour_good_title: "Bom saber"
 jour_good:
   - "O preset Voz dá a janela mais longa e é pensado para fala. Se o áudio for publicado, experimente Equilibrado ou Alta fidelidade (estéreo); o mesmo celular comporta então uma janela menor."
   - "Deixe o celular perto de quem fala, com o microfone descoberto. Em lugar barulhento, vozes distantes ficam difíceis de entender."
-  - "O Audio Blackbox não é um gravador de chamadas. Se uma chamada ou outro app pegar o microfone, a gravação pausa e retoma quando ele ficar livre. O tempo no arquivo salvo pode diferir do tempo real nesse trecho."
+  - "O Audio Blackbox não é um gravador de chamadas. Se uma chamada ou outro app pegar o microfone, a gravação pausa e retoma quando ele ficar livre. Essa pausa automática vale do Android 11 em diante; no Android 10 o app continua gravando, e esse trecho pode ficar em silêncio. O tempo no arquivo salvo pode diferir do tempo real nesse trecho."
   - "Se o seu gravador principal for um app no mesmo celular, os dois podem disputar o microfone. Use outro aparelho para um deles."
   - "O app não transcreve. Ouça o arquivo de novo antes de publicar uma declaração."
   - "Gravar outras pessoas pode exigir o consentimento delas, mesmo que seja só um backup. Pergunte antes e confira as leis de gravação do seu local."

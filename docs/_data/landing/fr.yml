@@ -218,7 +218,7 @@ mus_good_title: Bon à savoir
 mus_good:
   - Le préréglage Voix donne la fenêtre la plus longue et vise la parole. Pour plus de timbre de l'instrument, essayez Équilibré ou Haute fidélité (stéréo) ; le même téléphone garde alors une fenêtre plus courte.
   - Le micro d'un téléphone n'est pas un micro de studio. Utilisez Audio Blackbox pour garder l'idée, puis enregistrez-la correctement.
-  - Si un appel ou une autre app prend le micro, l'enregistrement se met en pause puis reprend quand il est libre. Pendant cette période, le temps du fichier sauvegardé peut différer du temps réel.
+  - Si un appel ou une autre app prend le micro, l'enregistrement se met en pause puis reprend quand il est libre. Cette pause automatique nécessite Android 11 ou une version ultérieure ; sous Android 10, l'app continue d'enregistrer et ce passage peut être silencieux. Pendant cette période, le temps du fichier sauvegardé peut différer du temps réel.
   - Enregistrer vos partenaires de groupe ou d'autres personnes peut nécessiter leur consentement. Demandez d'abord et vérifiez les lois locales sur l'enregistrement.
 mus_calc_link: Voir la mémoire qu'occupe une fenêtre de rétention
 mus_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont stockés sur votre téléphone et vous seul décidez de les partager ou non : vos idées restent à vous."
@@ -249,7 +249,7 @@ jour_good_title: "Bon à savoir"
 jour_good:
   - "Le préréglage Voix donne la fenêtre la plus longue et vise la parole. Si l'audio doit être publié, essayez Équilibré ou Haute fidélité (stéréo) ; le même téléphone garde alors une fenêtre plus courte."
   - "Placez le téléphone près de la personne qui parle, micro dégagé. Dans un lieu bruyant, les voix lointaines sont difficiles à comprendre."
-  - "Audio Blackbox n'est pas un enregistreur d'appels. Si un appel ou une autre app prend le micro, l'enregistrement se met en pause puis reprend quand il est libre. Pendant cette période, le temps du fichier sauvegardé peut différer du temps réel."
+  - "Audio Blackbox n'est pas un enregistreur d'appels. Si un appel ou une autre app prend le micro, l'enregistrement se met en pause puis reprend quand il est libre. Cette pause automatique nécessite Android 11 ou une version ultérieure ; sous Android 10, l'app continue d'enregistrer et ce passage peut être silencieux. Pendant cette période, le temps du fichier sauvegardé peut différer du temps réel."
   - "Si votre enregistreur principal est une app sur le même téléphone, les deux peuvent se disputer le micro. Utilisez un autre appareil pour l'un des deux."
   - "L'app ne transcrit pas. Réécoutez le fichier avant de publier une citation."
   - "Enregistrer d'autres personnes peut nécessiter leur consentement, même pour une simple copie de secours. Demandez d'abord et vérifiez les lois locales sur l'enregistrement."
@@ -261,7 +261,7 @@ page_musicians_title: "Gardez le riff non enregistré"
 usecase_app_line: "Audio Blackbox est un enregistreur audio rétroactif open source pour Android 10 et versions ultérieures."
 usecase_get: "À installer gratuitement depuis Google Play"
 usecase_faq_title: "Questions fréquentes"
-usecase_more_title: "Voir aussi"
+usecase_more_title: "Voir aussi "
 usecase_all: "Tous les cas d'usage"
 jour_faq:
   - q: "Comment récupérer une citation que j'ai oublié d'enregistrer ?"

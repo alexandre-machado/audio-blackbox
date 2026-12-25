@@ -218,7 +218,7 @@ mus_good_title: Good to know
 mus_good:
   - The Voice preset gives the longest window and is aimed at speech. If you want more of the instrument's tone, try Balanced or High fidelity (stereo); the same phone then holds a shorter window.
   - A phone microphone is not a studio microphone. Use Audio Blackbox to keep the idea, then record it properly.
-  - If a call or another app takes the microphone, recording pauses and resumes when it is free. Timing in the saved file may differ from real time during that stretch.
+  - If a call or another app takes the microphone, recording pauses and resumes when it is free. This automatic pause needs Android 11 or newer; on Android 10 the app keeps recording, and that stretch may be silent. Timing in the saved file may differ from real time during that stretch.
   - Recording bandmates or other people may require their consent. Ask first and check your local recording laws.
 mus_calc_link: See how much memory a retention window takes
 mus_privacy: "Audio Blackbox never uploads your recordings. They are saved on your phone, and only you decide whether to share them, so your ideas stay yours."
@@ -249,7 +249,7 @@ jour_good_title: "Good to know"
 jour_good:
   - "The Voice preset gives the longest window and is aimed at speech. If the audio will be published, try Balanced or High fidelity (stereo); the same phone then holds a shorter window."
   - "Keep the phone close to the person speaking, with the microphone uncovered. In a noisy place, distant voices are hard to make out."
-  - "Audio Blackbox is not a phone call recorder. If a call or another app takes the microphone, recording pauses and resumes when it is free. Timing in the saved file may differ from real time during that stretch."
+  - "Audio Blackbox is not a phone call recorder. If a call or another app takes the microphone, recording pauses and resumes when it is free. This automatic pause needs Android 11 or newer; on Android 10 the app keeps recording, and that stretch may be silent. Timing in the saved file may differ from real time during that stretch."
   - "If your main recorder is an app on the same phone, the two may compete for the microphone. Use a separate device for one of them."
   - "The app does not transcribe. Listen to the file again before you publish a quote."
   - "Recording other people may require their consent, even for a backup. Ask first and check your local recording laws."

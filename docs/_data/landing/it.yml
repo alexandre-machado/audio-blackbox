@@ -218,7 +218,7 @@ mus_good_title: Da sapere
 mus_good:
   - Il profilo Voce offre la finestra più lunga ed è pensato per il parlato. Per più timbro dello strumento prova Bilanciato o Alta fedeltà (stereo); lo stesso telefono tiene allora una finestra più corta.
   - Il microfono di un telefono non è un microfono da studio. Usa Audio Blackbox per conservare l'idea, poi registrala come si deve.
-  - Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. In quel tratto il tempo nel file salvato può differire dal tempo reale.
+  - Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. Questa pausa automatica richiede Android 11 o versioni successive; su Android 10 l'app continua a registrare e quel tratto può risultare muto. In quel tratto il tempo nel file salvato può differire dal tempo reale.
   - Registrare i compagni di band o altre persone può richiedere il loro consenso. Chiedi prima e controlla le leggi locali sulla registrazione.
 mus_calc_link: Scopri quanta memoria occupa una finestra di conservazione
 mus_privacy: "Audio Blackbox non carica mai le tue registrazioni. Vengono salvate sul tuo telefono e sei solo tu a decidere se condividerle, così le tue idee restano tue."
@@ -249,7 +249,7 @@ jour_good_title: "Da sapere"
 jour_good:
   - "Il profilo Voce offre la finestra più lunga ed è pensato per il parlato. Se l'audio sarà pubblicato, prova Bilanciato o Alta fedeltà (stereo); lo stesso telefono tiene allora una finestra più corta."
   - "Tieni il telefono vicino a chi parla, con il microfono scoperto. In un luogo rumoroso le voci lontane si capiscono a fatica."
-  - "Audio Blackbox non è un registratore di chiamate. Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. In quel tratto il tempo nel file salvato può differire dal tempo reale."
+  - "Audio Blackbox non è un registratore di chiamate. Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. Questa pausa automatica richiede Android 11 o versioni successive; su Android 10 l'app continua a registrare e quel tratto può risultare muto. In quel tratto il tempo nel file salvato può differire dal tempo reale."
   - "Se il registratore principale è un'app sullo stesso telefono, le due possono contendersi il microfono. Usa un altro dispositivo per una di loro."
   - "L'app non trascrive. Riascolta il file prima di pubblicare una dichiarazione."
   - "Registrare altre persone può richiedere il loro consenso, anche se è solo un backup. Chiedi prima e controlla le leggi locali sulla registrazione."
