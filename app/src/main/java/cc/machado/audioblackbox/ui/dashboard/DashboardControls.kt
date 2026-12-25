@@ -405,7 +405,6 @@ internal fun SaveAndLiveControls(
     onSaveCaptionLayout: ((TextLayoutResult) -> Unit)? = null,
     showSave: Boolean = true,
     showLive: Boolean = true,
-    compact: Boolean = false,
 ) {
     var lastSaveClickTime by remember { mutableLongStateOf(0L) }
     val isExporting = uiState.saveState is SaveUiState.Exporting
@@ -486,7 +485,7 @@ internal fun SaveAndLiveControls(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (showSave) SaveHazardButton(
             title = saveTitle,
