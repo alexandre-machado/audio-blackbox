@@ -151,7 +151,7 @@ internal fun EngineChassisCard(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
         // Spare height goes mostly to memory, the reading that matters most from a distance.
-        SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, edgeWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
+        SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
             // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
             // pushes the other off at the narrowest width; stacked at large text).
             HeaderPair(

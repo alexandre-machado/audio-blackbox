@@ -295,7 +295,7 @@ class DashboardV3Test {
                     if (memory.bottom > bottom) failures += "$case: cut, ${memory.bottom} > $bottom"
                     // Spare height belongs to the instruments, on short and tall phones alike.
                     val hole = (bottom - memory.bottom) / deviceFit
-                    if (hole > 32.dp) failures += "$case: hole of $hole above Save"
+                    if (hole > 24.dp) failures += "$case: hole of $hole above Save"
                 }
             }
         }
