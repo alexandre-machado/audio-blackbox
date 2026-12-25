@@ -330,6 +330,13 @@ class DashboardV3Test {
                             "$case: RBF tag clipped or behind Save: $tagBounds, visibleBottom=$visibleBottom",
                             tagBounds.top >= root.top && tagBounds.bottom <= visibleBottom,
                         )
+                        // Oracle: the tag is exactly the meter well's size, on all four edges.
+                        val well = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
+                            .getUnclippedBoundsInRoot()
+                        assertEquals("$case: tag left", well.left.value, tagBounds.left.value, 0.5f)
+                        assertEquals("$case: tag right", well.right.value, tagBounds.right.value, 0.5f)
+                        assertEquals("$case: tag top", well.top.value, tagBounds.top.value, 0.5f)
+                        assertEquals("$case: tag bottom", well.bottom.value, tagBounds.bottom.value, 0.5f)
                         val memoryBounds = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
                             .getUnclippedBoundsInRoot()
                         assertTrue(

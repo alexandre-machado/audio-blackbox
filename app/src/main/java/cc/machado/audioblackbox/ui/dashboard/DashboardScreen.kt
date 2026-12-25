@@ -473,7 +473,11 @@ private fun BoxScope.RbfTagOverlay(
     val bounds = slot.bounds
     Layout(content = content, modifier = Modifier.matchParentSize()) { measurables, constraints ->
         val width = bounds?.width ?: constraints.maxWidth
-        val placeable = measurables.first().measure(Constraints.fixedWidth(width))
+        // The tag covers the whole meter well. Only a minimum height: text at large font scales may
+        // need more, and it is never cut.
+        val placeable = measurables.first().measure(
+            Constraints(minWidth = width, maxWidth = width, minHeight = bounds?.height ?: 0),
+        )
         layout(constraints.maxWidth, constraints.maxHeight) {
             // Before the first layout pass has positioned the rack there is nowhere honest to put
             // the tag, so it is measured but not placed for that one frame rather than flashing at
