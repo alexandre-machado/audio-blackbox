@@ -214,7 +214,8 @@ fun DashboardScreen(
 
         Column(modifier = Modifier.fillMaxSize()) {
             FitToHeight(
-                enabled = pinSave,
+                // On short screens Live scrolls below the instruments: growing them would push it out of sight.
+                enabled = pinLive,
                 sizingKey = listOf(
                     sizingState, errorLogUiState.errorCount, errorLogUiState.crashCount,
                     density, LocalConfiguration.current,

@@ -322,6 +322,21 @@ class DashboardV3Test {
     }
 
     /**
+     * On a 360x680 phone (608dp without system bars) only Save is pinned and Live scrolls. Fails if
+     * the instruments grow into the free space and leave no sign of Live above Save.
+     */
+    @Test
+    fun liveStaysInSightOnShortPhones() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 608.dp, fitToDevice = true)
+        composeRule.runOnIdle { state.value = fixture(CaptureState.Recording, 18, level = 0.62f) }
+        settle()
+        val live = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
+        val bottom = scrollViewportBottom()
+        assertTrue("Live starts at ${live.top}, below the visible area ending at $bottom", live.top < bottom)
+    }
+
+    /**
      * Oracle for #543/#546: on the two approved phone viewports (with status bar + 48dp 3-button
      * navigation bar subtracted from available height), Save's entire striped frame is visible
      * above navigation before any scroll, and header, status and switch sit whole above Save's top
