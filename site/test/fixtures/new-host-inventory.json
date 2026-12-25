@@ -3981,7 +3981,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox ist ein rückwirkender Open-Source-Sprachrekorder für Android 10 und neuer.",
+            "description": "Audio Blackbox ist ein rückwirkender Open-Source-Audiorekorder für Android 10 und neuer.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -4152,7 +4152,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox ist ein rückwirkender Open-Source-Sprachrekorder für Android 10 und neuer.",
+            "description": "Audio Blackbox ist ein rückwirkender Open-Source-Audiorekorder für Android 10 und neuer.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -5821,7 +5821,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox es una grabadora de voz retroactiva de código abierto para Android 10 o posterior.",
+            "description": "Audio Blackbox es una grabadora de audio retroactiva de código abierto para Android 10 o posterior.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -5992,7 +5992,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox es una grabadora de voz retroactiva de código abierto para Android 10 o posterior.",
+            "description": "Audio Blackbox es una grabadora de audio retroactiva de código abierto para Android 10 o posterior.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -8078,7 +8078,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox est un enregistreur vocal rétroactif open source pour Android 10 et versions ultérieures.",
+            "description": "Audio Blackbox est un enregistreur audio rétroactif open source pour Android 10 et versions ultérieures.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -8249,7 +8249,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox est un enregistreur vocal rétroactif open source pour Android 10 et versions ultérieures.",
+            "description": "Audio Blackbox est un enregistreur audio rétroactif open source pour Android 10 et versions ultérieures.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -9850,7 +9850,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox è un registratore vocale retroattivo open source per Android 10 e versioni successive.",
+            "description": "Audio Blackbox è un registratore audio retroattivo open source per Android 10 e versioni successive.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -10021,7 +10021,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox è un registratore vocale retroattivo open source per Android 10 e versioni successive.",
+            "description": "Audio Blackbox è un registratore audio retroattivo open source per Android 10 e versioni successive.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -11622,7 +11622,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "O Audio Blackbox é um gravador de voz retroativo de código aberto para Android 10 ou mais recente.",
+            "description": "O Audio Blackbox é um gravador de áudio retroativo de código aberto para Android 10 ou mais recente.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -11793,7 +11793,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "O Audio Blackbox é um gravador de voz retroativo de código aberto para Android 10 ou mais recente.",
+            "description": "O Audio Blackbox é um gravador de áudio retroativo de código aberto para Android 10 ou mais recente.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -12378,7 +12378,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox is an open-source retroactive voice recorder for Android 10 and newer.",
+            "description": "Audio Blackbox is an open-source retroactive audio recorder for Android 10 and newer.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
@@ -12549,7 +12549,7 @@
           "about": {
             "@type": "MobileApplication",
             "name": "Audio Blackbox",
-            "description": "Audio Blackbox is an open-source retroactive voice recorder for Android 10 and newer.",
+            "description": "Audio Blackbox is an open-source retroactive audio recorder for Android 10 and newer.",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Android 10+",
             "isAccessibleForFree": true,
