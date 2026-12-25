@@ -302,6 +302,8 @@ class DashboardV3Test {
                     val plate = composeRule.onScreenTag(CHASSIS_PLATE_TEST_TAG).getUnclippedBoundsInRoot()
                     val hole = (bottom - plate.bottom) / deviceFit
                     if ((plate.bottom - memory.bottom) / deviceFit < RIVET_ZONE) failures += "$case: memory reaches the rivets"
+                    // An error's own reason can be long; there only the memory well must stay whole.
+                    if (hole < 0.dp && name != "error") failures += "$case: panel edge cut by ${-hole}"
                     if (hole > 16.dp) failures += "$case: hole of $hole above Save"
                 }
             }
