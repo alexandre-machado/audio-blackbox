@@ -93,6 +93,7 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 
 /**
  * Hosts [DashboardViewModel] and renders [DashboardScreen] against its live state. The seam
@@ -416,6 +417,9 @@ private suspend fun ScrollState.scrollOutcomeIntoView(
     scrollTo(target)
 }
 
+/** Marks the unplaced copies [FitToHeight] measures, so tests can tell them from what is on screen. */
+const val SIZING_SAMPLE_TEST_TAG = "dashboard_sizing_sample"
+
 private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
@@ -438,7 +442,7 @@ private fun FitToHeight(
         val available = constraints.maxHeight
         val loose = Constraints(maxWidth = constraints.maxWidth)
         fun heightAt(slot: String, room: Float): Int =
-            subcompose(slot) { Box(Modifier.clearAndSetSemantics {}) { sample(room) } }
+            subcompose(slot) { Box(Modifier.clearAndSetSemantics { testTag = SIZING_SAMPLE_TEST_TAG }) { sample(room) } }
                 .maxOfOrNull { it.measure(loose).height } ?: 0
 
         var room = 0f

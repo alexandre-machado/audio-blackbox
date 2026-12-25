@@ -284,7 +284,7 @@ class DashboardV3Test {
                         state.value = ui
                     }
                     settle()
-                    val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+                    val memory = composeRule.onScreenTag(MEMORY_WELL_TEST_TAG)
                         .getUnclippedBoundsInRoot()
                     val bottom = scrollViewportBottom()
                     val case = "$width x $height / $scale / $language / $name"
@@ -336,7 +336,7 @@ class DashboardV3Test {
                     composeRule.runOnIdle { locale.value = language; state.value = ui }
                     settle()
                     val case = "$width x $height / ${language.toLanguageTag()} / $name"
-                    val frame = composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true)
+                    val frame = composeRule.onScreenTag(SAVE_FRAME_TEST_TAG)
                         .getUnclippedBoundsInRoot()
                     val root = composeRule.onRoot().getUnclippedBoundsInRoot()
                     val barTop = composeRule.onNodeWithTag(FLOATING_BOTTOM_BAR_TEST_TAG)
@@ -356,7 +356,7 @@ class DashboardV3Test {
                     for (node in listOf(
                         composeRule.onNodeWithText(str(R.string.app_name)),
                         composeRule.onNodeWithText(str(titleRes).uppercase()),
-                        composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true),
+                        composeRule.onScreenTag(ENGINE_SWITCH_TEST_TAG),
                     )) {
                         node.assertIsDisplayed()
                         val bounds = node.getUnclippedBoundsInRoot()
@@ -374,13 +374,13 @@ class DashboardV3Test {
                             tagBounds.top >= root.top && tagBounds.bottom <= visibleBottom,
                         )
                         // Oracle: the tag is exactly the meter well's size, on all four edges.
-                        val well = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
+                        val well = composeRule.onScreenTag(VU_WELL_TEST_TAG)
                             .getUnclippedBoundsInRoot()
                         assertEquals("$case: tag left", well.left.value, tagBounds.left.value, 0.5f)
                         assertEquals("$case: tag right", well.right.value, tagBounds.right.value, 0.5f)
                         assertEquals("$case: tag top", well.top.value, tagBounds.top.value, 0.5f)
                         assertEquals("$case: tag bottom", well.bottom.value, tagBounds.bottom.value, 0.5f)
-                        val memoryBounds = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+                        val memoryBounds = composeRule.onScreenTag(MEMORY_WELL_TEST_TAG)
                             .getUnclippedBoundsInRoot()
                         assertTrue(
                             "$case: RBF tag must sit above Audio in memory: tag=$tagBounds, memory=$memoryBounds",
@@ -388,9 +388,9 @@ class DashboardV3Test {
                         )
                     }
                     for (node in listOf(
-                        composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true),
-                        composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true),
-                        composeRule.onNodeWithTag(MEMORY_TAPE_TEST_TAG, useUnmergedTree = true),
+                        composeRule.onScreenTag(MEMORY_WELL_TEST_TAG),
+                        composeRule.onScreenTag(MEMORY_TIME_TEST_TAG),
+                        composeRule.onScreenTag(MEMORY_TAPE_TEST_TAG),
                         composeRule.onNodeWithText("/ 30:00"),
                     )) {
                         node.assertIsDisplayed()
@@ -400,9 +400,9 @@ class DashboardV3Test {
                             bounds.top >= root.top && bounds.bottom <= visibleBottom,
                         )
                     }
-                    val vu = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
-                    val status = composeRule.onNodeWithTag(STATUS_WELL_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
-                    val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    val vu = composeRule.onScreenTag(VU_WELL_TEST_TAG).getUnclippedBoundsInRoot()
+                    val status = composeRule.onScreenTag(STATUS_WELL_TEST_TAG).getUnclippedBoundsInRoot()
+                    val memory = composeRule.onScreenTag(MEMORY_WELL_TEST_TAG).getUnclippedBoundsInRoot()
                     assertTrue("$case: expected status, VU, memory", status.bottom <= vu.top && vu.bottom <= memory.top)
                     assertTrue("$case: Save frame is clipped horizontally: $frame", frame.left >= root.left && frame.right <= root.right)
                     assertTrue("$case: Save starts above the window: $frame", frame.top >= root.top)
@@ -453,9 +453,9 @@ class DashboardV3Test {
             composeRule.waitForIdle()
             composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18, save = errorState) }
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+            composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
             val visibleBottomError = minOf(
-                composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top,
+                composeRule.onScreenTag(SAVE_FRAME_TEST_TAG).getUnclippedBoundsInRoot().top,
                 scrollViewportBottom(),
             )
             for (text in listOf(
@@ -522,7 +522,7 @@ class DashboardV3Test {
 
             composeRule.runOnIdle { state.value = ui }
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+            composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
             if ((ui.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
                 composeRule.onNodeWithText(str(R.string.pro_card_label).uppercase()).assertExists()
             }
@@ -558,7 +558,7 @@ class DashboardV3Test {
         val region = composeRule.onNodeWithTag(SUCCESS_LIVE_REGION_TEST_TAG)
         region.assertExists()
         region.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
-        fun bounds(tag: String) = composeRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        fun bounds(tag: String) = composeRule.onScreenTag(tag).getUnclippedBoundsInRoot()
         val header = bounds(SCREEN_HEADER_TEST_TAG)
         val memory = bounds(MEMORY_WELL_TEST_TAG)
         val save = bounds(SAVE_FRAME_TEST_TAG)
@@ -569,7 +569,7 @@ class DashboardV3Test {
             state.value = state.value.copy(saveState = SaveUiState.Success("first.m4a"))
         }
         settle()
-        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true)
+        val notice = composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG)
         notice.assertIsDisplayed()
         region.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
         region.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
@@ -609,7 +609,7 @@ class DashboardV3Test {
         composeRule.onNodeWithText("first.m4a", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("second.m4a", substring = true).assertIsDisplayed()
         composeRule.mainClock.advanceTimeBy(2_000L)
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
         composeRule.runOnIdle {
             state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("latest.aac", 4096))
         }
@@ -619,7 +619,7 @@ class DashboardV3Test {
         assertEquals(2, saveConsumptions)
         assertEquals(1, forwardConsumptions)
         composeRule.mainClock.advanceTimeBy(4_100L)
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
     }
 
     /** Oracle: a stale Live success re-emitted while Live restarts leaves as soon as recording begins. */
@@ -632,10 +632,10 @@ class DashboardV3Test {
             state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("old.aac", 4096))
         }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
         composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Recording("new.aac", 0L)) }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
         // A save made while Live keeps running still shows its own tip.
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("during-live.m4a")) }
         settle()
@@ -651,12 +651,12 @@ class DashboardV3Test {
         settle()
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
         // The tester only disposes the old content on a recomposition, which a stopped clock never runs.
         composeRule.mainClock.autoAdvance = true
         restoration.emulateSavedInstanceStateRestore()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
         assertEquals(1, saveConsumptions)
     }
 
@@ -669,13 +669,13 @@ class DashboardV3Test {
         settle()
         composeRule.runOnIdle { state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Success("saved.aac", 4096)) }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertIsDisplayed()
         assertEquals(ForwardRecordingUiState.Idle, state.value.forwardRecordingState)
         composeRule.runOnIdle { dashboardVisible.value = false }
         settle()
         composeRule.runOnIdle { dashboardVisible.value = true }
         settle()
-        composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
         assertEquals(1, forwardConsumptions)
     }
 
@@ -689,7 +689,7 @@ class DashboardV3Test {
         val before = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot()
         composeRule.runOnIdle { state.value = state.value.copy(saveState = SaveUiState.Success("saved.m4a")) }
         settle()
-        val notice = composeRule.onNodeWithTag(SUCCESS_NOTICE_TEST_TAG, useUnmergedTree = true)
+        val notice = composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG)
         notice.assertIsDisplayed()
         assertEquals(before, composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG).getUnclippedBoundsInRoot())
         assertTrue(notice.getUnclippedBoundsInRoot().bottom <=
@@ -756,7 +756,7 @@ class DashboardV3Test {
         composeRule.onNodeWithText(text).apply { performScrollTo(); assertIsDisplayed() }
 
     private fun assertTimeAndCapacity(time: String, capacity: String) {
-        val node = composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true)
+        val node = composeRule.onScreenTag(MEMORY_TIME_TEST_TAG)
         node.performScrollTo()
         assertEquals(time, node.textLayout().layoutInput.text.text)
         composeRule.onNodeWithText(capacity).assertIsDisplayed()
@@ -768,12 +768,12 @@ class DashboardV3Test {
         if (enabled) save.assertIsEnabled() else save.assertIsNotEnabled()
         assertEquals(
             caption,
-            composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true).textLayout().layoutInput.text.text,
+            composeRule.onScreenTag(SAVE_CAPTION_TEST_TAG).textLayout().layoutInput.text.text,
         )
     }
 
     private fun assertSwitch(on: Boolean, border: Color) {
-        val node = composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true)
+        val node = composeRule.onScreenTag(ENGINE_SWITCH_TEST_TAG)
         node.performScrollTo()
         if (on) node.assertIsOn() else node.assertIsOff()
         val pixels = node.captureToImage().toPixelMap()
@@ -826,12 +826,12 @@ class DashboardV3Test {
         val root = composeRule.onRoot().getUnclippedBoundsInRoot()
         val box = save.getUnclippedBoundsInRoot()
         // The striped frame is 8dp wider than the face on every side; it is what must stay whole.
-        val frame = composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val frame = composeRule.onScreenTag(SAVE_FRAME_TEST_TAG).getUnclippedBoundsInRoot()
         assertTrue("$case: Save frame leaves the window: $frame vs $root", frame.left >= root.left && frame.right <= root.right)
         assertClearOfBar("$case: Save frame", frame.bottom)
         assertTrue("$case: Save is under 48dp tall: ${box.bottom - box.top}", box.bottom - box.top >= 48.dp)
 
-        val title = composeRule.onNodeWithTag(SAVE_TITLE_TEST_TAG, useUnmergedTree = true)
+        val title = composeRule.onScreenTag(SAVE_TITLE_TEST_TAG)
         val titleLayout = title.textLayout()
         assertTrue(
             "$case: SAVE title must be one line, no overflow: lines=${titleLayout.lineCount} " +
@@ -840,11 +840,11 @@ class DashboardV3Test {
         )
         assertInside("$case: SAVE title", title.getUnclippedBoundsInRoot(), box)
 
-        val caption = composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true)
+        val caption = composeRule.onScreenTag(SAVE_CAPTION_TEST_TAG)
         assertNoMidWordBreak("$case: Save caption", caption.textLayout())
         val captionBounds = caption.getUnclippedBoundsInRoot()
         assertInside("$case: Save caption", captionBounds, box)
-        val face = composeRule.onNodeWithTag(SAVE_FACE_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val face = composeRule.onScreenTag(SAVE_FACE_TEST_TAG).getUnclippedBoundsInRoot()
         // 8dp dark lip + 6dp clear space; allow 1dp for raster/rounding at device density.
         assertTrue("$case: caption touches Save's lower lip: ${face.bottom - captionBounds.bottom}",
             face.bottom - captionBounds.bottom >= 13.dp)
@@ -865,7 +865,7 @@ class DashboardV3Test {
         assertNoMidWordBreak("$case: Live caption", caption.textLayout())
         assertInside("$case: Live caption", caption.getUnclippedBoundsInRoot(), box)
 
-        val switchBox = composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true)
+        val switchBox = composeRule.onScreenTag(ENGINE_SWITCH_TEST_TAG)
             .apply { performScrollTo() }.getUnclippedBoundsInRoot()
         assertTrue(
             "$case: switch target under 48dp: $switchBox",
@@ -903,7 +903,7 @@ class DashboardV3Test {
     private fun assertAllTextWhole(case: String) {
         val nodes = composeRule.onAllNodes(
             SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
-                hasAnyAncestor(hasTestTag(APP_CONTENT_TEST_TAG)),
+                hasAnyAncestor(hasTestTag(APP_CONTENT_TEST_TAG)) and isOnScreenCopy(),
             useUnmergedTree = true,
         )
         val count = nodes.fetchSemanticsNodes().size
@@ -952,7 +952,7 @@ class DashboardV3Test {
                 save.assertIsNotEnabled()
                 assertEquals(
                     str(R.string.dashboard_panel_save_caption_live),
-                    composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true)
+                    composeRule.onScreenTag(SAVE_CAPTION_TEST_TAG)
                         .textLayout().layoutInput.text.text,
                 )
                 assertSaveWhole(case)
@@ -1055,7 +1055,7 @@ class DashboardV3Test {
                     val case = "$width / $language / $scale"
                     composeRule.waitForIdle()
                     fun saveHeight(): Float {
-                        val b = composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                        val b = composeRule.onScreenTag(SAVE_FRAME_TEST_TAG).getUnclippedBoundsInRoot()
                         return (b.bottom - b.top).value
                     }
                     val height = saveHeight()
@@ -1066,7 +1066,7 @@ class DashboardV3Test {
                         }
                         composeRule.waitForIdle()
                         assertEquals("$case / $percent: Save changed height", height, saveHeight(), 1f)
-                        val bar = composeRule.onNodeWithTag(SAVE_PROGRESS_TEST_TAG, useUnmergedTree = true)
+                        val bar = composeRule.onScreenTag(SAVE_PROGRESS_TEST_TAG)
                         bar.assert(SemanticsMatcher.expectValue(
                             SemanticsProperties.ProgressBarRangeInfo,
                             androidx.compose.ui.semantics.ProgressBarRangeInfo(percent / 100f, 0f..1f),
@@ -1081,7 +1081,7 @@ class DashboardV3Test {
                             ))
                         val expected = str(R.string.dashboard_panel_save_caption_saving) + " " +
                             java.text.NumberFormat.getPercentInstance(locale.value).format(percent / 100.0)
-                        val caption = composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true).textLayout()
+                        val caption = composeRule.onScreenTag(SAVE_CAPTION_TEST_TAG).textLayout()
                         assertEquals(expected, caption.layoutInput.text.text)
                         for (line in 0 until caption.lineCount) {
                             assertTrue("$case: caption clipped", caption.getLineRight(line) <= caption.size.width + 1f)
@@ -1092,7 +1092,7 @@ class DashboardV3Test {
                         composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, minutes) }
                         composeRule.waitForIdle()
                         assertEquals("$case / $minutes: idle Save changed height", height, saveHeight(), 1f)
-                        composeRule.onNodeWithTag(SAVE_PROGRESS_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+                        composeRule.onScreenTag(SAVE_PROGRESS_TEST_TAG).assertDoesNotExist()
                     }
                 }
             }
@@ -1117,11 +1117,11 @@ class DashboardV3Test {
         val tag = composeRule.onNodeWithText(rbfText())
         tag.assertIsDisplayed()
         val tagBounds = tag.getUnclippedBoundsInRoot()
-        val vuBoundsIdle = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
+        val vuBoundsIdle = composeRule.onScreenTag(VU_WELL_TEST_TAG)
             .getUnclippedBoundsInRoot()
-        val memoryBoundsIdle = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+        val memoryBoundsIdle = composeRule.onScreenTag(MEMORY_WELL_TEST_TAG)
             .getUnclippedBoundsInRoot()
-        val statusBoundsIdle = composeRule.onNodeWithTag(STATUS_WELL_TEST_TAG, useUnmergedTree = true)
+        val statusBoundsIdle = composeRule.onScreenTag(STATUS_WELL_TEST_TAG)
             .getUnclippedBoundsInRoot()
         assertTrue(
             "RBF tag must overlay the VU well rather than occupy its own slot: tag=$tagBounds, vu=$vuBoundsIdle",
@@ -1149,9 +1149,9 @@ class DashboardV3Test {
         composeRule.runOnIdle { state.value = fixture(CaptureState.Recording, 0, level = 0.2f) }
         settle()
         composeRule.onNodeWithText(rbfText()).assertDoesNotExist()
-        val vuBoundsRecording = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
+        val vuBoundsRecording = composeRule.onScreenTag(VU_WELL_TEST_TAG)
             .getUnclippedBoundsInRoot()
-        val memoryBoundsRecording = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+        val memoryBoundsRecording = composeRule.onScreenTag(MEMORY_WELL_TEST_TAG)
             .getUnclippedBoundsInRoot()
         val vuHeightIdle = vuBoundsIdle.bottom - vuBoundsIdle.top
         val vuHeightRecording = vuBoundsRecording.bottom - vuBoundsRecording.top
@@ -1163,7 +1163,7 @@ class DashboardV3Test {
             "Recording must keep VU above MemoryWell: memory=$memoryBoundsRecording, vu=$vuBoundsRecording",
             vuBoundsRecording.bottom <= memoryBoundsRecording.top,
         )
-        val statusBoundsRecording = composeRule.onNodeWithTag(STATUS_WELL_TEST_TAG, useUnmergedTree = true)
+        val statusBoundsRecording = composeRule.onScreenTag(STATUS_WELL_TEST_TAG)
             .getUnclippedBoundsInRoot()
         // Status explanations can have different line counts. Position within the chassis order
         // must be identical: same gap after status and before memory, same horizontal bounds.

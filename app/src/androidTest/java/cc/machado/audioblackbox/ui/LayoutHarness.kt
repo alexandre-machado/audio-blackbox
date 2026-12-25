@@ -8,10 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.ui.dashboard.DashboardScreen
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
+import cc.machado.audioblackbox.ui.dashboard.SIZING_SAMPLE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.settings.SettingsScreen
 import cc.machado.audioblackbox.ui.settings.SettingsViewModel
@@ -305,3 +310,10 @@ internal fun ShowcaseApp(destination: Destination, proState: ProCardState) {
         }
     }
 }
+
+/** True for nodes on screen, false inside the unplaced copies the dashboard measures to size itself. */
+internal fun isOnScreenCopy() = !hasAnyAncestor(hasTestTag(SIZING_SAMPLE_TEST_TAG))
+
+/** The single node with [tag] in the unmerged tree, ignoring the dashboard's measuring copies. */
+internal fun SemanticsNodeInteractionsProvider.onScreenTag(tag: String): SemanticsNodeInteraction =
+    onNode(hasTestTag(tag) and isOnScreenCopy(), useUnmergedTree = true)

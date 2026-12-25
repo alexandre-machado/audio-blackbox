@@ -325,7 +325,7 @@ class ScreenLayoutTest {
     fun engineSwitchRemainsWithinRootBoundsAcrossLongStateStringsInCompactWidth() {
         composeRule.setContent { CompactHarnessApp(Destination.DASHBOARD) }
 
-        val engineSwitch = composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true)
+        val engineSwitch = composeRule.onScreenTag(ENGINE_SWITCH_TEST_TAG)
         engineSwitch.performScrollTo()
         engineSwitch.assertIsDisplayed()
 
@@ -370,7 +370,7 @@ class ScreenLayoutTest {
             }
         }
 
-        val engineSwitch = composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true)
+        val engineSwitch = composeRule.onScreenTag(ENGINE_SWITCH_TEST_TAG)
         engineSwitch.performScrollTo()
         engineSwitch.assertIsDisplayed()
 
@@ -444,7 +444,7 @@ class ScreenLayoutTest {
             InLocale(GERMAN) { CompactHarnessApp(Destination.DASHBOARD) }
         }
 
-        val engineSwitch = composeRule.onNodeWithTag(ENGINE_SWITCH_TEST_TAG, useUnmergedTree = true)
+        val engineSwitch = composeRule.onScreenTag(ENGINE_SWITCH_TEST_TAG)
         engineSwitch.performScrollTo()
         engineSwitch.assertIsDisplayed()
 
@@ -862,7 +862,7 @@ class ScreenLayoutTest {
             }
         }
 
-        val timeNode = composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true)
+        val timeNode = composeRule.onScreenTag(MEMORY_TIME_TEST_TAG)
         timeNode.performScrollTo()
         timeNode.assertIsDisplayed()
         val capacityNode = composeRule.onNodeWithText("/ 300:00")
@@ -1023,7 +1023,7 @@ class ScreenLayoutTest {
         val activeTab = dashboardTab()
         activeTab.assertIsSelected()
         val tabBounds = activeTab.getUnclippedBoundsInRoot()
-        val indicator = composeRule.onNodeWithTag(ACTIVE_TAB_INDICATOR_TEST_TAG, useUnmergedTree = true)
+        val indicator = composeRule.onScreenTag(ACTIVE_TAB_INDICATOR_TEST_TAG)
         indicator.assertIsDisplayed()
         val indicatorBounds = indicator.getUnclippedBoundsInRoot()
         val indicatorWidth = indicatorBounds.right - indicatorBounds.left
