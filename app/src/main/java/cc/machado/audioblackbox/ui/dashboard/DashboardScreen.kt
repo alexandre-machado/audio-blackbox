@@ -90,6 +90,7 @@ import cc.machado.audioblackbox.ui.theme.WarningRedGlow
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
+import androidx.compose.ui.unit.lerp
 
 /**
  * Hosts [DashboardViewModel] and renders [DashboardScreen] against its live state. The seam
@@ -174,12 +175,14 @@ fun DashboardScreen(
         }
         val pinSave = pin != DashboardPin.None
         val pinLive = pin == DashboardPin.SaveAndLive
-        // Tighten vertical breathing room only when height is tight, so the digits and / 30:00
-        // stay whole above pinned Save on 360x780 and 411x731 even with 3-button nav + status bar.
-        val compactHeight = maxHeight < COMPACT_HEIGHT_MAX
+        // Vertical breathing room grows with the height that is really there. A single threshold
+        // left phones just above it with roomy instruments that did not fit, cutting memory off
+        // behind Save. 0 = tightest, 1 = full spacing.
+        val roomStart = ROOM_MIN_HEIGHT + 450.dp * extraScale
+        val room = ((maxHeight - roomStart) / (ROOM_FULL_HEIGHT - ROOM_MIN_HEIGHT)).coerceIn(0f, 1f)
         val scrollTopPadding = SCREEN_GUTTER
         val scrollBottomPadding = if (pinSave) 8.dp else SCREEN_GUTTER
-        val sectionSpacing = if (compactHeight) 6.dp else SECTION_SPACING
+        val sectionSpacing = lerp(6.dp, SECTION_SPACING, room)
         val topPaddingPx = with(density) { scrollTopPadding.roundToPx() }
         val bottomPaddingPx = with(density) { scrollBottomPadding.roundToPx() }
 
@@ -220,12 +223,12 @@ fun DashboardScreen(
                     ScreenHeader(
                         title = stringResource(R.string.app_name),
                         subtitle = stringResource(R.string.dashboard_app_subtitle),
-                        compact = compactHeight,
+                        dividerGap = lerp(6.dp, 12.dp, room),
                     )
                     EngineCard(
                         uiState = uiState,
                         onToggleEngine = onToggleEngine,
-                        compact = compactHeight,
+                        room = room,
                         // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted
                         // inside this card's slot (see [EngineCard]). zIndex(1f) keeps a dragged tag
                         // painted (and hit-testable) above later siblings inside this scroll container
@@ -242,7 +245,7 @@ fun DashboardScreen(
                             onStopForwardRecording = onStopForwardRecording,
                             showSave = !pinSave,
                             showLive = !pinLive,
-                            compact = compactHeight,
+                            room = room,
                         )
                     }
                     if (errorLogUiState.hasCrashOrErrorEntries) {
@@ -323,7 +326,7 @@ fun DashboardScreen(
                     onStopForwardRecording = onStopForwardRecording,
                     showSave = true,
                     showLive = pinLive,
-                    compact = compactHeight,
+                    room = room,
                     modifier = Modifier.padding(
                         start = SCREEN_GUTTER,
                         end = SCREEN_GUTTER,
@@ -380,7 +383,12 @@ private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
 private val PIN_BOTH_MIN_HEIGHT = 560.dp
-private val COMPACT_HEIGHT_MAX = 680.dp
+
+/** Below this the instruments use their tightest spacing. */
+private val ROOM_MIN_HEIGHT = 620.dp
+
+/** From here a five-line explanation fits above pinned Save with full spacing. */
+private val ROOM_FULL_HEIGHT = 820.dp
 
 /**
  * Remembers that the REMOVE BEFORE FLIGHT tag has been off the panel at least once during this
@@ -506,7 +514,7 @@ private fun BoxScope.RbfTagOverlay(
 private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
-    compact: Boolean = false,
+    room: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -517,7 +525,7 @@ private fun EngineCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
             rbfSlot = rbfSlot,
-            compact = compact,
+            room = room,
         )
 
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.

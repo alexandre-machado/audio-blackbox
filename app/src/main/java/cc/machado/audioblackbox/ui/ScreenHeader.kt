@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import cc.machado.audioblackbox.ui.theme.DashedDivider
 import cc.machado.audioblackbox.ui.theme.FlightOrange
 import cc.machado.audioblackbox.ui.theme.TextStencil
+import androidx.compose.ui.unit.Dp
 
 const val SCREEN_HEADER_TEST_TAG = "screen_header"
 const val SCREEN_SUBTITLE_TEST_TAG = "screen_subtitle"
@@ -29,7 +30,7 @@ fun ScreenHeader(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
+    dividerGap: Dp = 12.dp,
     action: (@Composable () -> Unit)? = null,
 ) {
     val labels: @Composable () -> Unit = {
@@ -58,7 +59,7 @@ fun ScreenHeader(
                 action()
             }
         }
-        Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
+        Spacer(Modifier.height(dividerGap))
         DashedDivider()
     }
 }

@@ -258,6 +258,42 @@ class DashboardV3Test {
     // ---- the four reference states ---------------------------------------------------------
 
     /**
+     * Oracle for #559: at every usable height from short to tall phones, not only the two approved
+     * sizes, the memory well is whole above pinned Save in the states with the longest text.
+     * Fails if spacing grows before the height that has to hold it.
+     */
+    @Test
+    fun memoryIsWholeAboveSaveAtEveryPhoneHeight() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 960.dp, fitToDevice = true)
+        val states = listOf(
+            "recording" to fixture(CaptureState.Recording, 18, level = 0.62f),
+            "paused" to fixture(CaptureState.Paused, 18),
+            "error" to fixture(CaptureState.Error(CaptureErrorReason.UNSUPPORTED_CONFIG, "AudioRecord failed"), 0),
+        )
+        val failures = mutableListOf<String>()
+        for (scale in listOf(1f, 1.15f)) for (width in listOf(360.dp, 411.dp)) {
+            for (height in (if (scale == 1f) 660 else 780)..960 step 20) for (language in listOf("pt-BR", "es", "fr")) {
+                for ((name, ui) in states) {
+                    composeRule.runOnIdle {
+                        fontScale.floatValue = scale
+                        phoneWidth.value = width
+                        phoneHeight.value = height.dp
+                        locale.value = Locale.forLanguageTag(language)
+                        state.value = ui
+                    }
+                    settle()
+                    val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+                        .getUnclippedBoundsInRoot()
+                    val bottom = scrollViewportBottom()
+                    if (memory.bottom > bottom) failures += "$width x $height / $scale / $language / $name: ${memory.bottom} > $bottom"
+                }
+            }
+        }
+        assertTrue("memory cut off above Save in ${failures.size} cases:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /**
      * Oracle for #543/#546: on the two approved phone viewports (with status bar + 48dp 3-button
      * navigation bar subtracted from available height), Save's entire striped frame is visible
      * above navigation before any scroll, and header, status and switch sit whole above Save's top

@@ -23,6 +23,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 
 /**
  * Four real-state render fixtures for visual comparison with the approved #543 sheet.
@@ -66,6 +74,33 @@ class DashboardStateCaptureTest {
         assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
         for (pair in cases) {
             val (name, fixture) = pair
+            composeRule.runOnIdle { dashboard.value = fixture }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.mainClock.advanceTimeBy(2_000L)
+            composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).assertIsDisplayed()
+            capture(dir, name)
+        }
+    }
+
+    /** The CI device is short, so a tall phone (411dp wide, about 910dp high) is drawn at a lower density. */
+    @Test
+    fun captureTallPhone() {
+        composeRule.mainClock.autoAdvance = false
+        val dashboard = mutableStateOf(state(CaptureState.Recording, 18, 0.62f))
+        composeRule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density * 0.8f, base.fontScale)) {
+                Box(Modifier.fillMaxHeight().width(411.dp)) {
+                    HarnessApp(Destination.DASHBOARD, dashboardUiState = dashboard.value)
+                }
+            }
+        }
+        val dir = File(composeRule.activity.filesDir, "screenshots")
+        assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
+        for ((name, fixture) in listOf(
+            "12-dashboard-tall-recording" to state(CaptureState.Recording, 18, 0.62f),
+            "13-dashboard-tall-idle" to state(CaptureState.Idle, 0),
+        )) {
             composeRule.runOnIdle { dashboard.value = fixture }
             composeRule.mainClock.advanceTimeByFrame()
             composeRule.mainClock.advanceTimeBy(2_000L)

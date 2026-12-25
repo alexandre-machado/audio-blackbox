@@ -50,6 +50,8 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextSoft
 import cc.machado.audioblackbox.ui.theme.TextStencil
 import cc.machado.audioblackbox.ui.theme.WarningRed
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.util.lerp
 
 /** Test tag of the big buffered-time readout, so tests can read its real layout. */
 const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
@@ -61,7 +63,6 @@ const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
 const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
-private val COMPACT_LABEL_LINE = 16.sp
 
 /**
  * At large text a title, a switch or a label/value pair no longer fits side by side in the
@@ -115,7 +116,7 @@ internal fun EngineChassisCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
     rbfSlot: RbfOverlaySlot,
-    compact: Boolean = false,
+    room: Float = 1f,
 ) {
     val status = uiState.captureStatus
     val chassis = chassisStatus(status)
@@ -146,8 +147,8 @@ internal fun EngineChassisCard(
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (compact) 8.dp else 20.dp),
-        spacing = if (compact) 4.dp else 12.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = lerp(8.dp, 20.dp, room)),
+        spacing = lerp(4.dp, 12.dp, room),
     ) {
         // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
         // pushes the other off at the narrowest width; stacked at large text).
@@ -155,13 +156,13 @@ internal fun EngineChassisCard(
             label = stringResource(R.string.dashboard_chassis_label).uppercase(),
             value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
             color = TextMuted,
-            lineHeight = if (compact) COMPACT_LABEL_LINE else TextUnit.Unspecified,
+            lineHeight = lerp(16.sp, 24.sp, room),
         )
 
         InstrumentWell(
             modifier = Modifier.testTag(STATUS_WELL_TEST_TAG),
-            verticalPadding = if (compact) 4.dp else 12.dp,
-            spacing = if (compact) 2.dp else 10.dp,
+            verticalPadding = lerp(4.dp, 12.dp, room),
+            spacing = lerp(2.dp, 10.dp, room),
         ) {
             val identity: @Composable (Modifier) -> Unit = { m ->
                 Row(
@@ -229,7 +230,7 @@ internal fun EngineChassisCard(
                 text = explanation,
                 fontSize = 13.sp,
                 // A four-line paused explanation must still leave memory whole above Save.
-                lineHeight = if (compact) 16.sp else 18.sp,
+                lineHeight = lerp(16.sp, 18.sp, room),
                 color = TextSoft,
             )
             if (status is CaptureStatus.Error && status.message.isNotBlank()) {
@@ -250,7 +251,7 @@ internal fun EngineChassisCard(
                 .testTag(VU_WELL_TEST_TAG)
                 .onGloballyPositioned(rbfSlot::onAnchor),
             // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
-            verticalPadding = if (compact) 8.dp else 10.dp,
+            verticalPadding = lerp(8.dp, 10.dp, room),
         ) {
             // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
             // keeps its height and nothing reflows) but is invisible and out of the
@@ -264,7 +265,7 @@ internal fun EngineChassisCard(
             }
         }
 
-        MemoryWell(uiState, compact = compact)
+        MemoryWell(uiState, room = room)
     }
 }
 
@@ -346,19 +347,19 @@ private fun VuRack(level: Float) {
 
 /** Large buffered time, `/ capacity`, and the 30-segment tape. All values are the real buffer's. */
 @Composable
-private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
+private fun MemoryWell(uiState: DashboardUiState, room: Float = 1f) {
     val bufferedLabel = formatMillisAsClock(uiState.bufferedMillis)
     val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
     val lit = tapeSegmentsLit(uiState.bufferedMillis, uiState.capacityMillis, TAPE_SEGMENTS)
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
     InstrumentWell(
         modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG),
-        verticalPadding = if (compact) 4.dp else 12.dp,
-        spacing = if (compact) 2.dp else 10.dp,
+        verticalPadding = lerp(4.dp, 12.dp, room),
+        spacing = lerp(2.dp, 10.dp, room),
     ) {
         Text12(
             stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
-            lineHeight = if (compact) COMPACT_LABEL_LINE else TextUnit.Unspecified,
+            lineHeight = lerp(16.sp, 24.sp, room),
         )
         val time: @Composable (Modifier) -> Unit = { m ->
             // Stepped down to fit one line at any width/font scale (a 3-digit capacity at 200%).
@@ -367,12 +368,12 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
                 modifier = m.testTag(MEMORY_TIME_TEST_TAG),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.ExtraBold,
-                lineHeight = if (compact) 48.sp else 68.sp,
+                lineHeight = lerp(48.sp, 68.sp, room),
                 color = if (uiState.bufferedMillis > 0L) TextStencil else TextMuted,
                 maxLines = 1,
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 12.sp, maxFontSize = if (compact) 44.sp else 64.sp, stepSize = 1.sp,
+                    minFontSize = 12.sp, maxFontSize = lerp(44f, 64f, room).toInt().sp, stepSize = 1.sp,
                 ),
             )
         }
@@ -406,7 +407,7 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
                 lit = lit,
                 litColor = { TextSoft },
                 unlit = CockpitRivetBorder,
-                segmentHeight = if (compact) 16.dp else 30.dp,
+                segmentHeight = lerp(16.dp, 30.dp, room),
                 gap = 2.dp,
                 modifier = Modifier.testTag(MEMORY_TAPE_TEST_TAG),
             )

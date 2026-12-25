@@ -75,6 +75,7 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextSoft
 import cc.machado.audioblackbox.ui.theme.TextStencil
 import java.text.NumberFormat
+import androidx.compose.ui.unit.lerp
 
 /** Test tags for the Save button's two text lines, so layout tests read the real layouts. */
 const val SAVE_TITLE_TEST_TAG = "dashboard_save_title"
@@ -405,7 +406,7 @@ internal fun SaveAndLiveControls(
     onSaveCaptionLayout: ((TextLayoutResult) -> Unit)? = null,
     showSave: Boolean = true,
     showLive: Boolean = true,
-    compact: Boolean = false,
+    room: Float = 1f,
 ) {
     var lastSaveClickTime by remember { mutableLongStateOf(0L) }
     val isExporting = uiState.saveState is SaveUiState.Exporting
@@ -486,7 +487,7 @@ internal fun SaveAndLiveControls(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(lerp(8.dp, 12.dp, room)),
     ) {
         if (showSave) SaveHazardButton(
             title = saveTitle,
