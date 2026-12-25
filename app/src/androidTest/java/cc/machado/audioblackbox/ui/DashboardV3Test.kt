@@ -1022,8 +1022,13 @@ class DashboardV3Test {
                             androidx.compose.ui.semantics.ProgressBarRangeInfo(percent / 100f, 0f..1f),
                         ))
                         bar.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                        // The merged button is the node TalkBack reads, so it must carry the range too.
                         composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
                             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                            .assert(SemanticsMatcher.expectValue(
+                                SemanticsProperties.ProgressBarRangeInfo,
+                                androidx.compose.ui.semantics.ProgressBarRangeInfo(percent / 100f, 0f..1f),
+                            ))
                         val expected = str(R.string.dashboard_panel_save_caption_saving) + " " +
                             java.text.NumberFormat.getPercentInstance(locale.value).format(percent / 100.0)
                         val caption = composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true).textLayout()
