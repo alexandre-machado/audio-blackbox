@@ -106,14 +106,17 @@
     /* Small mono badge used across the mockups (recordings count, preset tags, etc). */
     .top-tag {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
+      font-size: 12px;
       background: rgba(255, 87, 34, 0.15);
-      color: var(--color-flight-orange);
+      color: var(--color-flight-orange-light);
       border: 1px solid rgba(255, 87, 34, 0.3);
-      padding: 2px 8px;
+      padding: 2px 6px;
       border-radius: 4px;
       font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
     }
+    .top-tag.green { color: var(--color-nvis-green); background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); }
 
     /*
      * Shared site navigation — mirrored from the canonical <nav> in docs/index.html
@@ -359,9 +362,6 @@
         padding: var(--screen-gutter);
         gap: 12px;
       }
-      .phone-bottom-nav {
-        padding: 8px 16px;
-      }
     }
 
     /* Status Bar */
@@ -450,8 +450,9 @@
     .header-refresh {
       flex: 0 0 48px; width: 48px; height: 48px; border: 0;
       border-radius: var(--radius-sm); color: var(--color-flight-orange);
-      background: transparent; font-size: 24px; cursor: pointer;
+      background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
+    .header-refresh svg { width: 24px; height: 24px; }
     .success-tip {
       position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4;
       display: flex; gap: 8px; align-items: center; padding: 12px;
@@ -552,10 +553,7 @@
 
     .rbf-overlay {
       position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      transform: translateY(-50%);
+      inset: 0;
       z-index: 40;
       /* Only the tag itself takes the pointer; the strip around it belongs to the rack below. */
       pointer-events: none;
@@ -563,6 +561,8 @@
 
     .rbf-overlay .rbf-tag {
       pointer-events: auto;
+      width: 100%;
+      height: 100%;
     }
 
     .rbf-tag:focus-visible {
@@ -639,7 +639,9 @@
        button) and LIVE outside the chassis. Compose: DashboardChassis.kt / DashboardControls.kt.
        Sizes are dp==px. Corners: chassis 8 (--radius-sm), wells 4 (--radius-rivet), SAVE frame 4,
        SAVE face 2, LIVE key 6. Orange is reserved for SAVE (face + lamp of LIVE only). */
-    .chassis { padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+    /* Compose draws frames inside the padding, so CSS paddings here are the dp value minus the border. */
+    .chassis { padding: 7px 15px 17px; display: flex; flex-direction: column; gap: 4px; }
+    #v3-chassis { flex: 1 0 auto; }
     :is(.chassis, .avionics-card) .rivet {
       position: absolute; width: 7px; height: 7px; border-radius: 50%; pointer-events: none;
       background: var(--color-cockpit-rivet); box-shadow: inset 0 -2px 0 var(--color-cockpit-panel-raised);
@@ -649,20 +651,25 @@
     .chassis-plate { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-muted); }
     .chassis-plate > :first-child { min-width: 0; text-transform: uppercase; }
     .chassis-plate > :last-child { flex-shrink: 0; text-align: right; white-space: nowrap; }
-    /* Standby (IDLE): place the RBF/VU slot directly under status and above Audio in memory,
-       matching DashboardChassis.kt; other states keep status -> memory -> mic. */
-    .chassis.is-idle .v3-memory-well { order: 3; }
-    .chassis.is-idle .vu-rack-slot { order: 2; }
+    .chassis-plate { line-height: 16px; }
     .chassis.is-idle .vu-rack-slot .well { visibility: hidden; }
+    /* Spare height: status 1, microphone 0.5, memory 2.5, as in SpareHeightColumn. */
+    .status-well { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 2px 10px; }
+    .vu-rack-slot { flex: 0.5 0 auto; display: flex; }
+    .vu-well { flex: 1; justify-content: center; padding: 6px 10px; }
+    .v3-memory-well { flex: 2.5 0 auto; padding: 2px 10px; gap: 2px; }
+    .v3-memory-well .v3-tape { flex: 1 0 16px; }
+    .v3-memory-well .v3-tape span { height: auto; }
+    .v3-time-box { flex: 2 0 53px; container-type: size; display: flex; align-items: center; }
     .well { background: var(--color-cockpit-well); border: 2px solid #334155; border-radius: var(--radius-rivet); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .well.compact { padding: 10px 12px; }
+    .well-head .exact { text-transform: none; }
     .well-head { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-soft); text-transform: uppercase; }
     .v3-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .v3-status-id { display: flex; align-items: center; gap: 12px; }
     .v3-lamp { width: 14px; height: 14px; border-radius: 7px; background: var(--color-nvis-green); }
     .v3-title { font: 800 20px/24px 'JetBrains Mono', monospace; color: var(--color-nvis-green); text-transform: uppercase; }
     .v3-sub { font: 400 12px/16px 'JetBrains Mono', monospace; color: var(--color-text-soft); }
-    .v3-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-text-soft); }
+    .v3-note { margin: 0; min-height: 32px; display: flex; align-items: center; font-size: 13px; line-height: 16px; color: var(--color-text-soft); }
     /* Key switch: 68x48 (48dp target). Green = recording, amber = paused, neutral = off. */
     .v3-switch { width: 68px; height: 48px; box-sizing: border-box; padding: 0 5px; border-radius: 4px; border: 2px solid var(--color-text-muted); background: var(--color-cockpit-panel-raised); display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; cursor: pointer; }
     .v3-switch .knob { width: 26px; height: 32px; border-radius: 2px; background: var(--color-text-stencil); box-shadow: inset 0 -5px 0 var(--color-text-muted); }
@@ -670,76 +677,78 @@
     .v3-switch.rec { border-color: var(--color-nvis-green); background: var(--color-nvis-green-dim); }
     .v3-switch.pause { border-color: var(--color-caution-amber); }
     .v3-time { display: flex; align-items: baseline; gap: 8px; font-family: 'JetBrains Mono', monospace; }
-    .v3-time .big { font-size: 64px; line-height: 68px; font-weight: 800; color: var(--color-text-stencil); }
+    .v3-time .big { font-size: clamp(48px, min(90cqh, (100cqw - 82px) / 3.05), 96px); line-height: 1.1; font-weight: 800; color: var(--color-text-stencil); }
     .v3-time .big.empty { color: var(--color-text-muted); }
-    .v3-time .cap { font-size: 16px; color: var(--color-text-soft); }
+    .v3-time .cap { white-space: nowrap; font-size: 16px; color: var(--color-text-soft); }
     .v3-tape { display: flex; gap: 2px; } .v3-tape span { flex: 1; height: 30px; background: #334155; } .v3-tape span.lit { background: var(--color-text-soft); }
     /* SAVE: striped #BF360C / cockpit-bg frame when armed, smooth neutral when not. No fixed height. */
     .save-hazard { background: repeating-linear-gradient(135deg, var(--color-flight-orange-dark) 0 10px, var(--color-cockpit-bg) 10px 20px); border: 1px solid #000; border-radius: 4px; padding: 8px; }
     .save-hazard.off { background: var(--color-cockpit-frame-off); }
-    .save-face { width: 100%; min-height: 48px; box-sizing: border-box; background: var(--color-flight-orange); color: var(--color-cockpit-bg); border: 1px solid #000; box-shadow: inset 0 3px 0 var(--color-flight-orange-light), inset 0 -8px 0 var(--color-flight-orange-dark); border-radius: 2px; padding: 0 16px 14px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .save-face { position: relative; width: 100%; min-height: 48px; box-sizing: border-box; background: var(--color-flight-orange); color: var(--color-cockpit-bg); border: 1px solid #000; box-shadow: inset 0 3px 0 var(--color-flight-orange-light), inset 0 -8px 0 var(--color-flight-orange-dark); border-radius: 2px; padding: 8px 15px 12px; gap: 12px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
     .save-face:disabled { background: var(--color-cockpit-panel-raised); color: var(--color-text-muted); box-shadow: inset 0 2px 0 rgba(255,255,255,0.08); cursor: not-allowed; }
     .save-face .t { font: 800 38px/38px 'Saira Condensed', sans-serif; letter-spacing: 4px; text-transform: uppercase; }
     .save-face .c { font: 700 14px/17px 'Inter', sans-serif; }
+    .save-progress { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 7px; display: flex; gap: 2px; }
+    .save-progress[hidden] { display: none; }
+    .save-progress i { flex: 1; background: #334155; } .save-progress i.lit { background: var(--color-flight-orange); }
     .live-key { width: 100%; min-height: 56px; box-sizing: border-box; background: var(--color-cockpit-panel-raised); border: 1px solid #334155; box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5); border-radius: 6px; color: var(--color-text-stencil); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
     .live-key .l { display: flex; align-items: center; gap: 10px; font: 800 16px 'JetBrains Mono', monospace; text-transform: uppercase; }
     .live-key .l i { width: 10px; height: 10px; border-radius: 5px; background: var(--color-flight-orange); }
-    .live-key .c { font-size: 13px; color: var(--color-text-soft); text-align: right; }
-    .v3-stack { display: flex; flex-direction: column; gap: 12px; }
+    .live-key .c { font: 400 13px/17px 'Inter', sans-serif; color: var(--color-text-soft); text-align: right; }
+    .v3-stack { display: flex; flex-direction: column; gap: 8px; }
     .v3-specimens { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
     .v3-specimen { background: var(--color-cockpit-bg); border: 1px solid var(--color-cockpit-border); border-radius: var(--radius-sm); padding: 10px; }
     .v3-specimen-title { font: 700 11px 'JetBrains Mono', monospace; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px; }
 
-    .gallery-row-header {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .gallery-meta { width: 100%; min-width: 0; }
-    .gallery-meta :is(h2, h3) {
+    .gallery-list { display: flex; flex-direction: column; gap: 16px; }
+    .gallery-name {
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #FFFFFF;
+      font: 700 14px/20px 'JetBrains Mono', monospace; letter-spacing: -0.02em; color: var(--color-text-stencil);
     }
-
-    .gallery-meta span {
-      font-size: 0.72rem;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--color-text-muted);
-    }
-
-    .gallery-actions-rack {
-      display: flex;
-      gap: 6px;
-    }
-
+    .gallery-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; margin-top: 8px; }
+    .gallery-size { font: 400 14px/20px 'JetBrains Mono', monospace; color: var(--color-flight-orange); white-space: nowrap; }
+    .gallery-actions-rack { display: flex; gap: 4px; margin-left: auto; }
     .gallery-icon-btn {
-      width: 48px;
-      height: 48px;
-      border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--color-cockpit-border);
-      color: var(--color-text-stencil);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.15s;
+      width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-sm);
+      background: transparent; color: var(--color-text-muted);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
+    .gallery-icon-btn svg { width: 20px; height: 20px; }
+    .gallery-icon-btn.play { background: var(--color-flight-orange); color: var(--color-cockpit-bg); }
+    .gallery-icon-btn:hover { filter: brightness(1.15); }
+    .mini-player { margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.1); }
+    .mini-track { height: 4px; background: #334155; border-radius: 2px; overflow: hidden; }
+    .mini-track div { height: 100%; background: var(--color-flight-orange); }
+    .mini-times { display: flex; justify-content: space-between; margin-top: 8px; font: 11px 'JetBrains Mono', monospace; color: var(--color-text-muted); }
+    .mini-times :first-child { color: var(--color-flight-orange); }
 
-    .gallery-icon-btn.play {
-      background: var(--color-flight-orange);
-      border-color: var(--color-flight-orange-light);
-      color: var(--color-cockpit-bg);
-    }
-
-    .gallery-icon-btn:hover {
-      transform: scale(1.08);
-    }
+    /* Settings cards */
+    .card-help { font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+    .card-help + .card-help { margin-top: 12px; }
+    .card-body { font-size: 14px; line-height: 20px; color: var(--color-text-stencil); }
+    .card-price { margin: 12px 0; font-size: 16px; font-weight: 600; color: var(--color-text-muted); }
+    .pro-button { width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-sm); font: 600 14px 'Inter', sans-serif; background: var(--color-flight-orange); color: var(--color-cockpit-bg); }
+    .pro-button:disabled { background: rgba(255,255,255,0.12); color: var(--color-text-muted); cursor: not-allowed; }
+    .preset-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .preset-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .preset-title { font-size: 16px; font-weight: 700; color: var(--color-text-stencil); }
+    .preset-desc { font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+    .preset-spec { font: 600 11px/16px 'JetBrains Mono', monospace; color: var(--color-text-dim); margin-top: 2px; }
+    .preset-option.active .preset-spec { color: var(--color-flight-orange); }
+    .outline-button { min-width: 58px; min-height: 48px; padding: 0 24px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--color-flight-orange); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+    .outline-button.wide { width: 100%; margin-top: 10px; }
+    .outline-button svg { width: 18px; height: 18px; }
+    .stepper-well { margin-top: 12px; }
+    .stepper-value { text-align: center; font: 700 28px/36px 'JetBrains Mono', monospace; color: var(--color-text-stencil); }
+    .stepper-value small { display: block; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--color-text-muted); }
+    .stepper-keys { display: flex; justify-content: space-between; }
+    .format-field { display: block; margin-bottom: 12px; font-size: 12px; color: var(--color-text-muted); }
+    .format-field select { width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-sm); background: var(--color-cockpit-bg); color: var(--color-text-stencil); font: 400 16px 'Inter', sans-serif; }
+    .spec-well { gap: 0; }
+    .card-help + .spec-well { margin-top: 12px; }
+    .spec-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+    .spec-row + .spec-row { border-top: 1px solid var(--color-cockpit-border); }
+    .spec-row span:last-child { text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--color-text-stencil); }
 
     /* Preset Option Selection */
     .preset-option {
@@ -751,7 +760,10 @@
       transition: all 0.2s ease;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
     }
     .preset-option:hover {
       border-color: rgba(255, 255, 255, 0.25);
@@ -786,12 +798,13 @@
       align-items: center;
       gap: 3px;
       color: var(--color-text-dim);
-      font-size: 0.65rem;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
-      text-transform: uppercase;
+      background: none;
+      border: 0;
       font-family: 'JetBrains Mono', monospace;
-      flex: 1 0 auto;
+      flex: 1 1 0;
       min-width: 96px;
       min-height: 56px;
       justify-content: center;
@@ -811,10 +824,6 @@
       border-top-color: var(--color-flight-orange);
     }
 
-    .nav-tab-item svg {
-      width: 20px;
-      height: 20px;
-    }
 
     /* ==========================================================================
        DESIGN CONTROL TOWER (RIGHT COLUMN)
@@ -1002,7 +1011,7 @@
         <div class="camera-island"></div>
         <div class="phone-status-bar">
           <span>12:00</span>
-          <span>● REC // 100%</span>
+          <span>100%</span>
         </div>
 
         <div class="phone-screen" id="phone-screen-root">
@@ -1014,7 +1023,7 @@
             <div class="app-header-plate">
               <div class="plate-title-group">
                 <h1>Audio Blackbox</h1>
-                <div class="plate-subtitle">FLIGHT RECORDER // VOLATILE RAM</div>
+                <div class="plate-subtitle">Continuous Memory Audio Recorder</div>
               </div>
             </div>
 
@@ -1023,7 +1032,7 @@
               <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
               <div class="chassis-plate"><span>System status</span><span id="annunciator-spec-tag">16 kHz mono</span></div>
 
-              <div class="well">
+              <div class="well status-well">
                 <div class="v3-status">
                   <div class="v3-status-id">
                     <span class="v3-lamp" id="annunciator-led"></span>
@@ -1034,22 +1043,15 @@
                   </div>
                   <button type="button" class="v3-switch on rec" id="engine-switch" role="switch" aria-checked="true" aria-label="Continuous recording" onclick="toggleEngineState()"><span class="knob" id="switch-knob"></span></button>
                 </div>
-                <p class="v3-note" id="annunciator-note">Turning off erases the audio in memory.</p>
+                <p class="v3-note"><span id="annunciator-note">Turning off erases the audio in memory.</span></p>
               </div>
 
-              <div class="well v3-memory-well">
-                <div class="well-head"><span>Audio in memory</span></div>
-                <div class="v3-time"><span class="big" id="tape-time-readout">18:00</span><span class="cap" id="tape-cap-readout">/ 30:00</span></div>
-                <div class="v3-tape" id="v3-tape" role="img" aria-label="Memory: 60% full"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-              </div>
-
-              <!-- VU rack with the Remove Before Flight standby tag laid over it (issue #284).
-                   In IDLE this slot moves directly under status and above Audio in memory so the
-                   standby ribbon stays whole without scrolling and drags over the memory well
-                   inside the scroll viewport (DashboardChassis.kt / DashboardScreen.kt). -->
+              <!-- The instrument order is fixed in every state: status, microphone, memory. In standby the
+                   Remove Before Flight tag covers the microphone well exactly, same width and height;
+                   removing it reveals the meter in the same place (DashboardChassis.kt). -->
               <div class="vu-rack-slot">
-                <div class="well compact">
-                  <div class="well-head"><span>Mic input level</span><span id="vu-db-readout">-18 dBFS</span></div>
+                <div class="well vu-well">
+                  <div class="well-head"><span>Mic input level</span><span class="exact" id="vu-db-readout">-18 dBFS</span></div>
                   <div class="vu-rack-bars" id="vu-rack-bars"><!-- 20 segments generated via JS --></div>
                 </div>
                 <div class="rbf-overlay">
@@ -1060,13 +1062,18 @@
                 </div>
               </div>
 
+              <div class="well v3-memory-well">
+                <div class="well-head"><span>Audio in memory</span></div>
+                <div class="v3-time-box"><div class="v3-time"><span class="big" id="tape-time-readout">18:00</span><span class="cap" id="tape-cap-readout">/ 30:00</span></div></div>
+                <div class="v3-tape" id="v3-tape" role="img" aria-label="Memory: 60% full"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              </div>
             </div>
 
             </div><!-- cockpit-scroll: excludes the pinned controls -->
             <div class="v3-stack" id="dashboard-controls">
               <div class="success-tip" id="success-tip" role="status" aria-live="polite" hidden><span></span></div>
               <div class="save-hazard" id="save-hazard">
-                <button type="button" class="save-face" id="save-face" onclick="triggerSnapshotSave()"><span class="t">Save</span><span class="c" id="save-caption">the last 18 min</span></button>
+                <button type="button" class="save-face" id="save-face" onclick="triggerSnapshotSave()"><span class="t" id="save-title">Save</span><span class="c" id="save-caption">the last 18 min</span><span class="save-progress" id="save-progress" role="progressbar" aria-label="Saving" aria-valuemin="0" aria-valuemax="100" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
               </div>
               <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
             </div>
@@ -1078,91 +1085,57 @@
             <!-- Header Data Plate -->
             <div class="app-header-plate">
               <div class="plate-title-group">
-                <h2>Recordings</h2>
-                <div class="plate-subtitle">FLIGHT LOGS // MEDIASTORE</div>
+                <h2>Saved recordings</h2>
+                <div class="plate-subtitle">Playback, share &amp; delete</div>
               </div>
-              <button type="button" class="header-refresh" aria-label="Refresh recordings" onclick="updateGalleryCount()">↻</button>
+              <button type="button" class="header-refresh" aria-label="Refresh recordings list" onclick="refreshRecordings()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
             </div>
 
-            <div class="top-tag" id="gallery-count-tag">3 LOGS · 24.0 MB</div>
-
-            <!-- Search Bar -->
-            <div style="background: rgba(17, 24, 39, 0.85); border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; align-items: center; gap: 8px;">
-              <span style="color: var(--color-text-dim); font-size: 0.85rem;">🔍</span>
-              <input type="text" placeholder="Search saved audio logs..." style="background: transparent; border: none; outline: none; color: var(--color-text-stencil); font-size: 0.78rem; font-family: 'Inter'; flex: 1;" oninput="filterGallery(this.value)">
-            </div>
-
-            <!-- List of Recordings -->
-            <div id="gallery-items-list" style="display: flex; flex-direction: column; gap: 10px;">
-              <!-- Item 1 -->
+            <!-- File name, then duration and size with the actions on the same line (GalleryScreen.kt) -->
+            <div id="gallery-items-list" class="gallery-list">
               <div class="avionics-card gallery-item" id="log-item-1">
-                <div class="gallery-row-header">
-                  <div class="gallery-meta">
-                    <h3>11:39 AM · Aug 28, 2026</h3>
-                    <span>05:00 · 2.4 MB · AAC M4A</span>
-                  </div>
+                <h3 class="gallery-name">blackbox_2026-08-27_14-32-10_30min.m4a</h3>
+                <div class="gallery-row">
+                  <span class="gallery-size">30:00 · 28.9 MB</span>
                   <div class="gallery-actions-rack">
-                    <button class="gallery-icon-btn play" onclick="togglePlayLog(1)" id="play-btn-1" title="Play">▶</button>
-                    <button class="gallery-icon-btn" onclick="shareLog('11:39 AM · Aug 28, 2026')" title="Share">↗</button>
-                    <button class="gallery-icon-btn" onclick="deleteLog(1)" style="color:#F87171" title="Delete">🗑</button>
+                    <button type="button" class="gallery-icon-btn play" onclick="togglePlayLog(1)" id="play-btn-1" aria-label="Play recording from blackbox_2026-08-27_14-32-10_30min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+                    <button type="button" class="gallery-icon-btn" onclick="shareLog('blackbox_2026-08-27_14-32-10_30min.m4a')" aria-label="Share recording from blackbox_2026-08-27_14-32-10_30min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></button>
+                    <button type="button" class="gallery-icon-btn" onclick="deleteLog(1)" aria-label="Delete recording from blackbox_2026-08-27_14-32-10_30min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
                   </div>
                 </div>
-                <div class="mini-player-track" id="mini-player-1" style="display: none; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.1);">
-                  <div style="display: flex; justify-content: space-between; font-size: 0.65rem; font-family: 'JetBrains Mono'; color: var(--color-flight-orange); margin-bottom: 4px;">
-                    <span id="player-time-1">01:42</span>
-                    <span>05:00</span>
-                  </div>
-                  <div style="height: 4px; background: #1E293B; border-radius: 2px; overflow: hidden;">
-                    <div id="player-progress-1" style="width: 34%; height: 100%; background: var(--color-flight-orange); border-radius: 2px;"></div>
-                  </div>
+                <div class="mini-player" id="mini-player-1" hidden>
+                  <div class="mini-track"><div id="player-progress-1" style="width: 30%"></div></div>
+                  <div class="mini-times"><span>09:00</span><span>30:00</span></div>
                 </div>
               </div>
-
-              <!-- Item 2 -->
               <div class="avionics-card gallery-item" id="log-item-2">
-                <div class="gallery-row-header">
-                  <div class="gallery-meta">
-                    <h3>09:15 AM · Aug 28, 2026</h3>
-                    <span>15:00 · 7.2 MB · Lossless WAV</span>
-                  </div>
+                <h3 class="gallery-name">blackbox_2026-08-26_09-05-44_15min.m4a</h3>
+                <div class="gallery-row">
+                  <span class="gallery-size">15:00 · 14.5 MB</span>
                   <div class="gallery-actions-rack">
-                    <button class="gallery-icon-btn play" onclick="togglePlayLog(2)" id="play-btn-2" title="Play">▶</button>
-                    <button class="gallery-icon-btn" onclick="shareLog('09:15 AM · Aug 28, 2026')" title="Share">↗</button>
-                    <button class="gallery-icon-btn" onclick="deleteLog(2)" style="color:#F87171" title="Delete">🗑</button>
+                    <button type="button" class="gallery-icon-btn play" onclick="togglePlayLog(2)" id="play-btn-2" aria-label="Play recording from blackbox_2026-08-26_09-05-44_15min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+                    <button type="button" class="gallery-icon-btn" onclick="shareLog('blackbox_2026-08-26_09-05-44_15min.m4a')" aria-label="Share recording from blackbox_2026-08-26_09-05-44_15min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></button>
+                    <button type="button" class="gallery-icon-btn" onclick="deleteLog(2)" aria-label="Delete recording from blackbox_2026-08-26_09-05-44_15min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
                   </div>
                 </div>
-                <div class="mini-player-track" id="mini-player-2" style="display: none; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.1);">
-                  <div style="display: flex; justify-content: space-between; font-size: 0.65rem; font-family: 'JetBrains Mono'; color: var(--color-flight-orange); margin-bottom: 4px;">
-                    <span id="player-time-2">04:10</span>
-                    <span>15:00</span>
-                  </div>
-                  <div style="height: 4px; background: #1E293B; border-radius: 2px; overflow: hidden;">
-                    <div id="player-progress-2" style="width: 28%; height: 100%; background: var(--color-flight-orange); border-radius: 2px;"></div>
-                  </div>
+                <div class="mini-player" id="mini-player-2" hidden>
+                  <div class="mini-track"><div id="player-progress-2" style="width: 30%"></div></div>
+                  <div class="mini-times"><span>04:30</span><span>15:00</span></div>
                 </div>
               </div>
-
-              <!-- Item 3 -->
               <div class="avionics-card gallery-item" id="log-item-3">
-                <div class="gallery-row-header">
-                  <div class="gallery-meta">
-                    <h3>Yesterday · 04:30 PM</h3>
-                    <span>30:00 · 14.4 MB · AAC M4A</span>
-                  </div>
+                <h3 class="gallery-name">blackbox_2026-08-24_19-48-02_30min.m4a</h3>
+                <div class="gallery-row">
+                  <span class="gallery-size">30:00 · 28.9 MB</span>
                   <div class="gallery-actions-rack">
-                    <button class="gallery-icon-btn play" onclick="togglePlayLog(3)" id="play-btn-3" title="Play">▶</button>
-                    <button class="gallery-icon-btn" onclick="shareLog('Yesterday 04:30 PM')" title="Share">↗</button>
-                    <button class="gallery-icon-btn" onclick="deleteLog(3)" style="color:#F87171" title="Delete">🗑</button>
+                    <button type="button" class="gallery-icon-btn play" onclick="togglePlayLog(3)" id="play-btn-3" aria-label="Play recording from blackbox_2026-08-24_19-48-02_30min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+                    <button type="button" class="gallery-icon-btn" onclick="shareLog('blackbox_2026-08-24_19-48-02_30min.m4a')" aria-label="Share recording from blackbox_2026-08-24_19-48-02_30min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></button>
+                    <button type="button" class="gallery-icon-btn" onclick="deleteLog(3)" aria-label="Delete recording from blackbox_2026-08-24_19-48-02_30min.m4a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
                   </div>
                 </div>
-                <div class="mini-player-track" id="mini-player-3" style="display: none; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.1);">
-                  <div style="display: flex; justify-content: space-between; font-size: 0.65rem; font-family: 'JetBrains Mono'; color: var(--color-flight-orange); margin-bottom: 4px;">
-                    <span id="player-time-3">12:15</span>
-                    <span>30:00</span>
-                  </div>
-                  <div style="height: 4px; background: #1E293B; border-radius: 2px; overflow: hidden;">
-                    <div id="player-progress-3" style="width: 41%; height: 100%; background: var(--color-flight-orange); border-radius: 2px;"></div>
-                  </div>
+                <div class="mini-player" id="mini-player-3" hidden>
+                  <div class="mini-track"><div id="player-progress-3" style="width: 30%"></div></div>
+                  <div class="mini-times"><span>09:00</span><span>30:00</span></div>
                 </div>
               </div>
             </div>
@@ -1174,101 +1147,93 @@
             <div class="app-header-plate">
               <div class="plate-title-group">
                 <h2>Settings</h2>
-                <div class="plate-subtitle">SYSTEM CONFIG // AUDIO ENGINE</div>
+                <div class="plate-subtitle">Audio buffer &amp; application preferences</div>
               </div>
             </div>
 
-            <!-- Quality Preset Card -->
+            <!-- Card order and texts follow SettingsScreen.kt. -->
             <div class="avionics-card">
-              <div class="card-label-bar">
-                <span>AUDIO QUALITY PRESET</span>
-                <span id="settings-spec-tag" style="color:var(--color-flight-orange)">16 kHz · MONO</span>
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 8px;">
-                <!-- Voice Option -->
-                <div class="preset-option active" id="preset-opt-voice" onclick="selectPreset('voice', 16000, 1, '16.0 kHz PCM')">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-weight:700; font-size:0.85rem; color:#FFF;">Voice</span>
-                    <span class="top-tag" style="font-size:0.62rem;">DEFAULT</span>
-                  </div>
-                  <div style="font-size:0.72rem; color:var(--color-text-muted);">Optimized for speech with longest retention window.</div>
-                  <div style="font-family:'JetBrains Mono'; font-size:0.68rem; color:var(--color-flight-orange); margin-top:2px;">16 kHz · Mono · 31.3 KB/s · Device-sized max</div>
-                </div>
+              <div class="card-label-bar"><span>Unlimited live recording</span></div>
+              <p class="card-body">Free: 2 hours of Live per session, plus buffered audio from before the tap. Unlock Pro once for unlimited Live.</p>
+              <p class="card-price">Checking price…</p>
+              <button type="button" class="pro-button" disabled>Unlock Pro</button>
+            </div>
 
-                <!-- Balanced Option -->
-                <div class="preset-option" id="preset-opt-balanced" onclick="selectPreset('balanced', 32000, 1, '32.0 kHz PCM')">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-weight:700; font-size:0.85rem; color:#FFF;">Balanced</span>
-                  </div>
-                  <div style="font-size:0.72rem; color:var(--color-text-muted);">Higher clarity with moderate memory usage.</div>
-                  <div style="font-family:'JetBrains Mono'; font-size:0.68rem; color:var(--color-text-dim); margin-top:2px;">32 kHz · Mono · 62.5 KB/s · Device-sized max</div>
-                </div>
-
-                <!-- High Fidelity Option -->
-                <div class="preset-option" id="preset-opt-hifi" onclick="selectPreset('hifi', 44100, 2, '44.1 kHz Stereo')">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-weight:700; font-size:0.85rem; color:#FFF;">High fidelity</span>
-                  </div>
-                  <div style="font-size:0.72rem; color:var(--color-text-muted);">Studio quality engaging device microphone arrays.</div>
-                  <div style="font-family:'JetBrains Mono'; font-size:0.68rem; color:var(--color-text-dim); margin-top:2px;">44.1 kHz · Stereo · 172.3 KB/s · Device-sized max</div>
-                </div>
+            <div class="avionics-card">
+              <div class="card-label-bar"><span>Audio quality preset</span><span class="top-tag" id="settings-spec-tag">16 kHz · Mono</span></div>
+              <p class="card-help">Choose between longer retention time or higher audio fidelity. Higher fidelity uses more RAM per minute.</p>
+              <div class="preset-list">
+                <button type="button" class="preset-option active" id="preset-opt-voice" aria-pressed="true" onclick="selectPreset('voice', 16000, 1, '16 kHz · Mono')">
+                  <span class="preset-head"><span class="preset-title">Voice</span><span class="top-tag">Default</span></span>
+                  <span class="preset-desc">Optimized for speech with the longest retention window.</span>
+                  <span class="preset-spec">16 kHz · Mono · Max: 85 min</span>
+                </button>
+                <button type="button" class="preset-option" id="preset-opt-balanced" aria-pressed="false" onclick="selectPreset('balanced', 32000, 1, '32 kHz · Mono')">
+                  <span class="preset-head"><span class="preset-title">Balanced</span></span>
+                  <span class="preset-desc">Higher clarity with moderate memory usage.</span>
+                  <span class="preset-spec">32 kHz · Mono · Max: 40 min</span>
+                </button>
+                <button type="button" class="preset-option" id="preset-opt-hifi" aria-pressed="false" onclick="selectPreset('hifi', 44100, 2, '44.1 kHz · Stereo')">
+                  <span class="preset-head"><span class="preset-title">High fidelity</span></span>
+                  <span class="preset-desc">Studio quality engaging device microphone arrays.</span>
+                  <span class="preset-spec">44.1 kHz · Stereo · Max: 15 min</span>
+                </button>
               </div>
             </div>
 
-            <!-- Retention Window Stepper Card -->
             <div class="avionics-card">
-              <div class="card-label-bar">
-                <span>RETENTION WINDOW</span>
-                <span id="settings-ram-tag">~54.9 MB</span>
-              </div>
-              <div class="well" style="flex-direction:row; justify-content:space-between; align-items:center;">
-                <button onclick="stepRetention(-5)" style="background:rgba(255,255,255,0.06); border:1px solid var(--color-cockpit-border); color:white; width:48px; height:48px; border-radius:4px; font-weight:800; font-size:1.1rem; cursor:pointer;">−</button>
-                <div style="text-align:center;">
-                  <div id="settings-window-text" style="font-weight:800; font-size:1.15rem; font-family:'JetBrains Mono'; color:#FFF;">30 min</div>
-                  <div style="font-size:0.65rem; color:var(--color-text-muted);">Circular Ring Buffer in RAM</div>
-                </div>
-                <button onclick="stepRetention(5)" style="background:rgba(255,255,255,0.06); border:1px solid var(--color-cockpit-border); color:white; width:48px; height:48px; border-radius:4px; font-weight:800; font-size:1.1rem; cursor:pointer;">+</button>
-              </div>
-            </div>
-
-            <!-- Power & Telemetry Card -->
-            <div class="avionics-card">
-              <div class="card-label-bar">
-                <span>⚡ POWER & SYSTEM TELEMETRY</span>
-                <span style="color:var(--color-nvis-green)">LIVE DEVICE</span>
-              </div>
-              <div class="well" style="font-family:'JetBrains Mono'; font-size:12px;">
-                <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
-                  <span>Device battery status</span>
-                  <span style="color:var(--color-text-stencil)">100% (Nominal)</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
-                  <span>Audio buffer memory</span>
-                  <span id="telemetry-buffer-ram" style="color:var(--color-flight-orange)">54.9 MB (Volatile)</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; color:var(--color-text-muted);">
-                  <span>JVM heap resident</span>
-                  <span style="color:var(--color-telemetry-cyan)">7.3 MB / 256 MB max</span>
-                </div>
-                <div style="border-top:1px solid var(--color-cockpit-border); padding-top:8px; color:var(--color-text-muted);">
-                  <div style="display:flex; justify-content:space-between; gap:8px;">
-                    <span>Estimated background drain</span>
-                    <span style="color:var(--color-text-stencil)">~1.0% – 1.5% / h</span>
-                  </div>
-                  <div style="margin-top:4px;">Measured on a Galaxy S25 with the screen off and Voice preset; your device may differ.</div>
+              <div class="card-label-bar"><span>Retention window</span><span class="top-tag" id="settings-ram-tag">~55 MB</span></div>
+              <p class="card-help" id="settings-ceiling">Up to 85 min at this quality — limited by the memory Android gives the app, not total phone RAM.</p>
+              <div class="well stepper-well">
+                <div class="stepper-value"><span id="settings-window-text">30 min</span><small>Circular Ring Buffer in RAM</small></div>
+                <div class="stepper-keys">
+                  <button type="button" class="outline-button" aria-label="Decrease retention by 5 minutes" onclick="stepRetention(-5)">−</button>
+                  <button type="button" class="outline-button" aria-label="Increase retention by 5 minutes" onclick="stepRetention(5)">+</button>
                 </div>
               </div>
             </div>
 
-            <!-- Privacy Badge Card -->
             <div class="avionics-card">
-              <div style="display:flex; gap:10px; align-items:center;">
-                <span style="font-size:1.3rem;">🛡️</span>
-                <div style="font-size:0.72rem; color:var(--color-text-muted);">
-                  <strong style="color:var(--color-nvis-green);">Audio Stays On Device</strong><br>
-                  Audio stays in RAM until you save or start Live. The app itself sends no audio or usage analytics. Google Play Billing communicates with Google for the optional purchase, entitlement checks and its own diagnostics. No ads or cloud audio storage.
-                </div>
+              <label class="format-field"><span>Save audio format</span>
+                <select id="save-format" onchange="selectSaveFormat(this.value)"><option value="aac">AAC (default)</option><option value="opus">Opus</option></select>
+              </label>
+              <p class="card-help" id="save-format-helper">AAC (.m4a): wider compatibility.</p>
+              <p class="card-help" id="save-format-live">Live stays AAC (.aac), playable while recording.</p>
+            </div>
+
+            <div class="avionics-card">
+              <div class="card-label-bar"><span>Audio engine specifications</span></div>
+              <div class="well spec-well">
+                <div class="spec-row"><span>Audio format</span><span>16-bit PCM (Ring Buffer)</span></div>
+                <div class="spec-row"><span>Export format</span><span id="spec-export">Save .m4a / Live .aac</span></div>
+                <div class="spec-row"><span>Sample rate</span><span id="spec-rate">16000 Hz</span></div>
+                <div class="spec-row"><span>Channel count</span><span id="spec-channels">Mono (1 channel)</span></div>
+                <div class="spec-row"><span>Persistence mode</span><span>MediaStore (Local storage)</span></div>
               </div>
+            </div>
+
+            <div class="avionics-card">
+              <div class="card-label-bar"><span>Power &amp; system telemetry</span><span class="top-tag green">SM-S931B</span></div>
+              <p class="card-help">Live battery status and memory use from this device.</p>
+              <div class="well spec-well">
+                <div class="spec-row"><span>Device battery status</span><span>100% (Discharging)</span></div>
+                <div class="spec-row"><span>Battery optimization</span><span>Exempted (Active)</span></div>
+                <div class="spec-row"><span>Audio buffer memory</span><span id="telemetry-buffer-ram">54.9 MB (Volatile)</span></div>
+                <div class="spec-row"><span>JVM heap resident</span><span>7.3 MB / 256 MB max</span></div>
+                <div class="spec-row"><span>Estimated background drain</span><span>~1.0% – 1.5% / h</span></div>
+                <p class="card-help">Measured on a Galaxy S25 with the screen off and Voice preset; your device may differ.</p>
+              </div>
+            </div>
+
+            <div class="avionics-card">
+              <div class="card-label-bar"><span>Diagnostic log</span></div>
+              <p class="card-help">Exports the complete on-device diagnostic log (error, audit, and crash entries) as one file, for sharing with support. Nothing is sent automatically; this only opens the standard share sheet.</p>
+              <button type="button" class="outline-button wide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>Export diagnostic log</button>
+            </div>
+
+            <div class="avionics-card">
+              <div class="card-label-bar"><span>Privacy &amp; local processing</span></div>
+              <p class="card-help">Audio Blackbox keeps recordings on your device and itself sends no audio or usage analytics. Buffered audio stays in RAM until you save it or start Live, which records to a local file. No ads, account or cloud storage. Google Play Billing (Play services) communicates with Google to process the optional purchase, check entitlement and send its own diagnostics.</p>
             </div>
           </div>
 
@@ -1276,18 +1241,9 @@
 
         <!-- Phone Bottom Nav -->
         <div class="phone-bottom-nav">
-          <div class="nav-tab-item active" id="tab-btn-cockpit" onclick="switchPhoneTab('cockpit')">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            <span>Cockpit</span>
-          </div>
-          <div class="nav-tab-item" id="tab-btn-gallery" onclick="switchPhoneTab('gallery')">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <span>Recordings</span>
-          </div>
-          <div class="nav-tab-item" id="tab-btn-settings" onclick="switchPhoneTab('settings')">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-            <span>Avionics</span>
-          </div>
+          <button type="button" class="nav-tab-item active" id="tab-btn-cockpit" onclick="switchPhoneTab('cockpit')">Cockpit</button>
+          <button type="button" class="nav-tab-item" id="tab-btn-gallery" onclick="switchPhoneTab('gallery')">Recordings</button>
+          <button type="button" class="nav-tab-item" id="tab-btn-settings" onclick="switchPhoneTab('settings')">Avionics</button>
         </div>
       </div>
     </div>
@@ -1320,32 +1276,29 @@
       <!-- Issue #543: dashboard v3 specimens -->
       <div class="section-box">
         <div class="section-box-title">
-          <span>🛩️ Issue #543 — Dashboard v3 (four reference states)</span>
+          <span>🛩️ Cockpit (four reference states)</span>
         </div>
         <div class="section-box-desc">
-          Supersedes the #335 in-chassis SAVE/LIVE pair (owner decision, 2026-12-22). SAVE is the
-          large owner-amended v2 hazard button <em>outside</em> and below the chassis; LIVE is the
+          SAVE is the large hazard button <em>outside</em> and below the chassis; LIVE is the
           secondary key below it. The switch is green when recording, amber when paused, neutral
-          when off; brand orange is only SAVE's face (and LIVE's lamp). Numbers shown are examples:
-          level, buffered time, preset and capacity always come from real state. The paused line
-          is shown only because the engine pauses solely when another app silences the microphone
-          and resumes by itself; any future second pause cause must use its own text.
-          At 360×780dp and 100% text, and at 411×731dp, both less the system bars, the app name, state, switch, buffered-time
-          digits (while capturing) and framed SAVE control must all appear before scrolling in every
-          locale, including the entire memory tape. Compact spacing contracts inside the chassis; outer gutters stay 16dp. The memory well precedes the mic rack. In standby or error the
-          tag replaces that rack and moves above memory, whole before scrolling.
+          when off; brand orange is only SAVE's face and progress (and LIVE's lamp). Numbers shown are
+          examples: level, buffered time, preset and capacity always come from real state.
+          The instrument order never changes: status, microphone, memory. In standby the tag covers
+          the microphone well exactly, and removing it reveals the meter in the same place. The text
+          under the switch always reserves two lines, so no state change moves the instruments. The
+          panel fills the space above SAVE: spare height goes mostly to memory, whose digits grow
+          from 48sp up to 96sp, and the last well always ends above the bottom rivets. Leaving and
+          returning to the tab never changes a height.
         </div>
         <p class="section-box-desc">
-          AB-2412-01: all four screen gutters are 16dp (SCREEN_GUTTER), including compact layouts
-          and introduction. Compact mode reduces section gaps, never outer gutters. Save remains
-          unchanged. Normal Save and Live success show a non-interactive, two-line cockpit notice
-          above pinned Save (above tabs when Save scrolls), for 4 seconds or the Android
-          accessibility-recommended timeout. Consume each result when shown; no replay on tab
-          return or rotation. Errors retain retry/copy/share cards and auto-scroll. An engine-reported
-          free-limit stop retains its card and Pro offer; ordinary successes have no card.
+          All four screen gutters are 16dp (SCREEN_GUTTER). While saving, the button keeps its height
+          and shows the percentage and a 30-segment tape inside its face. Save and Live success show a
+          non-interactive notice of up to two lines above SAVE, for 4 seconds or the Android
+          accessibility-recommended timeout, with no replay on tab return or rotation. Errors keep
+          their retry, copy and share cards. A stop at the free limit keeps its card and Pro offer.
         </p>
         <p class="section-box-desc">
-          Recordings, Avionics, introduction and confirmations share ChassisPlate (8dp corners,
+          Recordings show the file name, then duration and size with play, share and delete right-aligned on the same line; they stack only when the line does not fit. Recordings, Avionics, introduction and confirmations share ChassisPlate (8dp corners,
           four rivets) and InstrumentWell (4dp corners, 2dp frame). ScreenHeader uses a 24sp/30sp
           ExtraBold title, 12sp/16sp orange subtitle, dashed rule, no badge. Refresh reserves a
           48dp slot and moves below the full-width subtitle at large text. Filenames use one line
@@ -1357,36 +1310,40 @@
         <div class="v3-specimens">
           <div class="v3-specimen"><div class="v3-specimen-title">Recording · 18 min</div><div class="v3-stack">
             <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
-              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-nvis-green)"></span><div><div class="v3-title" style="color:var(--color-nvis-green)">Recording</div><div class="v3-sub">Armed and active</div></div></div><span class="v3-switch on rec"><span class="knob"></span></span></div><p class="v3-note">Turning off erases the audio in memory.</p></div>
-
-              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+              <div class="chassis-plate"><span>System status</span><span>16 kHz mono</span></div>
+              <div class="well status-well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-nvis-green)"></span><div><div class="v3-title" style="color:var(--color-nvis-green)">Recording</div><div class="v3-sub">Armed and active</div></div></div><span class="v3-switch on rec"><span class="knob"></span></span></div><p class="v3-note"><span>Turning off erases the audio in memory.</span></p></div>
+              <div class="vu-rack-slot"><div class="well vu-well"><div class="well-head"><span>Mic input level</span><span class="exact">-23 dBFS</span></div><div class="vu-rack-bars"><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div></div></div></div>
+              <div class="well v3-memory-well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time-box"><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
             <div class="save-hazard"><button type="button" class="save-face"><span class="t">Save</span><span class="c">the last 18 min</span></button></div>
             <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
           </div></div>
           <div class="v3-specimen"><div class="v3-specimen-title">Paused · microphone in use</div><div class="v3-stack">
             <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
-              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-caution-amber)"></span><div><div class="v3-title" style="color:var(--color-caution-amber)">Paused</div><div class="v3-sub">Microphone in use</div></div></div><span class="v3-switch on pause"><span class="knob"></span></span></div><p class="v3-note">Recording is paused because another app is using the microphone. Recording will resume automatically once the microphone is free.</p></div>
-
-              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+              <div class="chassis-plate"><span>System status</span><span>16 kHz mono</span></div>
+              <div class="well status-well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-caution-amber)"></span><div><div class="v3-title" style="color:var(--color-caution-amber)">Paused</div><div class="v3-sub">Microphone in use</div></div></div><span class="v3-switch on pause"><span class="knob"></span></span></div><p class="v3-note"><span>Another app is using the microphone. Recording resumes once it is free.</span></p></div>
+              <div class="vu-rack-slot"><div class="well vu-well"><div class="well-head"><span>Mic input level</span><span>No signal</span></div><div class="vu-rack-bars"><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div></div></div></div>
+              <div class="well v3-memory-well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time-box"><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
             <div class="save-hazard"><button type="button" class="save-face"><span class="t">Save</span><span class="c">the last 18 min</span></button></div>
             <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
           </div></div>
-          <div class="v3-specimen"><div class="v3-specimen-title">Recording · no audio yet</div><div class="v3-stack">
+          <div class="v3-specimen"><div class="v3-specimen-title">Saving · 60%</div><div class="v3-stack">
             <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
-              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-nvis-green)"></span><div><div class="v3-title" style="color:var(--color-nvis-green)">Recording</div><div class="v3-sub">Armed and active</div></div></div><span class="v3-switch on rec"><span class="knob"></span></span></div><p class="v3-note">Turning off erases the audio in memory.</p></div>
-
-              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+              <div class="chassis-plate"><span>System status</span><span>16 kHz mono</span></div>
+              <div class="well status-well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-nvis-green)"></span><div><div class="v3-title" style="color:var(--color-nvis-green)">Recording</div><div class="v3-sub">Armed and active</div></div></div><span class="v3-switch on rec"><span class="knob"></span></span></div><p class="v3-note"><span>Turning off erases the audio in memory.</span></p></div>
+              <div class="vu-rack-slot"><div class="well vu-well"><div class="well-head"><span>Mic input level</span><span class="exact">-23 dBFS</span></div><div class="vu-rack-bars"><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div></div></div></div>
+              <div class="well v3-memory-well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time-box"><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
-            <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Save</span><span class="c">No audio yet</span></button></div>
+            <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Saving</span><span class="c">Writing to disk… 60%</span><span class="save-progress"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button></div>
             <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
           </div></div>
           <div class="v3-specimen"><div class="v3-specimen-title">Off · standby (tag on panel)</div><div class="v3-stack">
             <div class="chassis"><span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
-              <div class="well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-text-muted)"></span><div><div class="v3-title" style="color:var(--color-text-muted)">Standby</div><div class="v3-sub">Disarmed</div></div></div><span class="v3-switch"><span class="knob"></span></span></div><p class="v3-note">Nothing is being recorded and there is no audio in memory.</p></div>
-              <div class="rbf-tag" style="display:flex;position:static">REMOVE BEFORE FLIGHT // RECORDER STANDBY</div>
-              <div class="well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+              <div class="chassis-plate"><span>System status</span><span>16 kHz mono</span></div>
+              <div class="well status-well"><div class="v3-status"><div class="v3-status-id"><span class="v3-lamp" style="background:var(--color-text-muted)"></span><div><div class="v3-title" style="color:var(--color-text-muted)">Standby</div><div class="v3-sub">Disarmed</div></div></div><span class="v3-switch"><span class="knob"></span></span></div><p class="v3-note"><span>Nothing is being recorded and there is no audio in memory.</span></p></div>
+              <div class="vu-rack-slot"><div class="well vu-well" style="visibility:hidden"><div class="well-head"><span>Mic input level</span><span>No signal</span></div><div class="vu-rack-bars"><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div></div></div><div class="rbf-overlay"><div class="rbf-tag" style="display:flex">REMOVE BEFORE FLIGHT // RECORDER STANDBY</div></div></div>
+              <div class="well v3-memory-well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time-box"><div class="v3-time"><span class="big empty">00:00</span><span class="cap">/ 30:00</span></div></div><div class="v3-tape"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
             <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Save</span><span class="c">No audio yet</span></button></div>
             <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
@@ -1551,7 +1508,7 @@
     function updateVu() {
       if (currentState !== 'RECORDING' && currentState !== 'OVERFLOW') {
         bars.forEach(b => { b.className = 'vu-led-seg'; });
-        vuDbText.innerText = currentState === 'PAUSED' ? 'NO SIGNAL' : 'NO SIGNAL';
+        vuDbText.innerText = 'NO SIGNAL';
         return;
       }
 
@@ -1581,7 +1538,7 @@
       RECORDING: { tone: 'rec', title: 'Recording', sub: 'Armed and active', on: true, buffered: 18,
         note: 'Turning off erases the audio in memory.' },
       PAUSED: { tone: 'pause', title: 'Paused', sub: 'Microphone in use', on: true, buffered: 18,
-        note: 'Recording is paused because another app is using the microphone. Recording will resume automatically once the microphone is free.' },
+        note: 'Another app is using the microphone. Recording resumes once it is free.' },
       IDLE: { tone: '', title: 'Standby', sub: 'Disarmed', on: false, buffered: 0,
         note: 'Nothing is being recorded and there is no audio in memory.' },
       OVERFLOW: { tone: 'rec', title: 'Recording', sub: 'Armed and active', on: true, buffered: null,
@@ -1589,8 +1546,11 @@
     };
     const TONE_COLOR = { rec: 'var(--color-nvis-green)', pause: 'var(--color-caution-amber)', '': 'var(--color-text-muted)' };
 
+    let saveTimer = null;
+
     // Buffered time, 30-segment tape and the SAVE second line, all from one number.
     function renderMemory() {
+      if (saveTimer) return; // The button shows the running save until it ends.
       const cap = (typeof currentRetentionMinutes === 'number') ? currentRetentionMinutes : 30;
       const st = SIM_STATES[currentState] || SIM_STATES.RECORDING;
       const minutes = st.buffered === null ? cap : Math.min(st.buffered, cap);
@@ -1768,6 +1728,19 @@
     let currentSampleRate = 16000;
     let currentChannels = 1;
     let currentRetentionMinutes = 30;
+    // Example device: the real ceilings depend on the memory Android gives the app.
+    const MAX_MINUTES = { voice: 85, balanced: 40, hifi: 15 };
+
+    function selectSaveFormat(format) {
+      const opus = format === 'opus';
+      document.getElementById('save-format-helper').innerText = opus
+        ? 'Opus (.ogg): smaller voice files. Some players and messaging apps may not open them.'
+        : 'AAC (.m4a): wider compatibility.';
+      document.getElementById('save-format-live').innerText = opus
+        ? 'Wait until recording ends to play Opus audio. If the app closes unexpectedly, saved audio may be recoverable, but the ending may be lost and some players may not open the file.'
+        : 'Live stays AAC (.aac), playable while recording.';
+      document.getElementById('spec-export').innerText = opus ? 'Opus (.ogg)' : 'Save .m4a / Live .aac';
+    }
 
     // Phone Tab Navigation
     function switchPhoneTab(tabName) {
@@ -1799,14 +1772,14 @@
       currentChannels = channels;
 
       // Update Preset Option UI
-      document.querySelectorAll('.preset-option').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.preset-option').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-pressed', 'false'); });
       const activeOpt = document.getElementById(`preset-opt-${name}`);
-      if (activeOpt) activeOpt.classList.add('active');
+      if (activeOpt) { activeOpt.classList.add('active'); activeOpt.setAttribute('aria-pressed', 'true'); }
 
-      // Max clamp if hifi
-      if (name === 'hifi' && currentRetentionMinutes > 15) {
-        currentRetentionMinutes = 15;
-      }
+      currentRetentionMinutes = Math.min(currentRetentionMinutes, MAX_MINUTES[name]);
+      document.getElementById('settings-ceiling').innerText = `Up to ${MAX_MINUTES[name]} min at this quality — limited by the memory Android gives the app, not total phone RAM.`;
+      document.getElementById('spec-rate').innerText = `${rate} Hz`;
+      document.getElementById('spec-channels').innerText = channels === 1 ? 'Mono (1 channel)' : 'Stereo (2 channels)';
 
       // Update labels
       const specEl = document.getElementById('annunciator-spec-tag');
@@ -1820,7 +1793,7 @@
 
     // Retention Window Stepper
     function stepRetention(delta) {
-      const maxLimit = (currentPreset === 'hifi') ? 15 : 45;
+      const maxLimit = MAX_MINUTES[currentPreset];
       currentRetentionMinutes = Math.max(5, Math.min(maxLimit, currentRetentionMinutes + delta));
       updateMemoryCalculations();
     }
@@ -1839,16 +1812,10 @@
       if (winText) winText.innerText = `${currentRetentionMinutes} min`;
 
       const ramTag = document.getElementById('settings-ram-tag');
-      if (ramTag) ramTag.innerText = `~${totalMB} MB`;
+      if (ramTag) ramTag.innerText = `~${Math.round(totalMB)} MB`;
 
       const telemetryRam = document.getElementById('telemetry-buffer-ram');
       if (telemetryRam) telemetryRam.innerText = `${totalMB} MB (Volatile)`;
-
-      // Update Lookback Button
-      const lookbackBtnText = document.getElementById('lookback-btn-text');
-      if (lookbackBtnText) {
-        lookbackBtnText.innerText = `💾 EXTRACT PAST ${currentRetentionMinutes} MIN (.M4A)`;
-      }
     }
 
     // Prototype event only: no file is created. Android uses its real export result and
@@ -1866,9 +1833,39 @@
       tip.hidden = false;
       successTipTimer = setTimeout(hideSuccessTip, 4000);
     }
+    // Exporting: same button height, neutral face, percentage and a 30-segment tape inside it.
     function triggerSnapshotSave() {
-      showSuccessTip('blackbox_2026-12-24_11-39-07_18min.m4a');
-      if (navigator.vibrate) navigator.vibrate([20, 50, 20]);
+      if (saveTimer) return;
+      hideSuccessTip();
+      const face = document.getElementById('save-face');
+      const title = document.getElementById('save-title');
+      const tape = document.getElementById('save-progress');
+      const minutes = parseInt(document.getElementById('tape-time-readout').innerText, 10);
+      let percent = 0;
+      const paint = () => {
+        document.getElementById('save-caption').innerText = `Writing to disk… ${percent}%`;
+        tape.setAttribute('aria-valuenow', String(percent));
+        tape.querySelectorAll('i').forEach((el, i) => el.classList.toggle('lit', i < Math.floor(percent * 30 / 100)));
+      };
+      face.disabled = true;
+      document.getElementById('save-hazard').classList.add('off');
+      title.innerText = 'Saving';
+      tape.hidden = false;
+      paint();
+      saveTimer = setInterval(() => {
+        percent = Math.min(100, percent + 5);
+        paint();
+        if (percent < 100) return;
+        clearInterval(saveTimer);
+        saveTimer = null;
+        title.innerText = 'Save';
+        tape.hidden = true;
+        renderMemory();
+        if (document.getElementById('view-cockpit').style.display !== 'none') {
+          showSuccessTip(`blackbox_2026-12-24_11-39-07_${minutes}min.m4a`);
+        }
+        if (navigator.vibrate) navigator.vibrate([20, 50, 20]);
+      }, 90);
     }
 
     // Cards share exactly the chassis rivets; no Unicode screw glyphs.
@@ -1881,14 +1878,22 @@
       });
     });
 
-    function updateGalleryCount() {
-      const count = document.querySelectorAll('#gallery-items-list .gallery-item').length;
-      document.getElementById('gallery-count-tag').textContent = count + ' LOGS';
+    // Prototype only: brings the sample recordings back.
+    function refreshRecordings() {
+      document.querySelectorAll('.gallery-item').forEach(item => { item.hidden = false; });
     }
 
     // Gallery Player Simulation
     let playingLogId = null;
     let playInterval = null;
+
+    const PLAY_PATH = 'M8 5v14l11-7z';
+    const PAUSE_PATH = 'M6 19h4V5H6v14zm8-14v14h4V5h-4z';
+    function setPlayIcon(id, playing) {
+      const btn = document.getElementById(`play-btn-${id}`);
+      btn.querySelector('path').setAttribute('d', playing ? PAUSE_PATH : PLAY_PATH);
+      btn.setAttribute('aria-label', btn.getAttribute('aria-label').replace(/^(Play|Pause)/, playing ? 'Pause' : 'Play'));
+    }
 
     function togglePlayLog(id) {
       const miniPlayer = document.getElementById(`mini-player-${id}`);
@@ -1898,8 +1903,8 @@
         // Pause
         playingLogId = null;
         clearInterval(playInterval);
-        if (miniPlayer) miniPlayer.style.display = 'none';
-        if (playBtn) playBtn.innerText = '▶';
+        if (miniPlayer) miniPlayer.hidden = true;
+        if (playBtn) setPlayIcon(id, false);
         return;
       }
 
@@ -1907,14 +1912,14 @@
       if (playingLogId !== null) {
         const prevPlayer = document.getElementById(`mini-player-${playingLogId}`);
         const prevBtn = document.getElementById(`play-btn-${playingLogId}`);
-        if (prevPlayer) prevPlayer.style.display = 'none';
-        if (prevBtn) prevBtn.innerText = '▶';
+        if (prevPlayer) prevPlayer.hidden = true;
+        if (prevBtn) setPlayIcon(playingLogId, false);
         clearInterval(playInterval);
       }
 
       playingLogId = id;
-      if (miniPlayer) miniPlayer.style.display = 'block';
-      if (playBtn) playBtn.innerText = '❚❚';
+      if (miniPlayer) miniPlayer.hidden = false;
+      if (playBtn) setPlayIcon(id, true);
 
       let progress = 30;
       const progressEl = document.getElementById(`player-progress-${id}`);
@@ -1928,7 +1933,7 @@
     function shareLog(logName) {
       if (navigator.share) {
         navigator.share({
-          title: 'Audio Blackbox Flight Log',
+          title: 'Audio Blackbox recording',
           text: `Audio Blackbox Recording: ${logName}`,
           url: window.location.href
         }).catch(() => {});
@@ -1939,28 +1944,12 @@
 
     // Gallery Delete
     function deleteLog(id) {
-      const itemEl = document.getElementById(`log-item-${id}`);
-      if (itemEl) {
-        itemEl.style.opacity = '0';
-        itemEl.style.transform = 'scale(0.95)';
-        itemEl.style.transition = 'all 0.25s ease';
-        setTimeout(() => {
-          itemEl.remove();
-          const count = document.querySelectorAll('.gallery-item').length;
-          const tag = document.getElementById('gallery-count-tag');
-          if (tag) tag.innerText = `${count} LOGS · ${(count * 7.5).toFixed(1)} MB`;
-        }, 260);
-      }
+      if (!confirm("Delete recording?\nThis permanently deletes the file and can't be undone.")) return;
+      if (playingLogId === id) togglePlayLog(id);
+      document.getElementById(`log-item-${id}`).hidden = true;
     }
 
-    // Gallery Filter
-    function filterGallery(query) {
-      const q = query.toLowerCase();
-      document.querySelectorAll('.gallery-item').forEach(item => {
-        const text = item.innerText.toLowerCase();
-        item.style.display = text.includes(q) ? 'block' : 'none';
-      });
-    }
+    updateMemoryCalculations(); // Light the memory tape on load.
 
     // Mobile Hamburger Navigation (mirrored from docs/index.html, #361)
     const navHamburger = document.getElementById('nav-hamburger');
