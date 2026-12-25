@@ -9,6 +9,7 @@ import cc.machado.audioblackbox.ui.theme.ChassisPlate
 import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -416,16 +418,24 @@ private fun MemoryWell(uiState: DashboardUiState, modifier: Modifier = Modifier)
             // The digits never go below their size on the shortest phone.
             val digits = with(LocalDensity.current) { 48.sp.toDp() }
             val capacityLine = with(LocalDensity.current) { 24.sp.toDp() }
-            if (rememberLargeText()) {
-                Column(modifier = Modifier.spare(weight = 2f, min = digits + capacityLine)) {
-                    time(Modifier.fillMaxWidth().weight(1f))
-                    capacity(Modifier)
-                }
-            } else {
-                Box(Modifier.spare(weight = 2f, min = digits), contentAlignment = Alignment.CenterStart) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        time(Modifier.weight(1f, fill = false).alignByBaseline())
-                        capacity(Modifier.alignByBaseline())
+            val stacked = rememberLargeText()
+            BoxWithConstraints(
+                Modifier.spare(weight = 2f, min = if (stacked) digits + capacityLine else digits),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                // Auto-sized text keeps its old, smaller size when it is only given more height. A
+                // new text per height makes the size depend on the space alone, not on what came before.
+                key(constraints.maxHeight) {
+                    if (stacked) {
+                        Column {
+                            time(Modifier.fillMaxWidth().weight(1f))
+                            capacity(Modifier)
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            time(Modifier.weight(1f, fill = false).alignByBaseline())
+                            capacity(Modifier.alignByBaseline())
+                        }
                     }
                 }
             }
