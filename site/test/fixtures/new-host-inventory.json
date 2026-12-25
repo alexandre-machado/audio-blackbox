@@ -363,6 +363,46 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/de/use-cases/journalists/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/de/use-cases/musicians/",
       "alternates": [
         {
@@ -763,6 +803,46 @@
           "rel": "alternate",
           "hreflang": "x-default",
           "href": "https://audioblackbox.machado.cc/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/es/use-cases/journalists/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ]
     },
@@ -1223,6 +1303,46 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/fr/use-cases/journalists/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/fr/use-cases/musicians/",
       "alternates": [
         {
@@ -1619,6 +1739,46 @@
           "rel": "alternate",
           "hreflang": "x-default",
           "href": "https://audioblackbox.machado.cc/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/it/use-cases/journalists/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ]
     },
@@ -2023,6 +2183,46 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/pt-br/use-cases/musicians/",
       "alternates": [
         {
@@ -2147,6 +2347,46 @@
           "rel": "alternate",
           "hreflang": "x-default",
           "href": "https://audioblackbox.machado.cc/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/use-cases/journalists/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ]
     },
@@ -3660,6 +3900,151 @@
         {
           "property": "og:url",
           "content": "https://audioblackbox.machado.cc/de/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/de/use-cases/journalists/",
+      "canonical": "https://audioblackbox.machado.cc/de/use-cases/journalists/",
+      "hreflang": [
+        {
+          "lang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "lang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "lang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "lang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ],
+      "title": "Audio Blackbox für Journalisten und Interviews",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Startseite",
+              "item": "https://audioblackbox.machado.cc/de/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Für wen",
+              "item": "https://audioblackbox.machado.cc/de/use-cases/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Journalisten und Interviews",
+              "item": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-de.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Audio Blackbox für Journalisten und Interviews"
+        },
+        {
+          "property": "og:description",
+          "content": "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: das App-Symbol, ein Flugschreiber, neben dem Namen Audio Blackbox und dem Satz Speichere die jüngste Vergangenheit, wann du willst."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-de.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "en_US"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "es_ES"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "fr_FR"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "it_IT"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:locale",
+          "content": "de_DE"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Audio Blackbox für Journalisten und Interviews"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
         }
       ]
     },
@@ -5303,6 +5688,151 @@
         {
           "property": "og:url",
           "content": "https://audioblackbox.machado.cc/es/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/es/use-cases/journalists/",
+      "canonical": "https://audioblackbox.machado.cc/es/use-cases/journalists/",
+      "hreflang": [
+        {
+          "lang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "lang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "lang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "lang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ],
+      "title": "Audio Blackbox para periodistas y entrevistas",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Inicio",
+              "item": "https://audioblackbox.machado.cc/es/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Para quién",
+              "item": "https://audioblackbox.machado.cc/es/use-cases/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Periodistas y entrevistas",
+              "item": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-es.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Audio Blackbox para periodistas y entrevistas"
+        },
+        {
+          "property": "og:description",
+          "content": "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: el icono de la app, una grabadora de vuelo, junto al nombre Audio Blackbox y la frase Guarda el pasado reciente cuando quieras."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-es.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "de_DE"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "en_US"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "fr_FR"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "it_IT"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:locale",
+          "content": "es_ES"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Audio Blackbox para periodistas y entrevistas"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
         }
       ]
     },
@@ -7367,6 +7897,151 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/fr/use-cases/journalists/",
+      "canonical": "https://audioblackbox.machado.cc/fr/use-cases/journalists/",
+      "hreflang": [
+        {
+          "lang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "lang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "lang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "lang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ],
+      "title": "Audio Blackbox pour les journalistes et les interviews",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Accueil",
+              "item": "https://audioblackbox.machado.cc/fr/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Pour qui",
+              "item": "https://audioblackbox.machado.cc/fr/use-cases/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Journalistes et interviews",
+              "item": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-fr.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Audio Blackbox pour les journalistes et les interviews"
+        },
+        {
+          "property": "og:description",
+          "content": "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox : l'icône de l'app, un enregistreur de vol, à côté du nom Audio Blackbox et de la phrase Sauvegardez le passé récent, quand vous voulez."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-fr.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "de_DE"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "en_US"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "es_ES"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "it_IT"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:locale",
+          "content": "fr_FR"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Audio Blackbox pour les journalistes et les interviews"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/fr/use-cases/musicians/",
       "canonical": "https://audioblackbox.machado.cc/fr/use-cases/musicians/",
       "hreflang": [
@@ -8938,6 +9613,151 @@
         {
           "property": "og:url",
           "content": "https://audioblackbox.machado.cc/it/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/it/use-cases/journalists/",
+      "canonical": "https://audioblackbox.machado.cc/it/use-cases/journalists/",
+      "hreflang": [
+        {
+          "lang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "lang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "lang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "lang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ],
+      "title": "Audio Blackbox per giornalisti e interviste",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://audioblackbox.machado.cc/it/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Per chi",
+              "item": "https://audioblackbox.machado.cc/it/use-cases/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Giornalisti e interviste",
+              "item": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-it.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Audio Blackbox per giornalisti e interviste"
+        },
+        {
+          "property": "og:description",
+          "content": "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: l'icona dell'app, un registratore di volo, accanto al nome Audio Blackbox e alla frase Salva il passato recente, quando vuoi."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-it.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "de_DE"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "en_US"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "es_ES"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "fr_FR"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:locale",
+          "content": "it_IT"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Audio Blackbox per giornalisti e interviste"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
         }
       ]
     },
@@ -10517,6 +11337,151 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/",
+      "canonical": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/",
+      "hreflang": [
+        {
+          "lang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "lang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "lang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "lang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ],
+      "title": "Audio Blackbox para jornalistas e entrevistas",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Início",
+              "item": "https://audioblackbox.machado.cc/pt-br/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Para quem é",
+              "item": "https://audioblackbox.machado.cc/pt-br/use-cases/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Jornalistas e entrevistas",
+              "item": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-pt-br.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Audio Blackbox para jornalistas e entrevistas"
+        },
+        {
+          "property": "og:description",
+          "content": "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: o ícone do app, um gravador de voo, ao lado do nome Audio Blackbox e da frase Salve o passado recente, quando quiser."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-pt-br.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "de_DE"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "en_US"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "es_ES"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "fr_FR"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "it_IT"
+        },
+        {
+          "property": "og:locale",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Audio Blackbox para jornalistas e entrevistas"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/pt-br/use-cases/musicians/",
       "canonical": "https://audioblackbox.machado.cc/pt-br/use-cases/musicians/",
       "hreflang": [
@@ -11072,6 +12037,151 @@
         {
           "property": "og:url",
           "content": "https://audioblackbox.machado.cc/use-cases/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/use-cases/journalists/",
+      "canonical": "https://audioblackbox.machado.cc/use-cases/journalists/",
+      "hreflang": [
+        {
+          "lang": "de",
+          "href": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
+        },
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        },
+        {
+          "lang": "es",
+          "href": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
+        },
+        {
+          "lang": "fr",
+          "href": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
+        },
+        {
+          "lang": "it",
+          "href": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
+        }
+      ],
+      "title": "Audio Blackbox for journalists and interviews",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "How journalists use Audio Blackbox to keep a quote that was said before or after the main recording.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://audioblackbox.machado.cc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Use cases",
+              "item": "https://audioblackbox.machado.cc/use-cases/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Journalists & Interviews",
+              "item": "https://audioblackbox.machado.cc/use-cases/journalists/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "How journalists use Audio Blackbox to keep a quote that was said before or after the main recording."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Audio Blackbox for journalists and interviews"
+        },
+        {
+          "property": "og:description",
+          "content": "How journalists use Audio Blackbox to keep a quote that was said before or after the main recording."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: the flight recorder app icon beside the name Audio Blackbox and the line Save the recent past, on demand."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "de_DE"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "es_ES"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "fr_FR"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "it_IT"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:locale",
+          "content": "en_US"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Audio Blackbox for journalists and interviews"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ]
     },

@@ -1,12 +1,13 @@
 // Ported from docs/_layouts/landing.html; approved copy remains in docs/_data/landing.
 import {escape, json, stripHtml, relative, absolute} from '../lib.mjs';
-import {PAGES, MUSICIANS_SLUG, pagePath} from '../pages.mjs';
+import {PAGES, USE_CASE_PAGES, pagePath} from '../pages.mjs';
 // Per-page title/description (home keeps the approved ones; every other page derives from its approved section name).
 function pageMeta(t, slug) {
   const brand = 'Audio Blackbox';
   const withBrand = title => title.includes(brand) ? title : `${title} | ${brand}`;
   if (slug === '') return {title: t.title, description: t.description, social: t.social_description, crumbs: []};
-  if (slug === MUSICIANS_SLUG) return {title: withBrand(t.mus_title), description: t.page_musicians_desc, social: t.page_musicians_desc, crumbs: [{slug: 'use-cases', name: t.nav_usecases}, {slug, name: t.usecases[0].title}]};
+  const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
+  if (useCase) return {title: withBrand(t[useCase.title]), description: t[useCase.desc], social: t[useCase.desc], crumbs: [{slug: 'use-cases', name: t.nav_usecases}, {slug, name: t.usecases[useCase.index].title}]};
   const p = PAGES.find(x => x.slug === slug);
   return {title: withBrand(stripHtml(t[p.title])), description: t[p.desc], social: t[p.desc], crumbs: [{slug, name: t[p.tag]}]};
 }

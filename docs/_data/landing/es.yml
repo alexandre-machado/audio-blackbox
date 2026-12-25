@@ -228,3 +228,29 @@ mus_short_captions:
   - un riff guardado después de tocarlo
   - un riff guardado después de tocarlo
   - un riff guardado después de tocarlo
+
+# Journalists & Interviews use-case page (#529).
+page_journalists_desc: "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal."
+jour_title: "Audio Blackbox para periodistas y entrevistas"
+jour_lead: "La mejor declaración suele llegar antes de que empiece la entrevista, o justo después de guardar la grabadora. Audio Blackbox mantiene los últimos minutos solo en la memoria del móvil: tocas Guardar y conservas lo que se dijo, aunque nunca hayas pulsado grabar."
+jour_idea_title: "La frase buena llega cuando nadie está grabando"
+jour_idea: "La conversación se anima camino de la mesa, mientras aún buscas la grabadora. O la entrevista termina, dejas de grabar y, ya en la puerta, la persona dice la frase que te faltaba. Si le pides que la repita, rara vez usará las mismas palabras."
+jour_how_title: "Durante la entrevista"
+jour_steps:
+  - "Avisa a la persona de que vas a grabar y activa la grabación continua. Funciona con una notificación visible y mantiene los minutos más recientes solo en la memoria del móvil."
+  - "Graba la entrevista con tu grabadora principal, como siempre. Audio Blackbox es la copia de seguridad de lo que se dice antes y después."
+  - "Cuando una declaración se le escape a la grabadora principal, toca <strong>Guardar</strong>. Audio Blackbox escribe el audio guardado en la memoria desde el último guardado (todo lo que haya, la primera vez) en un archivo local que puedes escuchar en la app o compartir."
+  - "Si una charla informal se convierte en entrevista, toca <strong>Directo</strong>. La app guarda el audio anterior al toque y sigue grabando en el mismo archivo. El plan gratuito permite hasta 2 horas de grabación en directo por archivo."
+jour_source_title: "Cuando hay que proteger a la fuente"
+jour_source:
+  - "La app no tiene cuenta y nunca sube tu audio. Hasta que tocas Guardar o Directo, no se guarda nada en un archivo. Si alguien te pide hablar off the record, desactiva la grabación: el audio que había en la memoria se borra."
+  - "Los archivos que ya has guardado siguen en el teléfono hasta que los borres. Son archivos de audio normales y la app no los cifra, así que usa el bloqueo de pantalla y comprueba si alguna app de copias de seguridad los copia en otro sitio."
+jour_good_title: "Conviene saber"
+jour_good:
+  - "El perfil Voz da la ventana más larga y está pensado para la voz hablada. Si vas a publicar el audio, prueba Equilibrado o Alta fidelidad (estéreo); el mismo teléfono guardará entonces una ventana más corta."
+  - "Deja el teléfono cerca de quien habla, con el micrófono descubierto. En un sitio ruidoso, las voces lejanas cuestan de entender."
+  - "Audio Blackbox no es una grabadora de llamadas. Si una llamada u otra app toma el micrófono, la grabación se pausa y se reanuda cuando queda libre. Durante ese tramo, el tiempo del archivo guardado puede no coincidir con el tiempo real."
+  - "Si tu grabadora principal es una app en el mismo teléfono, las dos pueden disputarse el micrófono. Usa otro dispositivo para una de ellas."
+  - "La app no transcribe. Vuelve a escuchar el archivo antes de publicar una declaración."
+  - "Grabar a otras personas puede requerir su consentimiento, aunque solo sea una copia de seguridad. Pregunta antes y consulta las leyes de grabación de tu zona."
+jour_privacy: "Audio Blackbox nunca sube tus grabaciones. Se guardan en tu teléfono y solo tú decides si compartirlas."

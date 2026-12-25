@@ -313,6 +313,84 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://audioblackbox.machado.cc/use-cases/journalists/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/pt-br/use-cases/journalists/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/es/use-cases/journalists/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/fr/use-cases/journalists/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/de/use-cases/journalists/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://audioblackbox.machado.cc/it/use-cases/journalists/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://audioblackbox.machado.cc/es/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://audioblackbox.machado.cc/fr/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://audioblackbox.machado.cc/de/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://audioblackbox.machado.cc/it/use-cases/journalists/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/use-cases/journalists/" />
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://audioblackbox.machado.cc/features/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/features/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/features/" />

@@ -228,3 +228,29 @@ mus_short_captions:
   - ein Riff, das nach dem Spielen gespeichert wurde
   - ein Riff, das nach dem Spielen gespeichert wurde
   - ein Riff, das nach dem Spielen gespeichert wurde
+
+# Journalists & Interviews use-case page (#529).
+page_journalists_desc: "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel."
+jour_title: "Audio Blackbox für Journalisten und Interviews"
+jour_lead: "Das beste Zitat fällt oft, bevor das Interview beginnt, oder kurz nachdem du das Aufnahmegerät weggepackt hast. Audio Blackbox hält die letzten Minuten nur im Speicher deines Handys: Du tippst auf Speichern und behältst, was gesagt wurde, auch wenn du nie auf Aufnahme gedrückt hast."
+jour_idea_title: "Der gute Satz fällt, wenn niemand aufnimmt"
+jour_idea: "Das Gespräch kommt auf dem Weg zum Tisch in Gang, während du noch das Aufnahmegerät suchst. Oder das Interview ist vorbei, du stoppst die Aufnahme, und an der Tür sagt die Person den Satz, der dir gefehlt hat. Bittest du sie, ihn zu wiederholen, kommen selten dieselben Worte."
+jour_how_title: "Während des Interviews"
+jour_steps:
+  - "Sag der Person, dass du aufnimmst, und schalte die fortlaufende Aufnahme ein. Sie läuft mit einer sichtbaren Benachrichtigung und hält die jüngsten Minuten nur im Speicher deines Handys."
+  - "Nimm das Interview wie gewohnt mit deinem Hauptaufnahmegerät auf. Audio Blackbox ist das Backup für das, was davor und danach gesagt wird."
+  - "Wenn dem Hauptaufnahmegerät ein Zitat entgeht, tippe auf <strong>Speichern</strong>. Audio Blackbox schreibt das im Speicher gehaltene Audio seit dem letzten Speichern (beim ersten Mal alles, was dort liegt) in eine lokale Datei, die du in der App abspielen oder teilen kannst."
+  - "Wird aus einem lockeren Gespräch ein Interview, tippe auf <strong>Live</strong>. Die App speichert das Audio von vor dem Tippen und nimmt in derselben Datei weiter auf. In der kostenlosen Version sind bis zu 2 Stunden Live-Aufnahme pro Datei möglich."
+jour_source_title: "Wenn du eine Quelle schützen musst"
+jour_source:
+  - "Die App hat kein Konto und lädt dein Audio nie hoch. Solange du nicht auf Speichern oder Live tippst, wird nichts in einer Datei gespeichert. Möchte jemand vertraulich sprechen, schalte die Aufnahme aus: Das Audio im Speicher wird gelöscht."
+  - "Bereits gespeicherte Dateien bleiben auf dem Handy, bis du sie löschst. Es sind normale Audiodateien, und die App verschlüsselt sie nicht. Nutze deshalb eine Displaysperre und prüfe, ob eine Backup-App sie an einen anderen Ort kopiert."
+jour_good_title: "Gut zu wissen"
+jour_good:
+  - "Das Profil Sprache bietet das längste Zeitfenster und ist auf Sprache ausgelegt. Soll das Audio veröffentlicht werden, probiere Ausgewogen oder Hohe Klangtreue (stereo); dasselbe Smartphone hält dann ein kürzeres Zeitfenster."
+  - "Leg das Handy nah an die sprechende Person und verdecke das Mikrofon nicht. In lauter Umgebung sind entfernte Stimmen schwer zu verstehen."
+  - "Audio Blackbox nimmt keine Telefongespräche auf. Wenn ein Anruf oder eine andere App das Mikrofon belegt, pausiert die Aufnahme und läuft weiter, sobald es frei ist. Die Zeit in der gespeicherten Datei kann in diesem Abschnitt von der Echtzeit abweichen."
+  - "Ist dein Hauptaufnahmegerät eine App auf demselben Handy, können sich beide um das Mikrofon streiten. Nutze für eine davon ein anderes Gerät."
+  - "Die App transkribiert nicht. Hör dir die Datei noch einmal an, bevor du ein Zitat veröffentlichst."
+  - "Die Aufnahme anderer Personen kann deren Einwilligung erfordern, auch wenn sie nur als Backup dient. Frag vorher nach und prüfe die Aufnahmegesetze vor Ort."
+jour_privacy: "Audio Blackbox lädt deine Aufnahmen nie hoch. Sie werden auf deinem Handy gespeichert, und nur du entscheidest, ob du sie teilst."

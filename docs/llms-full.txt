@@ -15,7 +15,7 @@ This file is a self-contained factual description of Audio Blackbox for language
 - Install: https://play.google.com/store/apps/details?id=cc.machado.audioblackbox (package cc.machado.audioblackbox)
 - Project site: https://audioblackbox.machado.cc/ (one page per topic, in six languages; the Portuguese pages are under /pt-br/, Spanish /es/, French /fr/, German /de/, Italian /it/)
   - How it works: https://audioblackbox.machado.cc/how-it-works/
-  - Use cases: https://audioblackbox.machado.cc/use-cases/ (musicians and songwriters: https://audioblackbox.machado.cc/use-cases/musicians/)
+  - Use cases: https://audioblackbox.machado.cc/use-cases/ (musicians and songwriters: https://audioblackbox.machado.cc/use-cases/musicians/; journalists and interviews: https://audioblackbox.machado.cc/use-cases/journalists/)
   - Features and privacy: https://audioblackbox.machado.cc/features/
   - Specifications and RAM calculator: https://audioblackbox.machado.cc/specs/
   - Free and Pro: https://audioblackbox.machado.cc/pro/

@@ -228,3 +228,29 @@ mus_short_captions:
   - un riff salvato dopo averlo suonato
   - un riff salvato dopo averlo suonato
   - un riff salvato dopo averlo suonato
+
+# Journalists & Interviews use-case page (#529).
+page_journalists_desc: "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale."
+jour_title: "Audio Blackbox per giornalisti e interviste"
+jour_lead: "La dichiarazione migliore arriva spesso prima che l'intervista cominci, o subito dopo che hai messo via il registratore. Audio Blackbox tiene gli ultimi minuti solo nella memoria del telefono: tocchi Salva e conservi quello che è stato detto, anche se non hai mai premuto registra."
+jour_idea_title: "La frase giusta arriva quando nessuno registra"
+jour_idea: "La conversazione si accende mentre andate al tavolo e tu stai ancora cercando il registratore. Oppure l'intervista finisce, smetti di registrare e, sulla porta, la persona dice la frase che ti mancava. Se le chiedi di ripeterla, raramente userà le stesse parole."
+jour_how_title: "Durante l'intervista"
+jour_steps:
+  - "Avvisa la persona che registrerai, poi attiva la registrazione continua. Funziona con una notifica visibile e tiene i minuti più recenti solo nella memoria del telefono."
+  - "Registra l'intervista con il registratore principale, come sempre. Audio Blackbox è il backup di ciò che viene detto prima e dopo."
+  - "Quando una dichiarazione sfugge al registratore principale, tocca <strong>Salva</strong>. Audio Blackbox scrive l'audio tenuto in memoria dall'ultimo salvataggio (tutto ciò che c'è la prima volta) in un file locale che puoi ascoltare nell'app o condividere."
+  - "Se una chiacchierata informale diventa un'intervista, tocca <strong>Live</strong>. L'app salva l'audio precedente al tocco e continua a registrare nello stesso file. Il piano gratuito consente fino a 2 ore di registrazione live per file."
+jour_source_title: "Quando devi proteggere una fonte"
+jour_source:
+  - "L'app non ha account e non carica mai il tuo audio. Finché non tocchi Salva o Live, nulla viene salvato in un file. Se qualcuno chiede di parlare off the record, disattiva la registrazione: l'audio tenuto in memoria viene cancellato."
+  - "I file già salvati restano sul telefono finché non li elimini. Sono normali file audio e l'app non li cifra: usa il blocco schermo e controlla se un'app di backup li copia altrove."
+jour_good_title: "Da sapere"
+jour_good:
+  - "Il profilo Voce offre la finestra più lunga ed è pensato per il parlato. Se l'audio sarà pubblicato, prova Bilanciato o Alta fedeltà (stereo); lo stesso telefono tiene allora una finestra più corta."
+  - "Tieni il telefono vicino a chi parla, con il microfono scoperto. In un luogo rumoroso le voci lontane si capiscono a fatica."
+  - "Audio Blackbox non è un registratore di chiamate. Se una chiamata o un'altra app prende il microfono, la registrazione va in pausa e riprende quando è libero. In quel tratto il tempo nel file salvato può differire dal tempo reale."
+  - "Se il registratore principale è un'app sullo stesso telefono, le due possono contendersi il microfono. Usa un altro dispositivo per una di loro."
+  - "L'app non trascrive. Riascolta il file prima di pubblicare una dichiarazione."
+  - "Registrare altre persone può richiedere il loro consenso, anche se è solo un backup. Chiedi prima e controlla le leggi locali sulla registrazione."
+jour_privacy: "Audio Blackbox non carica mai le tue registrazioni. Vengono salvate sul tuo telefono e sei solo tu a decidere se condividerle."

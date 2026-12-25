@@ -36,7 +36,7 @@ The app itself sends no audio or usage analytics. Google Play Billing (Play serv
 
 - [Project site](https://audioblackbox.machado.cc/): overview and links to every page below
 - [How it works](https://audioblackbox.machado.cc/how-it-works/): what the app is, how it keeps the last minutes in memory, how to use it
-- [Use cases](https://audioblackbox.machado.cc/use-cases/): the moments the app is built for; [musicians and songwriters](https://audioblackbox.machado.cc/use-cases/musicians/) has its own page
+- [Use cases](https://audioblackbox.machado.cc/use-cases/): the moments the app is built for; [musicians and songwriters](https://audioblackbox.machado.cc/use-cases/musicians/) and [journalists and interviews](https://audioblackbox.machado.cc/use-cases/journalists/) have their own pages
 - [Features and privacy](https://audioblackbox.machado.cc/features/): saving the past, capture, interruptions, battery, player, and what stays on the device
 - [Specifications](https://audioblackbox.machado.cc/specs/): RAM calculator per quality preset
 - [Free and Pro](https://audioblackbox.machado.cc/pro/): what is free, what the one-time Pro unlock adds, early-bird Pro

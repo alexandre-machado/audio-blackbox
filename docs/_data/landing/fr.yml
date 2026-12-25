@@ -228,3 +228,29 @@ mus_short_captions:
   - un riff sauvegardé après avoir été joué
   - un riff sauvegardé après avoir été joué
   - un riff sauvegardé après avoir été joué
+
+# Journalists & Interviews use-case page (#529).
+page_journalists_desc: "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal."
+jour_title: "Audio Blackbox pour les journalistes et les interviews"
+jour_lead: "La meilleure citation arrive souvent avant le début de l'interview, ou juste après que vous avez rangé l'enregistreur. Audio Blackbox garde les dernières minutes uniquement dans la mémoire du téléphone : vous touchez Sauver et vous gardez ce qui a été dit, même sans avoir appuyé sur enregistrer."
+jour_idea_title: "La bonne phrase arrive quand personne n'enregistre"
+jour_idea: "La conversation s'anime sur le chemin de la table, pendant que vous cherchez encore l'enregistreur. Ou bien l'interview se termine, vous arrêtez d'enregistrer et, sur le pas de la porte, la personne dit la phrase qui vous manquait. Si vous lui demandez de répéter, vous obtenez rarement les mêmes mots."
+jour_how_title: "Pendant l'interview"
+jour_steps:
+  - "Prévenez la personne que vous allez enregistrer, puis activez l'enregistrement continu. Il fonctionne avec une notification visible et garde les minutes les plus récentes uniquement dans la mémoire du téléphone."
+  - "Enregistrez l'interview avec votre enregistreur principal, comme d'habitude. Audio Blackbox sert de secours pour ce qui se dit avant et après."
+  - "Quand une citation échappe à l'enregistreur principal, touchez <strong>Sauver</strong>. Audio Blackbox écrit l'audio gardé en mémoire depuis la dernière sauvegarde (tout ce qui y est la première fois) dans un fichier local que vous pouvez écouter dans l'app ou partager."
+  - "Si une discussion informelle devient une interview, touchez <strong>Direct</strong>. L'app sauvegarde l'audio d'avant et continue d'enregistrer dans le même fichier. La version gratuite permet jusqu'à 2 heures d'enregistrement en direct par fichier."
+jour_source_title: "Quand il faut protéger une source"
+jour_source:
+  - "L'app n'a pas de compte et n'envoie jamais votre audio. Tant que vous ne touchez pas Sauver ou Direct, rien n'est écrit dans un fichier. Si quelqu'un demande à parler en off, désactivez l'enregistrement : l'audio gardé en mémoire est effacé."
+  - "Les fichiers déjà sauvegardés restent sur le téléphone jusqu'à ce que vous les supprimiez. Ce sont des fichiers audio ordinaires et l'app ne les chiffre pas : utilisez le verrouillage de l'écran et vérifiez si une app de sauvegarde les copie ailleurs."
+jour_good_title: "Bon à savoir"
+jour_good:
+  - "Le préréglage Voix donne la fenêtre la plus longue et vise la parole. Si l'audio doit être publié, essayez Équilibré ou Haute fidélité (stéréo) ; le même téléphone garde alors une fenêtre plus courte."
+  - "Placez le téléphone près de la personne qui parle, micro dégagé. Dans un lieu bruyant, les voix lointaines sont difficiles à comprendre."
+  - "Audio Blackbox n'est pas un enregistreur d'appels. Si un appel ou une autre app prend le micro, l'enregistrement se met en pause puis reprend quand il est libre. Pendant cette période, le temps du fichier sauvegardé peut différer du temps réel."
+  - "Si votre enregistreur principal est une app sur le même téléphone, les deux peuvent se disputer le micro. Utilisez un autre appareil pour l'un des deux."
+  - "L'app ne transcrit pas. Réécoutez le fichier avant de publier une citation."
+  - "Enregistrer d'autres personnes peut nécessiter leur consentement, même pour une simple copie de secours. Demandez d'abord et vérifiez les lois locales sur l'enregistrement."
+jour_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont stockés sur votre téléphone et vous seul décidez de les partager ou non."
