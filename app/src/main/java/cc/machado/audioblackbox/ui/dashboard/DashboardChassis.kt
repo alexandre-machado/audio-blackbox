@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.ui.dashboardTagLabelRes
@@ -60,6 +61,7 @@ const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
 const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
+private val COMPACT_LABEL_LINE = 16.sp
 
 /**
  * At large text a title, a switch or a label/value pair no longer fits side by side in the
@@ -153,6 +155,7 @@ internal fun EngineChassisCard(
             label = stringResource(R.string.dashboard_chassis_label).uppercase(),
             value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
             color = TextMuted,
+            lineHeight = if (compact) COMPACT_LABEL_LINE else TextUnit.Unspecified,
         )
 
         InstrumentWell(
@@ -225,7 +228,8 @@ internal fun EngineChassisCard(
             Text(
                 text = explanation,
                 fontSize = 13.sp,
-                lineHeight = 18.sp,
+                // A four-line paused explanation must still leave memory whole above Save.
+                lineHeight = if (compact) 16.sp else 18.sp,
                 color = TextSoft,
             )
             if (status is CaptureStatus.Error && status.message.isNotBlank()) {
@@ -265,13 +269,20 @@ internal fun EngineChassisCard(
 }
 
 @Composable
-private fun Text12(text: String, color: Color, modifier: Modifier = Modifier, end: Boolean = false) {
+private fun Text12(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    end: Boolean = false,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+) {
     Text(
         text = text,
         modifier = modifier,
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         fontSize = 12.sp,
+        lineHeight = lineHeight,
         color = color,
         textAlign = if (end) TextAlign.End else null,
     )
@@ -279,18 +290,18 @@ private fun Text12(text: String, color: Color, modifier: Modifier = Modifier, en
 
 /** A label/value header: side by side, weighted so neither pushes the other off; stacked at large text. */
 @Composable
-private fun HeaderPair(label: String, value: String, color: Color) {
+private fun HeaderPair(label: String, value: String, color: Color, lineHeight: TextUnit = TextUnit.Unspecified) {
     if (rememberLargeText()) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text12(label, color)
-            Text12(value, color)
+            Text12(label, color, lineHeight = lineHeight)
+            Text12(value, color, lineHeight = lineHeight)
         }
     } else {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-            Text12(label, color, Modifier.weight(1f))
+            Text12(label, color, Modifier.weight(1f), lineHeight = lineHeight)
             // Unweighted: measured first, so the right-aligned value (dBFS, audio format) is never
             // clipped; the label takes whatever width remains.
-            Text12(value, color, Modifier, end = true)
+            Text12(value, color, Modifier, end = true, lineHeight = lineHeight)
         }
     }
 }
@@ -345,7 +356,10 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
         verticalPadding = if (compact) 4.dp else 12.dp,
         spacing = if (compact) 2.dp else 10.dp,
     ) {
-        Text12(stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft)
+        Text12(
+            stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
+            lineHeight = if (compact) COMPACT_LABEL_LINE else TextUnit.Unspecified,
+        )
         val time: @Composable (Modifier) -> Unit = { m ->
             // Stepped down to fit one line at any width/font scale (a 3-digit capacity at 200%).
             Text(

@@ -273,7 +273,7 @@ internal fun SaveHazardButton(
                                 .padding(horizontal = 16.dp).padding(bottom = 4.dp)
                                 .testTag(SAVE_PROGRESS_TEST_TAG)
                                 .semantics {
-                                    progressBarRangeInfo = ProgressBarRangeInfo(progress / 100f, 0f..1f)
+                                    progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0, 100) / 100f, 0f..1f)
                                 },
                         )
                     }

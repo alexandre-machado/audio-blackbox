@@ -321,9 +321,12 @@ class ExportEngine(
                     } catch (_: InterruptedException) {}
                 }
             }
-            // Clear before allowing another export to start, so this export cannot clear its progress.
-            _progress.value = null
-            stateValue = result
+            // Outcome first, so Exporting never shows without its percentage. The lock keeps a new
+            // export from starting in between and having its progress cleared by this one.
+            synchronized(exportLock) {
+                stateValue = result
+                _progress.value = null
+            }
         }
         return result
     }

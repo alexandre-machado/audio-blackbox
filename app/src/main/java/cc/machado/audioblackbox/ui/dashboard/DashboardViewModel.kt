@@ -244,9 +244,9 @@ class DashboardViewModel(
         // sets it back to true except a fresh requestSave() call).
         viewModelScope.launch {
             exportState.collect { state ->
-                // Keep the dismissed outcome hidden during intent delivery. Only a real new
-                // export releases it, including when the next error equals the dismissed one.
-                if (state is ExportState.Exporting) _dismissedExportState.value = null
+                // Keep the dismissed outcome hidden during intent delivery. A new export or the
+                // return to Idle releases it, so an equal error later is shown again.
+                if (state is ExportState.Exporting || state is ExportState.Idle) _dismissedExportState.value = null
                 // Freeze a fresh snapshot every time a (possibly new) Error is observed -- issue
                 // #206, `@rev` finding on PR #207. StateFlow only re-emits on a genuinely distinct
                 // value, so an unrelated recomposition of uiState (e.g. bufferedMillisFlow's tick)
