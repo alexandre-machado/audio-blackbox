@@ -231,14 +231,12 @@ internal fun EngineChassisCard(
                         engineSwitch(Modifier)
                     }
                 }
-                Box {
-                    // Standby and recording reserve the longest of their texts, so pulling the tag or
-                    // turning the recorder off moves nothing. Paused and error texts are much longer and
-                    // take their own height.
-                    if (status is CaptureStatus.Idle || status is CaptureStatus.Recording) {
-                        for (text in STEADY_EXPLANATIONS) {
-                            Explanation(stringResource(text), Modifier.alpha(0f).clearAndSetSemantics {})
-                        }
+                Box(contentAlignment = Alignment.CenterStart) {
+                    // Every state reserves the longest of these texts, so no transition moves the
+                    // instruments. They fit two lines on a 360 dp phone; larger text may need more.
+                    // An error's own reason may be longer and then takes its own height.
+                    for (text in RESERVED_EXPLANATIONS) {
+                        Explanation(stringResource(text), Modifier.alpha(0f).clearAndSetSemantics {})
                     }
                     Explanation(explanation)
                 }
@@ -280,15 +278,16 @@ internal fun EngineChassisCard(
     }
 }
 
-/** The explanations of a recorder that is simply on, or off with its memory cleared. */
-private val STEADY_EXPLANATIONS = listOf(
+/** The explanation of every state except an error. Off with audio still in memory shows while turning off. */
+private val RESERVED_EXPLANATIONS = listOf(
     R.string.dashboard_switch_warning,
     R.string.dashboard_idle_empty_explanation,
+    R.string.dashboard_idle_explanation,
+    R.string.dashboard_paused_explanation,
 )
 
 @Composable
 private fun Explanation(text: String, modifier: Modifier = Modifier) {
-    // Tight lines: a four-line paused text must still leave memory whole above Save.
     Text(text, modifier, fontSize = 13.sp, lineHeight = 16.sp, color = TextSoft)
 }
 

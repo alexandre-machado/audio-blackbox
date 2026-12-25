@@ -132,9 +132,9 @@
     <string name="dashboard_status_paused">Paused</string>
     <string name="dashboard_status_error">Error</string>
 
-    <string name="dashboard_idle_explanation">Recording is stopped. Nothing is being recorded right now. Turn on the switch to begin continuous background recording.</string>
+    <string name="dashboard_idle_explanation">Nothing is being recorded. Turn on the switch to start.</string>
     <string name="dashboard_recording_explanation">Recording continues in the background. When the buffer fills up, the oldest audio is automatically replaced with the newest.</string>
-    <string name="dashboard_paused_explanation">Recording is paused because another app is using the microphone. Recording will resume automatically once the microphone is free.</string>
+    <string name="dashboard_paused_explanation">Another app is using the microphone. Recording resumes once it is free.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Not enough device memory to allocate the audio buffer. Try reducing the retention window in Settings.</string>

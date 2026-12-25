@@ -114,9 +114,9 @@
     <string name="dashboard_status_paused">En pause</string>
     <string name="dashboard_status_error">Erreur</string>
 
-    <string name="dashboard_idle_explanation">L\'enregistrement est arrêté. Rien n\'est enregistré pour le moment. Activez l\'interrupteur pour lancer l\'enregistrement continu en arrière-plan.</string>
+    <string name="dashboard_idle_explanation">Rien n\'est enregistré. Activez l\'interrupteur pour commencer.</string>
     <string name="dashboard_recording_explanation">L\'enregistrement se poursuit en arrière-plan. Quand la mémoire tampon est pleine, l\'audio le plus ancien est automatiquement remplacé par le plus récent.</string>
-    <string name="dashboard_paused_explanation">L\'enregistrement est en pause, car une autre application utilise le micro. Il reprendra automatiquement dès que le micro sera libre.</string>
+    <string name="dashboard_paused_explanation">Une autre appli utilise le micro. L\'enregistrement reprendra ensuite.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Mémoire insuffisante pour allouer la mémoire tampon audio. Essayez de réduire la fenêtre de conservation dans les Paramètres.</string>

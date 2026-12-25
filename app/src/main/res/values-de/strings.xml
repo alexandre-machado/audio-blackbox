@@ -112,9 +112,9 @@
     <string name="dashboard_status_paused">Pausiert</string>
     <string name="dashboard_status_error">Fehler</string>
 
-    <string name="dashboard_idle_explanation">Die Aufnahme ist gestoppt. Gerade wird nichts aufgenommen. Schalte den Schalter ein, um die Daueraufnahme im Hintergrund zu starten.</string>
+    <string name="dashboard_idle_explanation">Es wird nichts aufgenommen. Zum Starten den Schalter einschalten.</string>
     <string name="dashboard_recording_explanation">Die Aufnahme läuft im Hintergrund weiter. Ist der Puffer voll, wird das älteste Audio automatisch durch das neueste ersetzt.</string>
-    <string name="dashboard_paused_explanation">Die Aufnahme ist pausiert, weil eine andere App das Mikrofon verwendet. Sie wird automatisch fortgesetzt, sobald das Mikrofon frei ist.</string>
+    <string name="dashboard_paused_explanation">Eine andere App nutzt das Mikrofon. Danach geht die Aufnahme weiter.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Nicht genug Gerätespeicher für den Audiopuffer. Verkleinere das Aufbewahrungsfenster in den Einstellungen.</string>

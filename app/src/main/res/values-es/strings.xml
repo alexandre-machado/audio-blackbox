@@ -112,9 +112,9 @@
     <string name="dashboard_status_paused">En pausa</string>
     <string name="dashboard_status_error">Error</string>
 
-    <string name="dashboard_idle_explanation">La grabación está detenida. Ahora mismo no se graba nada. Activa el interruptor para iniciar la grabación continua en segundo plano.</string>
+    <string name="dashboard_idle_explanation">No se está grabando nada. Activa el interruptor para empezar.</string>
     <string name="dashboard_recording_explanation">La grabación continúa en segundo plano. Cuando el búfer se llena, el audio más antiguo se sustituye automáticamente por el más reciente.</string>
-    <string name="dashboard_paused_explanation">La grabación está en pausa porque otra aplicación está usando el micrófono. Se reanudará automáticamente en cuanto el micrófono quede libre.</string>
+    <string name="dashboard_paused_explanation">Otra app usa el micrófono. La grabación seguirá cuando quede libre.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">No hay memoria suficiente para reservar el búfer de audio. Prueba a reducir la ventana de retención en Ajustes.</string>

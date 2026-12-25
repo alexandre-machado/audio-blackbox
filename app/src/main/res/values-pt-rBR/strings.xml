@@ -114,9 +114,9 @@
     <string name="dashboard_status_paused">Pausado</string>
     <string name="dashboard_status_error">Erro</string>
 
-    <string name="dashboard_idle_explanation">A gravação está parada. Nada está sendo gravado agora. Ative o interruptor para começar a gravação contínua em segundo plano.</string>
+    <string name="dashboard_idle_explanation">Nada está sendo gravado. Ative o interruptor para começar.</string>
     <string name="dashboard_recording_explanation">A gravação continua em segundo plano. Quando o buffer enche, o áudio mais antigo é substituído automaticamente pelo mais recente.</string>
-    <string name="dashboard_paused_explanation">Gravação pausada porque outro aplicativo está usando o microfone. A gravação será retomada automaticamente assim que o microfone ficar livre.</string>
+    <string name="dashboard_paused_explanation">Outro app usa o microfone. A gravação volta quando ele ficar livre.</string>
 
     <!-- Motivos de erro de captura (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Memória insuficiente para alocar o buffer de áudio. Tente reduzir a janela de retenção em Ajustes.</string>
