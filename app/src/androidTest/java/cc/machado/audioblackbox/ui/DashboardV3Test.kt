@@ -70,7 +70,7 @@ import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_TAPE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
-import cc.machado.audioblackbox.ui.dashboard.SIZING_SAMPLE_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.sizingPasses
 import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
@@ -307,18 +307,22 @@ class DashboardV3Test {
 
     /**
      * The mic level arrives many times a second while recording, so it must not make the dashboard
-     * compose and measure its sizing copies again. Fails if they come back on a level change.
+     * measure its sizing copies again. Fails if a level change sizes the dashboard once more.
      */
     @Test
     fun micLevelDoesNotMeasureTheInstrumentsAgain() {
         composeRule.mainClock.autoAdvance = false
         setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
-        for (level in listOf(0.2f, 0.62f, 0.4f)) {
-            composeRule.runOnIdle { state.value = fixture(CaptureState.Recording, 18, level = level) }
+        fun passesAfter(ui: DashboardUiState): Int {
+            composeRule.runOnIdle { state.value = ui }
             settle()
+            return composeRule.runOnIdle { sizingPasses }
         }
-        composeRule.onScreenTag(MEMORY_WELL_TEST_TAG).assertExists()
-        composeRule.onNode(hasTestTag(SIZING_SAMPLE_TEST_TAG), useUnmergedTree = true).assertDoesNotExist()
+        val paused = passesAfter(fixture(CaptureState.Paused, 18))
+        val recording = passesAfter(fixture(CaptureState.Recording, 18, level = 0.2f))
+        assertTrue("a new state must size the dashboard again", recording > paused)
+        assertEquals(recording, passesAfter(fixture(CaptureState.Recording, 18, level = 0.62f)))
+        assertEquals(recording, passesAfter(fixture(CaptureState.Recording, 19, level = 0.4f)))
     }
 
     /**

@@ -1,5 +1,6 @@
 package cc.machado.audioblackbox.ui.dashboard
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -459,6 +460,7 @@ private fun FitToHeight(
 
         var room = if (fitted.constraints == constraints) fitted.room else 0f
         if (enabled && fitted.constraints != constraints) {
+            sizingPasses++
             val tight = heightAt("tight", 0f)
             val full = heightAt("full", 1f)
             room = when {
@@ -479,6 +481,11 @@ private fun FitToHeight(
         layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
     }
 }
+
+/** How many times [FitToHeight] measured its samples. Read only by tests, on the UI thread. */
+@VisibleForTesting
+internal var sizingPasses = 0
+    private set
 
 /** Last answer of [FitToHeight]. Plain fields: only its own measure pass reads and writes them. */
 private class FittedRoom {
