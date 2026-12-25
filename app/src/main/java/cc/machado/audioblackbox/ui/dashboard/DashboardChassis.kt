@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import cc.machado.audioblackbox.ui.theme.ChassisPlate
+import cc.machado.audioblackbox.ui.theme.RIVET_ZONE
 import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
 /** Bounds of the mic VU well (also the REMOVE BEFORE FLIGHT tag's anchor). */
 const val VU_WELL_TEST_TAG = "dashboard_vu_well"
 const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
+const val CHASSIS_PLATE_TEST_TAG = "dashboard_chassis_plate"
 const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
@@ -144,11 +146,12 @@ internal fun EngineChassisCard(
     val explanation = stringResource(statusExplanationRes(status, uiState.bufferedMillis))
 
     ChassisPlate(
-        modifier = Modifier.semantics {
+        modifier = Modifier.testTag(CHASSIS_PLATE_TEST_TAG).semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        // The last well ends above the bottom rivets, as the first one starts below the top ones.
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = RIVET_ZONE + 4.dp),
     ) {
         // Spare height goes mostly to memory, the reading that matters most from a distance.
         SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
@@ -231,14 +234,12 @@ internal fun EngineChassisCard(
                         engineSwitch(Modifier)
                     }
                 }
-                Box {
-                    // Standby and recording reserve the longest of their texts, so pulling the tag or
-                    // turning the recorder off moves nothing. Paused and error texts are much longer and
-                    // take their own height.
-                    if (status is CaptureStatus.Idle || status is CaptureStatus.Recording) {
-                        for (text in STEADY_EXPLANATIONS) {
-                            Explanation(stringResource(text), Modifier.alpha(0f).clearAndSetSemantics {})
-                        }
+                Box(contentAlignment = Alignment.CenterStart) {
+                    // Every state reserves the longest of these texts, so no transition moves the
+                    // instruments. They fit two lines on a 360 dp phone; larger text may need more.
+                    // An error's own reason may be longer and then takes its own height.
+                    for (text in RESERVED_EXPLANATIONS) {
+                        Explanation(stringResource(text), Modifier.alpha(0f).clearAndSetSemantics {})
                     }
                     Explanation(explanation)
                 }
@@ -280,15 +281,16 @@ internal fun EngineChassisCard(
     }
 }
 
-/** The explanations of a recorder that is simply on, or off with its memory cleared. */
-private val STEADY_EXPLANATIONS = listOf(
+/** The explanation of every state except an error. Off with audio still in memory shows while turning off. */
+private val RESERVED_EXPLANATIONS = listOf(
     R.string.dashboard_switch_warning,
     R.string.dashboard_idle_empty_explanation,
+    R.string.dashboard_idle_explanation,
+    R.string.dashboard_paused_explanation,
 )
 
 @Composable
 private fun Explanation(text: String, modifier: Modifier = Modifier) {
-    // Tight lines: a four-line paused text must still leave memory whole above Save.
     Text(text, modifier, fontSize = 13.sp, lineHeight = 16.sp, color = TextSoft)
 }
 

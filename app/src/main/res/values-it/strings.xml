@@ -112,9 +112,9 @@
     <string name="dashboard_status_paused">In pausa</string>
     <string name="dashboard_status_error">Errore</string>
 
-    <string name="dashboard_idle_explanation">La registrazione è ferma. Al momento non viene registrato nulla. Attiva l\'interruttore per avviare la registrazione continua in background.</string>
+    <string name="dashboard_idle_explanation">Non si sta registrando nulla. Attiva l\'interruttore per iniziare.</string>
     <string name="dashboard_recording_explanation">La registrazione prosegue in background. Quando il buffer è pieno, l\'audio più vecchio viene sostituito automaticamente da quello più recente.</string>
-    <string name="dashboard_paused_explanation">La registrazione è in pausa perché un\'altra app sta usando il microfono. Riprenderà automaticamente non appena il microfono sarà libero.</string>
+    <string name="dashboard_paused_explanation">Un\'altra app usa il microfono. La registrazione riprenderà dopo.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Memoria del dispositivo insufficiente per allocare il buffer audio. Prova a ridurre la finestra di conservazione nelle Impostazioni.</string>

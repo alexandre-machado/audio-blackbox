@@ -94,12 +94,15 @@ class SaveAudioFormatColorsTest {
         rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
         // The popup's own window can present its last frame later than Compose goes idle: run
         // 51664526462 still captured the 40% frame after the 500ms above. Wait for the opaque
-        // fill, and on timeout go on, so the assertions below report the real pixels.
+        // fill, and on timeout go on, so the assertions below report the real pixels. On a loaded
+        // machine one capture takes seconds and 5s was not enough (run 51830365358). Each turn also
+        // draws a new frame, in case the last one was never presented.
         val inset = with(rule.density) { 4.dp.roundToPx() }
-        val deadline = android.os.SystemClock.uptimeMillis() + 5_000L
+        val deadline = android.os.SystemClock.uptimeMillis() + 30_000L
         while (android.os.SystemClock.uptimeMillis() < deadline) {
             val pixels = rule.onNodeWithTag("saveFormatPopup").captureToImage().toPixelMap()
             if (pixels[pixels.width / 2, inset].toArgb() == CockpitPanel.toArgb()) break
+            rule.mainClock.advanceTimeByFrame()
             android.os.SystemClock.sleep(50L)
         }
     }

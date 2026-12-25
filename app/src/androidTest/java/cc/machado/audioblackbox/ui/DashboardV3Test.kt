@@ -58,6 +58,7 @@ import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ExportFailureReason
 import cc.machado.audioblackbox.export.ForwardRecordingFailureReason
+import cc.machado.audioblackbox.ui.dashboard.CHASSIS_PLATE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.DashboardScreen
 import cc.machado.audioblackbox.ui.dashboard.DashboardUiState
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
@@ -79,9 +80,11 @@ import cc.machado.audioblackbox.ui.dashboard.SUCCESS_LIVE_REGION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SUCCESS_NOTICE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.dashboard.VU_WELL_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.statusExplanationRes
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.CautionAmber
+import cc.machado.audioblackbox.ui.theme.RIVET_ZONE
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import java.util.Locale
 import kotlin.math.absoluteValue
@@ -143,6 +146,7 @@ class DashboardV3Test {
         save: SaveUiState = SaveUiState.Idle,
         forward: ForwardRecordingUiState = ForwardRecordingUiState.Idle,
         level: Float = 0f,
+        pending: Boolean = false,
     ): DashboardUiState = DashboardViewModel.mapUiState(
         captureState = capture,
         bufferedMillis = bufferedMinutes * 60_000L,
@@ -150,6 +154,7 @@ class DashboardV3Test {
         saveState = save,
         forwardRecordingState = forward,
         inputLevel = level,
+        enginePending = pending,
     )
 
     /** Scale [setPhone] applied to fit the phone on the device; root dp / this = the phone's own dp. */
@@ -294,8 +299,12 @@ class DashboardV3Test {
                     val case = "$width x $height / $scale / $language / $name"
                     if (memory.bottom > bottom) failures += "$case: cut, ${memory.bottom} > $bottom"
                     // Spare height belongs to the instruments, on short and tall phones alike.
-                    val hole = (bottom - memory.bottom) / deviceFit
-                    if (hole > 24.dp) failures += "$case: hole of $hole above Save"
+                    val plate = composeRule.onScreenTag(CHASSIS_PLATE_TEST_TAG).getUnclippedBoundsInRoot()
+                    val hole = (bottom - plate.bottom) / deviceFit
+                    if ((plate.bottom - memory.bottom) / deviceFit < RIVET_ZONE) failures += "$case: memory reaches the rivets"
+                    // An error's own reason can be long; there only the memory well must stay whole.
+                    if (hole < 0.dp && name != "error") failures += "$case: panel edge cut by ${-hole}"
+                    if (hole > 16.dp) failures += "$case: hole of $hole above Save"
                 }
             }
         }
@@ -303,19 +312,24 @@ class DashboardV3Test {
     }
 
     /**
-     * Turning the recorder on, sound arriving and memory filling must not move or resize any
-     * instrument, in the languages with the longest labels too. Fails if one of them does.
+     * Turning the recorder on or off, another app taking the microphone, sound arriving and memory
+     * filling must not move or resize any instrument, in the languages with the longest labels too.
+     * At normal text size the status text also fits its two lines. Fails if one of them does not.
      */
     @Test
-    fun recordingAndSoundMoveNothing() {
+    fun transitionsMoveNothing() {
         composeRule.mainClock.autoAdvance = false
         setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
         val tags = listOf(STATUS_WELL_TEST_TAG, VU_WELL_TEST_TAG, MEMORY_WELL_TEST_TAG, MEMORY_TIME_TEST_TAG, MEMORY_TAPE_TEST_TAG)
         val states = listOf(
             "standby" to fixture(CaptureState.Idle, 0),
+            "starting" to fixture(CaptureState.Idle, 0, pending = true),
             "silence" to fixture(CaptureState.Recording, 0, level = 0f),
             "sound" to fixture(CaptureState.Recording, 0, level = 0.62f),
             "later" to fixture(CaptureState.Recording, 18, level = 0.4f),
+            "paused" to fixture(CaptureState.Paused, 18),
+            "stopping" to fixture(CaptureState.Recording, 18, level = 0.4f, pending = true),
+            "off, memory not cleared yet" to fixture(CaptureState.Idle, 18),
         )
         val failures = mutableListOf<String>()
         for (scale in listOf(1f, 1.15f, 1.3f)) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
@@ -326,6 +340,11 @@ class DashboardV3Test {
                     state.value = ui
                 }
                 settle()
+                if (scale == 1f) {
+                    val text = str(statusExplanationRes(ui.captureStatus, ui.bufferedMillis))
+                    val lines = composeRule.onNodeWithText(text, useUnmergedTree = true).textLayout().lineCount
+                    if (lines > 2) failures += "$language $name: $lines lines: $text"
+                }
                 name to tags.associateWith { composeRule.onScreenTag(it).getUnclippedBoundsInRoot() }
             }
             for ((name, now) in bounds.drop(1)) for (tag in tags) {
@@ -334,7 +353,7 @@ class DashboardV3Test {
                 }
             }
         }
-        assertTrue("${failures.size} moves:\n" + failures.joinToString("\n"), failures.isEmpty())
+        assertTrue("${failures.size} failures:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     /**
