@@ -14,6 +14,7 @@ function pageMeta(t, slug) {
 export function landingHead({t,page,languages}) {
 const slug = page.slug ?? '';
 const meta = pageMeta(t, slug);
+const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
 const breadcrumb = meta.crumbs.length ? `<script type="application/ld+json">${json({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{name: t.home_label, slug: ''}, ...meta.crumbs].map((c, i) => ({'@type': 'ListItem', position: i + 1, name: stripHtml(c.name), item: absolute(pagePath(page, c.slug))}))})}</script>` : '';
 const isHome = slug === '', isFaq = slug === 'faq';
 // One approved 1200x630 share image per language; English keeps the unsuffixed file.
@@ -57,6 +58,7 @@ return `<meta charset="UTF-8">
 
   ${isHome ? `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Audio Blackbox","url":"https://audioblackbox.machado.cc/"}</script>` : ''}
   ${breadcrumb}
+  ${useCase ? `<script type="application/ld+json">${json({'@context': 'https://schema.org', '@type': 'WebPage', name: meta.title, description: meta.description, url: absolute(page.url), inLanguage: page.lang, about: {'@type': 'MobileApplication', name: 'Audio Blackbox', description: t.usecase_app_line, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android 10+', isAccessibleForFree: true, installUrl: 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox', url: 'https://audioblackbox.machado.cc/', offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}}})}</script>` : ''}
   ${isHome ? `<!-- Structured Data: MobileApplication (a schema.org subtype of SoftwareApplication) -->
   <script type="application/ld+json">
 {

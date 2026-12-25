@@ -188,7 +188,7 @@ home_specs_desc: "L'app réserve sa mémoire avant de commencer à enregistrer :
 page_pro_desc: Utilisation gratuite, avec un déblocage Pro facultatif en achat unique. Ce qui est gratuit et ce que Pro ajoute.
 page_faq_desc: "Réponses sur la mémoire, la confidentialité, la batterie, les formats, la licence et les lois sur l'enregistrement."
 page_download_desc: Gratuit sur Google Play pour Android 10 et versions ultérieures. Open source.
-page_musicians_desc: Comment les musiciens et auteurs-compositeurs utilisent Audio Blackbox pour garder un riff ou une mélodie après l'avoir joué.
+page_musicians_desc: "Enregistreur rétroactif pour musiciens sur Android. Jouez d'abord, puis sauvegardez le riff ou la mélodie des dernières minutes. Open source et gratuit."
 breadcrumb_label: Fil d'Ariane
 home_label: Accueil
 pro_title: Utilisation gratuite, avec un déblocage Pro facultatif
@@ -230,7 +230,7 @@ mus_short_captions:
   - un riff sauvegardé après avoir été joué
 
 # Journalists & Interviews use-case page (#529).
-page_journalists_desc: "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal."
+page_journalists_desc: "Enregistreur vocal rétroactif pour journalistes sur Android. Gardez les dernières minutes en mémoire et sauvegardez ce qui s'est dit avant ou après l'interview."
 jour_title: "Audio Blackbox pour les journalistes et les interviews"
 jour_lead: "La meilleure citation arrive souvent avant le début de l'interview, ou juste après que vous avez rangé l'enregistreur. Audio Blackbox garde les dernières minutes uniquement dans la mémoire du téléphone : vous touchez Sauver et vous gardez ce qui a été dit, même sans avoir appuyé sur enregistrer."
 jour_idea_title: "La bonne phrase arrive quand personne n'enregistre"
@@ -254,3 +254,26 @@ jour_good:
   - "L'app ne transcrit pas. Réécoutez le fichier avant de publier une citation."
   - "Enregistrer d'autres personnes peut nécessiter leur consentement, même pour une simple copie de secours. Demandez d'abord et vérifiez les lois locales sur l'enregistrement."
 jour_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont stockés sur votre téléphone et vous seul décidez de les partager ou non."
+
+# Search titles, app line and visible questions of the use-case pages.
+page_journalists_title: "Gardez la citation non enregistrée"
+page_musicians_title: "Gardez le riff non enregistré"
+usecase_app_line: "Audio Blackbox est un enregistreur vocal rétroactif open source pour Android 10 et versions ultérieures."
+usecase_get: "À installer gratuitement depuis Google Play"
+usecase_faq_title: "Questions fréquentes"
+usecase_more_title: "Voir aussi"
+usecase_all: "Tous les cas d'usage"
+jour_faq:
+  - q: "Comment récupérer une citation que j'ai oublié d'enregistrer ?"
+    a: "Si Audio Blackbox était déjà activé, touchez Sauver : les dernières minutes gardées en mémoire deviennent un fichier audio, même si vous n'avez jamais appuyé sur enregistrer. S'il n'était pas activé, cet audio ne peut pas être récupéré."
+  - q: "Quelle app Android enregistre ce qui a été dit avant d'appuyer sur enregistrer ?"
+    a: "Audio Blackbox le fait. L'app garde au moins les 5 dernières minutes en mémoire, et vous pouvez augmenter cette durée par paliers de 5 minutes jusqu'à la limite de votre téléphone pour la qualité choisie. Touchez Sauver pour les garder, ou Direct pour les garder et continuer d'enregistrer."
+  - q: "Fonctionne-t-il écran éteint et sans internet ?"
+    a: "Oui. L'enregistrement et la sauvegarde fonctionnent hors ligne, et l'enregistrement continue écran éteint. Une notification reste visible en permanence."
+mus_faq:
+  - q: "Comment garder un riff que je viens de jouer sans l'enregistrer ?"
+    a: "Si Audio Blackbox était déjà activé, touchez Sauver : les dernières minutes gardées en mémoire deviennent un fichier audio. S'il n'était pas activé, cet audio ne peut pas être récupéré."
+  - q: "Peut-il enregistrer en stéréo ?"
+    a: "Oui. Le préréglage Haute fidélité enregistre à 44,1 kHz en stéréo. Il utilise plus de mémoire par minute : le même téléphone garde donc une fenêtre plus courte."
+  - q: "Fonctionne-t-il écran éteint et sans internet ?"
+    a: "Oui. L'enregistrement et la sauvegarde fonctionnent hors ligne, et l'enregistrement continue écran éteint. Une notification reste visible en permanence."

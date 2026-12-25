@@ -94,6 +94,20 @@ function shortSlot(ctx) {
         </li></ul>${script}`;
 }
 
+// What every use-case page says besides its own story: what the app is (with the install link), a few visible questions, and links to the sibling pages.
+const appLine = ({t}) => `<p class="note">${t.usecase_app_line} <a class="text-link" href="${PLAY}" target="_blank" rel="noopener noreferrer">${t.usecase_get}</a></p>`;
+const useCaseEnd = ({t, page}, slug, faq) => `<section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.usecase_faq_title}</h2>
+        <div>
+          ${faq.map(f => `<div class="faq-item"><h3>${escape(f.q)}</h3><p>${escape(f.a)}</p></div>`).join('\n          ')}
+          <p class="note">${t.usecase_more_title}: ${USE_CASE_PAGES.filter(p => p.slug !== slug).map(p => `<a class="text-link" href="${url(page, p.slug)}">${t.usecases[p.index].title}</a>`).join(' · ')} · <a class="text-link" href="${url(page, 'use-cases')}">${t.usecase_all}</a></p>
+        </div>
+      </div>
+    </div>
+  </section>`;
+
 const bodies = {
   'how-it-works': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
 
@@ -131,7 +145,7 @@ const bodies = {
   </section>
   ${cta(t)}`; },
 
-  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts">${shortSlot(ctx)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `<p class="privacy-line">${t.mus_privacy}</p>`})}
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts">${shortSlot(ctx)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `${appLine(ctx)}<p class="privacy-line">${t.mus_privacy}</p>`})}
 
   <section>
     <div class="container">
@@ -167,9 +181,10 @@ const bodies = {
       </div>
     </div>
   </section>
+  ${useCaseEnd(ctx, MUSICIANS_SLUG, t.mus_faq)}
   ${cta(t)}`; },
 
-  [JOURNALISTS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[1].title}], label: t.usecases[1].title, title: t.jour_title, lead: t.jour_lead, aside: `<div class="head-aside"><div class="phone phone-small">${shot(page.lang.toLowerCase(), 'dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 200px, 240px'})}</div></div>`, prose: `<p class="privacy-line">${t.jour_privacy}</p>`})}
+  [JOURNALISTS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[1].title}], label: t.usecases[1].title, title: t.jour_title, lead: t.jour_lead, aside: `<div class="head-aside"><div class="phone phone-small">${shot(page.lang.toLowerCase(), 'dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 200px, 240px'})}</div></div>`, prose: `${appLine(ctx)}<p class="privacy-line">${t.jour_privacy}</p>`})}
 
   <section>
     <div class="container">
@@ -213,6 +228,7 @@ const bodies = {
       </div>
     </div>
   </section>
+  ${useCaseEnd(ctx, JOURNALISTS_SLUG, t.jour_faq)}
   ${cta(t)}`; },
 
   'features': ctx => { const {t, page} = ctx; const lang = page.lang.toLowerCase(); const S = (name, alt, options) => shot(lang, name, alt, options); return `${pageHead(ctx, {crumbs: [{name: t.nav_features}], label: t.features_tag, title: t.features_title, lead: t.features_intro})}

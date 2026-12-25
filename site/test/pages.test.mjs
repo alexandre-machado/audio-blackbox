@@ -161,12 +161,12 @@ test('the ab_lang selector script is on every generated page and detection stays
 });
 
 // --- Structured data -------------------------------------------------------------------------------------------
-test('JSON-LD only where meaningful: FAQPage only on /faq/, MobileApplication and WebSite only on the home, a breadcrumb on inner pages', () => {
+test('JSON-LD only where meaningful: FAQPage only on /faq/, WebSite only on the home, MobileApplication on the home and use-case pages, a breadcrumb on inner pages', () => {
   // Oracle: FAQ markup left on the home (where no FAQ is visible any more) or missing from /faq/ fails.
   for (const p of everyPage) {
     const types = metadata(read(p.path)).jsonLdTypes;
     assert.equal(types.includes('FAQPage'), p.slug === 'faq/', `${p.path}: FAQPage`);
-    assert.equal(types.includes('MobileApplication'), p.slug === '', `${p.path}: MobileApplication`);
+    assert.equal(types.includes('MobileApplication'), p.slug === '' || /^use-cases\/./.test(p.slug), `${p.path}: MobileApplication`);
     assert.equal(types.includes('WebSite'), p.slug === '', `${p.path}: WebSite`);
     assert.equal(types.includes('BreadcrumbList'), p.slug !== '', `${p.path}: BreadcrumbList`);
   }
@@ -339,10 +339,29 @@ test('journalists page: all copy is rendered, no YouTube player, and the button 
     assert.ok(t.jour_steps[3].includes(`<strong>${label('dashboard_panel_live_label')}</strong>`), `${lang}: Live`);
   }
 });
+test('use-case pages are self-contained for search and answer engines: intent title, app line, visible questions, app data, sibling link', () => {
+  // Oracle: a page that never says what the app is, hides the questions from the visible text, or drops the link to the other use case fails.
+  for (const [lang, prefix] of locales) {
+    const t = data(lang);
+    for (const [slug, key, sibling] of [['journalists', 'jour', 'musicians'], ['musicians', 'mus', 'journalists']]) {
+      const html = read(`${prefix}use-cases/${slug}/`), text = decode(html), m = metadata(html);
+      const title = decode(html.match(/<title>([^<]*)/)[1]);
+      assert.equal(title, `${t[`page_${slug}_title`]} | Audio Blackbox`, lang);
+      assert.ok(title.length <= 65 && decode(m.description).length <= 165, `${lang}/${slug}: snippet length`);
+      assert.ok(/Android/.test(decode(m.description)), `${lang}/${slug}: platform in the description`);
+      assert.ok(html.includes(t.usecase_app_line) && html.includes(`>${t.usecase_get}</a>`), `${lang}/${slug}: app line`);
+      for (const f of t[`${key}_faq`]) assert.ok(text.includes(f.q) && text.includes(f.a), `${lang}/${slug}: ${f.q}`);
+      assert.ok(html.includes(`href="/${prefix}use-cases/${sibling}/"`), `${lang}/${slug}: sibling`);
+      const web = m.jsonLd.find(d => d['@type'] === 'WebPage');
+      assert.equal(web.about.installUrl, 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox');
+      assert.equal(web.url, `${origin}/${prefix}use-cases/${slug}/`);
+    }
+  }
+});
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

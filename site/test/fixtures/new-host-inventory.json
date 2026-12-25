@@ -3936,12 +3936,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ],
-      "title": "Audio Blackbox für Journalisten und Interviews",
+      "title": "Verpasstes Zitat nachträglich speichern | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel.",
+      "description": "Rückwirkender Sprachrekorder für Journalisten auf Android. Halte die letzten Minuten im Speicher und sichere, was vor oder nach dem Interview gesagt wurde.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -3967,6 +3970,29 @@
               "item": "https://audioblackbox.machado.cc/de/use-cases/journalists/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Verpasstes Zitat nachträglich speichern | Audio Blackbox",
+          "description": "Rückwirkender Sprachrekorder für Journalisten auf Android. Halte die letzten Minuten im Speicher und sichere, was vor oder nach dem Interview gesagt wurde.",
+          "url": "https://audioblackbox.machado.cc/de/use-cases/journalists/",
+          "inLanguage": "de",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox ist ein rückwirkender Open-Source-Sprachrekorder für Android 10 und neuer.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -3976,7 +4002,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel."
+          "content": "Rückwirkender Sprachrekorder für Journalisten auf Android. Halte die letzten Minuten im Speicher und sichere, was vor oder nach dem Interview gesagt wurde."
         },
         {
           "name": "twitter:image",
@@ -3984,11 +4010,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox für Journalisten und Interviews"
+          "content": "Verpasstes Zitat nachträglich speichern | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Wie Journalisten Audio Blackbox nutzen, um ein Zitat zu behalten, das vor oder nach der Hauptaufnahme fiel."
+          "content": "Rückwirkender Sprachrekorder für Journalisten auf Android. Halte die letzten Minuten im Speicher und sichere, was vor oder nach dem Interview gesagt wurde."
         },
         {
           "property": "og:image:alt",
@@ -4036,7 +4062,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox für Journalisten und Interviews"
+          "content": "Verpasstes Zitat nachträglich speichern | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -4081,12 +4107,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/musicians/"
         }
       ],
-      "title": "Audio Blackbox für Musiker und Songwriter",
+      "title": "Verpasstes Riff nachträglich speichern | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Wie Musiker und Songwriter Audio Blackbox nutzen, um ein Riff oder eine Melodie nach dem Spielen zu behalten.",
+      "description": "Rückwirkender Rekorder für Musiker auf Android. Erst spielen, dann das Riff oder die Melodie der letzten Minuten speichern. Open Source und kostenlos.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -4112,6 +4141,29 @@
               "item": "https://audioblackbox.machado.cc/de/use-cases/musicians/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Verpasstes Riff nachträglich speichern | Audio Blackbox",
+          "description": "Rückwirkender Rekorder für Musiker auf Android. Erst spielen, dann das Riff oder die Melodie der letzten Minuten speichern. Open Source und kostenlos.",
+          "url": "https://audioblackbox.machado.cc/de/use-cases/musicians/",
+          "inLanguage": "de",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox ist ein rückwirkender Open-Source-Sprachrekorder für Android 10 und neuer.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -4121,7 +4173,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Wie Musiker und Songwriter Audio Blackbox nutzen, um ein Riff oder eine Melodie nach dem Spielen zu behalten."
+          "content": "Rückwirkender Rekorder für Musiker auf Android. Erst spielen, dann das Riff oder die Melodie der letzten Minuten speichern. Open Source und kostenlos."
         },
         {
           "name": "twitter:image",
@@ -4129,11 +4181,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox für Musiker und Songwriter"
+          "content": "Verpasstes Riff nachträglich speichern | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Wie Musiker und Songwriter Audio Blackbox nutzen, um ein Riff oder eine Melodie nach dem Spielen zu behalten."
+          "content": "Rückwirkender Rekorder für Musiker auf Android. Erst spielen, dann das Riff oder die Melodie der letzten Minuten speichern. Open Source und kostenlos."
         },
         {
           "property": "og:image:alt",
@@ -4181,7 +4233,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox für Musiker und Songwriter"
+          "content": "Verpasstes Riff nachträglich speichern | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -4197,9 +4249,9 @@
       "url": "https://audioblackbox.machado.cc/design/",
       "canonical": "https://audioblackbox.machado.cc/design/",
       "hreflang": [],
-      "title": "Audio Blackbox — Avionics Design System & Living UI Model",
+      "title": "Audio Blackbox design system and interactive app model",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Interactive living design prototype and Material 3 design system for Audio Blackbox based on US Aviation and Cockpit Avionics standards.",
+      "description": "Try the interactive model of Audio Blackbox, the open-source Android app that saves the last minutes of audio, and see its cockpit-style design system.",
       "jsonLdTypes": [],
       "jsonLd": [],
       "social": [
@@ -4209,7 +4261,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Interactive living design prototype and Material 3 design system for Audio Blackbox based on US Aviation and Cockpit Avionics standards."
+          "content": "Try the interactive model of Audio Blackbox, the open-source Android app that saves the last minutes of audio, and see its cockpit-style design system."
         },
         {
           "name": "twitter:image",
@@ -4217,15 +4269,15 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox — Avionics Design System & Living UI Model"
+          "content": "Audio Blackbox design system and interactive app model"
         },
         {
           "property": "og:description",
-          "content": "Interactive living design prototype and Material 3 design system for Audio Blackbox based on US Aviation and Cockpit Avionics standards."
+          "content": "Try the interactive model of Audio Blackbox, the open-source Android app that saves the last minutes of audio, and see its cockpit-style design system."
         },
         {
           "property": "og:image:alt",
-          "content": "Audio Blackbox — Avionics Design System & Living UI Model"
+          "content": "Audio Blackbox design system and interactive app model"
         },
         {
           "property": "og:image:height",
@@ -4249,7 +4301,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox — Avionics Design System & Living UI Model"
+          "content": "Audio Blackbox design system and interactive app model"
         },
         {
           "property": "og:type",
@@ -5724,12 +5776,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ],
-      "title": "Audio Blackbox para periodistas y entrevistas",
+      "title": "Guarda la cita que olvidaste grabar | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal.",
+      "description": "Grabadora de voz retroactiva para periodistas en Android. Mantén los últimos minutos en la memoria y guarda lo que se dijo antes o después de la entrevista.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -5755,6 +5810,29 @@
               "item": "https://audioblackbox.machado.cc/es/use-cases/journalists/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Guarda la cita que olvidaste grabar | Audio Blackbox",
+          "description": "Grabadora de voz retroactiva para periodistas en Android. Mantén los últimos minutos en la memoria y guarda lo que se dijo antes o después de la entrevista.",
+          "url": "https://audioblackbox.machado.cc/es/use-cases/journalists/",
+          "inLanguage": "es",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox es una grabadora de voz retroactiva de código abierto para Android 10 o posterior.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -5764,7 +5842,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal."
+          "content": "Grabadora de voz retroactiva para periodistas en Android. Mantén los últimos minutos en la memoria y guarda lo que se dijo antes o después de la entrevista."
         },
         {
           "name": "twitter:image",
@@ -5772,11 +5850,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox para periodistas y entrevistas"
+          "content": "Guarda la cita que olvidaste grabar | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Cómo usan Audio Blackbox los periodistas para conservar una declaración dicha antes o después de la grabación principal."
+          "content": "Grabadora de voz retroactiva para periodistas en Android. Mantén los últimos minutos en la memoria y guarda lo que se dijo antes o después de la entrevista."
         },
         {
           "property": "og:image:alt",
@@ -5824,7 +5902,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox para periodistas y entrevistas"
+          "content": "Guarda la cita que olvidaste grabar | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -5869,12 +5947,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/musicians/"
         }
       ],
-      "title": "Audio Blackbox para músicos y compositores",
+      "title": "Guarda el riff que olvidaste grabar | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Cómo usan Audio Blackbox músicos y compositores para conservar un riff o una melodía después de tocarlos.",
+      "description": "Grabadora retroactiva para músicos en Android. Toca primero y guarda después el riff o la melodía de los últimos minutos. Código abierto y gratis.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -5900,6 +5981,29 @@
               "item": "https://audioblackbox.machado.cc/es/use-cases/musicians/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Guarda el riff que olvidaste grabar | Audio Blackbox",
+          "description": "Grabadora retroactiva para músicos en Android. Toca primero y guarda después el riff o la melodía de los últimos minutos. Código abierto y gratis.",
+          "url": "https://audioblackbox.machado.cc/es/use-cases/musicians/",
+          "inLanguage": "es",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox es una grabadora de voz retroactiva de código abierto para Android 10 o posterior.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -5909,7 +6013,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Cómo usan Audio Blackbox músicos y compositores para conservar un riff o una melodía después de tocarlos."
+          "content": "Grabadora retroactiva para músicos en Android. Toca primero y guarda después el riff o la melodía de los últimos minutos. Código abierto y gratis."
         },
         {
           "name": "twitter:image",
@@ -5917,11 +6021,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox para músicos y compositores"
+          "content": "Guarda el riff que olvidaste grabar | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Cómo usan Audio Blackbox músicos y compositores para conservar un riff o una melodía después de tocarlos."
+          "content": "Grabadora retroactiva para músicos en Android. Toca primero y guarda después el riff o la melodía de los últimos minutos. Código abierto y gratis."
         },
         {
           "property": "og:image:alt",
@@ -5969,7 +6073,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox para músicos y compositores"
+          "content": "Guarda el riff que olvidaste grabar | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -7929,12 +8033,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ],
-      "title": "Audio Blackbox pour les journalistes et les interviews",
+      "title": "Gardez la citation non enregistrée | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal.",
+      "description": "Enregistreur vocal rétroactif pour journalistes sur Android. Gardez les dernières minutes en mémoire et sauvegardez ce qui s'est dit avant ou après l'interview.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -7960,6 +8067,29 @@
               "item": "https://audioblackbox.machado.cc/fr/use-cases/journalists/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Gardez la citation non enregistrée | Audio Blackbox",
+          "description": "Enregistreur vocal rétroactif pour journalistes sur Android. Gardez les dernières minutes en mémoire et sauvegardez ce qui s'est dit avant ou après l'interview.",
+          "url": "https://audioblackbox.machado.cc/fr/use-cases/journalists/",
+          "inLanguage": "fr",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox est un enregistreur vocal rétroactif open source pour Android 10 et versions ultérieures.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -7969,7 +8099,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal."
+          "content": "Enregistreur vocal rétroactif pour journalistes sur Android. Gardez les dernières minutes en mémoire et sauvegardez ce qui s'est dit avant ou après l'interview."
         },
         {
           "name": "twitter:image",
@@ -7977,11 +8107,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox pour les journalistes et les interviews"
+          "content": "Gardez la citation non enregistrée | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Comment les journalistes utilisent Audio Blackbox pour garder une citation prononcée avant ou après l'enregistrement principal."
+          "content": "Enregistreur vocal rétroactif pour journalistes sur Android. Gardez les dernières minutes en mémoire et sauvegardez ce qui s'est dit avant ou après l'interview."
         },
         {
           "property": "og:image:alt",
@@ -8029,7 +8159,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox pour les journalistes et les interviews"
+          "content": "Gardez la citation non enregistrée | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -8074,12 +8204,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/musicians/"
         }
       ],
-      "title": "Audio Blackbox pour les musiciens et auteurs-compositeurs",
+      "title": "Gardez le riff non enregistré | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Comment les musiciens et auteurs-compositeurs utilisent Audio Blackbox pour garder un riff ou une mélodie après l'avoir joué.",
+      "description": "Enregistreur rétroactif pour musiciens sur Android. Jouez d'abord, puis sauvegardez le riff ou la mélodie des dernières minutes. Open source et gratuit.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -8105,6 +8238,29 @@
               "item": "https://audioblackbox.machado.cc/fr/use-cases/musicians/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Gardez le riff non enregistré | Audio Blackbox",
+          "description": "Enregistreur rétroactif pour musiciens sur Android. Jouez d'abord, puis sauvegardez le riff ou la mélodie des dernières minutes. Open source et gratuit.",
+          "url": "https://audioblackbox.machado.cc/fr/use-cases/musicians/",
+          "inLanguage": "fr",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox est un enregistreur vocal rétroactif open source pour Android 10 et versions ultérieures.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -8114,7 +8270,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Comment les musiciens et auteurs-compositeurs utilisent Audio Blackbox pour garder un riff ou une mélodie après l'avoir joué."
+          "content": "Enregistreur rétroactif pour musiciens sur Android. Jouez d'abord, puis sauvegardez le riff ou la mélodie des dernières minutes. Open source et gratuit."
         },
         {
           "name": "twitter:image",
@@ -8122,11 +8278,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox pour les musiciens et auteurs-compositeurs"
+          "content": "Gardez le riff non enregistré | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Comment les musiciens et auteurs-compositeurs utilisent Audio Blackbox pour garder un riff ou une mélodie après l'avoir joué."
+          "content": "Enregistreur rétroactif pour musiciens sur Android. Jouez d'abord, puis sauvegardez le riff ou la mélodie des dernières minutes. Open source et gratuit."
         },
         {
           "property": "og:image:alt",
@@ -8174,7 +8330,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox pour les musiciens et auteurs-compositeurs"
+          "content": "Gardez le riff non enregistré | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -9649,12 +9805,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ],
-      "title": "Audio Blackbox per giornalisti e interviste",
+      "title": "Salva la frase che non hai registrato | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale.",
+      "description": "Registratore vocale retroattivo per giornalisti su Android. Tieni gli ultimi minuti in memoria e salva ciò che è stato detto prima o dopo l'intervista.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -9680,6 +9839,29 @@
               "item": "https://audioblackbox.machado.cc/it/use-cases/journalists/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Salva la frase che non hai registrato | Audio Blackbox",
+          "description": "Registratore vocale retroattivo per giornalisti su Android. Tieni gli ultimi minuti in memoria e salva ciò che è stato detto prima o dopo l'intervista.",
+          "url": "https://audioblackbox.machado.cc/it/use-cases/journalists/",
+          "inLanguage": "it",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox è un registratore vocale retroattivo open source per Android 10 e versioni successive.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -9689,7 +9871,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale."
+          "content": "Registratore vocale retroattivo per giornalisti su Android. Tieni gli ultimi minuti in memoria e salva ciò che è stato detto prima o dopo l'intervista."
         },
         {
           "name": "twitter:image",
@@ -9697,11 +9879,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox per giornalisti e interviste"
+          "content": "Salva la frase che non hai registrato | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale."
+          "content": "Registratore vocale retroattivo per giornalisti su Android. Tieni gli ultimi minuti in memoria e salva ciò che è stato detto prima o dopo l'intervista."
         },
         {
           "property": "og:image:alt",
@@ -9749,7 +9931,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox per giornalisti e interviste"
+          "content": "Salva la frase che non hai registrato | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -9794,12 +9976,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/musicians/"
         }
       ],
-      "title": "Audio Blackbox per musicisti e autori",
+      "title": "Salva il riff che non hai registrato | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Come musicisti e autori usano Audio Blackbox per conservare un riff o una melodia dopo averli suonati.",
+      "description": "Registratore retroattivo per musicisti su Android. Prima suoni, poi salvi il riff o la melodia degli ultimi minuti. Open source e gratuito.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -9825,6 +10010,29 @@
               "item": "https://audioblackbox.machado.cc/it/use-cases/musicians/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Salva il riff che non hai registrato | Audio Blackbox",
+          "description": "Registratore retroattivo per musicisti su Android. Prima suoni, poi salvi il riff o la melodia degli ultimi minuti. Open source e gratuito.",
+          "url": "https://audioblackbox.machado.cc/it/use-cases/musicians/",
+          "inLanguage": "it",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox è un registratore vocale retroattivo open source per Android 10 e versioni successive.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -9834,7 +10042,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Come musicisti e autori usano Audio Blackbox per conservare un riff o una melodia dopo averli suonati."
+          "content": "Registratore retroattivo per musicisti su Android. Prima suoni, poi salvi il riff o la melodia degli ultimi minuti. Open source e gratuito."
         },
         {
           "name": "twitter:image",
@@ -9842,11 +10050,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox per musicisti e autori"
+          "content": "Salva il riff che non hai registrato | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Come musicisti e autori usano Audio Blackbox per conservare un riff o una melodia dopo averli suonati."
+          "content": "Registratore retroattivo per musicisti su Android. Prima suoni, poi salvi il riff o la melodia degli ultimi minuti. Open source e gratuito."
         },
         {
           "property": "og:image:alt",
@@ -9894,7 +10102,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox per musicisti e autori"
+          "content": "Salva il riff che non hai registrato | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -11369,12 +11577,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ],
-      "title": "Audio Blackbox para jornalistas e entrevistas",
+      "title": "Salve a declaração que esqueceu de gravar | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal.",
+      "description": "Gravador de voz retroativo para jornalistas no Android. Guarde os últimos minutos na memória e salve o que foi dito antes ou depois da entrevista.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -11400,6 +11611,29 @@
               "item": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Salve a declaração que esqueceu de gravar | Audio Blackbox",
+          "description": "Gravador de voz retroativo para jornalistas no Android. Guarde os últimos minutos na memória e salve o que foi dito antes ou depois da entrevista.",
+          "url": "https://audioblackbox.machado.cc/pt-br/use-cases/journalists/",
+          "inLanguage": "pt-BR",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "O Audio Blackbox é um gravador de voz retroativo de código aberto para Android 10 ou mais recente.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -11409,7 +11643,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal."
+          "content": "Gravador de voz retroativo para jornalistas no Android. Guarde os últimos minutos na memória e salve o que foi dito antes ou depois da entrevista."
         },
         {
           "name": "twitter:image",
@@ -11417,11 +11651,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox para jornalistas e entrevistas"
+          "content": "Salve a declaração que esqueceu de gravar | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal."
+          "content": "Gravador de voz retroativo para jornalistas no Android. Guarde os últimos minutos na memória e salve o que foi dito antes ou depois da entrevista."
         },
         {
           "property": "og:image:alt",
@@ -11469,7 +11703,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox para jornalistas e entrevistas"
+          "content": "Salve a declaração que esqueceu de gravar | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -11514,12 +11748,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/musicians/"
         }
       ],
-      "title": "Audio Blackbox para músicos e compositores",
+      "title": "Salve o riff que esqueceu de gravar | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Como músicos e compositores usam o Audio Blackbox para guardar um riff ou uma melodia depois de tocá-los.",
+      "description": "Gravador retroativo para músicos no Android. Toque primeiro e depois salve o riff ou a melodia dos últimos minutos. Código aberto e grátis para instalar.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -11545,6 +11782,29 @@
               "item": "https://audioblackbox.machado.cc/pt-br/use-cases/musicians/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Salve o riff que esqueceu de gravar | Audio Blackbox",
+          "description": "Gravador retroativo para músicos no Android. Toque primeiro e depois salve o riff ou a melodia dos últimos minutos. Código aberto e grátis para instalar.",
+          "url": "https://audioblackbox.machado.cc/pt-br/use-cases/musicians/",
+          "inLanguage": "pt-BR",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "O Audio Blackbox é um gravador de voz retroativo de código aberto para Android 10 ou mais recente.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -11554,7 +11814,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Como músicos e compositores usam o Audio Blackbox para guardar um riff ou uma melodia depois de tocá-los."
+          "content": "Gravador retroativo para músicos no Android. Toque primeiro e depois salve o riff ou a melodia dos últimos minutos. Código aberto e grátis para instalar."
         },
         {
           "name": "twitter:image",
@@ -11562,11 +11822,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox para músicos e compositores"
+          "content": "Salve o riff que esqueceu de gravar | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "Como músicos e compositores usam o Audio Blackbox para guardar um riff ou uma melodia depois de tocá-los."
+          "content": "Gravador retroativo para músicos no Android. Toque primeiro e depois salve o riff ou a melodia dos últimos minutos. Código aberto e grátis para instalar."
         },
         {
           "property": "og:image:alt",
@@ -11614,7 +11874,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox para músicos e compositores"
+          "content": "Salve o riff que esqueceu de gravar | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -12073,12 +12333,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/journalists/"
         }
       ],
-      "title": "Audio Blackbox for journalists and interviews",
+      "title": "Save a quote you forgot to record | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "How journalists use Audio Blackbox to keep a quote that was said before or after the main recording.",
+      "description": "Retroactive voice recorder for journalists on Android. Keep the last minutes in memory and save a quote said before or after your main recording.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -12104,6 +12367,29 @@
               "item": "https://audioblackbox.machado.cc/use-cases/journalists/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Save a quote you forgot to record | Audio Blackbox",
+          "description": "Retroactive voice recorder for journalists on Android. Keep the last minutes in memory and save a quote said before or after your main recording.",
+          "url": "https://audioblackbox.machado.cc/use-cases/journalists/",
+          "inLanguage": "en",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox is an open-source retroactive voice recorder for Android 10 and newer.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -12113,7 +12399,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "How journalists use Audio Blackbox to keep a quote that was said before or after the main recording."
+          "content": "Retroactive voice recorder for journalists on Android. Keep the last minutes in memory and save a quote said before or after your main recording."
         },
         {
           "name": "twitter:image",
@@ -12121,11 +12407,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox for journalists and interviews"
+          "content": "Save a quote you forgot to record | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "How journalists use Audio Blackbox to keep a quote that was said before or after the main recording."
+          "content": "Retroactive voice recorder for journalists on Android. Keep the last minutes in memory and save a quote said before or after your main recording."
         },
         {
           "property": "og:image:alt",
@@ -12173,7 +12459,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox for journalists and interviews"
+          "content": "Save a quote you forgot to record | Audio Blackbox"
         },
         {
           "property": "og:type",
@@ -12218,12 +12504,15 @@
           "href": "https://audioblackbox.machado.cc/use-cases/musicians/"
         }
       ],
-      "title": "Audio Blackbox for musicians and songwriters",
+      "title": "Save a riff you forgot to record | Audio Blackbox",
       "robots": "index,follow,max-image-preview:large",
-      "description": "How musicians and songwriters use Audio Blackbox to keep a riff or melody after it was played.",
+      "description": "Retroactive recorder for musicians on Android. Play first, then save the riff or melody from the last minutes. Open source and free to install.",
       "jsonLdTypes": [
         "BreadcrumbList",
-        "ListItem"
+        "ListItem",
+        "MobileApplication",
+        "Offer",
+        "WebPage"
       ],
       "jsonLd": [
         {
@@ -12249,6 +12538,29 @@
               "item": "https://audioblackbox.machado.cc/use-cases/musicians/"
             }
           ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Save a riff you forgot to record | Audio Blackbox",
+          "description": "Retroactive recorder for musicians on Android. Play first, then save the riff or melody from the last minutes. Open source and free to install.",
+          "url": "https://audioblackbox.machado.cc/use-cases/musicians/",
+          "inLanguage": "en",
+          "about": {
+            "@type": "MobileApplication",
+            "name": "Audio Blackbox",
+            "description": "Audio Blackbox is an open-source retroactive voice recorder for Android 10 and newer.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android 10+",
+            "isAccessibleForFree": true,
+            "installUrl": "https://play.google.com/store/apps/details?id=cc.machado.audioblackbox",
+            "url": "https://audioblackbox.machado.cc/",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
         }
       ],
       "social": [
@@ -12258,7 +12570,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "How musicians and songwriters use Audio Blackbox to keep a riff or melody after it was played."
+          "content": "Retroactive recorder for musicians on Android. Play first, then save the riff or melody from the last minutes. Open source and free to install."
         },
         {
           "name": "twitter:image",
@@ -12266,11 +12578,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox for musicians and songwriters"
+          "content": "Save a riff you forgot to record | Audio Blackbox"
         },
         {
           "property": "og:description",
-          "content": "How musicians and songwriters use Audio Blackbox to keep a riff or melody after it was played."
+          "content": "Retroactive recorder for musicians on Android. Play first, then save the riff or melody from the last minutes. Open source and free to install."
         },
         {
           "property": "og:image:alt",
@@ -12318,7 +12630,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox for musicians and songwriters"
+          "content": "Save a riff you forgot to record | Audio Blackbox"
         },
         {
           "property": "og:type",

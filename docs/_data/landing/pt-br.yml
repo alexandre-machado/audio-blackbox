@@ -188,7 +188,7 @@ home_specs_desc: "O app reserva a memória antes de começar a gravar, então vo
 page_pro_desc: Gratuito, com desbloqueio Pro opcional de pagamento único. O que é grátis e o que o Pro acrescenta.
 page_faq_desc: "Respostas sobre a memória, privacidade, bateria, formatos, licença e leis de gravação."
 page_download_desc: Gratuito no Google Play para Android 10 ou mais recente. Código aberto.
-page_musicians_desc: Como músicos e compositores usam o Audio Blackbox para guardar um riff ou uma melodia depois de tocá-los.
+page_musicians_desc: "Gravador retroativo para músicos no Android. Toque primeiro e depois salve o riff ou a melodia dos últimos minutos. Código aberto e grátis para instalar."
 breadcrumb_label: Trilha de navegação
 home_label: Início
 pro_title: Gratuito, com desbloqueio Pro opcional
@@ -230,7 +230,7 @@ mus_short_captions:
   - um riff salvo depois de tocado
 
 # Journalists & Interviews use-case page (#529).
-page_journalists_desc: "Como jornalistas usam o Audio Blackbox para guardar uma declaração dita antes ou depois da gravação principal."
+page_journalists_desc: "Gravador de voz retroativo para jornalistas no Android. Guarde os últimos minutos na memória e salve o que foi dito antes ou depois da entrevista."
 jour_title: "Audio Blackbox para jornalistas e entrevistas"
 jour_lead: "A melhor declaração costuma vir antes de a entrevista começar, ou logo depois que você guarda o gravador. O Audio Blackbox guarda os últimos minutos só na memória do celular: você toca em Salvar e fica com o que foi dito, mesmo sem ter apertado gravar."
 jour_idea_title: "A frase boa vem quando ninguém está gravando"
@@ -254,3 +254,26 @@ jour_good:
   - "O app não transcreve. Ouça o arquivo de novo antes de publicar uma declaração."
   - "Gravar outras pessoas pode exigir o consentimento delas, mesmo que seja só um backup. Pergunte antes e confira as leis de gravação do seu local."
 jour_privacy: "O Audio Blackbox nunca envia suas gravações. Elas são salvas no seu celular, e só você decide se vai compartilhá-las."
+
+# Search titles, app line and visible questions of the use-case pages.
+page_journalists_title: "Salve a declaração que esqueceu de gravar"
+page_musicians_title: "Salve o riff que esqueceu de gravar"
+usecase_app_line: "O Audio Blackbox é um gravador de voz retroativo de código aberto para Android 10 ou mais recente."
+usecase_get: "Baixe grátis no Google Play"
+usecase_faq_title: "Perguntas comuns"
+usecase_more_title: "Veja também"
+usecase_all: "Todos os casos de uso"
+jour_faq:
+  - q: "Como recuperar uma declaração que esqueci de gravar?"
+    a: "Se o Audio Blackbox já estava ligado, toque em Salvar e os últimos minutos guardados na memória viram um arquivo de áudio, mesmo sem você ter apertado gravar. Se não estava ligado, não dá para recuperar esse áudio."
+  - q: "Qual app Android grava o que foi dito antes de eu apertar gravar?"
+    a: "O Audio Blackbox faz isso. Ele guarda pelo menos os últimos 5 minutos na memória, e você pode aumentar de 5 em 5 até o limite que o celular comporta na qualidade escolhida. Toque em Salvar para ficar com eles, ou em Ao vivo para ficar com eles e continuar gravando."
+  - q: "Funciona com a tela apagada e sem internet?"
+    a: "Sim. Gravar e salvar funcionam sem internet, e a gravação continua com a tela apagada. Uma notificação fica visível o tempo todo."
+mus_faq:
+  - q: "Como salvar um riff que acabei de tocar e não gravei?"
+    a: "Se o Audio Blackbox já estava ligado, toque em Salvar e os últimos minutos guardados na memória viram um arquivo de áudio. Se não estava ligado, não dá para recuperar esse áudio."
+  - q: "Dá para gravar em estéreo?"
+    a: "Sim. O preset Alta fidelidade grava em 44,1 kHz estéreo. Ele usa mais memória por minuto, então o mesmo celular comporta uma janela menor."
+  - q: "Funciona com a tela apagada e sem internet?"
+    a: "Sim. Gravar e salvar funcionam sem internet, e a gravação continua com a tela apagada. Uma notificação fica visível o tempo todo."

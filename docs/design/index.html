@@ -7,8 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="apple-touch-icon" href="https://audioblackbox.machado.cc/assets/icon.png">
-  <title>Audio Blackbox — Avionics Design System &amp; Living UI Model</title>
-  <meta name="description" content="Interactive living design prototype and Material 3 design system for Audio Blackbox based on US Aviation and Cockpit Avionics standards.">
+  <title>Audio Blackbox design system and interactive app model</title>
+  <meta name="description" content="Try the interactive model of Audio Blackbox, the open-source Android app that saves the last minutes of audio, and see its cockpit-style design system.">
   <link rel="icon" type="image/png" href="https://audioblackbox.machado.cc/assets/icon.png">
   <link rel="canonical" href="https://audioblackbox.machado.cc/design/">
 
@@ -17,17 +17,17 @@
   <meta property="og:url" content="https://audioblackbox.machado.cc/design/">
   <meta property="og:site_name" content="Audio Blackbox">
   <meta property="og:locale" content="en_US">
-  <meta property="og:title" content="Audio Blackbox — Avionics Design System &amp; Living UI Model">
-  <meta property="og:description" content="Interactive living design prototype and Material 3 design system for Audio Blackbox based on US Aviation and Cockpit Avionics standards.">
+  <meta property="og:title" content="Audio Blackbox design system and interactive app model">
+  <meta property="og:description" content="Try the interactive model of Audio Blackbox, the open-source Android app that saves the last minutes of audio, and see its cockpit-style design system.">
   <meta property="og:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
-  <meta property="og:image:alt" content="Audio Blackbox — Avionics Design System &amp; Living UI Model">
+  <meta property="og:image:alt" content="Audio Blackbox design system and interactive app model">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Audio Blackbox — Avionics Design System &amp; Living UI Model">
-  <meta name="twitter:description" content="Interactive living design prototype and Material 3 design system for Audio Blackbox based on US Aviation and Cockpit Avionics standards.">
+  <meta name="twitter:title" content="Audio Blackbox design system and interactive app model">
+  <meta name="twitter:description" content="Try the interactive model of Audio Blackbox, the open-source Android app that saves the last minutes of audio, and see its cockpit-style design system.">
   <meta name="twitter:image" content="https://audioblackbox.machado.cc/assets/feature_graphic.png">
 
   <!-- Fonts -->
@@ -301,6 +301,11 @@
     }
 
     /* Layout Workbench */
+    .page-intro { max-width: 1440px; margin: 0 auto; padding: 32px 24px 0; }
+    .page-intro h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.2; }
+    .page-intro p { margin-top: 10px; max-width: 75ch; color: var(--color-text-muted); }
+    .page-intro a { color: var(--color-flight-orange-light); }
+
     .workbench {
       display: grid;
       grid-template-columns: 460px 1fr;
@@ -420,7 +425,7 @@
       border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
     }
 
-    .plate-title-group :is(h1, h2) {
+    .plate-title-group :is(.plate-title, h2) {
       font-size: 24px;
       line-height: 30px;
       font-weight: 800;
@@ -1009,7 +1014,12 @@
   </nav>
 
   <!-- Main Workbench -->
-  <main class="workbench">
+  <main>
+    <header class="page-intro">
+      <h1>Audio Blackbox design system and interactive model</h1>
+      <p>Audio Blackbox is an open-source Android app that keeps the last minutes of sound in memory, so you can save what already happened. Try its screens here, then <a href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox" target="_blank" rel="noopener noreferrer">install it free from Google Play</a>.</p>
+    </header>
+    <div class="workbench">
 
     <!-- LEFT: Phone Simulator -->
     <div class="simulator-container">
@@ -1028,7 +1038,7 @@
             <!-- Header / Data Plate -->
             <div class="app-header-plate">
               <div class="plate-title-group">
-                <h1>Audio Blackbox</h1>
+                <div class="plate-title">Audio Blackbox</div>
                 <div class="plate-subtitle">Continuous Memory Audio Recorder</div>
               </div>
             </div>
@@ -1499,6 +1509,7 @@
       </div>
 
     </div>
+  </div>
   </main>
 
   <!-- Interactive JavaScript Engine -->

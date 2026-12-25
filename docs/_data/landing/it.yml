@@ -188,7 +188,7 @@ home_specs_desc: "L'app riserva la memoria prima di iniziare a registrare, così
 page_pro_desc: Uso gratuito, con sblocco Pro facoltativo ad acquisto unico. Cosa è gratis e cosa aggiunge Pro.
 page_faq_desc: "Risposte su memoria, privacy, batteria, formati, licenza e leggi sulla registrazione."
 page_download_desc: Gratis su Google Play per Android 10 e versioni successive. Open source.
-page_musicians_desc: Come musicisti e autori usano Audio Blackbox per conservare un riff o una melodia dopo averli suonati.
+page_musicians_desc: "Registratore retroattivo per musicisti su Android. Prima suoni, poi salvi il riff o la melodia degli ultimi minuti. Open source e gratuito."
 breadcrumb_label: Percorso di navigazione
 home_label: Home
 pro_title: Uso gratuito, con sblocco Pro facoltativo
@@ -230,7 +230,7 @@ mus_short_captions:
   - un riff salvato dopo averlo suonato
 
 # Journalists & Interviews use-case page (#529).
-page_journalists_desc: "Come i giornalisti usano Audio Blackbox per conservare una dichiarazione detta prima o dopo la registrazione principale."
+page_journalists_desc: "Registratore vocale retroattivo per giornalisti su Android. Tieni gli ultimi minuti in memoria e salva ciò che è stato detto prima o dopo l'intervista."
 jour_title: "Audio Blackbox per giornalisti e interviste"
 jour_lead: "La dichiarazione migliore arriva spesso prima che l'intervista cominci, o subito dopo che hai messo via il registratore. Audio Blackbox tiene gli ultimi minuti solo nella memoria del telefono: tocchi Salva e conservi quello che è stato detto, anche se non hai mai premuto registra."
 jour_idea_title: "La frase giusta arriva quando nessuno registra"
@@ -254,3 +254,26 @@ jour_good:
   - "L'app non trascrive. Riascolta il file prima di pubblicare una dichiarazione."
   - "Registrare altre persone può richiedere il loro consenso, anche se è solo un backup. Chiedi prima e controlla le leggi locali sulla registrazione."
 jour_privacy: "Audio Blackbox non carica mai le tue registrazioni. Vengono salvate sul tuo telefono e sei solo tu a decidere se condividerle."
+
+# Search titles, app line and visible questions of the use-case pages.
+page_journalists_title: "Salva la frase che non hai registrato"
+page_musicians_title: "Salva il riff che non hai registrato"
+usecase_app_line: "Audio Blackbox è un registratore vocale retroattivo open source per Android 10 e versioni successive."
+usecase_get: "Installalo gratis da Google Play"
+usecase_faq_title: "Domande frequenti"
+usecase_more_title: "Vedi anche"
+usecase_all: "Tutti i casi d'uso"
+jour_faq:
+  - q: "Come recupero una dichiarazione che ho dimenticato di registrare?"
+    a: "Se Audio Blackbox era già attivo, tocca Salva e gli ultimi minuti tenuti in memoria diventano un file audio, anche se non hai mai premuto registra. Se non era attivo, quell'audio non si può recuperare."
+  - q: "Quale app Android registra ciò che è stato detto prima di premere registra?"
+    a: "Audio Blackbox lo fa. Tiene in memoria almeno gli ultimi 5 minuti, e puoi aumentarli a passi di 5 fino al limite del telefono per la qualità scelta. Tocca Salva per conservarli, oppure Live per conservarli e continuare a registrare."
+  - q: "Funziona a schermo spento e senza internet?"
+    a: "Sì. Registrazione e salvataggio funzionano offline, e la registrazione continua a schermo spento. Una notifica resta sempre visibile."
+mus_faq:
+  - q: "Come salvo un riff che ho appena suonato ma non registrato?"
+    a: "Se Audio Blackbox era già attivo, tocca Salva e gli ultimi minuti tenuti in memoria diventano un file audio. Se non era attivo, quell'audio non si può recuperare."
+  - q: "Può registrare in stereo?"
+    a: "Sì. Il profilo Alta fedeltà registra a 44,1 kHz in stereo. Usa più memoria al minuto, quindi lo stesso telefono tiene una finestra più corta."
+  - q: "Funziona a schermo spento e senza internet?"
+    a: "Sì. Registrazione e salvataggio funzionano offline, e la registrazione continua a schermo spento. Una notifica resta sempre visibile."

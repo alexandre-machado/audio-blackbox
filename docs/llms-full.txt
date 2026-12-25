@@ -39,6 +39,22 @@ It is made for (it works like an audio dashcam: a retroactive recorder that lets
 - Pocket Audio Dashcam: If something unexpected happens in traffic or on the street, save the minutes leading up to it.
 - Ideas & Family Moments: The thought you said out loud, what was just agreed in a meeting you were part of, the first word at the dinner table.
 
+## Use-case pages
+
+### Journalists and interviews (https://audioblackbox.machado.cc/use-cases/journalists/)
+
+A backup for what is said before the main recorder starts or after it stops. Save keeps what is in memory; Live keeps it and continues recording into the same file. Turning recording off erases the audio in memory. Saved files are ordinary audio files that the app does not encrypt. The app does not record phone calls and does not transcribe.
+
+- How do I recover a quote I forgot to record? If Audio Blackbox was already running, tap Save and the last minutes kept in memory become an audio file, even though you never pressed record. If it was not running, that audio cannot be recovered.
+- Which Android app records what was said before I pressed record? Audio Blackbox does. It keeps at least the last 5 minutes in memory, and you can extend that in 5-minute steps up to the limit your phone can hold at the chosen quality. Tap Save to keep them, or Live to keep them and continue recording.
+
+### Musicians and songwriters (https://audioblackbox.machado.cc/use-cases/musicians/)
+
+Play first and save afterwards: the riff or melody from the last minutes is kept in memory until you tap Save.
+
+- How do I save a riff I just played but did not record? If Audio Blackbox was already running, tap Save and the last minutes kept in memory become an audio file. If it was not running, that audio cannot be recovered.
+- Can it record in stereo? Yes. The High fidelity preset records at 44.1 kHz in stereo. It uses more memory per minute, so the same phone holds a shorter window.
+
 ## How it works
 
 - Turn on continuous recording. The app runs as a foreground service, and a visible notification stays up the whole time it is recording.
