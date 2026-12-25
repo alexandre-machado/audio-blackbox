@@ -91,6 +91,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /**
  * Hosts [DashboardViewModel] and renders [DashboardScreen] against its live state. The seam
@@ -175,14 +177,17 @@ fun DashboardScreen(
         }
         val pinSave = pin != DashboardPin.None
         val pinLive = pin == DashboardPin.SaveAndLive
-        // Vertical breathing room grows with the height that is really there. A single threshold
-        // left phones just above it with roomy instruments that did not fit, cutting memory off
-        // behind Save. 0 = tightest, 1 = full spacing.
-        val roomStart = ROOM_MIN_HEIGHT + 450.dp * extraScale
-        val room = ((maxHeight - roomStart) / (ROOM_FULL_HEIGHT - ROOM_MIN_HEIGHT)).coerceIn(0f, 1f)
         val scrollTopPadding = SCREEN_GUTTER
         val scrollBottomPadding = if (pinSave) 8.dp else SCREEN_GUTTER
-        val sectionSpacing = lerp(6.dp, SECTION_SPACING, room)
+        // Recording and standby share one size, so removing the tag does not resize anything. The
+        // longer paused and error texts are sized on their own.
+        val sizingStatus = when (uiState.captureStatus) {
+            is CaptureStatus.Recording -> CaptureStatus.Idle
+            else -> uiState.captureStatus
+        }
+        val sizingState = remember(sizingStatus, uiState.engineSwitch, uiState.capacityMillis, uiState.qualityPreset) {
+            uiState.copy(captureStatus = sizingStatus, bufferedMillis = 0L, inputLevel = 0f)
+        }
         val topPaddingPx = with(density) { scrollTopPadding.roundToPx() }
         val bottomPaddingPx = with(density) { scrollBottomPadding.roundToPx() }
 
@@ -206,7 +211,41 @@ fun DashboardScreen(
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            FitToHeight(
+                enabled = pinSave,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                sample = { room ->
+                    Column(
+                        modifier = Modifier.padding(
+                            start = SCREEN_GUTTER,
+                            end = SCREEN_GUTTER,
+                            top = scrollTopPadding,
+                            bottom = scrollBottomPadding,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(lerp(6.dp, SECTION_SPACING, room)),
+                    ) {
+                        ScreenHeader(
+                            title = stringResource(R.string.app_name),
+                            subtitle = stringResource(R.string.dashboard_app_subtitle),
+                            dividerGap = lerp(6.dp, 12.dp, room),
+                        )
+                        EngineChassisCard(
+                            uiState = sizingState,
+                            onToggleEngine = {},
+                            rbfSlot = remember { RbfOverlaySlot() },
+                            room = room,
+                        )
+                        if (errorLogUiState.hasCrashOrErrorEntries) {
+                            DurableErrorLogCard(
+                                errorCount = errorLogUiState.errorCount,
+                                crashCount = errorLogUiState.crashCount,
+                                onClick = {},
+                            )
+                        }
+                    }
+                },
+            ) { room ->
+                val sectionSpacing = lerp(6.dp, SECTION_SPACING, room)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -245,7 +284,6 @@ fun DashboardScreen(
                             onStopForwardRecording = onStopForwardRecording,
                             showSave = !pinSave,
                             showLive = !pinLive,
-                            room = room,
                         )
                     }
                     if (errorLogUiState.hasCrashOrErrorEntries) {
@@ -326,7 +364,6 @@ fun DashboardScreen(
                     onStopForwardRecording = onStopForwardRecording,
                     showSave = true,
                     showLive = pinLive,
-                    room = room,
                     modifier = Modifier.padding(
                         start = SCREEN_GUTTER,
                         end = SCREEN_GUTTER,
@@ -384,11 +421,46 @@ private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
 private val PIN_BOTH_MIN_HEIGHT = 560.dp
 
-/** Below this the instruments use their tightest spacing. */
-private val ROOM_MIN_HEIGHT = 620.dp
+/**
+ * Gives [content] the largest vertical room (0 = tightest, 1 = full spacing) at which [sample] still
+ * fits the available height, so the instruments fill the space above pinned Save without being cut.
+ * Measured instead of derived from screen height, because text length, language and font scale all
+ * change what fits. Samples are measured, never placed, and carry no semantics.
+ */
+@Composable
+private fun FitToHeight(
+    enabled: Boolean,
+    sample: @Composable (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(Float) -> Unit,
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        val available = constraints.maxHeight
+        val loose = Constraints(maxWidth = constraints.maxWidth)
+        fun heightAt(slot: String, room: Float): Int =
+            subcompose(slot) { Box(Modifier.clearAndSetSemantics {}) { sample(room) } }
+                .maxOfOrNull { it.measure(loose).height } ?: 0
 
-/** From here a five-line explanation fits above pinned Save with full spacing. */
-private val ROOM_FULL_HEIGHT = 820.dp
+        var room = 0f
+        if (enabled) {
+            val tight = heightAt("tight", 0f)
+            val full = heightAt("full", 1f)
+            room = when {
+                full <= available -> 1f
+                tight >= available -> 0f
+                else -> (available - tight).toFloat() / (full - tight)
+            }
+            // Digits that stop growing at a narrow width make height non-linear, so check the answer.
+            var step = 0
+            while (room > 0f && room < 1f && heightAt("fit${step++}", room) > available) {
+                room = (room - 0.05f).coerceAtLeast(0f)
+            }
+        }
+        val placeables = subcompose("content") { Box(Modifier.fillMaxSize()) { content(room) } }
+            .map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
+    }
+}
 
 /**
  * Remembers that the REMOVE BEFORE FLIGHT tag has been off the panel at least once during this

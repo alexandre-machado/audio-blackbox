@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 
 /**
  * Four real-state render fixtures for visual comparison with the approved #543 sheet.
@@ -82,26 +85,33 @@ class DashboardStateCaptureTest {
         }
     }
 
-    /** The CI device is short, so a tall phone (411dp wide, about 910dp high) is drawn at a lower density. */
+    /** The CI device is 411x731dp, so other phones are drawn at a density that gives them their height. */
     @Test
-    fun captureTallPhone() {
+    fun captureOtherPhones() {
         composeRule.mainClock.autoAdvance = false
         val dashboard = mutableStateOf(state(CaptureState.Recording, 18, 0.62f))
+        val phone = mutableStateOf(360.dp to 780)
         composeRule.setContent {
             val base = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(base.density * 0.8f, base.fontScale)) {
-                Box(Modifier.fillMaxHeight().width(411.dp)) {
-                    HarnessApp(Destination.DASHBOARD, dashboardUiState = dashboard.value)
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                val density = Density(constraints.maxHeight / phone.value.second.toFloat(), base.fontScale)
+                CompositionLocalProvider(LocalDensity provides density) {
+                    Box(Modifier.fillMaxHeight().width(phone.value.first)) {
+                        HarnessApp(Destination.DASHBOARD, dashboardUiState = dashboard.value)
+                    }
                 }
             }
         }
         val dir = File(composeRule.activity.filesDir, "screenshots")
         assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
-        for ((name, fixture) in listOf(
-            "12-dashboard-tall-recording" to state(CaptureState.Recording, 18, 0.62f),
-            "13-dashboard-tall-idle" to state(CaptureState.Idle, 0),
+        val recording = state(CaptureState.Recording, 18, 0.62f)
+        for ((name, size, fixture) in listOf(
+            Triple("12-dashboard-360x780-recording", 360.dp to 780, recording),
+            Triple("13-dashboard-360x780-idle", 360.dp to 780, state(CaptureState.Idle, 0)),
+            Triple("14-dashboard-360x780-paused", 360.dp to 780, state(CaptureState.Paused, 18)),
+            Triple("15-dashboard-411x914-recording", 411.dp to 914, recording),
         )) {
-            composeRule.runOnIdle { dashboard.value = fixture }
+            composeRule.runOnIdle { phone.value = size; dashboard.value = fixture }
             composeRule.mainClock.advanceTimeByFrame()
             composeRule.mainClock.advanceTimeBy(2_000L)
             composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).assertIsDisplayed()

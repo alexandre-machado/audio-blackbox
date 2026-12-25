@@ -260,10 +260,11 @@ class DashboardV3Test {
     /**
      * Oracle for #559: at every usable height from short to tall phones, not only the two approved
      * sizes, the memory well is whole above pinned Save in the states with the longest text.
-     * Fails if spacing grows before the height that has to hold it.
+     * While recording, no large hole is left between the instruments and Save either.
+     * Fails if the instruments are cut off, or stay small when there is height to use.
      */
     @Test
-    fun memoryIsWholeAboveSaveAtEveryPhoneHeight() {
+    fun instrumentsFillTheSpaceAboveSaveAtEveryPhoneHeight() {
         composeRule.mainClock.autoAdvance = false
         setPhone(width = 360.dp, height = 960.dp, fitToDevice = true)
         val states = listOf(
@@ -286,11 +287,17 @@ class DashboardV3Test {
                     val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
                         .getUnclippedBoundsInRoot()
                     val bottom = scrollViewportBottom()
-                    if (memory.bottom > bottom) failures += "$width x $height / $scale / $language / $name: ${memory.bottom} > $bottom"
+                    val case = "$width x $height / $scale / $language / $name"
+                    if (memory.bottom > bottom) failures += "$case: cut, ${memory.bottom} > $bottom"
+                    // Below this height full spacing cannot fit yet, so the instruments must have
+                    // grown into the free space: only paddings and one reserved text line remain.
+                    if (name == "recording" && scale == 1f && height <= 740 && bottom - memory.bottom > 60.dp) {
+                        failures += "$case: hole of ${bottom - memory.bottom} above Save"
+                    }
                 }
             }
         }
-        assertTrue("memory cut off above Save in ${failures.size} cases:\n" + failures.joinToString("\n"), failures.isEmpty())
+        assertTrue("${failures.size} bad layouts above Save:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     /**
