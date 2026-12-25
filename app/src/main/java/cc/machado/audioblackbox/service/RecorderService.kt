@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
-import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -193,18 +192,14 @@ class RecorderService : Service() {
 
     // Matches AudioRecordingConfiguration.clientAudioSessionId against engine.audioSessionId so
     // this only reacts to *our* session being silenced, not some unrelated app's. isClientSilenced
-    // requires API 30 (R); below that there is no framework signal for "the mic was taken by a
-    // higher-priority client" short of polling read() starvation, so on API 29 this callback is a
-    // documented no-op and interruption pause/resume simply does not fire automatically. minSdk is
-    // 29 for other reasons (see AudioConfig/build.gradle.kts); this is a known, accepted gap on
-    // that one OS version rather than something unit-testable or silently pretended away.
+    // exists since API 29 (our minSdk), so interruption pause/resume works on every supported
+    // version and needs no version check. An earlier check for API 30 kept it off on Android 10.
     //
     // The decision itself lives in MicrophoneSilencing.decide, not here (issue #155): an anonymous
     // callback taking a framework Parcelable is unreachable from a JVM test, which is how the
     // strand bug this replaces survived unnoticed.
     private val recordingCallback = object : AudioManager.AudioRecordingCallback() {
         override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
             applySilencingDecision(configs.toActiveCaptures())
         }
     }
@@ -607,7 +602,6 @@ class RecorderService : Service() {
      * This is the level-triggered counterpart: it asks the framework what is true right now.
      */
     private fun reconcileSilencing() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         applySilencingDecision(audioManager.activeRecordingConfigurations.toActiveCaptures())
     }
 

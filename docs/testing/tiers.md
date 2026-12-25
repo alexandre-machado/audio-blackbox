@@ -46,9 +46,9 @@ reintroduce it without new evidence it boots reliably here.
 AVD parameters live in one place, `scripts/ci/avd.env`, read by both the local script above and
 the CI job:
 
-- **API 30** ("R") — the floor at which `isClientSilenced` exists at all; testing at that floor
-  is the strictest fence available for every supported device above it, and boots faster than a
-  34/36 image.
+- **API 30** ("R") — one level above `minSdk`. `isClientSilenced` exists since API 29, so the
+  interruption path also runs there; `InterruptionSpliceTest` was run by hand on an API 29 image
+  when the old API 30 check was removed. API 30 boots faster than a 34/36 image.
 - **google_apis / x86_64** — `google_apis` ships the telephony/radio stack `adb emu gsm call`
   needs; `x86_64` uses KVM acceleration on the self-hosted runner.
 
