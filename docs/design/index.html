@@ -476,6 +476,8 @@
 
     .card-label-bar {
       display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
       justify-content: space-between;
       align-items: center;
       font-family: 'JetBrains Mono', monospace;
@@ -1187,7 +1189,7 @@
             </div>
 
             <div class="avionics-card">
-              <div class="card-label-bar"><span>Retention window</span><span class="top-tag" id="settings-ram-tag">~55 MB</span></div>
+              <div class="card-label-bar"><span>Retention window</span><span class="top-tag" id="settings-ram-tag">~57 MB</span></div>
               <p class="card-help" id="settings-ceiling">Up to 85 min at this quality — limited by the memory Android gives the app, not total phone RAM.</p>
               <div class="well stepper-well">
                 <div class="stepper-value"><span id="settings-window-text">30 min</span><small>Circular Ring Buffer in RAM</small></div>
@@ -1252,9 +1254,9 @@
 
         <!-- Phone Bottom Nav -->
         <div class="phone-bottom-nav">
-          <button type="button" class="nav-tab-item active" id="tab-btn-cockpit" onclick="switchPhoneTab('cockpit')">Cockpit</button>
-          <button type="button" class="nav-tab-item" id="tab-btn-gallery" onclick="switchPhoneTab('gallery')">Recordings</button>
-          <button type="button" class="nav-tab-item" id="tab-btn-settings" onclick="switchPhoneTab('settings')">Avionics</button>
+          <button type="button" class="nav-tab-item active" aria-pressed="true" id="tab-btn-cockpit" onclick="switchPhoneTab('cockpit')">Cockpit</button>
+          <button type="button" class="nav-tab-item" aria-pressed="false" id="tab-btn-gallery" onclick="switchPhoneTab('gallery')">Recordings</button>
+          <button type="button" class="nav-tab-item" aria-pressed="false" id="tab-btn-settings" onclick="switchPhoneTab('settings')">Avionics</button>
         </div>
       </div>
     </div>
@@ -1757,9 +1759,11 @@
     function switchPhoneTab(tabName) {
       hideSuccessTip(); // Returning to a tab never replays an old result.
       // Update Tab Buttons
-      document.querySelectorAll('.nav-tab-item').forEach(el => el.classList.remove('active'));
-      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-      if (activeBtn) activeBtn.classList.add('active');
+      document.querySelectorAll('.nav-tab-item').forEach(el => {
+        const active = el.id === `tab-btn-${tabName}`;
+        el.classList.toggle('active', active);
+        el.setAttribute('aria-pressed', String(active));
+      });
 
       // Update Views
       const views = ['cockpit', 'gallery', 'settings'];
@@ -1823,7 +1827,7 @@
       if (winText) winText.innerText = `${currentRetentionMinutes} min`;
 
       const ramTag = document.getElementById('settings-ram-tag');
-      if (ramTag) ramTag.innerText = `~${Math.round(totalMB)} MB`;
+      if (ramTag) ramTag.innerText = `~${Math.floor(totalBytes / 1000000)} MB`;
 
       const telemetryRam = document.getElementById('telemetry-buffer-ram');
       if (telemetryRam) telemetryRam.innerText = `${totalMB} MB (Volatile)`;
