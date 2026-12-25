@@ -562,7 +562,7 @@
     .rbf-overlay .rbf-tag {
       pointer-events: auto;
       width: 100%;
-      height: 100%;
+      min-height: 100%;
     }
 
     .rbf-tag:focus-visible {
@@ -653,6 +653,7 @@
     .chassis-plate > :last-child { flex-shrink: 0; text-align: right; white-space: nowrap; }
     .chassis-plate { line-height: 16px; }
     .chassis.is-idle .vu-rack-slot .well { visibility: hidden; }
+    .well { background: var(--color-cockpit-well); border: 2px solid #334155; border-radius: var(--radius-rivet); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     /* Spare height: status 1, microphone 0.5, memory 2.5, as in SpareHeightColumn. */
     .status-well { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 2px 10px; }
     .vu-rack-slot { flex: 0.5 0 auto; display: flex; }
@@ -661,7 +662,6 @@
     .v3-memory-well .v3-tape { flex: 1 0 16px; }
     .v3-memory-well .v3-tape span { height: auto; }
     .v3-time-box { flex: 2 0 53px; container-type: size; display: flex; align-items: center; }
-    .well { background: var(--color-cockpit-well); border: 2px solid #334155; border-radius: var(--radius-rivet); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .well-head .exact { text-transform: none; }
     .well-head { display: flex; justify-content: space-between; gap: 8px; font: 700 12px 'JetBrains Mono', monospace; color: var(--color-text-soft); text-transform: uppercase; }
     .v3-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -682,13 +682,13 @@
     .v3-time .cap { white-space: nowrap; font-size: 16px; color: var(--color-text-soft); }
     .v3-tape { display: flex; gap: 2px; } .v3-tape span { flex: 1; height: 30px; background: #334155; } .v3-tape span.lit { background: var(--color-text-soft); }
     /* SAVE: striped #BF360C / cockpit-bg frame when armed, smooth neutral when not. No fixed height. */
-    .save-hazard { background: repeating-linear-gradient(135deg, var(--color-flight-orange-dark) 0 10px, var(--color-cockpit-bg) 10px 20px); border: 1px solid #000; border-radius: 4px; padding: 8px; }
+    .save-hazard { position: relative; background: repeating-linear-gradient(135deg, var(--color-flight-orange-dark) 0 10px, var(--color-cockpit-bg) 10px 20px); border: 1px solid #000; border-radius: 4px; padding: 8px; }
     .save-hazard.off { background: var(--color-cockpit-frame-off); }
     .save-face { position: relative; width: 100%; min-height: 48px; box-sizing: border-box; background: var(--color-flight-orange); color: var(--color-cockpit-bg); border: 1px solid #000; box-shadow: inset 0 3px 0 var(--color-flight-orange-light), inset 0 -8px 0 var(--color-flight-orange-dark); border-radius: 2px; padding: 8px 15px 12px; gap: 12px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
     .save-face:disabled { background: var(--color-cockpit-panel-raised); color: var(--color-text-muted); box-shadow: inset 0 2px 0 rgba(255,255,255,0.08); cursor: not-allowed; }
     .save-face .t { font: 800 38px/38px 'Saira Condensed', sans-serif; letter-spacing: 4px; text-transform: uppercase; }
     .save-face .c { font: 700 14px/17px 'Inter', sans-serif; }
-    .save-progress { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 7px; display: flex; gap: 2px; }
+    .save-progress { position: absolute; left: 24px; right: 24px; bottom: 12px; pointer-events: none; height: 7px; display: flex; gap: 2px; }
     .save-progress[hidden] { display: none; }
     .save-progress i { flex: 1; background: #334155; } .save-progress i.lit { background: var(--color-flight-orange); }
     .live-key { width: 100%; min-height: 56px; box-sizing: border-box; background: var(--color-cockpit-panel-raised); border: 1px solid #334155; box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -3px 0 rgba(0,0,0,0.5); border-radius: 6px; color: var(--color-text-stencil); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
@@ -744,11 +744,15 @@
     .stepper-keys { display: flex; justify-content: space-between; }
     .format-field { display: block; margin-bottom: 12px; font-size: 12px; color: var(--color-text-muted); }
     .format-field select { width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--color-cockpit-border-strong); border-radius: var(--radius-sm); background: var(--color-cockpit-bg); color: var(--color-text-stencil); font: 400 16px 'Inter', sans-serif; }
+    .link-rows { margin-top: 10px; border-top: 1px solid var(--color-cockpit-border); }
+    .link-rows .spec-row:first-child { padding-top: 12px; }
+    .link-rows .spec-row span.link { color: var(--color-flight-orange); overflow-wrap: anywhere; }
     .spec-well { gap: 0; }
     .card-help + .spec-well { margin-top: 12px; }
-    .spec-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+    .spec-row { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+    .spec-row:first-child { padding-top: 0; } .spec-row:last-child { padding-bottom: 0; }
     .spec-row + .spec-row { border-top: 1px solid var(--color-cockpit-border); }
-    .spec-row span:last-child { text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--color-text-stencil); }
+    .spec-row span:last-child { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--color-text-stencil); }
 
     /* Preset Option Selection */
     .preset-option {
@@ -1073,7 +1077,8 @@
             <div class="v3-stack" id="dashboard-controls">
               <div class="success-tip" id="success-tip" role="status" aria-live="polite" hidden><span></span></div>
               <div class="save-hazard" id="save-hazard">
-                <button type="button" class="save-face" id="save-face" onclick="triggerSnapshotSave()"><span class="t" id="save-title">Save</span><span class="c" id="save-caption">the last 18 min</span><span class="save-progress" id="save-progress" role="progressbar" aria-label="Saving" aria-valuemin="0" aria-valuemax="100" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
+                <button type="button" class="save-face" id="save-face" onclick="triggerSnapshotSave()"><span class="t" id="save-title">Save</span><span class="c" id="save-caption">the last 18 min</span></button>
+                <span class="save-progress" id="save-progress" role="progressbar" aria-label="Saving" aria-valuemin="0" aria-valuemax="100" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
               </div>
               <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
             </div>
@@ -1234,6 +1239,12 @@
             <div class="avionics-card">
               <div class="card-label-bar"><span>Privacy &amp; local processing</span></div>
               <p class="card-help">Audio Blackbox keeps recordings on your device and itself sends no audio or usage analytics. Buffered audio stays in RAM until you save it or start Live, which records to a local file. No ads, account or cloud storage. Google Play Billing (Play services) communicates with Google to process the optional purchase, check entitlement and send its own diagnostics.</p>
+              <div class="link-rows">
+                <div class="spec-row"><span>Product website</span><span class="link">alexandre.machado.cc/audio-blackbox</span></div>
+                <div class="spec-row"><span>Privacy policy</span><span class="link">alexandre.machado.cc/audio-blackbox/release/privacy-policy</span></div>
+                <div class="spec-row"><span>Support the project</span><span class="link">github.com/sponsors/alexandre-machado</span></div>
+                <div class="spec-row"><span>About</span><span>Version 26.12.25.2193-1ff1d10 (2026-12-25)</span></div>
+              </div>
             </div>
           </div>
 
@@ -1335,7 +1346,7 @@
               <div class="vu-rack-slot"><div class="well vu-well"><div class="well-head"><span>Mic input level</span><span class="exact">-23 dBFS</span></div><div class="vu-rack-bars"><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg active-green"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div><div class="vu-led-seg"></div></div></div></div>
               <div class="well v3-memory-well"><div class="well-head"><span>Audio in memory</span></div><div class="v3-time-box"><div class="v3-time"><span class="big">18:00</span><span class="cap">/ 30:00</span></div></div><div class="v3-tape"><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span class="lit"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
             </div>
-            <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Saving</span><span class="c">Writing to disk… 60%</span><span class="save-progress"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button></div>
+            <div class="save-hazard off"><button type="button" class="save-face" disabled><span class="t">Saving</span><span class="c">Writing to disk… 60%</span></button><span class="save-progress"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
             <button type="button" class="live-key"><span class="l"><i></i>Live</span><span class="c">Starts a new file</span></button>
           </div></div>
           <div class="v3-specimen"><div class="v3-specimen-title">Off · standby (tag on panel)</div><div class="v3-stack">
@@ -1550,7 +1561,6 @@
 
     // Buffered time, 30-segment tape and the SAVE second line, all from one number.
     function renderMemory() {
-      if (saveTimer) return; // The button shows the running save until it ends.
       const cap = (typeof currentRetentionMinutes === 'number') ? currentRetentionMinutes : 30;
       const st = SIM_STATES[currentState] || SIM_STATES.RECORDING;
       const minutes = st.buffered === null ? cap : Math.min(st.buffered, cap);
@@ -1561,6 +1571,7 @@
       document.getElementById('tape-cap-readout').innerText = `/ ${pad(cap)}:00`;
       const lit = Math.floor(minutes * 30 / cap);
       document.querySelectorAll('#v3-tape span').forEach((el, i) => el.classList.toggle('lit', i < lit));
+      if (saveTimer) return; // The button shows the running save until it ends.
       const face = document.getElementById('save-face');
       const frame = document.getElementById('save-hazard');
       const caption = document.getElementById('save-caption');
@@ -1841,6 +1852,7 @@
       const title = document.getElementById('save-title');
       const tape = document.getElementById('save-progress');
       const minutes = parseInt(document.getElementById('tape-time-readout').innerText, 10);
+      const extension = document.getElementById('save-format').value === 'opus' ? 'ogg' : 'm4a';
       let percent = 0;
       const paint = () => {
         document.getElementById('save-caption').innerText = `Writing to disk… ${percent}%`;
@@ -1862,7 +1874,7 @@
         tape.hidden = true;
         renderMemory();
         if (document.getElementById('view-cockpit').style.display !== 'none') {
-          showSuccessTip(`blackbox_2026-12-24_11-39-07_${minutes}min.m4a`);
+          showSuccessTip(`blackbox_2026-12-24_11-39-07_${minutes}min.${extension}`);
         }
         if (navigator.vibrate) navigator.vibrate([20, 50, 20]);
       }, 90);
