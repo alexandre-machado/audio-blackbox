@@ -258,7 +258,7 @@ jour_privacy: "O Audio Blackbox nunca envia suas gravações. Elas são salvas n
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Salve a declaração que esqueceu de gravar"
 page_musicians_title: "Salve o riff que esqueceu de gravar"
-usecase_app_line: "O Audio Blackbox é um gravador de voz retroativo de código aberto para Android 10 ou mais recente."
+usecase_app_line: "O Audio Blackbox é um gravador de áudio retroativo de código aberto para Android 10 ou mais recente."
 usecase_get: "Baixe grátis no Google Play"
 usecase_faq_title: "Perguntas comuns"
 usecase_more_title: "Veja também"

@@ -237,7 +237,7 @@ jour_idea_title: "Der gute Satz fällt, wenn niemand aufnimmt"
 jour_idea: "Das Gespräch kommt auf dem Weg zum Tisch in Gang, während du noch das Aufnahmegerät suchst. Oder das Interview ist vorbei, du stoppst die Aufnahme, und an der Tür sagt die Person den Satz, der dir gefehlt hat. Bittest du sie, ihn zu wiederholen, kommen selten dieselben Worte."
 jour_how_title: "Während des Interviews"
 jour_steps:
-  - "Sag der Person, dass du aufnimmst, und schalte die fortlaufende Aufnahme ein. Sie läuft mit einer sichtbaren Benachrichtigung und hält die jüngsten Minuten nur im Speicher deines Handys."
+  - "Sag der Person, dass du aufnimmst, und schalte die Daueraufnahme ein. Sie läuft mit einer sichtbaren Benachrichtigung und hält die jüngsten Minuten nur im Speicher deines Handys."
   - "Nimm das Interview wie gewohnt mit deinem Hauptaufnahmegerät auf. Audio Blackbox ist das Backup für das, was davor und danach gesagt wird."
   - "Wenn dem Hauptaufnahmegerät ein Zitat entgeht, tippe auf <strong>Speichern</strong>. Audio Blackbox schreibt das im Speicher gehaltene Audio seit dem letzten Speichern (beim ersten Mal alles, was dort liegt) in eine lokale Datei, die du in der App abspielen oder teilen kannst."
   - "Wird aus einem lockeren Gespräch ein Interview, tippe auf <strong>Live</strong>. Die App speichert das Audio von vor dem Tippen und nimmt in derselben Datei weiter auf. In der kostenlosen Version sind bis zu 2 Stunden Live-Aufnahme pro Datei möglich."
@@ -258,7 +258,7 @@ jour_privacy: "Audio Blackbox lädt deine Aufnahmen nie hoch. Sie werden auf dei
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Verpasstes Zitat nachträglich speichern"
 page_musicians_title: "Verpasstes Riff nachträglich speichern"
-usecase_app_line: "Audio Blackbox ist ein rückwirkender Open-Source-Sprachrekorder für Android 10 und neuer."
+usecase_app_line: "Audio Blackbox ist ein rückwirkender Open-Source-Audiorekorder für Android 10 und neuer."
 usecase_get: "Kostenlos bei Google Play installieren"
 usecase_faq_title: "Häufige Fragen"
 usecase_more_title: "Siehe auch"

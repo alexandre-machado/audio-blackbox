@@ -258,7 +258,7 @@ jour_privacy: "Audio Blackbox nunca sube tus grabaciones. Se guardan en tu telé
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Guarda la cita que olvidaste grabar"
 page_musicians_title: "Guarda el riff que olvidaste grabar"
-usecase_app_line: "Audio Blackbox es una grabadora de voz retroactiva de código abierto para Android 10 o posterior."
+usecase_app_line: "Audio Blackbox es una grabadora de audio retroactiva de código abierto para Android 10 o posterior."
 usecase_get: "Descárgala gratis en Google Play"
 usecase_faq_title: "Preguntas frecuentes"
 usecase_more_title: "Ver también"

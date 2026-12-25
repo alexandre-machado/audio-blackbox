@@ -258,7 +258,7 @@ jour_privacy: "Audio Blackbox non carica mai le tue registrazioni. Vengono salva
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Salva la frase che non hai registrato"
 page_musicians_title: "Salva il riff che non hai registrato"
-usecase_app_line: "Audio Blackbox è un registratore vocale retroattivo open source per Android 10 e versioni successive."
+usecase_app_line: "Audio Blackbox è un registratore audio retroattivo open source per Android 10 e versioni successive."
 usecase_get: "Installalo gratis da Google Play"
 usecase_faq_title: "Domande frequenti"
 usecase_more_title: "Vedi anche"

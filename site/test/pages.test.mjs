@@ -333,7 +333,7 @@ test('journalists page: all copy is rendered, no YouTube player, and the button 
     const t = data(lang), html = read(prefix + 'use-cases/journalists/');
     const strings = readFileSync(new URL(`../../app/src/main/res/${res[lang.toLowerCase()]}/strings.xml`, import.meta.url), 'utf8');
     const label = name => strings.match(new RegExp(`name="${name}">([^<]+)<`))[1];
-    for (const text of [t.jour_title, t.jour_lead, t.jour_idea, t.jour_privacy, ...t.jour_steps, ...t.jour_source, ...t.jour_good]) assert.ok(html.includes(text), `${lang}: ${text}`);
+    for (const text of [t.jour_title, t.jour_lead, t.jour_idea_title, t.jour_idea, t.jour_how_title, t.jour_source_title, t.jour_good_title, t.mus_calc_link, t.jour_privacy, ...t.jour_steps, ...t.jour_source, ...t.jour_good]) assert.ok(html.includes(text), `${lang}: ${text}`);
     assert.ok(!/youtube|short-stage/i.test(html.match(/<main>([\s\S]*?)<\/main>/)[1]), `${lang}: no player`);
     assert.ok(t.jour_steps[2].includes(`<strong>${label('dashboard_panel_save_label')}</strong>`), `${lang}: Save`);
     assert.ok(t.jour_steps[3].includes(`<strong>${label('dashboard_panel_live_label')}</strong>`), `${lang}: Live`);
@@ -344,14 +344,14 @@ test('use-case pages are self-contained for search and answer engines: intent ti
   for (const [lang, prefix] of locales) {
     const t = data(lang);
     for (const [slug, key, sibling] of [['journalists', 'jour', 'musicians'], ['musicians', 'mus', 'journalists']]) {
-      const html = read(`${prefix}use-cases/${slug}/`), text = decode(html), m = metadata(html);
+      const html = read(`${prefix}use-cases/${slug}/`), main = html.match(/<main>([\s\S]*?)<\/main>/)[1], text = decode(main), m = metadata(html);
       const title = decode(html.match(/<title>([^<]*)/)[1]);
       assert.equal(title, `${t[`page_${slug}_title`]} | Audio Blackbox`, lang);
       assert.ok(title.length <= 65 && decode(m.description).length <= 165, `${lang}/${slug}: snippet length`);
       assert.ok(/Android/.test(decode(m.description)), `${lang}/${slug}: platform in the description`);
-      assert.ok(html.includes(t.usecase_app_line) && html.includes(`>${t.usecase_get}</a>`), `${lang}/${slug}: app line`);
+      assert.ok(main.includes(t.usecase_app_line) && main.includes(`>${t.usecase_get}</a>`), `${lang}/${slug}: app line`);
       for (const f of t[`${key}_faq`]) assert.ok(text.includes(f.q) && text.includes(f.a), `${lang}/${slug}: ${f.q}`);
-      assert.ok(html.includes(`href="/${prefix}use-cases/${sibling}/"`), `${lang}/${slug}: sibling`);
+      assert.ok(main.includes(`href="/${prefix}use-cases/${sibling}/"`), `${lang}/${slug}: sibling`);
       const web = m.jsonLd.find(d => d['@type'] === 'WebPage');
       assert.equal(web.about.installUrl, 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox');
       assert.equal(web.url, `${origin}/${prefix}use-cases/${slug}/`);

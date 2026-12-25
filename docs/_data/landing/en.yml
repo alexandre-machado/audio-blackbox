@@ -258,7 +258,7 @@ jour_privacy: "Audio Blackbox never uploads your recordings. They are saved on y
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Save a quote you forgot to record"
 page_musicians_title: "Save a riff you forgot to record"
-usecase_app_line: "Audio Blackbox is an open-source retroactive voice recorder for Android 10 and newer."
+usecase_app_line: "Audio Blackbox is an open-source retroactive audio recorder for Android 10 and newer."
 usecase_get: "Get it free on Google Play"
 usecase_faq_title: "Common questions"
 usecase_more_title: "See also"

@@ -258,7 +258,7 @@ jour_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont stoc
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Gardez la citation non enregistrée"
 page_musicians_title: "Gardez le riff non enregistré"
-usecase_app_line: "Audio Blackbox est un enregistreur vocal rétroactif open source pour Android 10 et versions ultérieures."
+usecase_app_line: "Audio Blackbox est un enregistreur audio rétroactif open source pour Android 10 et versions ultérieures."
 usecase_get: "À installer gratuitement depuis Google Play"
 usecase_faq_title: "Questions fréquentes"
 usecase_more_title: "Voir aussi"
