@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -50,8 +51,7 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextSoft
 import cc.machado.audioblackbox.ui.theme.TextStencil
 import cc.machado.audioblackbox.ui.theme.WarningRed
-import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.em
 
 /** Test tag of the big buffered-time readout, so tests can read its real layout. */
 const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
@@ -82,14 +82,14 @@ private fun StatusTone.color(): Color = when (this) {
     StatusTone.ERROR -> WarningRed
 }
 
-/** Equal-width flat segments; lit ones take [litColor], the rest [unlit]. */
+/** Equal-width flat segments; lit ones take [litColor], the rest [unlit]. A null height fills the row. */
 @Composable
 internal fun SegmentRow(
     count: Int,
     lit: Int,
     litColor: (Int) -> Color,
     unlit: Color,
-    segmentHeight: Dp,
+    segmentHeight: Dp?,
     gap: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -98,7 +98,7 @@ internal fun SegmentRow(
             Box(
                 Modifier
                     .weight(1f)
-                    .height(segmentHeight)
+                    .then(if (segmentHeight == null) Modifier.fillMaxHeight() else Modifier.height(segmentHeight))
                     .background(if (i < lit) litColor(i) else unlit),
             )
         }
@@ -116,7 +116,6 @@ internal fun EngineChassisCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
     rbfSlot: RbfOverlaySlot,
-    room: Float = 1f,
 ) {
     val status = uiState.captureStatus
     val chassis = chassisStatus(status)
@@ -147,126 +146,148 @@ internal fun EngineChassisCard(
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = lerp(8.dp, 20.dp, room)),
-        spacing = lerp(4.dp, 12.dp, room),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
-        // pushes the other off at the narrowest width; stacked at large text).
-        HeaderPair(
-            label = stringResource(R.string.dashboard_chassis_label).uppercase(),
-            value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
-            color = TextMuted,
-            lineHeight = lerp(16.sp, 24.sp, room),
-        )
+        // Spare height goes mostly to memory, the reading that matters most from a distance.
+        SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
+            // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
+            // pushes the other off at the narrowest width; stacked at large text).
+            HeaderPair(
+                label = stringResource(R.string.dashboard_chassis_label).uppercase(),
+                value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
+                color = TextMuted,
+                lineHeight = 16.sp,
+            )
 
-        InstrumentWell(
-            modifier = Modifier.testTag(STATUS_WELL_TEST_TAG),
-            verticalPadding = lerp(4.dp, 12.dp, room),
-            spacing = lerp(2.dp, 10.dp, room),
-        ) {
-            val identity: @Composable (Modifier) -> Unit = { m ->
-                Row(
-                    modifier = m,
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (status is CaptureStatus.Recording) {
-                        PulsingDot(color = tone.color(), size = 14.dp)
-                    } else {
-                        Box(Modifier.size(14.dp).background(tone.color(), CircleShape))
-                    }
-                    Column(Modifier.weight(1f, fill = false)) {
-                        // One line, stepped down: a state word is never broken across lines.
-                        Text(
-                            text = title.uppercase(),
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.ExtraBold,
-                            lineHeight = 24.sp,
-                            color = tone.color(),
-                            maxLines = 1,
-                            softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 1.sp),
-                        )
-                        Text(
-                            text = sub,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            color = TextSoft,
-                        )
+            InstrumentWell(
+                modifier = Modifier.testTag(STATUS_WELL_TEST_TAG).spare(weight = 1f),
+                verticalPadding = 4.dp,
+                spacing = 4.dp,
+            ) {
+                val identity: @Composable (Modifier) -> Unit = { m ->
+                    Row(
+                        modifier = m,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (status is CaptureStatus.Recording) {
+                            PulsingDot(color = tone.color(), size = 14.dp)
+                        } else {
+                            Box(Modifier.size(14.dp).background(tone.color(), CircleShape))
+                        }
+                        Column(Modifier.weight(1f, fill = false)) {
+                            // One line, stepped down: a state word is never broken across lines.
+                            Text(
+                                text = title.uppercase(),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.ExtraBold,
+                                lineHeight = 24.sp,
+                                color = tone.color(),
+                                maxLines = 1,
+                                softWrap = false,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 1.sp),
+                                // Fixed, because the minimum height of auto-sized text is not reliable.
+                                modifier = Modifier.height(with(LocalDensity.current) { 24.sp.toDp() }),
+                            )
+                            Text(
+                                text = sub,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = TextSoft,
+                            )
+                        }
                     }
                 }
+                val engineSwitch: @Composable (Modifier) -> Unit = { m ->
+                    EngineKeySwitch(
+                        checked = uiState.engineSwitch.checked,
+                        enabled = uiState.engineSwitch.enabled,
+                        tone = tone,
+                        label = stringResource(R.string.dashboard_engine_switch_label),
+                        stateText = stringResource(engineSwitchStateRes(status, uiState.engineSwitch)),
+                        onToggle = onToggleEngine,
+                        modifier = m.testTag(ENGINE_SWITCH_TEST_TAG),
+                    )
+                }
+                if (rememberLargeText()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        identity(Modifier.fillMaxWidth())
+                        engineSwitch(Modifier.align(Alignment.End))
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        identity(Modifier.weight(1f))
+                        engineSwitch(Modifier)
+                    }
+                }
+                Box {
+                    // Standby and recording reserve the longest of their texts, so pulling the tag or
+                    // turning the recorder off moves nothing. Paused and error texts are much longer and
+                    // take their own height.
+                    if (status is CaptureStatus.Idle || status is CaptureStatus.Recording) {
+                        for (text in STEADY_EXPLANATIONS) {
+                            Explanation(stringResource(text), Modifier.alpha(0f).clearAndSetSemantics {})
+                        }
+                    }
+                    Explanation(explanation)
+                }
+                if (status is CaptureStatus.Error && status.message.isNotBlank()) {
+                    Text(
+                        text = status.message,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = WarningRed,
+                    )
+                }
             }
-            val engineSwitch: @Composable (Modifier) -> Unit = { m ->
-                EngineKeySwitch(
-                    checked = uiState.engineSwitch.checked,
-                    enabled = uiState.engineSwitch.enabled,
-                    tone = tone,
-                    label = stringResource(R.string.dashboard_engine_switch_label),
-                    stateText = stringResource(engineSwitchStateRes(status, uiState.engineSwitch)),
-                    onToggle = onToggleEngine,
-                    modifier = m.testTag(ENGINE_SWITCH_TEST_TAG),
-                )
-            }
-            if (rememberLargeText()) {
+
+            val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(status, uiState.engineSwitch)
+            // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
+            // height and appearing/disappearing never reflows anything (issue #284).
+            InstrumentWell(
+                modifier = Modifier
+                    .testTag(VU_WELL_TEST_TAG)
+                    .spare(weight = 0.5f)
+                    .onGloballyPositioned(rbfSlot::onAnchor),
+                // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
+                verticalPadding = 8.dp,
+            ) {
+                // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
+                // keeps its height and nothing reflows) but is invisible and out of the
+                // accessibility tree, so the draggable tag is the only thing a user or TalkBack
+                // meets there.
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    identity(Modifier.fillMaxWidth())
-                    engineSwitch(Modifier.align(Alignment.End))
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    identity(Modifier.weight(1f))
-                    engineSwitch(Modifier)
+                    VuRack(level = uiState.inputLevel)
                 }
             }
-            Text(
-                text = explanation,
-                fontSize = 13.sp,
-                // A four-line paused explanation must still leave memory whole above Save.
-                lineHeight = lerp(16.sp, 18.sp, room),
-                color = TextSoft,
-            )
-            if (status is CaptureStatus.Error && status.message.isNotBlank()) {
-                Text(
-                    text = status.message,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = WarningRed,
-                )
-            }
-        }
 
-        val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(status, uiState.engineSwitch)
-        // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
-        // height and appearing/disappearing never reflows anything (issue #284).
-        InstrumentWell(
-            modifier = Modifier
-                .testTag(VU_WELL_TEST_TAG)
-                .onGloballyPositioned(rbfSlot::onAnchor),
-            // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
-            verticalPadding = lerp(8.dp, 10.dp, room),
-        ) {
-            // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
-            // keeps its height and nothing reflows) but is invisible and out of the
-            // accessibility tree, so the draggable tag is the only thing a user or TalkBack
-            // meets there.
-            Column(
-                modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                VuRack(level = uiState.inputLevel)
-            }
+            MemoryWell(uiState, Modifier.spare(weight = 2.5f))
         }
-
-        MemoryWell(uiState, room = room)
     }
+}
+
+/** Every explanation shown while the recorder is simply on or off. */
+private val STEADY_EXPLANATIONS = listOf(
+    R.string.dashboard_switch_warning,
+    R.string.dashboard_idle_empty_explanation,
+    R.string.dashboard_idle_explanation,
+)
+
+@Composable
+private fun Explanation(text: String, modifier: Modifier = Modifier) {
+    // Tight lines: a four-line paused text must still leave memory whole above Save.
+    Text(text, modifier, fontSize = 13.sp, lineHeight = 16.sp, color = TextSoft)
 }
 
 @Composable
@@ -347,70 +368,73 @@ private fun VuRack(level: Float) {
 
 /** Large buffered time, `/ capacity`, and the 30-segment tape. All values are the real buffer's. */
 @Composable
-private fun MemoryWell(uiState: DashboardUiState, room: Float = 1f) {
+private fun MemoryWell(uiState: DashboardUiState, modifier: Modifier = Modifier) {
     val bufferedLabel = formatMillisAsClock(uiState.bufferedMillis)
     val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
     val lit = tapeSegmentsLit(uiState.bufferedMillis, uiState.capacityMillis, TAPE_SEGMENTS)
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
     InstrumentWell(
-        modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG),
-        verticalPadding = lerp(4.dp, 12.dp, room),
-        spacing = lerp(2.dp, 10.dp, room),
+        modifier = modifier.testTag(MEMORY_WELL_TEST_TAG),
+        verticalPadding = 4.dp,
+        spacing = 0.dp,
     ) {
-        Text12(
-            stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
-            lineHeight = lerp(16.sp, 24.sp, room),
-        )
-        val time: @Composable (Modifier) -> Unit = { m ->
-            // Stepped down to fit one line at any width/font scale (a 3-digit capacity at 200%).
-            Text(
-                text = bufferedLabel,
-                modifier = m.testTag(MEMORY_TIME_TEST_TAG),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.ExtraBold,
-                lineHeight = lerp(48.sp, 68.sp, room),
-                color = if (uiState.bufferedMillis > 0L) TextStencil else TextMuted,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 12.sp, maxFontSize = lerp(44f, 64f, room).toInt().sp, stepSize = 1.sp,
-                ),
+        SpareHeightColumn(gap = 2.dp, gapWeight = 0.4f, modifier = Modifier.weight(1f, fill = true)) {
+            Text12(
+                stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
+                lineHeight = 16.sp,
             )
-        }
-        val capacity: @Composable (Modifier) -> Unit = { m ->
-            Text(
-                text = "/ $capacityLabel",
-                modifier = m,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 16.sp,
-                color = TextSoft,
-            )
-        }
-        if (rememberLargeText()) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                time(Modifier.fillMaxWidth())
-                capacity(Modifier)
+            val time: @Composable (Modifier) -> Unit = { m ->
+                // The largest size that fits both the width and the height this row was given.
+                Text(
+                    text = bufferedLabel,
+                    modifier = m.testTag(MEMORY_TIME_TEST_TAG),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 1.1.em,
+                    color = if (uiState.bufferedMillis > 0L) TextStencil else TextMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 12.sp, maxFontSize = 96.sp, stepSize = 1.sp,
+                    ),
+                )
             }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                time(Modifier.weight(1f, fill = false))
-                capacity(Modifier.padding(bottom = 6.dp))
+            val capacity: @Composable (Modifier) -> Unit = { m ->
+                Text(
+                    text = "/ $capacityLabel",
+                    modifier = m,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 16.sp,
+                    color = TextSoft,
+                )
             }
-        }
-        Box(Modifier.semantics { contentDescription = progressCd }) {
-            SegmentRow(
-                count = TAPE_SEGMENTS,
-                lit = lit,
-                litColor = { TextSoft },
-                unlit = CockpitRivetBorder,
-                segmentHeight = lerp(16.dp, 30.dp, room),
-                gap = 2.dp,
-                modifier = Modifier.testTag(MEMORY_TAPE_TEST_TAG),
-            )
+            // The digits never go below their size on the shortest phone.
+            val digits = with(LocalDensity.current) { 48.sp.toDp() }
+            val capacityLine = with(LocalDensity.current) { 24.sp.toDp() }
+            if (rememberLargeText()) {
+                Column(modifier = Modifier.spare(weight = 2f, min = digits + capacityLine)) {
+                    time(Modifier.fillMaxWidth().weight(1f))
+                    capacity(Modifier)
+                }
+            } else {
+                Box(Modifier.spare(weight = 2f, min = digits), contentAlignment = Alignment.CenterStart) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        time(Modifier.weight(1f, fill = false).alignByBaseline())
+                        capacity(Modifier.alignByBaseline())
+                    }
+                }
+            }
+            Box(Modifier.spare(weight = 1f, min = 16.dp).semantics { contentDescription = progressCd }) {
+                SegmentRow(
+                    count = TAPE_SEGMENTS,
+                    lit = lit,
+                    litColor = { TextSoft },
+                    unlit = CockpitRivetBorder,
+                    segmentHeight = null,
+                    gap = 2.dp,
+                    modifier = Modifier.fillMaxHeight().testTag(MEMORY_TAPE_TEST_TAG),
+                )
+            }
         }
     }
 }

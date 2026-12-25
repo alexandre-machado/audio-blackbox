@@ -1,6 +1,5 @@
 package cc.machado.audioblackbox.ui.dashboard
 
-import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +43,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -92,10 +90,6 @@ import cc.machado.audioblackbox.ui.theme.WarningRedGlow
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
-import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.testTag
 
 /**
  * Hosts [DashboardViewModel] and renders [DashboardScreen] against its live state. The seam
@@ -182,15 +176,6 @@ fun DashboardScreen(
         val pinLive = pin == DashboardPin.SaveAndLive
         val scrollTopPadding = SCREEN_GUTTER
         val scrollBottomPadding = if (pinSave) 8.dp else SCREEN_GUTTER
-        // Recording and standby share one size, so removing the tag does not resize anything. The
-        // longer paused and error texts are sized on their own.
-        val sizingStatus = when (uiState.captureStatus) {
-            is CaptureStatus.Recording -> CaptureStatus.Idle
-            else -> uiState.captureStatus
-        }
-        val sizingState = remember(sizingStatus, uiState.engineSwitch, uiState.capacityMillis, uiState.qualityPreset) {
-            uiState.copy(captureStatus = sizingStatus, bufferedMillis = 0L, inputLevel = 0f)
-        }
         val topPaddingPx = with(density) { scrollTopPadding.roundToPx() }
         val bottomPaddingPx = with(density) { scrollBottomPadding.roundToPx() }
 
@@ -214,46 +199,21 @@ fun DashboardScreen(
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            FitToHeight(
-                // On short screens Live scrolls below the instruments: growing them would push it out of sight.
-                enabled = pinLive,
-                sizingKey = listOf(
-                    sizingState, errorLogUiState.errorCount, errorLogUiState.crashCount,
-                    density, LocalConfiguration.current,
-                ),
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                sample = { room ->
-                    Column(
-                        modifier = Modifier.padding(
-                            start = SCREEN_GUTTER,
-                            end = SCREEN_GUTTER,
-                            top = scrollTopPadding,
-                            bottom = scrollBottomPadding,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(lerp(6.dp, SECTION_SPACING, room)),
-                    ) {
-                        ScreenHeader(
-                            title = stringResource(R.string.app_name),
-                            subtitle = stringResource(R.string.dashboard_app_subtitle),
-                            dividerGap = lerp(6.dp, 12.dp, room),
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // On short screens Live scrolls below the instruments, so they keep their minimum
+                // height: growing them would push it out of sight.
+                val instrumentsHeight = with(density) {
+                    if (pinLive) (constraints.maxHeight - topPaddingPx - bottomPaddingPx).coerceAtLeast(0).toDp() else 0.dp
+                }
+                val errorLogCard: @Composable () -> Unit = {
+                    if (errorLogUiState.hasCrashOrErrorEntries) {
+                        DurableErrorLogCard(
+                            errorCount = errorLogUiState.errorCount,
+                            crashCount = errorLogUiState.crashCount,
+                            onClick = onOpenErrorLog,
                         )
-                        EngineChassisCard(
-                            uiState = sizingState,
-                            onToggleEngine = {},
-                            rbfSlot = remember { RbfOverlaySlot() },
-                            room = room,
-                        )
-                        if (errorLogUiState.hasCrashOrErrorEntries) {
-                            DurableErrorLogCard(
-                                errorCount = errorLogUiState.errorCount,
-                                crashCount = errorLogUiState.crashCount,
-                                onClick = {},
-                            )
-                        }
                     }
-                },
-            ) { room ->
-                val sectionSpacing = lerp(6.dp, SECTION_SPACING, room)
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -265,24 +225,30 @@ fun DashboardScreen(
                             bottom = scrollBottomPadding,
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                    verticalArrangement = Arrangement.spacedBy(INSTRUMENT_GAP),
                 ) {
-                    ScreenHeader(
-                        title = stringResource(R.string.app_name),
-                        subtitle = stringResource(R.string.dashboard_app_subtitle),
-                        dividerGap = lerp(6.dp, 12.dp, room),
-                    )
-                    EngineCard(
-                        uiState = uiState,
-                        onToggleEngine = onToggleEngine,
-                        room = room,
+                    SpareHeightColumn(
+                        gap = INSTRUMENT_GAP,
+                        gapWeight = 0.3f,
                         // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted
-                        // inside this card's slot (see [EngineCard]). zIndex(1f) keeps a dragged tag
-                        // painted (and hit-testable) above later siblings inside this scroll container
-                        // — including non-pinned controls and outcome notices — while the scroll
-                        // viewport itself bounds the drag above pinned Save/Live.
-                        modifier = Modifier.zIndex(1f),
-                    )
+                        // inside EngineCard's slot. zIndex(1f) keeps a dragged tag painted (and
+                        // hit-testable) above later siblings inside this scroll container, including
+                        // non-pinned controls and outcome notices, while the scroll viewport itself
+                        // bounds the drag above pinned Save/Live.
+                        modifier = Modifier.zIndex(1f).fillMaxWidth().heightIn(min = instrumentsHeight),
+                    ) {
+                        ScreenHeader(
+                            title = stringResource(R.string.app_name),
+                            subtitle = stringResource(R.string.dashboard_app_subtitle),
+                            dividerGap = INSTRUMENT_GAP,
+                        )
+                        EngineCard(
+                            uiState = uiState,
+                            onToggleEngine = onToggleEngine,
+                            modifier = Modifier.zIndex(1f).spare(weight = 5f),
+                        )
+                        if (pinLive) errorLogCard()
+                    }
                     // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
                     if (!pinSave || !pinLive) {
                         SaveAndLiveControls(
@@ -294,13 +260,7 @@ fun DashboardScreen(
                             showLive = !pinLive,
                         )
                     }
-                    if (errorLogUiState.hasCrashOrErrorEntries) {
-                        DurableErrorLogCard(
-                            errorCount = errorLogUiState.errorCount,
-                            crashCount = errorLogUiState.crashCount,
-                            onClick = onOpenErrorLog,
-                        )
-                    }
+                    if (!pinLive) errorLogCard()
                     if (errorLogUiState.isModalOpen) {
                         ErrorLogModal(
                             errorLogUiState = errorLogUiState,
@@ -341,7 +301,7 @@ fun DashboardScreen(
                                     val top = topPaddingPx + coords.positionInParent().y.roundToInt()
                                     forwardNoticeBounds = top..(top + coords.size.height)
                                 },
-                            verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                            verticalArrangement = Arrangement.spacedBy(INSTRUMENT_GAP),
                         ) {
                             ForwardOutcomeNotice(
                                 forwardState = uiState.forwardRecordingState,
@@ -424,74 +384,13 @@ private suspend fun ScrollState.scrollOutcomeIntoView(
     scrollTo(target)
 }
 
-/** Marks the unplaced copies [FitToHeight] measures, so tests can tell them from what is on screen. */
-const val SIZING_SAMPLE_TEST_TAG = "dashboard_sizing_sample"
-
 private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
 private val PIN_BOTH_MIN_HEIGHT = 560.dp
 
-/**
- * Gives [content] the largest vertical room (0 = tightest, 1 = full spacing) at which [sample] still
- * fits the available height, so the instruments fill the space above pinned Save without being cut.
- * Measured instead of derived from screen height, because text length, language and font scale all
- * change what fits. Samples are measured, never placed, and carry no semantics.
- *
- * [sizingKey] is everything that can change the sample's height. The answer is kept until it or the
- * constraints change, because the mic level redraws [content] many times a second while recording
- * and must not compose and measure the samples again each time.
- */
-@Composable
-private fun FitToHeight(
-    enabled: Boolean,
-    sizingKey: Any,
-    sample: @Composable (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.(Float) -> Unit,
-) {
-    val fitted = remember(enabled, sizingKey) { FittedRoom() }
-    SubcomposeLayout(modifier) { constraints ->
-        val available = constraints.maxHeight
-        val loose = Constraints(maxWidth = constraints.maxWidth)
-        fun heightAt(slot: String, room: Float): Int =
-            subcompose(slot) { Box(Modifier.clearAndSetSemantics { testTag = SIZING_SAMPLE_TEST_TAG }) { sample(room) } }
-                .maxOfOrNull { it.measure(loose).height } ?: 0
-
-        var room = if (fitted.constraints == constraints) fitted.room else 0f
-        if (enabled && fitted.constraints != constraints) {
-            sizingPasses++
-            val tight = heightAt("tight", 0f)
-            val full = heightAt("full", 1f)
-            room = when {
-                full <= available -> 1f
-                tight >= available -> 0f
-                else -> (available - tight).toFloat() / (full - tight)
-            }
-            // Digits that stop growing at a narrow width make height non-linear, so check the answer.
-            var step = 0
-            while (room > 0f && room < 1f && heightAt("fit${step++}", room) > available) {
-                room = (room - 0.05f).coerceAtLeast(0f)
-            }
-        }
-        fitted.constraints = constraints
-        fitted.room = room
-        val placeables = subcompose("content") { Box(Modifier.fillMaxSize()) { content(room) } }
-            .map { it.measure(constraints) }
-        layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
-    }
-}
-
-/** How many times [FitToHeight] measured its samples. Read only by tests, on the UI thread. */
-@VisibleForTesting
-internal var sizingPasses = 0
-    private set
-
-/** Last answer of [FitToHeight]. Plain fields: only its own measure pass reads and writes them. */
-private class FittedRoom {
-    var constraints: Constraints? = null
-    var room: Float = 0f
-}
+/** Least space between the instruments; spare height widens it. */
+private val INSTRUMENT_GAP = 6.dp
 
 /**
  * Remembers that the REMOVE BEFORE FLIGHT tag has been off the panel at least once during this
@@ -617,7 +516,6 @@ private fun BoxScope.RbfTagOverlay(
 private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
-    room: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -628,7 +526,6 @@ private fun EngineCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
             rbfSlot = rbfSlot,
-            room = room,
         )
 
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.

@@ -70,7 +70,6 @@ import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_TAPE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
-import cc.machado.audioblackbox.ui.dashboard.sizingPasses
 import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
@@ -265,7 +264,7 @@ class DashboardV3Test {
     /**
      * Oracle for #559: at every usable height from short to tall phones, not only the two approved
      * sizes, the memory well is whole above pinned Save in the states with the longest text.
-     * While recording, no large hole is left between the instruments and Save either.
+     * No hole is left between the instruments and Save either.
      * Fails if the instruments are cut off, or stay small when there is height to use.
      */
     @Test
@@ -294,35 +293,13 @@ class DashboardV3Test {
                     val bottom = scrollViewportBottom()
                     val case = "$width x $height / $scale / $language / $name"
                     if (memory.bottom > bottom) failures += "$case: cut, ${memory.bottom} > $bottom"
-                    // Below this height full spacing cannot fit yet, so the instruments must have
-                    // grown into the free space: only paddings and one reserved text line remain.
-                    if (name == "recording" && scale == 1f && height <= 740 && (bottom - memory.bottom) / deviceFit > 60.dp) {
-                        failures += "$case: hole of ${(bottom - memory.bottom) / deviceFit} above Save"
-                    }
+                    // Spare height belongs to the instruments, on short and tall phones alike.
+                    val hole = (bottom - memory.bottom) / deviceFit
+                    if (hole > 24.dp) failures += "$case: hole of $hole above Save"
                 }
             }
         }
         assertTrue("${failures.size} bad layouts above Save:\n" + failures.joinToString("\n"), failures.isEmpty())
-    }
-
-    /**
-     * The mic level arrives many times a second while recording, so it must not make the dashboard
-     * measure its sizing copies again. Fails if a level change sizes the dashboard once more.
-     */
-    @Test
-    fun micLevelDoesNotMeasureTheInstrumentsAgain() {
-        composeRule.mainClock.autoAdvance = false
-        setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
-        fun passesAfter(ui: DashboardUiState): Int {
-            composeRule.runOnIdle { state.value = ui }
-            settle()
-            return composeRule.runOnIdle { sizingPasses }
-        }
-        val paused = passesAfter(fixture(CaptureState.Paused, 18))
-        val recording = passesAfter(fixture(CaptureState.Recording, 18, level = 0.2f))
-        assertTrue("a new state must size the dashboard again", recording > paused)
-        assertEquals(recording, passesAfter(fixture(CaptureState.Recording, 18, level = 0.62f)))
-        assertEquals(recording, passesAfter(fixture(CaptureState.Recording, 19, level = 0.4f)))
     }
 
     /**
@@ -943,7 +920,7 @@ class DashboardV3Test {
     private fun assertAllTextWhole(case: String) {
         val nodes = composeRule.onAllNodes(
             SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and
-                hasAnyAncestor(hasTestTag(APP_CONTENT_TEST_TAG)) and isOnScreenCopy(),
+                hasAnyAncestor(hasTestTag(APP_CONTENT_TEST_TAG)),
             useUnmergedTree = true,
         )
         val count = nodes.fetchSemanticsNodes().size

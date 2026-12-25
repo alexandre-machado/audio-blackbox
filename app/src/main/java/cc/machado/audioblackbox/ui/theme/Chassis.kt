@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -85,6 +86,7 @@ fun InstrumentWell(
             .background(CockpitWell, shape)
             .border(2.dp, if (selected) FlightOrange else CockpitRivetBorder, shape)
             .padding(horizontal = 12.dp, vertical = verticalPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing),
+        // Centred, so extra height from the parent becomes even padding.
+        verticalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterVertically),
     ) { CompositionLocalProvider(LocalContentColor provides TextStencil) { content() } }
 }
