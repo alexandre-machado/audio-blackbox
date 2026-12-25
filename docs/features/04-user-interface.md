@@ -29,11 +29,33 @@ segmented circular-buffer bar. Paused
 (microphone in use, such as during a phone call) and error states are visually and semantically distinct
 from recording and standby.
 
+The instrument order is fixed in every state: status, microphone well, memory well (AB-2412-02).
+The standby ribbon overlays the microphone well; removing it reveals the VU meter in that same
+slot. Compact layouts tighten internal spacing and reduce the memory digits/tape height so the
+whole memory well stays above pinned Save at normal text on 360×780 and 411×731, in all six
+locales. The two-line French ribbon retains clearance above memory. Outer 16dp gutters, Save
+and Live spacing, and the 12sp text floor are preserved.
+
 ## Main Action Buttons (`Save` & `Live`)
 Below the engine panel, the large orange `Save` button is the primary action. A smaller dark `Live`
 button follows it (`#543`, superseding the side-by-side placement from `#335`):
 - **`Save` (Lookback):** shows the actual audio duration held in memory and writes the buffered audio since the last save (or the full buffer on the first save) to a local `.m4a` (AAC, default) or `.ogg` (Opus) file. It advances the export floor (`#121`, `#410`) so consecutive saves never overlap. It has a neutral face and a clear "No audio yet" caption when nothing new is buffered.
 - **`Live` (Continuous forward recording):** opens a single file that preserves the buffered past (`.aac` ADTS with AAC, playable while recording, or `.ogg` with Opus, to be played after recording ends) and keeps recording until the user taps `Save & end` (or `Stop`, which also saves it). Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the buffered past. A one-time Pro unlock removes the live time limit.
+
+During Save, an orange segmented bar on `CockpitRivetBorder` replaces the spinner. The existing
+“Writing to disk…” caption adds a locale-formatted percentage. Height is reserved from caption
+measurements at the current width/font scale, and the bar uses the existing lower inset, so
+entering and leaving Save does not resize the button. TalkBack receives `progressBarRangeInfo`
+without a live region announcing each point.
+
+`ExportEngine.progress` counts output PCM bytes handed to the encoder, including planned silence
+and format conversion, divided by `plan.totalOutputBytes`. A single `PayloadChunkSource` wrapper
+counts without copying/allocating per chunk and publishes only changed integer points. Every save
+starts at 0; progress stays at most 99 until file commit, then reaches 100. The minimum 500ms
+display period can hold that real 100 without invented intermediate values. Success, error and
+cancellation clear progress to null. `RecorderService.exportProgress` mirrors it separately from
+`exportState`; percentage changes do not refresh the foreground notification or change the
+`ExportState.Exporting` singleton.
 
 ## Success notices and retained outcomes (AB-2412-01)
 
@@ -48,6 +70,9 @@ or restoring the screen never replays it.
 
 Errors keep their cards, retry/copy/share actions and one-time auto-scroll. A Live success with
 the engine's `freeLimitReached` flag keeps its card and Pro offer, also with auto-scroll.
+Retrying within the service's eight-second outcome window keeps a dismissed error hidden during
+intent delivery. A real `Exporting` transition clears the dismissal, so even an identical new
+error is shown.
 
 ## Shared cockpit v3 surfaces
 
@@ -74,7 +99,11 @@ Save audio format is free, with no Pro unlock required: AAC (default) saves .m4a
 A list view of previously saved audio files (`blackbox_*`), sorted by date and time, sourced from
 MediaStore (`MediaStoreSink.queryRecordings`) so it cannot drift from what is actually on disk.
 Filenames occupy one line with middle ellipsis; expanded specifications retain the complete name.
-Playback, share and delete each have a 48dp target.
+The in-progress badge sits below the filename. Duration and size sit at the left of the next
+row, vertically centered beside playback, share and delete on the right, in that reading order.
+Each action keeps its 48dp target. Measured text width determines when actions move to a separate
+right-aligned row. If metadata alone exceeds the row at large text, it can wrap at the middle-dot
+separator; individual numbers and their units stay whole.
 
 ## Embedded Player
 In-app playback of saved files, with play/pause, a scrub bar and elapsed/total time. Playback
@@ -99,3 +128,23 @@ Compilation, lint, JVM/instrumented execution, TalkBack/device inspection and ta
 verification remain pending CI/device access. Suggested mutations: put success back in the
 scrollable outcome predicate; remove notice consumption or timeout; replace an outer gutter with
 24dp/12dp; overlay refresh on the subtitle. Each corresponding test must fail before reverting.
+
+## Validation for AB-2412-02
+
+`ExportProgressTest` exercises the real bounded reader/WAV encoder, ordered percentage emissions,
+the pre-commit 99 ceiling, reset between saves, minimum display window, and cleanup on success,
+open/write/commit errors and both cancellation paths. `DashboardOutcomePresentationTest` covers
+retry after a dismissed error and propagation of progress into the ViewModel.
+
+`DashboardV3Test` checks status/VU/memory order and relative position with/without the ribbon,
+the entire memory well and tape above pinned Save at both phone sizes in six locales, and
+Save height/range semantics/localized percentages at 100%, 130% and 200% text.
+`CockpitV3ScreensTest` checks metadata/action alignment, 48dp targets, live-badge placement and
+uncut numbers at 100%/200%, including long sizes in all six locales.
+
+Only static inspection was performed for this task; no Gradle, emulator, network, commit or push.
+Compilation, lint, execution, rendered bounds, TalkBack and mutation verification remain pending.
+Targeted mutations for CI validation: remove chunk counting, report 100 before commit, omit
+progress reset, clear dismissed errors on tap, restore conditional VU ordering, remove compact
+memory sizing, always keep gallery actions beside metadata, or remove Save's caption reservation.
+Each relevant test must fail for the expected reason before the mutation is reverted.

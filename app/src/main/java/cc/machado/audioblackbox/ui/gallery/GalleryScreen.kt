@@ -8,6 +8,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
@@ -47,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,10 +61,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -372,6 +379,7 @@ private fun RecordingList(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecordingCard(
     item: RecordingListItem,
@@ -438,12 +446,6 @@ private fun RecordingCard(
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
                     )
-                    Text(
-                        text = durationSizeLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontFamily.Monospace,
-                        color = FlightOrange,
-                    )
                     // Issue #375, `@rev` PR #377 medium finding: makes a still-recording row
                     // legible as in-progress rather than a "finished" file with a duration that
                     // silently keeps changing -- see RecordingListItem.isInProgress's doc for the
@@ -459,65 +461,121 @@ private fun RecordingCard(
                     }
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilledIconButton(
-                        onClick = onPlayPauseClicked,
-                        enabled = !waitingForOpus,
-                        shape = RoundedCornerShape(RADIUS_SM),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = FlightOrange,
-                            contentColor = CockpitSlate,
-                        ),
-                        modifier = Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = playPauseCd },
+                val actions: @Composable () -> Unit = {
+                    Row(
+                        modifier = Modifier.testTag("recording_actions"),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (isPlaying) {
+                        FilledIconButton(
+                            onClick = onPlayPauseClicked,
+                            enabled = !waitingForOpus,
+                            shape = RoundedCornerShape(RADIUS_SM),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = FlightOrange,
+                                contentColor = CockpitSlate,
+                            ),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = playPauseCd },
+                        ) {
+                            if (isPlaying) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_pause),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = onShareClicked,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = shareCd },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_pause),
+                                imageVector = Icons.Filled.Share,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                             )
-                        } else {
+                        }
+                        IconButton(
+                            onClick = onDeleteClicked,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = deleteCd },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        ) {
                             Icon(
-                                imageVector = Icons.Filled.PlayArrow,
+                                imageVector = Icons.Filled.Delete,
                                 contentDescription = null,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
-                    IconButton(
-                        onClick = onShareClicked,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = shareCd },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Share,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
+                }
+                val metadataStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+                val measurer = rememberTextMeasurer()
+                BoxWithConstraints(Modifier.fillMaxWidth().testTag("recording_metadata_row")) {
+                    val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
+                    val actionsAndGapPx = with(LocalDensity.current) {
+                        3 * 48.dp.roundToPx() + 2 * 4.dp.roundToPx() + 8.dp.roundToPx()
                     }
-                    IconButton(
-                        onClick = onDeleteClicked,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = deleteCd },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    val textWidth = measurer.measure(durationSizeLabel, metadataStyle, softWrap = false).size.width
+                    val metadata: @Composable () -> Unit = {
+                        if (textWidth <= widthPx) {
+                            Text(
+                                text = durationSizeLabel,
+                                style = metadataStyle,
+                                color = FlightOrange,
+                                softWrap = false,
+                                maxLines = 1,
+                                modifier = Modifier.testTag("recording_duration_size"),
+                            )
+                        } else {
+                            // Only the separator is a wrapping opportunity. Each number and its
+                            // unit stay together, even for very long files at large font scales.
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                val metadataParts = durationSizeLabel.split(" · ")
+                                for ((index, part) in metadataParts.withIndex()) {
+                                    Text(
+                                        text = if (index < metadataParts.lastIndex) "$part ·" else part,
+                                        style = metadataStyle,
+                                        color = FlightOrange,
+                                        softWrap = false,
+                                        maxLines = 1,
+                                        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 14.sp),
+                                        modifier = Modifier.testTag("recording_metadata_part"),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (textWidth + actionsAndGapPx <= widthPx) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            metadata()
+                            actions()
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            metadata()
+                            Box(Modifier.align(Alignment.End)) { actions() }
+                        }
                     }
                 }
             }

@@ -74,6 +74,8 @@ class CockpitV3ScreensTest {
     private val destination = mutableStateOf(Destination.DASHBOARD)
     private val language = mutableStateOf(Locale.forLanguageTag("pt-BR"))
     private val recordingCount = mutableIntStateOf(1)
+    private val recordingSize = mutableStateOf(28_900_000L)
+    private val recordingInProgress = mutableStateOf(false)
     private var refreshes = 0
     private var deleteConfirmations = 0
     private var deleteCancellations = 0
@@ -112,8 +114,10 @@ class CockpitV3ScreensTest {
                                             isLoading = false,
                                             items = List(recordingCount.intValue) { i ->
                                                 RecordingListItem(
-                                                    recording.copy(uri = "content://media/external/audio/media/${i + 1}".toUri()),
+                                                    recording.copy(uri = "content://media/external/audio/media/${i + 1}".toUri(),
+                                                        sizeBytes = recordingSize.value),
                                                     ItemPlaybackState.Stopped,
+                                                    isInProgress = recordingInProgress.value,
                                                 )
                                             },
                                             pendingDelete = if (deleteModal) recording else null,
@@ -240,6 +244,81 @@ class CockpitV3ScreensTest {
         val fullLayouts = mutableListOf<TextLayoutResult>()
         full.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(fullLayouts) }
         assertGlyphsInside("full name in the details", fullLayouts.single())
+    }
+
+    /** Oracle: actual action targets share the metadata row at 100%, move below at 200%, stay
+     * right-aligned and 48dp, and preserve play/share/delete order. Each metadata number remains
+     * whole, including a long file size; the live badge has a separate row below the name. */
+    @Test
+    fun recordingMetadataAndActionsAdaptWithoutCuttingNumbers() {
+        destination.value = Destination.GALLERY
+        recordingInProgress.value = true
+        content()
+        for (w in listOf(360.dp, 411.dp)) {
+            for (locale in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+                for (fontScale in listOf(1f, 2f)) {
+                    for (size in listOf(28_900_000L, Long.MAX_VALUE)) {
+                        rule.runOnIdle {
+                            width.value = w
+                            language.value = Locale.forLanguageTag(locale)
+                            scale.floatValue = fontScale
+                            recordingSize.value = size
+                        }
+                        rule.waitForIdle()
+                        val case = "$w / $locale / $fontScale / $size"
+                        val row = rule.onNodeWithTag("recording_metadata_row", useUnmergedTree = true)
+                            .getUnclippedBoundsInRoot()
+                        val actions = rule.onNodeWithTag("recording_actions", useUnmergedTree = true)
+                            .getUnclippedBoundsInRoot()
+                        val area = rule.onNodeWithTag(APP_CONTENT_TEST_TAG).getUnclippedBoundsInRoot()
+                        val factor = area.width.value / w.value
+                        assertEquals("$case: actions must align right", row.right.value, actions.right.value, 1f)
+                        assertTrue("$case: row outside window", row.left >= area.left && row.right <= area.right)
+                        val whole = rule.onAllNodesWithTag("recording_duration_size", useUnmergedTree = true)
+                        val parts = if (whole.fetchSemanticsNodes().isNotEmpty()) whole
+                            else rule.onAllNodesWithTag("recording_metadata_part", useUnmergedTree = true)
+                        assertTrue("$case: metadata missing", parts.fetchSemanticsNodes().isNotEmpty())
+                        var metadataBottom = row.top
+                        for (index in parts.fetchSemanticsNodes().indices) {
+                            val node = parts[index]
+                            node.assertIsDisplayed()
+                            val layouts = mutableListOf<TextLayoutResult>()
+                            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                            val layout = layouts.single()
+                            assertEquals("$case: number wrapped", 1, layout.lineCount)
+                            assertGlyphsInside(case, layout)
+                            val bounds = node.getUnclippedBoundsInRoot()
+                            assertTrue("$case: metadata outside row", bounds.left >= row.left && bounds.right <= row.right)
+                            metadataBottom = maxOf(metadataBottom, bounds.bottom)
+                            if (fontScale == 1f && size == 28_900_000L) {
+                                assertTrue("$case: text must precede actions", bounds.right <= actions.left)
+                                assertEquals("$case: text not vertically centered",
+                                    (bounds.top + bounds.bottom).value / 2f,
+                                    (actions.top + actions.bottom).value / 2f, 1f)
+                            }
+                        }
+                        if (fontScale == 2f || size == Long.MAX_VALUE) {
+                            assertTrue("$case: long or large text requires its own row", metadataBottom <= actions.top)
+                        }
+                        val config = Configuration(rule.activity.resources.configuration).apply { setLocale(language.value) }
+                        val resources = rule.activity.createConfigurationContext(config).resources
+                        var previousRight = row.left
+                        for (id in listOf(R.string.gallery_play_cd, R.string.gallery_share_cd, R.string.gallery_delete_cd)) {
+                            val button = rule.onNodeWithContentDescription(resources.getString(id, recording.displayName))
+                            button.assertIsDisplayed()
+                            val b = button.getUnclippedBoundsInRoot()
+                            assertTrue("$case: target too small", b.width.value >= 48f * factor - 1f && b.height.value >= 48f * factor - 1f)
+                            assertTrue("$case: action order changed", b.left >= previousRight)
+                            previousRight = b.right
+                        }
+                        val name = rule.onNodeWithText(recording.displayName, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                        val badge = rule.onNodeWithText(str(R.string.gallery_recording_badge).uppercase(), useUnmergedTree = true)
+                            .getUnclippedBoundsInRoot()
+                        assertTrue("$case: badge must be below name and above metadata", name.bottom <= badge.top && badge.bottom <= row.top)
+                    }
+                }
+            }
+        }
     }
 
     /** Oracle: introduction uses the same outer inset even when legal copy forces scrolling. */

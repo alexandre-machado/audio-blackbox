@@ -67,11 +67,14 @@ import cc.machado.audioblackbox.ui.dashboard.FORWARD_STOP_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.ForwardRecordingUiState
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_TIME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.MEMORY_TAPE_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_TITLE_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.SAVE_PROGRESS_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SUCCESS_LIVE_REGION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SUCCESS_NOTICE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
@@ -259,9 +262,9 @@ class DashboardV3Test {
      * navigation bar subtracted from available height), Save's entire striped frame is visible
      * above navigation before any scroll, and header, status and switch sit whole above Save's top
      * edge and inside the real scroll viewport. So do the buffered-time digits (including
-     * `/ 30:00`) while there is a capture, and the REMOVE BEFORE FLIGHT tag in Idle and Error,
-     * where it takes the place above the memory well. The complete memory well (tape included)
-     * stays above Save during capture. Fails if any of them clips behind pinned Save.
+     * `/ 30:00`) and complete memory tape in every state. The REMOVE BEFORE FLIGHT tag in Idle
+     * and Error remains whole above memory, and the VU always occupies the slot between status
+     * and memory. Fails if any of them clips behind pinned Save or the instruments swap order.
      */
     @Test
     fun saveIsWholeWithoutScrollingOnApprovedPhones() {
@@ -275,6 +278,7 @@ class DashboardV3Test {
             "empty" to fixture(CaptureState.Recording, 0, level = 0.21f),
             "idle" to fixture(CaptureState.Idle, 0),
             "error" to fixture(CaptureState.Error(CaptureErrorReason.UNSUPPORTED_CONFIG, "AudioRecord failed"), 0),
+            "saving" to fixture(CaptureState.Recording, 18, save = SaveUiState.Exporting).copy(saveProgress = 42),
         )
         for ((width, height) in listOf(
             360.dp to (780.dp - systemBarInsets),
@@ -332,20 +336,24 @@ class DashboardV3Test {
                             "$case: RBF tag must sit above Audio in memory: tag=$tagBounds, memory=$memoryBounds",
                             tagBounds.bottom <= memoryBounds.top,
                         )
-                    } else {
-                        for (node in listOf(
-                            composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true),
-                            composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true),
-                            composeRule.onNodeWithText("/ 30:00"),
-                        )) {
-                            node.assertIsDisplayed()
-                            val bounds = node.getUnclippedBoundsInRoot()
-                            assertTrue(
-                                "$case: time digits or / 30:00 clipped or behind Save: $bounds, visibleBottom=$visibleBottom",
-                                bounds.top >= root.top && bounds.bottom <= visibleBottom,
-                            )
-                        }
                     }
+                    for (node in listOf(
+                        composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true),
+                        composeRule.onNodeWithTag(MEMORY_TIME_TEST_TAG, useUnmergedTree = true),
+                        composeRule.onNodeWithTag(MEMORY_TAPE_TEST_TAG, useUnmergedTree = true),
+                        composeRule.onNodeWithText("/ 30:00"),
+                    )) {
+                        node.assertIsDisplayed()
+                        val bounds = node.getUnclippedBoundsInRoot()
+                        assertTrue(
+                            "$case: memory readout or tape clipped or behind Save: $bounds, visibleBottom=$visibleBottom",
+                            bounds.top >= root.top && bounds.bottom <= visibleBottom,
+                        )
+                    }
+                    val vu = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    val status = composeRule.onNodeWithTag(STATUS_WELL_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    val memory = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertTrue("$case: expected status, VU, memory", status.bottom <= vu.top && vu.bottom <= memory.top)
                     assertTrue("$case: Save frame is clipped horizontally: $frame", frame.left >= root.left && frame.right <= root.right)
                     assertTrue("$case: Save starts above the window: $frame", frame.top >= root.top)
                     assertTrue("$case: Save needs scrolling or overlaps tabs: $frame, barTop=$barTop", frame.bottom <= barTop)
@@ -979,13 +987,75 @@ class DashboardV3Test {
 
     // ---- REMOVE BEFORE FLIGHT regression ---------------------------------------------------
 
+    /** Oracle: changing from ready/empty/full to real progress never changes Save's measured
+     * height, at either phone width and any tested font scale/locale. Progress has a range but
+     * no live region, and the caption uses the locale's percent formatter. */
+    @Test
+    fun saveProgressKeepsHeightAndExposesRangeWithoutLiveAnnouncements() {
+        setPhone(width = 360.dp, height = 900.dp, fitToDevice = true)
+        for (width in listOf(360.dp, 411.dp)) {
+            for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+                for (scale in listOf(1f, 1.3f, 2f)) {
+                    composeRule.runOnIdle {
+                        phoneWidth.value = width
+                        locale.value = Locale.forLanguageTag(language)
+                        fontScale.floatValue = scale
+                        state.value = fixture(CaptureState.Paused, 18)
+                    }
+                    val case = "$width / $language / $scale"
+                    composeRule.waitForIdle()
+                    fun saveHeight(): Float {
+                        val b = composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                        return (b.bottom - b.top).value
+                    }
+                    val height = saveHeight()
+                    for (percent in listOf(0, 42, 99, 100)) {
+                        composeRule.runOnIdle {
+                            state.value = fixture(CaptureState.Paused, 18, save = SaveUiState.Exporting)
+                                .copy(saveProgress = percent)
+                        }
+                        composeRule.waitForIdle()
+                        assertEquals("$case / $percent: Save changed height", height, saveHeight(), 1f)
+                        val bar = composeRule.onNodeWithTag(SAVE_PROGRESS_TEST_TAG, useUnmergedTree = true)
+                        bar.assert(SemanticsMatcher.expectValue(
+                            SemanticsProperties.ProgressBarRangeInfo,
+                            androidx.compose.ui.semantics.ProgressBarRangeInfo(percent / 100f, 0f..1f),
+                        ))
+                        bar.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                        // The merged button is the node TalkBack reads, so it must carry the range too.
+                        composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG)
+                            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+                            .assert(SemanticsMatcher.expectValue(
+                                SemanticsProperties.ProgressBarRangeInfo,
+                                androidx.compose.ui.semantics.ProgressBarRangeInfo(percent / 100f, 0f..1f),
+                            ))
+                        val expected = str(R.string.dashboard_panel_save_caption_saving) + " " +
+                            java.text.NumberFormat.getPercentInstance(locale.value).format(percent / 100.0)
+                        val caption = composeRule.onNodeWithTag(SAVE_CAPTION_TEST_TAG, useUnmergedTree = true).textLayout()
+                        assertEquals(expected, caption.layoutInput.text.text)
+                        for (line in 0 until caption.lineCount) {
+                            assertTrue("$case: caption clipped", caption.getLineRight(line) <= caption.size.width + 1f)
+                            assertTrue("$case: caption clipped vertically", caption.getLineBottom(line) <= caption.size.height + 1f)
+                        }
+                    }
+                    for (minutes in listOf(0, 18, 30)) {
+                        composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, minutes) }
+                        composeRule.waitForIdle()
+                        assertEquals("$case / $minutes: idle Save changed height", height, saveHeight(), 1f)
+                        composeRule.onNodeWithTag(SAVE_PROGRESS_TEST_TAG, useUnmergedTree = true).assertDoesNotExist()
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Oracle (PR #284/#320 behaviour kept by #543): with the recorder off the tag is on the panel
      * directly below status and above MemoryWell, and (a) its accessibility action arms the
      * recorder exactly once, (b) a real pull past the threshold arms it exactly once, and (c) the
      * tag is a true overlay over the VU well: in Idle it sits within the VU well's bounds, and
      * transitioning to Recording removes the tag from composition without changing the VU well's
-     * height while returning MemoryWell above the VU well.
+     * size and its slot immediately after status, with MemoryWell still below it.
      */
     @Test
     fun removeBeforeFlightTagStillArmsByActionAndPullAndStaysAnOverlay() {
@@ -1000,6 +1070,8 @@ class DashboardV3Test {
         val vuBoundsIdle = composeRule.onNodeWithTag(VU_WELL_TEST_TAG, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         val memoryBoundsIdle = composeRule.onNodeWithTag(MEMORY_WELL_TEST_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val statusBoundsIdle = composeRule.onNodeWithTag(STATUS_WELL_TEST_TAG, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         assertTrue(
             "RBF tag must overlay the VU well rather than occupy its own slot: tag=$tagBounds, vu=$vuBoundsIdle",
@@ -1038,9 +1110,19 @@ class DashboardV3Test {
             (vuHeightIdle - vuHeightRecording).value.absoluteValue <= 1f,
         )
         assertTrue(
-            "Recording must place MemoryWell back above the VU well: memory=$memoryBoundsRecording, vu=$vuBoundsRecording",
-            memoryBoundsRecording.bottom <= vuBoundsRecording.top,
+            "Recording must keep VU above MemoryWell: memory=$memoryBoundsRecording, vu=$vuBoundsRecording",
+            vuBoundsRecording.bottom <= memoryBoundsRecording.top,
         )
+        val statusBoundsRecording = composeRule.onNodeWithTag(STATUS_WELL_TEST_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        // Status explanations can have different line counts. Position within the chassis order
+        // must be identical: same gap after status and before memory, same horizontal bounds.
+        assertEquals((vuBoundsIdle.top - statusBoundsIdle.bottom).value,
+            (vuBoundsRecording.top - statusBoundsRecording.bottom).value, 1f)
+        assertEquals((memoryBoundsIdle.top - vuBoundsIdle.bottom).value,
+            (memoryBoundsRecording.top - vuBoundsRecording.bottom).value, 1f)
+        assertEquals(vuBoundsIdle.left.value, vuBoundsRecording.left.value, 1f)
+        assertEquals(vuBoundsIdle.right.value, vuBoundsRecording.right.value, 1f)
     }
 
     /**

@@ -42,7 +42,7 @@ class DashboardStateCaptureTest {
         )
 
     @Test
-    fun captureFourApprovedDashboardStates() {
+    fun captureDashboardStates() {
         composeRule.runOnUiThread {
             composeRule.activity.enableEdgeToEdge(
                 statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -59,6 +59,8 @@ class DashboardStateCaptureTest {
             "08-dashboard-paused" to state(CaptureState.Paused, 18),
             "09-dashboard-empty" to state(CaptureState.Recording, 0, 0.21f),
             "10-dashboard-idle" to state(CaptureState.Idle, 0),
+            "11-dashboard-saving" to state(CaptureState.Recording, 18, 0.62f)
+                .copy(saveState = SaveUiState.Exporting, saveProgress = 42),
         )
         val dir = File(composeRule.activity.filesDir, "screenshots")
         assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
