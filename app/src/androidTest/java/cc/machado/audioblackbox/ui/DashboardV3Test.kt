@@ -70,6 +70,7 @@ import cc.machado.audioblackbox.ui.dashboard.MEMORY_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.MEMORY_TAPE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.SIZING_SAMPLE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_CAPTION_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FACE_TEST_TAG
 import cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG
@@ -152,6 +153,9 @@ class DashboardV3Test {
         inputLevel = level,
     )
 
+    /** Scale [setPhone] applied to fit the phone on the device; root dp / this = the phone's own dp. */
+    private var deviceFit = 1f
+
     private fun setPhone(
         width: Dp = 360.dp,
         height: Dp = 640.dp,
@@ -176,6 +180,7 @@ class DashboardV3Test {
                     maxWidth.value / phoneWidth.value.value,
                     maxHeight.value / phoneHeight.value.value,
                 ) * 0.98f else 1f
+                deviceFit = fit
                 CompositionLocalProvider(
                     LocalAccessibilityManager provides accessibility,
                     LocalConfiguration provides config,
@@ -291,13 +296,29 @@ class DashboardV3Test {
                     if (memory.bottom > bottom) failures += "$case: cut, ${memory.bottom} > $bottom"
                     // Below this height full spacing cannot fit yet, so the instruments must have
                     // grown into the free space: only paddings and one reserved text line remain.
-                    if (name == "recording" && scale == 1f && height <= 740 && bottom - memory.bottom > 60.dp) {
-                        failures += "$case: hole of ${bottom - memory.bottom} above Save"
+                    if (name == "recording" && scale == 1f && height <= 740 && (bottom - memory.bottom) / deviceFit > 60.dp) {
+                        failures += "$case: hole of ${(bottom - memory.bottom) / deviceFit} above Save"
                     }
                 }
             }
         }
         assertTrue("${failures.size} bad layouts above Save:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /**
+     * The mic level arrives many times a second while recording, so it must not make the dashboard
+     * compose and measure its sizing copies again. Fails if they come back on a level change.
+     */
+    @Test
+    fun micLevelDoesNotMeasureTheInstrumentsAgain() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
+        for (level in listOf(0.2f, 0.62f, 0.4f)) {
+            composeRule.runOnIdle { state.value = fixture(CaptureState.Recording, 18, level = level) }
+            settle()
+        }
+        composeRule.onScreenTag(MEMORY_WELL_TEST_TAG).assertExists()
+        composeRule.onNode(hasTestTag(SIZING_SAMPLE_TEST_TAG), useUnmergedTree = true).assertDoesNotExist()
     }
 
     /**

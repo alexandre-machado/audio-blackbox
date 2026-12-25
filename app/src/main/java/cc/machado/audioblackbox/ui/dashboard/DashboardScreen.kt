@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -214,6 +215,10 @@ fun DashboardScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             FitToHeight(
                 enabled = pinSave,
+                sizingKey = listOf(
+                    sizingState, errorLogUiState.errorCount, errorLogUiState.crashCount,
+                    density, LocalConfiguration.current,
+                ),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 sample = { room ->
                     Column(
@@ -430,14 +435,20 @@ private val PIN_BOTH_MIN_HEIGHT = 560.dp
  * fits the available height, so the instruments fill the space above pinned Save without being cut.
  * Measured instead of derived from screen height, because text length, language and font scale all
  * change what fits. Samples are measured, never placed, and carry no semantics.
+ *
+ * [sizingKey] is everything that can change the sample's height. The answer is kept until it or the
+ * constraints change, because the mic level redraws [content] many times a second while recording
+ * and must not compose and measure the samples again each time.
  */
 @Composable
 private fun FitToHeight(
     enabled: Boolean,
+    sizingKey: Any,
     sample: @Composable (Float) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.(Float) -> Unit,
 ) {
+    val fitted = remember(enabled, sizingKey) { FittedRoom() }
     SubcomposeLayout(modifier) { constraints ->
         val available = constraints.maxHeight
         val loose = Constraints(maxWidth = constraints.maxWidth)
@@ -445,8 +456,8 @@ private fun FitToHeight(
             subcompose(slot) { Box(Modifier.clearAndSetSemantics { testTag = SIZING_SAMPLE_TEST_TAG }) { sample(room) } }
                 .maxOfOrNull { it.measure(loose).height } ?: 0
 
-        var room = 0f
-        if (enabled) {
+        var room = if (fitted.constraints == constraints) fitted.room else 0f
+        if (enabled && fitted.constraints != constraints) {
             val tight = heightAt("tight", 0f)
             val full = heightAt("full", 1f)
             room = when {
@@ -460,10 +471,18 @@ private fun FitToHeight(
                 room = (room - 0.05f).coerceAtLeast(0f)
             }
         }
+        fitted.constraints = constraints
+        fitted.room = room
         val placeables = subcompose("content") { Box(Modifier.fillMaxSize()) { content(room) } }
             .map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
     }
+}
+
+/** Last answer of [FitToHeight]. Plain fields: only its own measure pass reads and writes them. */
+private class FittedRoom {
+    var constraints: Constraints? = null
+    var room: Float = 0f
 }
 
 /**

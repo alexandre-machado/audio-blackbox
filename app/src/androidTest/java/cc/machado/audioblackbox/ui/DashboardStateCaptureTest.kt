@@ -85,12 +85,16 @@ class DashboardStateCaptureTest {
         }
     }
 
-    /** The CI device is 411x731dp, so other phones are drawn at a density that gives them their height. */
+    /**
+     * The CI device is 411x731dp, so other phones are drawn at a density that gives them their
+     * height. Heights exclude the 24dp status bar and 48dp 3-button bar, which are not drawn here:
+     * a 780dp phone leaves 708dp to the app.
+     */
     @Test
     fun captureOtherPhones() {
         composeRule.mainClock.autoAdvance = false
         val dashboard = mutableStateOf(state(CaptureState.Recording, 18, 0.62f))
-        val phone = mutableStateOf(360.dp to 780)
+        val phone = mutableStateOf(360.dp to 708)
         composeRule.setContent {
             val base = LocalDensity.current
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -106,10 +110,10 @@ class DashboardStateCaptureTest {
         assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
         val recording = state(CaptureState.Recording, 18, 0.62f)
         for ((name, size, fixture) in listOf(
-            Triple("12-dashboard-360x780-recording", 360.dp to 780, recording),
-            Triple("13-dashboard-360x780-idle", 360.dp to 780, state(CaptureState.Idle, 0)),
-            Triple("14-dashboard-360x780-paused", 360.dp to 780, state(CaptureState.Paused, 18)),
-            Triple("15-dashboard-411x914-recording", 411.dp to 914, recording),
+            Triple("12-dashboard-360x780-recording", 360.dp to 708, recording),
+            Triple("13-dashboard-360x780-idle", 360.dp to 708, state(CaptureState.Idle, 0)),
+            Triple("14-dashboard-360x780-paused", 360.dp to 708, state(CaptureState.Paused, 18)),
+            Triple("15-dashboard-411x914-recording", 411.dp to 842, recording),
         )) {
             composeRule.runOnIdle { phone.value = size; dashboard.value = fixture }
             composeRule.mainClock.advanceTimeByFrame()
