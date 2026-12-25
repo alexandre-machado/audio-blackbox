@@ -3,9 +3,8 @@ package cc.machado.audioblackbox.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,9 +75,12 @@ class CockpitStabilityTest {
             scope = rememberCoroutineScope()
             val base = LocalDensity.current
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                val density = Density(constraints.maxHeight / phone.value.second.toFloat(), base.fontScale)
+                val density = Density(
+                    minOf(constraints.maxHeight / phone.value.second.toFloat(), constraints.maxWidth / phone.value.first.value),
+                    base.fontScale,
+                )
                 CompositionLocalProvider(LocalDensity provides density) {
-                    Box(Modifier.fillMaxHeight().width(phone.value.first)) {
+                    Box(Modifier.size(phone.value.first, phone.value.second.dp)) {
                         AudioBlackboxTheme {
                             AppScaffold(Destination.DASHBOARD, {}, showBottomBar = true) {
                                 HorizontalPager(pager, Modifier.fillMaxSize()) { page ->

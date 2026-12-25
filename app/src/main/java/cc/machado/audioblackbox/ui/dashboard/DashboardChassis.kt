@@ -151,7 +151,7 @@ internal fun EngineChassisCard(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
         // Spare height goes mostly to memory, the reading that matters most from a distance.
-        SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
+        SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, edgeWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
             // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
             // pushes the other off at the narrowest width; stacked at large text).
             HeaderPair(
@@ -385,7 +385,7 @@ private fun MemoryWell(uiState: DashboardUiState, modifier: Modifier = Modifier)
         verticalPadding = 4.dp,
         spacing = 0.dp,
     ) {
-        SpareHeightColumn(gap = 2.dp, gapWeight = 0.4f, modifier = Modifier.weight(1f, fill = true)) {
+        SpareHeightColumn(gap = 2.dp, gapWeight = 0.3f, edgeWeight = 0.5f, modifier = Modifier.weight(1f, fill = true)) {
             Text12(
                 stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
                 lineHeight = 16.sp,

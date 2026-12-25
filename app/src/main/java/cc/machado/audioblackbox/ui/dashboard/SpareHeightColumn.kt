@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 
 /**
  * A column that gives every child the height it needs and shares what is left of the incoming
- * minimum height by [spare]. With no height to spare it is a plain column, taller than the minimum
+ * minimum height by [spare], also between ([gapWeight]) and around ([edgeWeight]) them. With no height to spare it is a plain column, taller than the minimum
  * if the children need it, so a scrolling parent can scroll it.
  *
  * Children without a weight are measured first at their own height. The others are asked for their
@@ -32,9 +32,10 @@ internal fun SpareHeightColumn(
     gap: Dp,
     modifier: Modifier = Modifier,
     gapWeight: Float = 0f,
+    edgeWeight: Float = 0f,
     content: @Composable () -> Unit,
 ) {
-    Layout(content, modifier, SpareHeightPolicy(gap, gapWeight))
+    Layout(content, modifier, SpareHeightPolicy(gap, gapWeight, edgeWeight))
 }
 
 /** How much of the spare height this child of [SpareHeightColumn] takes, and its minimum if given. */
@@ -55,7 +56,11 @@ private class SpareNode(var weight: Float, var min: Dp) : Modifier.Node(), Paren
 
 private data class SpareData(val weight: Float, val min: Dp)
 
-private data class SpareHeightPolicy(val gap: Dp, val gapWeight: Float) : MeasurePolicy {
+private data class SpareHeightPolicy(
+    val gap: Dp,
+    val gapWeight: Float,
+    val edgeWeight: Float,
+) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val width = constraints.maxWidth
         val gapPx = gap.roundToPx()
@@ -66,16 +71,17 @@ private data class SpareHeightPolicy(val gap: Dp, val gapWeight: Float) : Measur
         }
         val needed = measurables.mapIndexed { i, m -> own[i]?.height ?: need(m, width) }
         val spare = constraints.minHeight - needed.sum() - gapPx * gaps
-        val shares = shareSpare(spare, weights + List(gaps) { gapWeight })
+        val shares = shareSpare(spare, weights + List(gaps) { gapWeight } + edgeWeight + edgeWeight)
+        val top = shares[shares.lastIndex - 1]
         val placeables = measurables.mapIndexed { i, m ->
             own[i] ?: m.measure(Constraints.fixed(width, needed[i] + shares[i]))
         }
         val height = placeables.sumOf { it.height } + gapPx * gaps + shares.drop(measurables.size).sum()
         return layout(width, height.coerceAtLeast(constraints.minHeight)) {
-            var y = 0
+            var y = top
             placeables.forEachIndexed { i, p ->
                 p.placeRelative(0, y)
-                y += p.height + gapPx + (shares.getOrNull(measurables.size + i) ?: 0)
+                if (i < gaps) y += p.height + gapPx + shares[measurables.size + i]
             }
         }
     }
