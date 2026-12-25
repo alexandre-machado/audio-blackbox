@@ -188,7 +188,7 @@ home_specs_desc: "The app reserves its memory before recording starts, so you kn
 page_pro_desc: Free to use, with an optional one-time Pro unlock. What is free and what Pro adds.
 page_faq_desc: "Answers about memory, privacy, battery, formats, licensing and recording laws."
 page_download_desc: Free on Google Play for Android 10 and newer. Open source.
-page_musicians_desc: How musicians and songwriters use Audio Blackbox to keep a riff or melody after it was played.
+page_musicians_desc: "Retroactive recorder for musicians on Android. Play first, then save the riff or melody from the last minutes. Open source and free to install."
 breadcrumb_label: Breadcrumb
 home_label: Home
 pro_title: Free to use, with an optional Pro unlock
@@ -228,3 +228,52 @@ mus_short_captions:
   - a riff saved after it was played
   - a riff saved after it was played
   - a riff saved after it was played
+
+# Journalists & Interviews use-case page (#529).
+page_journalists_desc: "Retroactive voice recorder for journalists on Android. Keep the last minutes in memory and save a quote said before or after your main recording."
+jour_title: "Audio Blackbox for journalists and interviews"
+jour_lead: "The best quote often comes before the interview starts, or just after you put the recorder away. Audio Blackbox keeps the last few minutes only in your phone's memory, so you tap Save and keep what was said, even though you never pressed record."
+jour_idea_title: "The quote comes when nobody is recording"
+jour_idea: "The conversation warms up on the way to the table, while you are still looking for the recorder. Or the interview ends, you stop recording, and at the door the person says the sentence you needed. Asking them to repeat it rarely gives you the same words."
+jour_how_title: "During an interview"
+jour_steps:
+  - "Tell the person you will be recording, then turn on continuous recording. It runs with a visible notification and keeps the most recent minutes only in your phone's memory."
+  - "Record the interview on your main recorder as usual. Audio Blackbox is the backup for what is said before and after it."
+  - "When a quote slips past the main recorder, tap <strong>Save</strong>. Audio Blackbox writes the audio kept in memory since your last save (everything it holds the first time) to a local file you can play in the app or share."
+  - "If a casual chat turns into the interview, tap <strong>Live</strong>. It saves the audio from before the tap and keeps recording into the same file. The free plan allows up to 2 hours of live recording per file."
+jour_source_title: "When you need to protect a source"
+jour_source:
+  - "The app has no account and never uploads your audio. Until you tap Save or Live, nothing is saved to a file. If someone asks to speak off the record, turn recording off: the audio kept in memory is erased."
+  - "Files you have already saved stay on the phone until you delete them. They are ordinary audio files and the app does not encrypt them, so use a screen lock and check whether a backup app copies them somewhere else."
+jour_good_title: "Good to know"
+jour_good:
+  - "The Voice preset gives the longest window and is aimed at speech. If the audio will be published, try Balanced or High fidelity (stereo); the same phone then holds a shorter window."
+  - "Keep the phone close to the person speaking, with the microphone uncovered. In a noisy place, distant voices are hard to make out."
+  - "Audio Blackbox is not a phone call recorder. If a call or another app takes the microphone, recording pauses and resumes when it is free. Timing in the saved file may differ from real time during that stretch."
+  - "If your main recorder is an app on the same phone, the two may compete for the microphone. Use a separate device for one of them."
+  - "The app does not transcribe. Listen to the file again before you publish a quote."
+  - "Recording other people may require their consent, even for a backup. Ask first and check your local recording laws."
+jour_privacy: "Audio Blackbox never uploads your recordings. They are saved on your phone, and only you decide whether to share them."
+
+# Search titles, app line and visible questions of the use-case pages.
+page_journalists_title: "Save a quote you forgot to record"
+page_musicians_title: "Save a riff you forgot to record"
+usecase_app_line: "Audio Blackbox is an open-source retroactive audio recorder for Android 10 and newer."
+usecase_get: "Get it free on Google Play"
+usecase_faq_title: "Common questions"
+usecase_more_title: "See also"
+usecase_all: "All use cases"
+jour_faq:
+  - q: "How do I recover a quote I forgot to record?"
+    a: "If Audio Blackbox was already running, tap Save and the last minutes kept in memory become an audio file, even though you never pressed record. If it was not running, that audio cannot be recovered."
+  - q: "Which Android app records what was said before I pressed record?"
+    a: "Audio Blackbox does. It keeps at least the last 5 minutes in memory, and you can extend that in 5-minute steps up to the limit your phone can hold at the chosen quality. Tap Save to keep them, or Live to keep them and continue recording."
+  - q: "Does it work with the screen off and without internet?"
+    a: "Yes. Recording and saving work offline, and recording continues with the screen off. A notification stays visible the whole time."
+mus_faq:
+  - q: "How do I save a riff I just played but did not record?"
+    a: "If Audio Blackbox was already running, tap Save and the last minutes kept in memory become an audio file. If it was not running, that audio cannot be recovered."
+  - q: "Can it record in stereo?"
+    a: "Yes. The High fidelity preset records at 44.1 kHz in stereo. It uses more memory per minute, so the same phone holds a shorter window."
+  - q: "Does it work with the screen off and without internet?"
+    a: "Yes. Recording and saving work offline, and recording continues with the screen off. A notification stays visible the whole time."

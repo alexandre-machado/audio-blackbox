@@ -188,7 +188,7 @@ home_specs_desc: "La app reserva su memoria antes de empezar a grabar, así que 
 page_pro_desc: De uso gratuito, con un desbloqueo Pro opcional de pago único. Qué es gratis y qué añade Pro.
 page_faq_desc: "Respuestas sobre la memoria, la privacidad, la batería, los formatos, la licencia y las leyes de grabación."
 page_download_desc: Gratis en Google Play para Android 10 o posterior. Código abierto.
-page_musicians_desc: Cómo usan Audio Blackbox músicos y compositores para conservar un riff o una melodía después de tocarlos.
+page_musicians_desc: "Grabadora retroactiva para músicos en Android. Toca primero y guarda después el riff o la melodía de los últimos minutos. Código abierto y gratis."
 breadcrumb_label: Ruta de navegación
 home_label: Inicio
 pro_title: De uso gratuito, con un desbloqueo Pro opcional
@@ -228,3 +228,52 @@ mus_short_captions:
   - un riff guardado después de tocarlo
   - un riff guardado después de tocarlo
   - un riff guardado después de tocarlo
+
+# Journalists & Interviews use-case page (#529).
+page_journalists_desc: "Grabadora de voz retroactiva para periodistas en Android. Mantén los últimos minutos en la memoria y guarda lo que se dijo antes o después de la entrevista."
+jour_title: "Audio Blackbox para periodistas y entrevistas"
+jour_lead: "La mejor declaración suele llegar antes de que empiece la entrevista, o justo después de guardar la grabadora. Audio Blackbox mantiene los últimos minutos solo en la memoria del móvil: tocas Guardar y conservas lo que se dijo, aunque nunca hayas pulsado grabar."
+jour_idea_title: "La frase buena llega cuando nadie está grabando"
+jour_idea: "La conversación se anima camino de la mesa, mientras aún buscas la grabadora. O la entrevista termina, dejas de grabar y, ya en la puerta, la persona dice la frase que te faltaba. Si le pides que la repita, rara vez usará las mismas palabras."
+jour_how_title: "Durante la entrevista"
+jour_steps:
+  - "Avisa a la persona de que vas a grabar y activa la grabación continua. Funciona con una notificación visible y mantiene los minutos más recientes solo en la memoria del móvil."
+  - "Graba la entrevista con tu grabadora principal, como siempre. Audio Blackbox es la copia de seguridad de lo que se dice antes y después."
+  - "Cuando una declaración se le escape a la grabadora principal, toca <strong>Guardar</strong>. Audio Blackbox escribe el audio guardado en la memoria desde el último guardado (todo lo que haya, la primera vez) en un archivo local que puedes escuchar en la app o compartir."
+  - "Si una charla informal se convierte en entrevista, toca <strong>Directo</strong>. La app guarda el audio anterior al toque y sigue grabando en el mismo archivo. El plan gratuito permite hasta 2 horas de grabación en directo por archivo."
+jour_source_title: "Cuando hay que proteger a la fuente"
+jour_source:
+  - "La app no tiene cuenta y nunca sube tu audio. Hasta que tocas Guardar o Directo, no se guarda nada en un archivo. Si alguien te pide hablar off the record, desactiva la grabación: el audio que había en la memoria se borra."
+  - "Los archivos que ya has guardado siguen en el teléfono hasta que los borres. Son archivos de audio normales y la app no los cifra, así que usa el bloqueo de pantalla y comprueba si alguna app de copias de seguridad los copia en otro sitio."
+jour_good_title: "Conviene saber"
+jour_good:
+  - "El perfil Voz da la ventana más larga y está pensado para la voz hablada. Si vas a publicar el audio, prueba Equilibrado o Alta fidelidad (estéreo); el mismo teléfono guardará entonces una ventana más corta."
+  - "Deja el teléfono cerca de quien habla, con el micrófono descubierto. En un sitio ruidoso, las voces lejanas cuestan de entender."
+  - "Audio Blackbox no es una grabadora de llamadas. Si una llamada u otra app toma el micrófono, la grabación se pausa y se reanuda cuando queda libre. Durante ese tramo, el tiempo del archivo guardado puede no coincidir con el tiempo real."
+  - "Si tu grabadora principal es una app en el mismo teléfono, las dos pueden disputarse el micrófono. Usa otro dispositivo para una de ellas."
+  - "La app no transcribe. Vuelve a escuchar el archivo antes de publicar una declaración."
+  - "Grabar a otras personas puede requerir su consentimiento, aunque solo sea una copia de seguridad. Pregunta antes y consulta las leyes de grabación de tu zona."
+jour_privacy: "Audio Blackbox nunca sube tus grabaciones. Se guardan en tu teléfono y solo tú decides si compartirlas."
+
+# Search titles, app line and visible questions of the use-case pages.
+page_journalists_title: "Guarda la cita que olvidaste grabar"
+page_musicians_title: "Guarda el riff que olvidaste grabar"
+usecase_app_line: "Audio Blackbox es una grabadora de audio retroactiva de código abierto para Android 10 o posterior."
+usecase_get: "Descárgala gratis en Google Play"
+usecase_faq_title: "Preguntas frecuentes"
+usecase_more_title: "Ver también"
+usecase_all: "Todos los casos de uso"
+jour_faq:
+  - q: "¿Cómo recupero una declaración que olvidé grabar?"
+    a: "Si Audio Blackbox ya estaba activado, toca Guardar y los últimos minutos que hay en la memoria se convierten en un archivo de audio, aunque nunca hayas pulsado grabar. Si no estaba activado, ese audio no se puede recuperar."
+  - q: "¿Qué app de Android graba lo que se dijo antes de pulsar grabar?"
+    a: "Audio Blackbox lo hace. Mantiene al menos los últimos 5 minutos en la memoria, y puedes ampliarlos de 5 en 5 hasta el límite que admite tu teléfono con la calidad elegida. Toca Guardar para conservarlos, o Directo para conservarlos y seguir grabando."
+  - q: "¿Funciona con la pantalla apagada y sin internet?"
+    a: "Sí. Grabar y guardar funcionan sin conexión, y la grabación continúa con la pantalla apagada. Una notificación permanece visible todo el tiempo."
+mus_faq:
+  - q: "¿Cómo guardo un riff que acabo de tocar y no grabé?"
+    a: "Si Audio Blackbox ya estaba activado, toca Guardar y los últimos minutos que hay en la memoria se convierten en un archivo de audio. Si no estaba activado, ese audio no se puede recuperar."
+  - q: "¿Puede grabar en estéreo?"
+    a: "Sí. El perfil Alta fidelidad graba a 44,1 kHz en estéreo. Usa más memoria por minuto, así que el mismo teléfono guarda una ventana más corta."
+  - q: "¿Funciona con la pantalla apagada y sin internet?"
+    a: "Sí. Grabar y guardar funcionan sin conexión, y la grabación continúa con la pantalla apagada. Una notificación permanece visible todo el tiempo."

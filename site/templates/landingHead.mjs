@@ -1,18 +1,20 @@
 // Ported from docs/_layouts/landing.html; approved copy remains in docs/_data/landing.
 import {escape, json, stripHtml, relative, absolute} from '../lib.mjs';
-import {PAGES, MUSICIANS_SLUG, pagePath} from '../pages.mjs';
+import {PAGES, USE_CASE_PAGES, pagePath} from '../pages.mjs';
 // Per-page title/description (home keeps the approved ones; every other page derives from its approved section name).
 function pageMeta(t, slug) {
   const brand = 'Audio Blackbox';
   const withBrand = title => title.includes(brand) ? title : `${title} | ${brand}`;
   if (slug === '') return {title: t.title, description: t.description, social: t.social_description, crumbs: []};
-  if (slug === MUSICIANS_SLUG) return {title: withBrand(t.mus_title), description: t.page_musicians_desc, social: t.page_musicians_desc, crumbs: [{slug: 'use-cases', name: t.nav_usecases}, {slug, name: t.usecases[0].title}]};
+  const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
+  if (useCase) return {title: withBrand(t[useCase.title]), description: t[useCase.desc], social: t[useCase.desc], crumbs: [{slug: 'use-cases', name: t.nav_usecases}, {slug, name: t.usecases[useCase.index].title}]};
   const p = PAGES.find(x => x.slug === slug);
   return {title: withBrand(stripHtml(t[p.title])), description: t[p.desc], social: t[p.desc], crumbs: [{slug, name: t[p.tag]}]};
 }
 export function landingHead({t,page,languages}) {
 const slug = page.slug ?? '';
 const meta = pageMeta(t, slug);
+const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
 const breadcrumb = meta.crumbs.length ? `<script type="application/ld+json">${json({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{name: t.home_label, slug: ''}, ...meta.crumbs].map((c, i) => ({'@type': 'ListItem', position: i + 1, name: stripHtml(c.name), item: absolute(pagePath(page, c.slug))}))})}</script>` : '';
 const isHome = slug === '', isFaq = slug === 'faq';
 // One approved 1200x630 share image per language; English keeps the unsuffixed file.
@@ -56,6 +58,7 @@ return `<meta charset="UTF-8">
 
   ${isHome ? `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Audio Blackbox","url":"https://audioblackbox.machado.cc/"}</script>` : ''}
   ${breadcrumb}
+  ${useCase ? `<script type="application/ld+json">${json({'@context': 'https://schema.org', '@type': 'WebPage', name: meta.title, description: meta.description, url: absolute(page.url), inLanguage: page.lang, about: {'@type': 'MobileApplication', name: 'Audio Blackbox', description: t.usecase_app_line, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android 10+', isAccessibleForFree: true, installUrl: 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox', url: 'https://audioblackbox.machado.cc/', offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}}})}</script>` : ''}
   ${isHome ? `<!-- Structured Data: MobileApplication (a schema.org subtype of SoftwareApplication) -->
   <script type="application/ld+json">
 {

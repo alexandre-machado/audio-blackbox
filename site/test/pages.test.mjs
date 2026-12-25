@@ -14,15 +14,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
 const origin = 'https://audioblackbox.machado.cc';
 const locales = [['en', ''], ['pt-BR', 'pt-br/'], ['es', 'es/'], ['fr', 'fr/'], ['de', 'de/'], ['it', 'it/']];
-const slugs = ['', 'how-it-works/', 'use-cases/', 'use-cases/musicians/', 'features/', 'specs/', 'pro/', 'faq/', 'download/'];
+const slugs = ['', 'how-it-works/', 'use-cases/', 'use-cases/musicians/', 'use-cases/journalists/', 'features/', 'specs/', 'pro/', 'faq/', 'download/'];
 const read = path => readFileSync(join(dist, path, 'index.html'), 'utf8');
 const data = lang => parse(readFileSync(join(root, `../docs/_data/landing/${lang.toLowerCase()}.yml`), 'utf8'));
 const everyPage = locales.flatMap(([lang, prefix]) => slugs.map(slug => ({lang, prefix, slug, path: prefix + slug, url: `${origin}/${prefix}${slug}`})));
 const scripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 
-test('all nine pages exist in all six locales (54 pages), each with the right html lang', () => {
+test('all ten pages exist in all six locales (60 pages), each with the right html lang', () => {
   // Oracle: a page missing from any locale, or rendered in the wrong language, fails.
-  assert.equal(everyPage.length, 54);
+  assert.equal(everyPage.length, 60);
   for (const p of everyPage) {
     assert.ok(existsSync(join(dist, p.path, 'index.html')), `missing ${p.path}`);
     assert.ok(read(p.path).includes(`<html lang="${p.lang}">`), p.path);
@@ -60,7 +60,7 @@ test('hreflang is reciprocal: every alternate page lists the same set, and each 
   }
 });
 
-test('analytics loaders (GTM and Clarity) appear exactly once on all 54 pages', () => {
+test('analytics loaders (GTM and Clarity) appear exactly once on all 60 pages', () => {
   // Oracle: a page built without the production analytics block, or with it twice, fails.
   for (const p of everyPage) {
     const html = read(p.path);
@@ -68,7 +68,7 @@ test('analytics loaders (GTM and Clarity) appear exactly once on all 54 pages', 
   }
 });
 
-test('sitemap lists the 54 localized pages, each with six alternates and x-default, plus the 7 pages that have no translation', () => {
+test('sitemap lists the 60 localized pages, each with six alternates and x-default, plus the 7 pages that have no translation', () => {
   // Oracle: a page left out of the sitemap, an alternate missing from one entry or a stale hreflang fails.
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
   const expectedUrls = everyPage.map(p => p.url).concat(['design/', 'features/01-capture-and-memory-core.html', 'features/02-android-integration.html', 'features/03-export-engine.html', 'features/04-user-interface.html', 'release/privacy-policy', 'release/terms'].map(x => `${origin}/${x}`)).sort();
@@ -132,7 +132,7 @@ test('the fragment mapper does not fight the language detection: "/#faq" from a 
 });
 
 // --- Language selector -----------------------------------------------------------------------------------------
-test('the selector (header and footer) points to the same page in every locale, on all 54 pages', () => {
+test('the selector (header and footer) points to the same page in every locale, on all 60 pages', () => {
   // Oracle: a selector that always links to the locale home (the pre-#528 behaviour) fails.
   for (const p of everyPage) {
     const html = read(p.path);
@@ -161,12 +161,12 @@ test('the ab_lang selector script is on every generated page and detection stays
 });
 
 // --- Structured data -------------------------------------------------------------------------------------------
-test('JSON-LD only where meaningful: FAQPage only on /faq/, MobileApplication and WebSite only on the home, a breadcrumb on inner pages', () => {
+test('JSON-LD only where meaningful: FAQPage only on /faq/, WebSite only on the home, MobileApplication on the home and use-case pages, a breadcrumb on inner pages', () => {
   // Oracle: FAQ markup left on the home (where no FAQ is visible any more) or missing from /faq/ fails.
   for (const p of everyPage) {
     const types = metadata(read(p.path)).jsonLdTypes;
     assert.equal(types.includes('FAQPage'), p.slug === 'faq/', `${p.path}: FAQPage`);
-    assert.equal(types.includes('MobileApplication'), p.slug === '', `${p.path}: MobileApplication`);
+    assert.equal(types.includes('MobileApplication'), p.slug === '' || /^use-cases\/./.test(p.slug), `${p.path}: MobileApplication`);
     assert.equal(types.includes('WebSite'), p.slug === '', `${p.path}: WebSite`);
     assert.equal(types.includes('BreadcrumbList'), p.slug !== '', `${p.path}: BreadcrumbList`);
   }
@@ -182,8 +182,8 @@ test('breadcrumb JSON-LD items are real pages of the same locale', () => {
 });
 
 // --- Use cases and the musicians page ---------------------------------------------------------------------------
-test('/use-cases/ lists all six cases; only Musicians and Songwriters links to a page, the other five are plain cards', () => {
-  // Oracle: a link added to one of the five cases that have no page yet (#529-#533), or the musicians link dropped, fails.
+test('/use-cases/ lists all six cases; Musicians and Journalists link to their pages, the other four are plain cards', () => {
+  // Oracle: a link added to one of the four cases that have no page yet (#530-#533), or an existing link dropped, fails.
   for (const [lang, prefix] of locales) {
     const t = data(lang);
     const ledger = read(prefix + 'use-cases/').match(/<ul class="ledger">([\s\S]*?)<\/ul>/)[1];
@@ -191,9 +191,10 @@ test('/use-cases/ lists all six cases; only Musicians and Songwriters links to a
     assert.equal(items.length, 6, lang);
     items.forEach((item, i) => {
       assert.ok(item.includes(t.usecases[i].title) && item.includes(t.usecases[i].desc), `${lang}: case ${i}`);
-      assert.equal(item.includes('<a '), i === 0, `${lang}: only the first case links`);
+      assert.equal(item.includes('<a '), i < 2, `${lang}: only the first two cases link`);
     });
     assert.ok(items[0].includes(`href="/${prefix}use-cases/musicians/"`));
+    assert.ok(items[1].includes(`href="/${prefix}use-cases/journalists/"`));
   }
 });
 
@@ -325,10 +326,42 @@ test('musicians page: no credits, names, handles or channel mentions in any loca
     assert.deepEqual(named, [], `${lang}: a performer's name appears`);
   }
 });
+test('journalists page: all copy is rendered, no YouTube player, and the button names match the app in every locale', () => {
+  // Oracle: a section dropped from the template, a player copied from the musicians page, or a button name the app does not use, fails.
+  const res = {en: 'values', 'pt-br': 'values-pt-rBR', es: 'values-es', fr: 'values-fr', de: 'values-de', it: 'values-it'};
+  for (const [lang, prefix] of locales) {
+    const t = data(lang), html = read(prefix + 'use-cases/journalists/');
+    const strings = readFileSync(new URL(`../../app/src/main/res/${res[lang.toLowerCase()]}/strings.xml`, import.meta.url), 'utf8');
+    const label = name => strings.match(new RegExp(`name="${name}">([^<]+)<`))[1];
+    for (const text of [t.jour_title, t.jour_lead, t.jour_idea_title, t.jour_idea, t.jour_how_title, t.jour_source_title, t.jour_good_title, t.mus_calc_link, t.jour_privacy, ...t.jour_steps, ...t.jour_source, ...t.jour_good]) assert.ok(html.includes(text), `${lang}: ${text}`);
+    assert.ok(!/youtube|short-stage/i.test(html.match(/<main>([\s\S]*?)<\/main>/)[1]), `${lang}: no player`);
+    assert.ok(t.jour_steps[2].includes(`<strong>${label('dashboard_panel_save_label')}</strong>`), `${lang}: Save`);
+    assert.ok(t.jour_steps[3].includes(`<strong>${label('dashboard_panel_live_label')}</strong>`), `${lang}: Live`);
+  }
+});
+test('use-case pages are self-contained for search and answer engines: intent title, app line, visible questions, app data, sibling link', () => {
+  // Oracle: a page that never says what the app is, hides the questions from the visible text, or drops the link to the other use case fails.
+  for (const [lang, prefix] of locales) {
+    const t = data(lang);
+    for (const [slug, key, sibling] of [['journalists', 'jour', 'musicians'], ['musicians', 'mus', 'journalists']]) {
+      const html = read(`${prefix}use-cases/${slug}/`), main = html.match(/<main>([\s\S]*?)<\/main>/)[1], text = decode(main), m = metadata(html);
+      const title = decode(html.match(/<title>([^<]*)/)[1]);
+      assert.equal(title, `${t[`page_${slug}_title`]} | Audio Blackbox`, lang);
+      assert.ok(title.length <= 65 && decode(m.description).length <= 165, `${lang}/${slug}: snippet length`);
+      assert.ok(/Android/.test(decode(m.description)), `${lang}/${slug}: platform in the description`);
+      assert.ok(main.includes(t.usecase_app_line) && main.includes(`>${t.usecase_get}</a>`), `${lang}/${slug}: app line`);
+      for (const f of t[`${key}_faq`]) assert.ok(text.includes(f.q) && text.includes(f.a), `${lang}/${slug}: ${f.q}`);
+      assert.ok(main.includes(`href="/${prefix}use-cases/${sibling}/"`), `${lang}/${slug}: sibling`);
+      const web = m.jsonLd.find(d => d['@type'] === 'WebPage');
+      assert.equal(web.about.installUrl, 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox');
+      assert.equal(web.url, `${origin}/${prefix}use-cases/${slug}/`);
+    }
+  }
+});
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

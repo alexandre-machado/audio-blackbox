@@ -12,10 +12,17 @@ export const PAGES = [
   {slug: 'download', id: 'download', tag: 'nav_download', title: 'download_title', desc: 'page_download_desc'}
 ];
 export const MUSICIANS_SLUG = 'use-cases/musicians';
+export const JOURNALISTS_SLUG = 'use-cases/journalists';
+// Use cases that have their own page. `index` is the position in the `usecases` list, `title` and `desc` the copy keys
+// of the page title and meta description. A case missing here stays a plain card on /use-cases/ (#530-#533).
+export const USE_CASE_PAGES = [
+  {slug: MUSICIANS_SLUG, index: 0, title: 'page_musicians_title', desc: 'page_musicians_desc'},
+  {slug: JOURNALISTS_SLUG, index: 1, title: 'page_journalists_title', desc: 'page_journalists_desc'}
+];
 // The three Shorts shown on the musicians page, in order.
 export const SHORTS = ['LyyYbeI01yU', '2JM_S5PlY8k', 'ypFO01qHvQ8'];
 // '' is the home. Order is the sitemap order.
-export const SLUGS = ['', ...PAGES.map(p => p.slug), MUSICIANS_SLUG];
+export const SLUGS = ['', ...PAGES.map(p => p.slug), ...USE_CASE_PAGES.map(p => p.slug)];
 export const pagePath = (locale, slug) => locale.path + (slug ? `${slug}/` : '');
 // Old one-page anchors -> destination relative to the locale home (#528).
 export const FRAGMENTS = {

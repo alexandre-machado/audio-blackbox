@@ -1,7 +1,7 @@
 // Landing + page bodies for all six locales (2026-11 redesign; split into pages in #528). Approved copy stays in docs/_data/landing/<locale>.yml;
 // optional keys (slogan, feature_lookback_details*, feature_network_short) render only when a locale defines them.
 import {escape, relative} from '../lib.mjs';
-import {PAGES, MUSICIANS_SLUG, SHORTS, pagePath} from '../pages.mjs';
+import {PAGES, USE_CASE_PAGES, MUSICIANS_SLUG, JOURNALISTS_SLUG, SHORTS, pagePath} from '../pages.mjs';
 
 const PLAY = 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox';
 const img = name => relative(`/assets/img/${name}`);
@@ -94,6 +94,20 @@ function shortSlot(ctx) {
         </li></ul>${script}`;
 }
 
+// What every use-case page says besides its own story: what the app is (with the install link), a few visible questions, and links to the sibling pages.
+const appLine = ({t}) => `<p class="note">${t.usecase_app_line} <a class="text-link" href="${PLAY}" target="_blank" rel="noopener noreferrer">${t.usecase_get}</a></p>`;
+const useCaseEnd = ({t, page}, slug, faq) => `<section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.usecase_faq_title}</h2>
+        <div>
+          ${faq.map(f => `<div class="faq-item"><h3>${escape(f.q)}</h3><p>${escape(f.a)}</p></div>`).join('\n          ')}
+          <p class="note">${t.usecase_more_title}: ${USE_CASE_PAGES.filter(p => p.slug !== slug).map(p => `<a class="text-link" href="${url(page, p.slug)}">${t.usecases[p.index].title}</a>`).join(' · ')} · <a class="text-link" href="${url(page, 'use-cases')}">${t.usecase_all}</a></p>
+        </div>
+      </div>
+    </div>
+  </section>`;
+
 const bodies = {
   'how-it-works': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_overview}], label: t.overview_tag, title: t.overview_title, prose: `<div class="prose"><p>${t.overview_intro}</p><p>${t.overview_detail}</p></div>`})}
 
@@ -122,16 +136,16 @@ const bodies = {
   <section>
     <div class="container">
       <ul class="ledger">
-        ${t.usecases.map((uc, i) => i === 0
-          ? `<li><h2><a class="ledger-link" href="${url(page, MUSICIANS_SLUG)}">${uc.title}<span aria-hidden="true"> →</span></a></h2><p>${uc.desc}</p></li>`
-          : `<li><h2>${uc.title}</h2><p>${uc.desc}</p></li>`).join('\n        ')}
+        ${t.usecases.map((uc, i) => { const own = USE_CASE_PAGES.find(p => p.index === i); return own
+          ? `<li><h2><a class="ledger-link" href="${url(page, own.slug)}">${uc.title}<span aria-hidden="true"> →</span></a></h2><p>${uc.desc}</p></li>`
+          : `<li><h2>${uc.title}</h2><p>${uc.desc}</p></li>`; }).join('\n        ')}
       </ul>
       <p class="note">${t.usecases_note}</p>
     </div>
   </section>
   ${cta(t)}`; },
 
-  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts">${shortSlot(ctx)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `<p class="privacy-line">${t.mus_privacy}</p>`})}
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts">${shortSlot(ctx)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `${appLine(ctx)}<p class="privacy-line">${t.mus_privacy}</p>`})}
 
   <section>
     <div class="container">
@@ -167,6 +181,54 @@ const bodies = {
       </div>
     </div>
   </section>
+  ${useCaseEnd(ctx, MUSICIANS_SLUG, t.mus_faq)}
+  ${cta(t)}`; },
+
+  [JOURNALISTS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[1].title}], label: t.usecases[1].title, title: t.jour_title, lead: t.jour_lead, aside: `<div class="head-aside"><div class="phone phone-small">${shot(page.lang.toLowerCase(), 'dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 200px, 240px'})}</div></div>`, prose: `${appLine(ctx)}<p class="privacy-line">${t.jour_privacy}</p>`})}
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.jour_idea_title}</h2>
+        <div class="prose"><p>${t.jour_idea}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.jour_how_title}</h2>
+        <ol class="steps">
+          ${t.jour_steps.map(step => `<li>${step}</li>`).join('\n          ')}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.jour_source_title}</h2>
+        <div class="prose">${t.jour_source.map(p => `<p>${p}</p>`).join('')}</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="split">
+        <h2 class="section-title">${t.jour_good_title}</h2>
+        <div>
+          <ul class="ticks">
+            ${t.jour_good.map(item => `<li>${item}</li>`).join('\n            ')}
+          </ul>
+          <p class="note"><a class="text-link" href="${url(page, 'specs')}">${t.mus_calc_link}</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  ${useCaseEnd(ctx, JOURNALISTS_SLUG, t.jour_faq)}
   ${cta(t)}`; },
 
   'features': ctx => { const {t, page} = ctx; const lang = page.lang.toLowerCase(); const S = (name, alt, options) => shot(lang, name, alt, options); return `${pageHead(ctx, {crumbs: [{name: t.nav_features}], label: t.features_tag, title: t.features_title, lead: t.features_intro})}
