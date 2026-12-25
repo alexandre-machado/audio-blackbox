@@ -56,6 +56,8 @@ const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
 const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
 /** Bounds of the mic VU well (also the REMOVE BEFORE FLIGHT tag's anchor). */
 const val VU_WELL_TEST_TAG = "dashboard_vu_well"
+const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
+const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
 
@@ -79,7 +81,7 @@ private fun StatusTone.color(): Color = when (this) {
 
 /** Equal-width flat segments; lit ones take [litColor], the rest [unlit]. */
 @Composable
-private fun SegmentRow(
+internal fun SegmentRow(
     count: Int,
     lit: Int,
     litColor: (Int) -> Color,
@@ -103,9 +105,8 @@ private fun SegmentRow(
 /**
  * The engine chassis: status plate, annunciator well with the state-coloured switch and the
  * adjacent warning, plus the buffered-time readout and the mic VU rack (also the REMOVE BEFORE
- * FLIGHT tag's anchor). While the tag is on the panel (Idle or Error) its well sits directly below
- * status and above MemoryWell so the ribbon is whole without scrolling; otherwise MemoryWell
- * precedes the mic rack. Save and Live live outside the chassis, below.
+ * FLIGHT tag's anchor). The order is always status, mic, memory. Removing the ribbon reveals the
+ * meter in the same well; engine transitions never reorder the instruments. Save and Live sit below.
  */
 @Composable
 internal fun EngineChassisCard(
@@ -143,7 +144,7 @@ internal fun EngineChassisCard(
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (compact) 12.dp else 20.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (compact) 8.dp else 20.dp),
         spacing = if (compact) 4.dp else 12.dp,
     ) {
         // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
@@ -155,8 +156,9 @@ internal fun EngineChassisCard(
         )
 
         InstrumentWell(
-            verticalPadding = if (compact) 6.dp else 12.dp,
-            spacing = if (compact) 4.dp else 10.dp,
+            modifier = Modifier.testTag(STATUS_WELL_TEST_TAG),
+            verticalPadding = if (compact) 4.dp else 12.dp,
+            spacing = if (compact) 2.dp else 10.dp,
         ) {
             val identity: @Composable (Modifier) -> Unit = { m ->
                 Row(
@@ -238,36 +240,26 @@ internal fun EngineChassisCard(
         val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(status, uiState.engineSwitch)
         // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
         // height and appearing/disappearing never reflows anything (issue #284).
-        val vuWell: @Composable () -> Unit = {
-            InstrumentWell(
-                modifier = Modifier
-                    .testTag(VU_WELL_TEST_TAG)
-                    .onGloballyPositioned(rbfSlot::onAnchor),
-                // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
-                verticalPadding = if (compact) 8.dp else 10.dp,
+        InstrumentWell(
+            modifier = Modifier
+                .testTag(VU_WELL_TEST_TAG)
+                .onGloballyPositioned(rbfSlot::onAnchor),
+            // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
+            verticalPadding = if (compact) 8.dp else 10.dp,
+        ) {
+            // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
+            // keeps its height and nothing reflows) but is invisible and out of the
+            // accessibility tree, so the draggable tag is the only thing a user or TalkBack
+            // meets there.
+            Column(
+                modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
-                // keeps its height and nothing reflows) but is invisible and out of the
-                // accessibility tree, so the draggable tag is the only thing a user or TalkBack
-                // meets there.
-                Column(
-                    modifier = if (tagOnPanel) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    VuRack(level = uiState.inputLevel)
-                }
+                VuRack(level = uiState.inputLevel)
             }
         }
 
-        if (tagOnPanel) {
-            vuWell()
-            MemoryWell(uiState, compact = compact)
-        } else {
-            // Recording/paused: buffered time is the dashboard's key reading, so keep it before
-            // the mic rack above the pinned Save control on the approved phone viewports.
-            MemoryWell(uiState, compact = compact)
-            vuWell()
-        }
+        MemoryWell(uiState, compact = compact)
     }
 }
 
@@ -349,7 +341,7 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
     InstrumentWell(
         modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG),
-        verticalPadding = if (compact) 6.dp else 12.dp,
+        verticalPadding = if (compact) 4.dp else 12.dp,
         spacing = if (compact) 2.dp else 10.dp,
     ) {
         Text12(stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft)
@@ -360,11 +352,13 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
                 modifier = m.testTag(MEMORY_TIME_TEST_TAG),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.ExtraBold,
-                lineHeight = 68.sp,
+                lineHeight = if (compact) 48.sp else 68.sp,
                 color = if (uiState.bufferedMillis > 0L) TextStencil else TextMuted,
                 maxLines = 1,
                 softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 64.sp, stepSize = 1.sp),
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 12.sp, maxFontSize = if (compact) 44.sp else 64.sp, stepSize = 1.sp,
+                ),
             )
         }
         val capacity: @Composable (Modifier) -> Unit = { m ->
@@ -397,8 +391,9 @@ private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
                 lit = lit,
                 litColor = { TextSoft },
                 unlit = CockpitRivetBorder,
-                segmentHeight = if (compact) 22.dp else 30.dp,
+                segmentHeight = if (compact) 16.dp else 30.dp,
                 gap = 2.dp,
+                modifier = Modifier.testTag(MEMORY_TAPE_TEST_TAG),
             )
         }
     }

@@ -289,6 +289,9 @@ class RecorderService : Service() {
         // still per-instance) while still giving external observers a StateFlow that survives this
         // Service instance being recreated, matching `engine.state`'s companion-object visibility.
         serviceScope.launch {
+            exportEngine.progress.collect { _exportProgress.value = it }
+        }
+        serviceScope.launch {
             publishOutcomes(
                 exportEngine.state,
                 EXPORT_OUTCOME_VISIBLE_MILLIS,
@@ -417,6 +420,7 @@ class RecorderService : Service() {
         // It cannot stop a newer instance's session or erase a graceful stop's terminal error.
         lifecycle.destroy()
         serviceScope.cancel()
+        _exportProgress.value = null
         _isServiceRunning.value = false
         super.onDestroy()
     }
@@ -817,6 +821,9 @@ class RecorderService : Service() {
         // has ever been created sees exactly what it would see after -- no export has happened.
         private val _exportState = MutableStateFlow<ExportState>(ExportState.Idle)
         val exportState: StateFlow<ExportState> = _exportState.asStateFlow()
+
+        private val _exportProgress = MutableStateFlow<Int?>(null)
+        val exportProgress: StateFlow<Int?> = _exportProgress.asStateFlow()
 
         private val _forwardRecordingState = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
         val forwardRecordingState: StateFlow<ForwardRecordingState> = _forwardRecordingState.asStateFlow()

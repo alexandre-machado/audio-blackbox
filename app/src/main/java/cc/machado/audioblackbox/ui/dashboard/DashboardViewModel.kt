@@ -79,6 +79,7 @@ class DashboardViewModel(
     private val bufferedDurationMillisProvider: () -> Long? = { RecorderService.engine.bufferedDurationMillis() },
     private val capacityMinutesFlow: StateFlow<Int> = RecorderService.bufferDurationMinutesFlow,
     private val exportState: StateFlow<ExportState> = RecorderService.exportState,
+    private val exportProgress: StateFlow<Int?> = RecorderService.exportProgress,
     private val forwardRecordingState: StateFlow<ForwardRecordingState> = RecorderService.forwardRecordingState,
     private val inputLevelFlow: StateFlow<Float> = RecorderService.inputLevel,
     private val qualityPresetFlow: StateFlow<QualityPreset> = RecorderService.qualityPresetFlow,
@@ -243,6 +244,9 @@ class DashboardViewModel(
         // sets it back to true except a fresh requestSave() call).
         viewModelScope.launch {
             exportState.collect { state ->
+                // Keep the dismissed outcome hidden during intent delivery. Only a real new
+                // export releases it, including when the next error equals the dismissed one.
+                if (state is ExportState.Exporting) _dismissedExportState.value = null
                 // Freeze a fresh snapshot every time a (possibly new) Error is observed -- issue
                 // #206, `@rev` finding on PR #207. StateFlow only re-emits on a genuinely distinct
                 // value, so an unrelated recomposition of uiState (e.g. bufferedMillisFlow's tick)
@@ -297,16 +301,12 @@ class DashboardViewModel(
         }
     }
 
-    // Bundles capacityMinutesFlow + the engine-switch pending flag (issue #46) into one
-    // Flow<Pair<..>> because kotlinx.coroutines.flow.combine only has a direct overload up to 5
-    // flows, and this ViewModel already needs 4 others below (captureState, bufferedMillisFlow,
-    // exportState, _dismissedExportState) -- nesting here keeps the outer combine within that
-    // limit rather than reaching for the vararg overload, which requires every flow to share one
-    // element type. (Issue #73 removed a third member of this bundle -- the retention discard
-    // confirmation flag -- when the retention control moved to SettingsViewModel; kept as a Pair
-    // rather than un-nested back to a plain 6-arg combine for the same reason it existed before.)
-    private val exportAndDismissedFlow: Flow<Pair<ExportState, ExportState?>> =
-        combine(exportState, _dismissedExportState) { exp, dism -> exp to dism }
+    // Group export lifecycle, dismissal and progress to keep the outer combine within its five
+    // typed inputs. Progress remains a separate source and cannot retrigger outcome collection.
+    private val exportAndDismissedFlow: Flow<Triple<ExportState, ExportState?, Int?>> =
+        combine(exportState, _dismissedExportState, exportProgress) { exp, dism, progress ->
+            Triple(exp, dism, progress)
+        }
 
     private val forwardAndDismissedFlow: Flow<Pair<ForwardRecordingState, ForwardRecordingState?>> =
         combine(forwardRecordingState, _dismissedForwardRecordingState) { fwd, dism -> fwd to dism }
@@ -343,12 +343,13 @@ class DashboardViewModel(
         exportAndDismissedFlow,
         forwardAndDismissedFlow,
         extraStateFlow,
-    ) { capture, bufferedMillis, (export, dismissedExport), (forward, dismissedForward), extra ->
+    ) { capture, bufferedMillis, (export, dismissedExport, progress), (forward, dismissedForward), extra ->
         mapUiState(
             captureState = capture,
             bufferedMillis = bufferedMillis,
             capacityMinutes = extra.capacityMinutes,
             saveState = mapSaveUiState(export, dismissedExport, extra.saveErrorSnapshot),
+            saveProgress = progress,
             forwardRecordingState = mapForwardRecordingUiState(
                 forwardState = forward,
                 dismissed = dismissedForward,
@@ -367,6 +368,7 @@ class DashboardViewModel(
             bufferedMillis = bufferedDurationMillisProvider() ?: 0L,
             capacityMinutes = capacityMinutesFlow.value,
             saveState = mapSaveUiState(exportState.value, _dismissedExportState.value, _saveErrorSnapshot.value),
+            saveProgress = exportProgress.value,
             forwardRecordingState = mapForwardRecordingUiState(
                 forwardState = forwardRecordingState.value,
                 dismissed = _dismissedForwardRecordingState.value,
@@ -472,8 +474,6 @@ class DashboardViewModel(
         // already looks armed by then, so refusing here would silently drop the tap.
         if (saveDispatchPending || exportState.value is ExportState.Exporting) return
         saveDispatchPending = true
-        // Same reason as in startForwardRecording(): do not bring the previous file's tip back.
-        if (exportState.value !is ExportState.Success) _dismissedExportState.value = null
 
         dispatchTimeoutJob = viewModelScope.launch {
             delay(DISPATCH_TIMEOUT_MILLIS)
@@ -777,6 +777,7 @@ class DashboardViewModel(
             enginePending: Boolean = false,
             inputLevel: Float = 0f,
             qualityPreset: QualityPreset = QualityPreset.DEFAULT,
+            saveProgress: Int? = null,
         ): DashboardUiState {
             val capacityMillis = capacityMinutes.toLong() * MILLIS_PER_MINUTE
             val clampedBufferedMillis = bufferedMillis.coerceIn(0L, capacityMillis)
@@ -788,6 +789,7 @@ class DashboardViewModel(
                 capacityMillis = capacityMillis,
                 isBufferFull = clampedBufferedMillis >= capacityMillis,
                 saveState = saveState,
+                saveProgress = saveProgress.takeIf { saveState is SaveUiState.Exporting },
                 forwardRecordingState = forwardRecordingState,
                 qualityPreset = qualityPreset,
                 // Zeroed unless actually Recording, and clamped rather than trusted. Paused is the

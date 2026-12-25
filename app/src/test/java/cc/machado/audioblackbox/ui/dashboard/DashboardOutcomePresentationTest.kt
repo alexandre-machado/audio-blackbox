@@ -152,4 +152,46 @@ class DashboardOutcomePresentationTest {
         runCurrent()
         assertEquals(SaveUiState.Success("second.m4a"), model.uiState.value.saveState)
     }
+
+    /** Oracle: a retry within the service's 8-second terminal window cannot flash the dismissed
+     * error during intent delivery, but the same error from a new export must be visible. */
+    @Test
+    fun retryKeepsOldErrorDismissedUntilExportingAndShowsAnIdenticalNewError() = runTest {
+        val error = ExportState.Error(ExportFailureReason.WRITE_FAILED, "disk full")
+        val exports = MutableStateFlow<ExportState>(error)
+        val progress = MutableStateFlow<Int?>(null)
+        var dispatched = 0
+        val model = DashboardViewModel(
+            captureState = MutableStateFlow(CaptureState.Recording),
+            bufferedDurationMillisProvider = { 60_000L },
+            capacityMinutesFlow = MutableStateFlow(30),
+            exportState = exports,
+            exportProgress = progress,
+            onSaveIntent = { dispatched++ },
+        )
+        backgroundScope.launch { model.uiState.collect {} }
+        runCurrent()
+        model.dismissSaveNotice()
+        runCurrent()
+        model.requestSave()
+        runCurrent()
+        assertEquals(1, dispatched)
+        assertEquals(SaveUiState.Idle, model.uiState.value.saveState)
+        advanceTimeBy(250L) // Virtual time: still waiting for delivery, well inside the 8 s window.
+        runCurrent()
+        assertEquals(SaveUiState.Idle, model.uiState.value.saveState)
+        progress.value = 0
+        exports.value = ExportState.Exporting
+        runCurrent()
+        assertEquals(SaveUiState.Exporting, model.uiState.value.saveState)
+        assertEquals(0, model.uiState.value.saveProgress)
+        progress.value = 42
+        runCurrent()
+        assertEquals(42, model.uiState.value.saveProgress)
+        progress.value = null
+        exports.value = error.copy()
+        runCurrent()
+        assertEquals("disk full", (model.uiState.value.saveState as SaveUiState.Error).message)
+        assertEquals(null, model.uiState.value.saveProgress)
+    }
 }

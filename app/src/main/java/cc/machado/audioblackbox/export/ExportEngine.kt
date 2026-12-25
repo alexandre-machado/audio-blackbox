@@ -220,6 +220,10 @@ class ExportEngine(
     private val _state = MutableStateFlow<ExportState>(ExportState.Idle)
     val state: StateFlow<ExportState> = _state.asStateFlow()
 
+    // Separate from lifecycle: progress must not refresh the foreground notification.
+    private val _progress = MutableStateFlow<Int?>(null)
+    val progress: StateFlow<Int?> = _progress.asStateFlow()
+
     private var stateValue: ExportState
         get() = _state.value
         set(value) {
@@ -298,6 +302,7 @@ class ExportEngine(
                 )
             }
             cancelRequested = false
+            _progress.value = 0
             stateValue = ExportState.Exporting
         }
         var result: ExportState = ExportState.Error(
@@ -316,6 +321,8 @@ class ExportEngine(
                     } catch (_: InterruptedException) {}
                 }
             }
+            // Clear before allowing another export to start, so this export cannot clear its progress.
+            _progress.value = null
             stateValue = result
         }
         return result
@@ -491,9 +498,30 @@ class ExportEngine(
                 // encode). `reader` pulls chunks bounded by `drainChunkSizeBytes` from the ring
                 // buffer as the encoder asks for them -- the encoder never sees (and this class
                 // never allocates) a buffer proportional to the whole plan (issue #72).
-                sessionEncoder.encode(plan.targetConfig, plan.totalOutputBytes, reader, out) { cancelRequested }
+                // Count the planned output PCM (including silence and format conversion), not
+                // source-ring bytes or encoded file size. One wrapper per save, no copy/allocation
+                // per chunk; publish only changes of whole percentage points. Commit owns 100%.
+                val countedSource = object : PayloadChunkSource {
+                    private var deliveredBytes = 0L
+                    private var publishedPercent = 0
+
+                    override fun nextChunk(): ByteArray? {
+                        val chunk = reader.nextChunk() ?: return null
+                        deliveredBytes += chunk.size
+                        val percent = if (plan.totalOutputBytes > 0L) {
+                            ((deliveredBytes * 100L) / plan.totalOutputBytes).coerceIn(0L, 99L).toInt()
+                        } else 0
+                        if (percent > publishedPercent) {
+                            publishedPercent = percent
+                            _progress.value = percent
+                        }
+                        return chunk
+                    }
+                }
+                sessionEncoder.encode(plan.targetConfig, plan.totalOutputBytes, countedSource, out) { cancelRequested }
             }
         } catch (e: CancellationException) {
+            target.abort()
             throw e
         } catch (e: BoundedExportDrainException) {
             // The bounded drain fell behind the writer (Lapped), the buffer was cleared under it
@@ -532,6 +560,7 @@ class ExportEngine(
             }
             else -> {
                 target.commit()
+                _progress.value = 100
                 ExportState.Success(displayName, bytesWritten)
             }
         }

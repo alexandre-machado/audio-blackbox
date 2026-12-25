@@ -6,19 +6,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -38,20 +37,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import cc.machado.audioblackbox.R
@@ -70,6 +74,7 @@ import cc.machado.audioblackbox.ui.theme.PulsingDot
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextSoft
 import cc.machado.audioblackbox.ui.theme.TextStencil
+import java.text.NumberFormat
 
 /** Test tags for the Save button's two text lines, so layout tests read the real layouts. */
 const val SAVE_TITLE_TEST_TAG = "dashboard_save_title"
@@ -78,6 +83,7 @@ const val SAVE_CAPTION_TEST_TAG = "dashboard_save_caption"
 /** Test tag of the striped frame, whose bounds (8dp wider than the face) must stay on screen. */
 const val SAVE_FRAME_TEST_TAG = "dashboard_save_frame"
 const val SAVE_FACE_TEST_TAG = "dashboard_save_face"
+const val SAVE_PROGRESS_TEST_TAG = "dashboard_save_progress"
 
 /**
  * Saira Condensed ExtraBold (SIL OFL 1.1, 96,580 bytes, license shipped in
@@ -153,6 +159,8 @@ internal fun SaveHazardButton(
     modifier: Modifier = Modifier,
     onTitleLayout: ((TextLayoutResult) -> Unit)? = null,
     onCaptionLayout: ((TextLayoutResult) -> Unit)? = null,
+    progress: Int? = null,
+    captionVariants: List<String> = listOf(caption),
 ) {
     val frameShape = RoundedCornerShape(4.dp)
     val period = with(LocalDensity.current) { 20.dp.toPx() * 0.70710678f }
@@ -185,18 +193,17 @@ internal fun SaveHazardButton(
                 .border(1.dp, Color.Black, frameShape)
                 .padding(8.dp),
         ) {
-        Surface(
-            shape = RoundedCornerShape(2.dp),
-            color = if (armed) FlightOrange else CockpitPanelRaised,
-            border = BorderStroke(1.dp, Color.Black),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = SAVE_MIN_TARGET)
-                .testTag(SAVE_FACE_TEST_TAG),
-        ) {
-            Box(
+            Surface(
+                shape = RoundedCornerShape(2.dp),
+                color = if (armed) FlightOrange else CockpitPanelRaised,
+                border = BorderStroke(1.dp, Color.Black),
                 modifier = Modifier
-                    .drawBehind {
+                    .fillMaxWidth()
+                    .heightIn(min = SAVE_MIN_TARGET)
+                    .testTag(SAVE_FACE_TEST_TAG),
+            ) {
+                Box(
+                    modifier = Modifier.drawBehind {
                         if (armed) {
                             drawRect(FlightOrangeLight, size = Size(size.width, 3.dp.toPx()))
                             val base = 8.dp.toPx()
@@ -204,23 +211,14 @@ internal fun SaveHazardButton(
                         } else {
                             drawRect(Color.White.copy(alpha = 0.08f), size = Size(size.width, 2.dp.toPx()))
                         }
-                    }
-                    // Leave 6dp between the caption and the 8dp dark lower lip. The 1dp reduction
-                    // in caption line spacing offsets the moved padding, preserving total height.
-                    .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    },
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (inProgress) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp), color = ink, strokeWidth = 2.dp,
-                            )
-                            Spacer(Modifier.width(10.dp))
-                        }
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            // The lower inset holds the progress tape: the orange lip is not drawn while saving.
+                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         // One line, stepped down to a floor so no locale breaks inside the word.
                         Text(
                             text = title,
@@ -238,20 +236,49 @@ internal fun SaveHazardButton(
                                 minFontSize = 12.sp, maxFontSize = 38.sp, stepSize = 1.sp,
                             ),
                         )
+                        // Reserve the largest caption at this width/font scale, including the
+                        // committed 100% and drained-buffer state, without fixing button height.
+                        val measurer = rememberTextMeasurer()
+                        val captionStyle = LocalTextStyle.current.copy(
+                            fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val captionWidth = with(LocalDensity.current) { maxWidth.roundToPx() }
+                            val captionLines = captionVariants.maxOf { variant ->
+                                measurer.measure(
+                                    variant, captionStyle, constraints = Constraints(maxWidth = captionWidth),
+                                ).lineCount
+                            }
+                            Text(
+                                text = caption,
+                                modifier = Modifier.fillMaxWidth().testTag(SAVE_CAPTION_TEST_TAG),
+                                onTextLayout = onCaptionLayout,
+                                style = captionStyle,
+                                minLines = captionLines,
+                                color = ink,
+                            )
+                        }
                     }
-                    Text(
-                        text = caption,
-                        modifier = Modifier.fillMaxWidth().testTag(SAVE_CAPTION_TEST_TAG),
-                        onTextLayout = onCaptionLayout,
-                        fontSize = 14.sp,
-                        lineHeight = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = ink,
-                    )
+                    // No live region: TalkBack can query progress without announcing every point.
+                    if (inProgress && progress != null) {
+                        SegmentRow(
+                            count = 30,
+                            lit = progress.coerceIn(0, 100) * 30 / 100,
+                            litColor = { FlightOrange },
+                            unlit = CockpitRivetBorder,
+                            segmentHeight = 7.dp,
+                            gap = 2.dp,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .padding(horizontal = 16.dp).padding(bottom = 4.dp)
+                                .testTag(SAVE_PROGRESS_TEST_TAG)
+                                .semantics {
+                                    progressBarRangeInfo = ProgressBarRangeInfo(progress / 100f, 0f..1f)
+                                },
+                        )
+                    }
                 }
             }
-        }
         }
     }
 }
@@ -360,7 +387,7 @@ internal fun LiveKeyButton(
 
 /**
  * Save (primary, outside the chassis) with Live (secondary) below it. Every state the old
- * `ActionPanelRow` carried is preserved: save disabled with no audio, while exporting (spinner and
+ * `ActionPanelRow` carried is preserved: save disabled with no audio, while exporting (progress and
  * "Writing to disk"), and while live runs; live start/stop identity swap via test tags, the elapsed
  * clock live region, and the free-cap countdown.
  */
@@ -386,6 +413,11 @@ internal fun SaveAndLiveControls(
     val saveTitle = stringResource(
         if (isExporting) R.string.dashboard_panel_save_saving_label else R.string.dashboard_panel_save_label,
     ).uppercase()
+    val locale = LocalConfiguration.current.locales[0]
+    val percentFormat = remember(locale) {
+        NumberFormat.getPercentInstance(locale)
+    }
+    val writingCaption = stringResource(R.string.dashboard_panel_save_caption_saving)
     val saveCaption = when (val active = activeSaveCaptionResource(isExporting, isSavingToLive)) {
         null -> when {
             uiState.bufferedMillis == 0L -> stringResource(R.string.dashboard_panel_save_caption_no_audio)
@@ -397,7 +429,17 @@ internal fun SaveAndLiveControls(
             }
         }
         else -> stringResource(active)
-    }
+    } + if (isExporting && uiState.saveProgress != null) " ${percentFormat.format(uiState.saveProgress / 100.0)}" else ""
+    val captionVariants = listOf(
+        "$writingCaption ${percentFormat.format(1.0)}",
+        stringResource(R.string.dashboard_panel_save_caption_no_audio),
+        stringResource(R.string.dashboard_panel_save_caption_full, capacityMinutes),
+        stringResource(R.string.dashboard_panel_save_caption_live),
+        stringResource(R.string.dashboard_save_caption_last_min_one),
+        stringResource(R.string.dashboard_save_caption_last_min, capacityMinutes),
+        stringResource(R.string.dashboard_save_caption_last_sec_one),
+        stringResource(R.string.dashboard_save_caption_last_sec, 59),
+    )
     val saveCd = when {
         isExporting -> stringResource(R.string.dashboard_save_exporting_title)
         isSavingToLive -> stringResource(R.string.dashboard_save_button_cd_live)
@@ -448,6 +490,8 @@ internal fun SaveAndLiveControls(
             caption = saveCaption,
             armed = uiState.canSave,
             inProgress = isExporting,
+            progress = uiState.saveProgress,
+            captionVariants = captionVariants,
             contentDescription = saveCd,
             onClick = {
                 val now = System.currentTimeMillis()
