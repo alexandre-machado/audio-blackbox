@@ -114,9 +114,9 @@
     <string name="dashboard_status_paused">En pause</string>
     <string name="dashboard_status_error">Erreur</string>
 
-    <string name="dashboard_idle_explanation">L\'enregistrement est arrêté. Rien n\'est enregistré pour le moment. Activez l\'interrupteur pour lancer l\'enregistrement continu en arrière-plan.</string>
+    <string name="dashboard_idle_explanation">Rien n\'est enregistré. Activez l\'interrupteur pour commencer.</string>
     <string name="dashboard_recording_explanation">L\'enregistrement se poursuit en arrière-plan. Quand la mémoire tampon est pleine, l\'audio le plus ancien est automatiquement remplacé par le plus récent.</string>
-    <string name="dashboard_paused_explanation">L\'enregistrement est en pause, car une autre application utilise le micro. Il reprendra automatiquement dès que le micro sera libre.</string>
+    <string name="dashboard_paused_explanation">Une autre appli utilise le micro. L\'enregistrement reprendra ensuite.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Mémoire insuffisante pour allouer la mémoire tampon audio. Essayez de réduire la fenêtre de conservation dans les Paramètres.</string>
@@ -152,7 +152,6 @@
     <string name="dashboard_save_disabled_no_audio">Attendez que la mémoire tampon se remplisse pour pouvoir sauvegarder.</string>
 
     <string name="dashboard_save_exporting_title">Sauvegarde…</string>
-    <string name="dashboard_save_exporting_body">Écriture de la période sélectionnée dans le stockage de l\'appareil.</string>
     <string name="dashboard_save_success_title">Enregistrement sauvegardé</string>
     <string name="dashboard_save_success_body">Fichier\u00A0: %1$s</string>
     <string name="dashboard_save_error_title">Échec de la sauvegarde</string>
@@ -236,7 +235,6 @@
     <string name="settings_privacy_title">Confidentialité &amp; traitement local</string>
     <string name="settings_privacy_explanation">Audio Blackbox garde les enregistrements sur votre appareil et n’envoie lui-même ni audio ni analyses d’utilisation. L’audio du tampon reste en RAM jusqu’à la sauvegarde ou au lancement de Direct, qui enregistre dans un fichier local. Sans publicité, compte ni stockage cloud. Google Play Billing (services Play) communique avec Google pour traiter l’achat facultatif, vérifier les droits et envoyer ses propres diagnostics.</string>
     <string name="settings_retention_title">Fenêtre de conservation de la mémoire tampon</string>
-    <string name="settings_retention_value">%1$d min (~%2$d Mo)</string>
     <!-- Not a plural: values are always multiples of 5, never 1 (see values/strings.xml). -->
     <string name="settings_retention_value_active_cd" tools:ignore="PluralsCandidate">%1$d minutes, environ %2$d mégaoctets, actif</string>
     <string name="settings_retention_value_pending_cd" tools:ignore="PluralsCandidate">%1$d minutes, environ %2$d mégaoctets, pas encore appliqué</string>

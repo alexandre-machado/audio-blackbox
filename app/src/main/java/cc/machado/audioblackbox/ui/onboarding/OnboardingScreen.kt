@@ -1,11 +1,14 @@
 package cc.machado.audioblackbox.ui.onboarding
 
+import cc.machado.audioblackbox.ui.theme.RADIUS_SM
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -14,18 +17,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.permissions.OnboardingStep
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
+import cc.machado.audioblackbox.ui.theme.SCREEN_GUTTER
 import cc.machado.audioblackbox.ui.theme.FlightOrange
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.primaryCtaButtonColors
@@ -123,12 +129,12 @@ private fun ConsentStepContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+            .padding(SCREEN_GUTTER),
+        verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AvionicsCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding_card"),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -138,8 +144,9 @@ private fun ConsentStepContent(
                 )
                 Text(
                     text = stringResource(R.string.onboarding_consent_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
                 )
                 Text(
@@ -148,8 +155,9 @@ private fun ConsentStepContent(
                     color = TextMuted,
                 )
                 TextButton(
+                    shape = RoundedCornerShape(RADIUS_SM),
                     onClick = onOpenPrivacyPolicy,
-                    modifier = Modifier.align(Alignment.Start),
+                    modifier = Modifier.align(Alignment.Start).heightIn(min = 48.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_consent_privacy_link),
@@ -162,9 +170,10 @@ private fun ConsentStepContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
+                        shape = RoundedCornerShape(RADIUS_SM),
                         onClick = onAccept,
                         colors = primaryCtaButtonColors(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.onboarding_consent_accept),
@@ -172,8 +181,9 @@ private fun ConsentStepContent(
                         )
                     }
                     OutlinedButton(
+                        shape = RoundedCornerShape(RADIUS_SM),
                         onClick = onDecline,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Text(text = stringResource(R.string.onboarding_consent_decline))
                     }
@@ -198,12 +208,12 @@ private fun OnboardingStepContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+            .padding(SCREEN_GUTTER),
+        verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AvionicsCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding_card"),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -213,8 +223,9 @@ private fun OnboardingStepContent(
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
                 )
                 Text(
@@ -227,9 +238,10 @@ private fun OnboardingStepContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
+                        shape = RoundedCornerShape(RADIUS_SM),
                         onClick = onPrimaryClick,
                         colors = primaryCtaButtonColors(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Text(
                             text = primaryLabel,
@@ -238,8 +250,9 @@ private fun OnboardingStepContent(
                     }
                     if (secondaryLabel != null) {
                         OutlinedButton(
+                            shape = RoundedCornerShape(RADIUS_SM),
                             onClick = onSecondaryClick,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Text(text = secondaryLabel)
                         }

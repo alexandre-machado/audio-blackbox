@@ -289,31 +289,39 @@ class RecorderService : Service() {
         // still per-instance) while still giving external observers a StateFlow that survives this
         // Service instance being recreated, matching `engine.state`'s companion-object visibility.
         serviceScope.launch {
-            exportEngine.state.collect { state ->
-                _exportState.value = state
-                refreshNotification()
-                if (state is ExportState.Success || state is ExportState.Error) {
-                    delay(EXPORT_OUTCOME_VISIBLE_MILLIS)
-                    exportEngine.acknowledgeTerminalState()
-                }
-            }
+            exportEngine.progress.collect { _exportProgress.value = it }
         }
         serviceScope.launch {
-            forwardRecordingEngine.state.collect { state ->
-                _forwardRecordingState.value = state
-                refreshNotification()
-                // Issue #443: a session stopped by the free limit keeps its terminal state (and so
-                // its notification text and dashboard notice) until the next session starts, or the
-                // entitlement becomes Pro (clearFreeLimitNoticeOnPro below). Two hours in, the user
-                // is rarely looking during an 8 s window.
-                val stoppedAtFreeLimit = state is ForwardRecordingState.Success && state.freeLimitReached
-                if (!stoppedAtFreeLimit &&
-                    (state is ForwardRecordingState.Success || state is ForwardRecordingState.Error)
-                ) {
-                    delay(EXPORT_OUTCOME_VISIBLE_MILLIS)
-                    forwardRecordingEngine.acknowledgeTerminalState(state)
-                }
-            }
+            publishOutcomes(
+                exportEngine.state,
+                EXPORT_OUTCOME_VISIBLE_MILLIS,
+                expires = { it is ExportState.Success || it is ExportState.Error },
+                publish = { state ->
+                    _exportState.value = state
+                    refreshNotification()
+                },
+                acknowledge = { exportEngine.acknowledgeTerminalState() },
+            )
+        }
+        serviceScope.launch {
+            publishOutcomes(
+                forwardRecordingEngine.state,
+                EXPORT_OUTCOME_VISIBLE_MILLIS,
+                expires = { state ->
+                    // Issue #443: a session stopped by the free limit keeps its terminal state (and
+                    // so its notification text and dashboard notice) until the next session starts,
+                    // or the entitlement becomes Pro (clearFreeLimitNoticeOnPro below). Two hours
+                    // in, the user is rarely looking during an 8 s window.
+                    val stoppedAtFreeLimit = state is ForwardRecordingState.Success && state.freeLimitReached
+                    !stoppedAtFreeLimit &&
+                        (state is ForwardRecordingState.Success || state is ForwardRecordingState.Error)
+                },
+                publish = { state ->
+                    _forwardRecordingState.value = state
+                    refreshNotification()
+                },
+                acknowledge = { forwardRecordingEngine.acknowledgeTerminalState(it) },
+            )
         }
         // PR #447 `@rev` finding 5: "Pro removes this limit" stops being true once the user is Pro,
         // so the cap notice is cleared from both the notification and the dashboard then. The
@@ -412,6 +420,7 @@ class RecorderService : Service() {
         // It cannot stop a newer instance's session or erase a graceful stop's terminal error.
         lifecycle.destroy()
         serviceScope.cancel()
+        _exportProgress.value = null
         _isServiceRunning.value = false
         super.onDestroy()
     }
@@ -812,6 +821,9 @@ class RecorderService : Service() {
         // has ever been created sees exactly what it would see after -- no export has happened.
         private val _exportState = MutableStateFlow<ExportState>(ExportState.Idle)
         val exportState: StateFlow<ExportState> = _exportState.asStateFlow()
+
+        private val _exportProgress = MutableStateFlow<Int?>(null)
+        val exportProgress: StateFlow<Int?> = _exportProgress.asStateFlow()
 
         private val _forwardRecordingState = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
         val forwardRecordingState: StateFlow<ForwardRecordingState> = _forwardRecordingState.asStateFlow()

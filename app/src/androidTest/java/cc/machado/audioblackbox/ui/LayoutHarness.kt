@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.ui.dashboard.DashboardScreen
@@ -116,7 +119,7 @@ internal val COMPACT_WINDOW_WIDTH = 360.dp
 internal val COMPACT_WINDOW_HEIGHT = 320.dp
 
 /**
- * Paused, buffer full, with a successful save notice showing -- picked so the dashboard has both a
+ * Paused, buffer full, with a save error card showing -- picked so the dashboard has both a
  * primary action (the Save button, mid-content) and a distinct last item (the notice's dismiss
  * button), and so the screen is comfortably taller than [COMPACT_WINDOW_HEIGHT].
  *
@@ -128,7 +131,14 @@ internal fun dashboardFixture() = DashboardViewModel.mapUiState(
     captureState = CaptureState.Paused,
     bufferedMillis = 30L * 60_000L,
     capacityMinutes = 30,
-    saveState = SaveUiState.Success("blackbox_2026-08-24_10-15-00_30min.m4a"),
+    saveState = SaveUiState.Error(
+        reason = cc.machado.audioblackbox.export.ExportFailureReason.SINK_OPEN_FAILED,
+        message = "MediaStore insert rejected",
+        timestampMillis = 1_755_000_000_000L,
+        bufferedMillis = 30L * 60_000L,
+        capacityMillis = 30L * 60_000L,
+        qualityPreset = cc.machado.audioblackbox.audio.QualityPreset.DEFAULT,
+    ),
 )
 
 /**
@@ -298,3 +308,7 @@ internal fun ShowcaseApp(destination: Destination, proState: ProCardState) {
         }
     }
 }
+
+/** The single node with [tag] in the unmerged tree. */
+internal fun SemanticsNodeInteractionsProvider.onScreenTag(tag: String): SemanticsNodeInteraction =
+    onNodeWithTag(tag, useUnmergedTree = true)

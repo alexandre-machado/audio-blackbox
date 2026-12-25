@@ -23,6 +23,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 
 /**
  * Four real-state render fixtures for visual comparison with the approved #543 sheet.
@@ -42,7 +53,7 @@ class DashboardStateCaptureTest {
         )
 
     @Test
-    fun captureFourApprovedDashboardStates() {
+    fun captureDashboardStates() {
         composeRule.runOnUiThread {
             composeRule.activity.enableEdgeToEdge(
                 statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -59,12 +70,52 @@ class DashboardStateCaptureTest {
             "08-dashboard-paused" to state(CaptureState.Paused, 18),
             "09-dashboard-empty" to state(CaptureState.Recording, 0, 0.21f),
             "10-dashboard-idle" to state(CaptureState.Idle, 0),
+            "11-dashboard-saving" to state(CaptureState.Recording, 18, 0.62f)
+                .copy(saveState = SaveUiState.Exporting, saveProgress = 42),
         )
         val dir = File(composeRule.activity.filesDir, "screenshots")
         assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
         for (pair in cases) {
             val (name, fixture) = pair
             composeRule.runOnIdle { dashboard.value = fixture }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.mainClock.advanceTimeBy(2_000L)
+            composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).assertIsDisplayed()
+            capture(dir, name)
+        }
+    }
+
+    /**
+     * The CI device is 411x731dp, so other phones are drawn at a density that gives them their
+     * height. Heights exclude the 24dp status bar and 48dp 3-button bar, which are not drawn here:
+     * a 780dp phone leaves 708dp to the app.
+     */
+    @Test
+    fun captureOtherPhones() {
+        composeRule.mainClock.autoAdvance = false
+        val dashboard = mutableStateOf(state(CaptureState.Recording, 18, 0.62f))
+        val phone = mutableStateOf(360.dp to 708)
+        composeRule.setContent {
+            val base = LocalDensity.current
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                val density = Density(constraints.maxHeight / phone.value.second.toFloat(), base.fontScale)
+                CompositionLocalProvider(LocalDensity provides density) {
+                    Box(Modifier.fillMaxHeight().width(phone.value.first)) {
+                        HarnessApp(Destination.DASHBOARD, dashboardUiState = dashboard.value)
+                    }
+                }
+            }
+        }
+        val dir = File(composeRule.activity.filesDir, "screenshots")
+        assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
+        val recording = state(CaptureState.Recording, 18, 0.62f)
+        for ((name, size, fixture) in listOf(
+            Triple("12-dashboard-360x780-recording", 360.dp to 708, recording),
+            Triple("13-dashboard-360x780-idle", 360.dp to 708, state(CaptureState.Idle, 0)),
+            Triple("14-dashboard-360x780-paused", 360.dp to 708, state(CaptureState.Paused, 18)),
+            Triple("15-dashboard-411x914-recording", 411.dp to 842, recording),
+        )) {
+            composeRule.runOnIdle { phone.value = size; dashboard.value = fixture }
             composeRule.mainClock.advanceTimeByFrame()
             composeRule.mainClock.advanceTimeBy(2_000L)
             composeRule.onNodeWithTag(SAVE_BUTTON_TEST_TAG).assertIsDisplayed()

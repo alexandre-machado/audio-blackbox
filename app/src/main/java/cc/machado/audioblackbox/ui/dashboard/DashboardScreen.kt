@@ -1,17 +1,16 @@
 package cc.machado.audioblackbox.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
@@ -57,10 +56,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cc.machado.audioblackbox.ui.ScreenHeader
 import cc.machado.audioblackbox.R
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -70,7 +69,6 @@ import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ErrorLogEntry
 import cc.machado.audioblackbox.export.ErrorLogSeverity
 import cc.machado.audioblackbox.export.ExportFailureReason
-import cc.machado.audioblackbox.ui.theme.DashedDivider
 import cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme
 import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
@@ -176,12 +174,8 @@ fun DashboardScreen(
         }
         val pinSave = pin != DashboardPin.None
         val pinLive = pin == DashboardPin.SaveAndLive
-        // Tighten vertical breathing room only when height is tight, so the digits and / 30:00
-        // stay whole above pinned Save on 360x780 and 411x731 even with 3-button nav + status bar.
-        val compactHeight = maxHeight < COMPACT_HEIGHT_MAX
-        val scrollTopPadding = if (compactHeight) 12.dp else SCREEN_GUTTER
+        val scrollTopPadding = SCREEN_GUTTER
         val scrollBottomPadding = if (pinSave) 8.dp else SCREEN_GUTTER
-        val sectionSpacing = if (compactHeight) 10.dp else SECTION_SPACING
         val topPaddingPx = with(density) { scrollTopPadding.roundToPx() }
         val bottomPaddingPx = with(density) { scrollBottomPadding.roundToPx() }
 
@@ -189,9 +183,13 @@ fun DashboardScreen(
         var saveNoticeBounds by remember { mutableStateOf<IntRange?>(null) }
         var forwardNoticeBounds by remember { mutableStateOf<IntRange?>(null) }
 
-        val saveOutcomeKey = uiState.saveState.takeIf { it is SaveUiState.Success || it is SaveUiState.Error }
+        val successNotice = rememberSuccessNotice(
+            uiState.saveState, uiState.forwardRecordingState,
+            onDismissSaveNotice, onDismissForwardNotice,
+        )
+        val saveOutcomeKey = uiState.saveState.takeIf { it.needsOutcomeCard() }
         val forwardOutcomeKey = uiState.forwardRecordingState.takeIf {
-            it is ForwardRecordingUiState.Success || it is ForwardRecordingUiState.Error
+            it.needsOutcomeCard()
         }
         ScrollNewOutcomeIntoViewOnce(saveOutcomeKey) {
             scrollState.scrollOutcomeIntoView({ saveNoticeBounds }, bottomPaddingPx)
@@ -201,106 +199,130 @@ fun DashboardScreen(
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(
-                        start = SCREEN_GUTTER,
-                        end = SCREEN_GUTTER,
-                        top = scrollTopPadding,
-                        bottom = scrollBottomPadding,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(sectionSpacing),
-            ) {
-                AppHeader(compact = compactHeight)
-                EngineCard(
-                    uiState = uiState,
-                    onToggleEngine = onToggleEngine,
-                    compact = compactHeight,
-                    // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted
-                    // inside this card's slot (see [EngineCard]). zIndex(1f) keeps a dragged tag
-                    // painted (and hit-testable) above later siblings inside this scroll container
-                    // — including non-pinned controls and outcome notices — while the scroll
-                    // viewport itself bounds the drag above pinned Save/Live.
-                    modifier = Modifier.zIndex(1f),
-                )
-                // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
-                if (!pinSave || !pinLive) {
-                    SaveAndLiveControls(
-                        uiState = uiState,
-                        onSaveRecent = onSaveRecent,
-                        onStartForwardRecording = onStartForwardRecording,
-                        onStopForwardRecording = onStopForwardRecording,
-                        showSave = !pinSave,
-                        showLive = !pinLive,
-                        compact = compactHeight,
-                    )
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // On short screens Live scrolls below the instruments, so they keep their minimum
+                // height: growing them would push it out of sight.
+                val instrumentsHeight = with(density) {
+                    if (pinLive) (constraints.maxHeight - topPaddingPx - bottomPaddingPx).coerceAtLeast(0).toDp() else 0.dp
                 }
-                if (errorLogUiState.hasCrashOrErrorEntries) {
-                    DurableErrorLogCard(
-                        errorCount = errorLogUiState.errorCount,
-                        crashCount = errorLogUiState.crashCount,
-                        onClick = onOpenErrorLog,
-                    )
-                }
-                if (errorLogUiState.isModalOpen) {
-                    ErrorLogModal(
-                        errorLogUiState = errorLogUiState,
-                        onDismiss = onDismissErrorLog,
-                        onNextPage = onNextErrorLogPage,
-                        onPreviousPage = onPreviousErrorLogPage,
-                        onRequestClear = onRequestClearErrorLog,
-                        onDismissClearConfirmation = onDismissClearErrorLogConfirmation,
-                        onConfirmClear = onConfirmClearErrorLog,
-                        onCopyPage = onCopyErrorLogPage,
-                    )
-                }
-                if (saveOutcomeKey != null) {
-                    DisposableEffect(Unit) { onDispose { saveNoticeBounds = null } }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onGloballyPositioned { coords ->
-                                val top = topPaddingPx + coords.positionInParent().y.roundToInt()
-                                saveNoticeBounds = top..(top + coords.size.height)
-                            },
-                    ) {
-                        SaveOutcomeNotice(
-                            saveState = uiState.saveState,
-                            onDismiss = onDismissSaveNotice,
-                            onRetry = onSaveRecent,
+                val errorLogCard: @Composable () -> Unit = {
+                    if (errorLogUiState.hasCrashOrErrorEntries) {
+                        DurableErrorLogCard(
+                            errorCount = errorLogUiState.errorCount,
+                            crashCount = errorLogUiState.crashCount,
+                            onClick = onOpenErrorLog,
                         )
                     }
                 }
-                if (forwardOutcomeKey != null) {
-                    DisposableEffect(Unit) { onDispose { forwardNoticeBounds = null } }
-                    // Group the forward outcome and free-limit ProCard together so auto-scroll
-                    // fits both when they fit, or aligns the notice's top edge when taller.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onGloballyPositioned { coords ->
-                                val top = topPaddingPx + coords.positionInParent().y.roundToInt()
-                                forwardNoticeBounds = top..(top + coords.size.height)
-                            },
-                        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = SCREEN_GUTTER,
+                            end = SCREEN_GUTTER,
+                            top = scrollTopPadding,
+                            bottom = scrollBottomPadding,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(INSTRUMENT_GAP),
+                ) {
+                    SpareHeightColumn(
+                        gap = INSTRUMENT_GAP,
+                        gapWeight = 0.3f,
+                        // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted
+                        // inside EngineCard's slot. zIndex(1f) keeps a dragged tag painted (and
+                        // hit-testable) above later siblings inside this scroll container, including
+                        // non-pinned controls and outcome notices, while the scroll viewport itself
+                        // bounds the drag above pinned Save/Live.
+                        modifier = Modifier.zIndex(1f).fillMaxWidth().heightIn(min = instrumentsHeight),
                     ) {
-                        ForwardOutcomeNotice(
-                            forwardState = uiState.forwardRecordingState,
-                            onDismiss = onDismissForwardNotice,
-                            onRetry = onStartForwardRecording,
+                        ScreenHeader(
+                            title = stringResource(R.string.app_name),
+                            subtitle = stringResource(R.string.dashboard_app_subtitle),
+                            dividerGap = INSTRUMENT_GAP,
                         )
-                        // Issue #443: the cap notice links to the same purchase flow as Settings.
-                        // Shown only for a session the engine itself reports as stopped at the
-                        // free limit, never inferred here.
-                        if ((uiState.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
-                            cc.machado.audioblackbox.ui.ProCard(state = proState, onPurchase = onPurchase)
+                        EngineCard(
+                            uiState = uiState,
+                            onToggleEngine = onToggleEngine,
+                            modifier = Modifier.zIndex(1f).spare(weight = 5f),
+                        )
+                        if (pinLive) errorLogCard()
+                    }
+                    // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
+                    if (!pinSave || !pinLive) {
+                        SaveAndLiveControls(
+                            uiState = uiState,
+                            onSaveRecent = onSaveRecent,
+                            onStartForwardRecording = onStartForwardRecording,
+                            onStopForwardRecording = onStopForwardRecording,
+                            showSave = !pinSave,
+                            showLive = !pinLive,
+                        )
+                    }
+                    if (!pinLive) errorLogCard()
+                    if (errorLogUiState.isModalOpen) {
+                        ErrorLogModal(
+                            errorLogUiState = errorLogUiState,
+                            onDismiss = onDismissErrorLog,
+                            onNextPage = onNextErrorLogPage,
+                            onPreviousPage = onPreviousErrorLogPage,
+                            onRequestClear = onRequestClearErrorLog,
+                            onDismissClearConfirmation = onDismissClearErrorLogConfirmation,
+                            onConfirmClear = onConfirmClearErrorLog,
+                            onCopyPage = onCopyErrorLogPage,
+                        )
+                    }
+                    if (saveOutcomeKey != null) {
+                        DisposableEffect(Unit) { onDispose { saveNoticeBounds = null } }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { coords ->
+                                    val top = topPaddingPx + coords.positionInParent().y.roundToInt()
+                                    saveNoticeBounds = top..(top + coords.size.height)
+                                },
+                        ) {
+                            SaveOutcomeNotice(
+                                saveState = uiState.saveState as SaveUiState.Error,
+                                onDismiss = onDismissSaveNotice,
+                                onRetry = onSaveRecent,
+                            )
+                        }
+                    }
+                    if (forwardOutcomeKey != null) {
+                        DisposableEffect(Unit) { onDispose { forwardNoticeBounds = null } }
+                        // Group the forward outcome and free-limit ProCard together so auto-scroll
+                        // fits both when they fit, or aligns the notice's top edge when taller.
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { coords ->
+                                    val top = topPaddingPx + coords.positionInParent().y.roundToInt()
+                                    forwardNoticeBounds = top..(top + coords.size.height)
+                                },
+                            verticalArrangement = Arrangement.spacedBy(INSTRUMENT_GAP),
+                        ) {
+                            ForwardOutcomeNotice(
+                                forwardState = uiState.forwardRecordingState,
+                                onDismiss = onDismissForwardNotice,
+                                onRetry = onStartForwardRecording,
+                            )
+                            // Issue #443: the cap notice links to the same purchase flow as Settings.
+                            // Shown only for a session the engine itself reports as stopped at the
+                            // free limit, never inferred here.
+                            if ((uiState.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
+                                cc.machado.audioblackbox.ui.ProCard(state = proState, onPurchase = onPurchase)
+                            }
                         }
                     }
                 }
+                SuccessNotice(
+                    successNotice,
+                    Modifier.align(Alignment.BottomCenter)
+                        .padding(horizontal = SCREEN_GUTTER)
+                        .padding(bottom = if (pinSave) 0.dp else SCREEN_GUTTER),
+                )
             }
             if (pinSave) {
                 SaveAndLiveControls(
@@ -310,12 +332,11 @@ fun DashboardScreen(
                     onStopForwardRecording = onStopForwardRecording,
                     showSave = true,
                     showLive = pinLive,
-                    compact = compactHeight,
                     modifier = Modifier.padding(
                         start = SCREEN_GUTTER,
                         end = SCREEN_GUTTER,
                         top = 8.dp,
-                        bottom = if (compactHeight) 12.dp else SCREEN_GUTTER,
+                        bottom = SCREEN_GUTTER,
                     ),
                 )
             }
@@ -367,32 +388,9 @@ private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
 private val PIN_BOTH_MIN_HEIGHT = 560.dp
-private val COMPACT_HEIGHT_MAX = 680.dp
 
-@Composable
-private fun AppHeader(compact: Boolean = false) {
-    // The approved v3 plate has no badge. Its full text width also lets the app name stay whole
-    // when Android text is enlarged to 200% in the smallest supported viewport.
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.app_name),
-            fontSize = 24.sp,
-            lineHeight = 30.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = TextStencil,
-        )
-        Text(
-            text = stringResource(R.string.dashboard_app_subtitle).uppercase(),
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = FlightOrange,
-        )
-        Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
-        DashedDivider()
-    }
-}
+/** Least space between the instruments; spare height widens it. */
+private val INSTRUMENT_GAP = 6.dp
 
 /**
  * Remembers that the REMOVE BEFORE FLIGHT tag has been off the panel at least once during this
@@ -485,8 +483,14 @@ private fun BoxScope.RbfTagOverlay(
     val bounds = slot.bounds
     Layout(content = content, modifier = Modifier.matchParentSize()) { measurables, constraints ->
         val width = bounds?.width ?: constraints.maxWidth
-        val placeable = measurables.first().measure(Constraints.fixedWidth(width))
-        layout(constraints.maxWidth, constraints.maxHeight) {
+        // The tag covers the whole meter well. Only a minimum height: text at large font scales may
+        // need more, and it is never cut.
+        val placeable = measurables.first().measure(
+            Constraints(minWidth = width, maxWidth = width, minHeight = bounds?.height ?: 0),
+        )
+        // Height is unbounded only when the card is asked for its minimum height, which the tag must
+        // not influence: it is laid over the card, never part of its size.
+        layout(constraints.maxWidth, if (constraints.hasBoundedHeight) constraints.maxHeight else 0) {
             // Before the first layout pass has positioned the rack there is nowhere honest to put
             // the tag, so it is measured but not placed for that one frame rather than flashing at
             // the slot's origin and jumping.
@@ -514,7 +518,6 @@ private fun BoxScope.RbfTagOverlay(
 private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
-    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -525,7 +528,6 @@ private fun EngineCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
             rbfSlot = rbfSlot,
-            compact = compact,
         )
 
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.
@@ -560,33 +562,13 @@ private fun EngineCard(
 
 @Composable
 private fun SaveOutcomeNotice(
-    saveState: SaveUiState,
+    saveState: SaveUiState.Error,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    val titleRes: Int
-    val body: String
-    val dismissible: Boolean
-    when (saveState) {
-        SaveUiState.Idle -> return
-        SaveUiState.Exporting -> {
-            titleRes = R.string.dashboard_save_exporting_title
-            body = stringResource(R.string.dashboard_save_exporting_body)
-            dismissible = false
-        }
-        is SaveUiState.Success -> {
-            titleRes = R.string.dashboard_save_success_title
-            body = stringResource(R.string.dashboard_save_success_body, saveState.displayName)
-            dismissible = true
-        }
-        is SaveUiState.Error -> {
-            titleRes = R.string.dashboard_save_error_title
-            body = if (saveState.reason == ExportFailureReason.OPUS_UNAVAILABLE)
-                stringResource(R.string.settings_format_opus_unavailable) else saveState.message
-            dismissible = true
-        }
-    }
-    val title = stringResource(titleRes)
+    val title = stringResource(R.string.dashboard_save_error_title)
+    val body = if (saveState.reason == ExportFailureReason.OPUS_UNAVAILABLE)
+        stringResource(R.string.settings_format_opus_unavailable) else saveState.message
     val announcement = stringResource(R.string.dashboard_save_outcome_announcement, title, body)
     val context = LocalContext.current
 
@@ -606,11 +588,7 @@ private fun SaveOutcomeNotice(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = when (saveState) {
-                    is SaveUiState.Success -> AvionicsGreen
-                    is SaveUiState.Error -> WarningRed
-                    else -> FlightOrange
-                },
+                color = WarningRed,
             )
             Text(
                 text = body,
@@ -618,99 +596,91 @@ private fun SaveOutcomeNotice(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            if (saveState is SaveUiState.Success) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                    Text(text = stringResource(R.string.dashboard_save_notice_dismiss))
-                }
-            } else if (saveState is SaveUiState.Error) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(RADIUS_SM),
-                    color = CockpitSlate,
-                    border = BorderStroke(1.dp, CockpitBorder),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(RADIUS_SM),
+                color = CockpitSlate,
+                border = BorderStroke(1.dp, CockpitBorder),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_error_telemetry_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = FlightOrange,
-                        )
-                        Text(
-                            text = stringResource(R.string.dashboard_error_telemetry_code, saveState.reason.name),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.dashboard_error_telemetry_preset,
-                                "${saveState.qualityPreset.name} (${saveState.qualityPreset.sampleRateHz} Hz)",
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                        // Frozen at the moment of failure (saveState.*), not read live off uiState --
-                        // see SaveUiState.Error's doc (issue #206, `@rev` finding on PR #207): capture
-                        // keeps running after a save failure, so uiState.bufferedMillis/capacityMillis
-                        // keep ticking for as long as this notice stays on screen.
-                        val capacityMin = (saveState.capacityMillis / 60_000L).toInt()
-                        val bufferedSec = "${saveState.bufferedMillis / 1000L}s"
-                        Text(
-                            text = stringResource(R.string.dashboard_error_telemetry_buffer, capacityMin, bufferedSec),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
-                }
-
-                val report = remember(saveState) {
-                    DiagnosticsReportHelper.buildSaveErrorReport(
-                        reason = saveState.reason.name,
-                        message = saveState.message,
-                        preset = saveState.qualityPreset,
-                        capacityMinutes = (saveState.capacityMillis / 60_000L).toInt(),
-                        bufferedMillis = saveState.bufferedMillis,
-                        timestampMillis = saveState.timestampMillis,
+                    Text(
+                        text = stringResource(R.string.dashboard_error_telemetry_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = FlightOrange,
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_error_telemetry_code, saveState.reason.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.dashboard_error_telemetry_preset,
+                            "${saveState.qualityPreset.name} (${saveState.qualityPreset.sampleRateHz} Hz)",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                    // Frozen at the moment of failure (saveState.*), not read live off uiState --
+                    // see SaveUiState.Error's doc (issue #206, `@rev` finding on PR #207): capture
+                    // keeps running after a save failure, so uiState.bufferedMillis/capacityMillis
+                    // keep ticking for as long as this notice stays on screen.
+                    val capacityMin = (saveState.capacityMillis / 60_000L).toInt()
+                    val bufferedSec = "${saveState.bufferedMillis / 1000L}s"
+                    Text(
+                        text = stringResource(R.string.dashboard_error_telemetry_buffer, capacityMin, bufferedSec),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
                     )
                 }
-                val chooserTitle = stringResource(R.string.dashboard_error_share_chooser_title)
+            }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = { DiagnosticsReportHelper.copyToClipboard(context, report) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(text = stringResource(R.string.dashboard_error_action_copy))
-                    }
-                    Button(
-                        onClick = { DiagnosticsReportHelper.shareReport(context, report, chooserTitle) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(text = stringResource(R.string.dashboard_error_action_share))
-                    }
-                }
+            val report = remember(saveState) {
+                DiagnosticsReportHelper.buildSaveErrorReport(
+                    reason = saveState.reason.name,
+                    message = saveState.message,
+                    preset = saveState.qualityPreset,
+                    capacityMinutes = (saveState.capacityMillis / 60_000L).toInt(),
+                    bufferedMillis = saveState.bufferedMillis,
+                    timestampMillis = saveState.timestampMillis,
+                )
+            }
+            val chooserTitle = stringResource(R.string.dashboard_error_share_chooser_title)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    shape = RoundedCornerShape(RADIUS_SM),
+                    onClick = { DiagnosticsReportHelper.copyToClipboard(context, report) },
+                    modifier = Modifier.weight(1f),
                 ) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.dashboard_save_notice_dismiss))
-                    }
-                    Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.dashboard_error_action_retry))
-                    }
+                    Text(text = stringResource(R.string.dashboard_error_action_copy))
                 }
-            } else if (dismissible) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    shape = RoundedCornerShape(RADIUS_SM),
+                    onClick = { DiagnosticsReportHelper.shareReport(context, report, chooserTitle) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = stringResource(R.string.dashboard_error_action_share))
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(shape = RoundedCornerShape(RADIUS_SM), onClick = onDismiss, modifier = Modifier.weight(1f)) {
                     Text(text = stringResource(R.string.dashboard_save_notice_dismiss))
+                }
+                Button(shape = RoundedCornerShape(RADIUS_SM), onClick = onRetry, modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.dashboard_error_action_retry))
                 }
             }
         }
@@ -728,8 +698,8 @@ private fun ForwardOutcomeNotice(
     when (forwardState) {
         is ForwardRecordingUiState.Success -> {
             titleRes = R.string.dashboard_forward_success_title
-            body = if (forwardState.freeLimitReached) stringResource(R.string.pro_limit_saved, forwardState.displayName)
-                else stringResource(R.string.dashboard_forward_success_body, forwardState.displayName)
+            if (!forwardState.freeLimitReached) return
+            body = stringResource(R.string.pro_limit_saved, forwardState.displayName)
         }
         is ForwardRecordingUiState.Error -> {
             titleRes = R.string.dashboard_forward_error_title
@@ -822,12 +792,14 @@ private fun ForwardOutcomeNotice(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(
+                        shape = RoundedCornerShape(RADIUS_SM),
                         onClick = { DiagnosticsReportHelper.copyToClipboard(context, report) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(text = stringResource(R.string.dashboard_error_action_copy))
                     }
-                    Button(
+                    OutlinedButton(
+                        shape = RoundedCornerShape(RADIUS_SM),
                         onClick = { DiagnosticsReportHelper.shareReport(context, report, chooserTitle) },
                         modifier = Modifier.weight(1f),
                     ) {
@@ -839,15 +811,15 @@ private fun ForwardOutcomeNotice(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(shape = RoundedCornerShape(RADIUS_SM), onClick = onDismiss, modifier = Modifier.weight(1f)) {
                         Text(text = stringResource(R.string.dashboard_save_notice_dismiss))
                     }
-                    Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
+                    Button(shape = RoundedCornerShape(RADIUS_SM), onClick = onRetry, modifier = Modifier.weight(1f)) {
                         Text(text = stringResource(R.string.dashboard_error_action_retry))
                     }
                 }
             } else {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(shape = RoundedCornerShape(RADIUS_SM), onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(text = stringResource(R.string.dashboard_save_notice_dismiss))
                 }
             }
@@ -939,7 +911,8 @@ private fun DurableErrorLogCard(
  *
  * Newest-first (that ordering already comes from [cc.machado.audioblackbox.export.readErrorLog]),
  * one page ([ErrorLogUiState.pageEntries]) rendered at a time via [LazyColumn] so an arbitrarily
- * long page still scrolls rather than overflowing the modal's own height cap.
+ * long page still scrolls rather than overflowing the modal's own height cap. Actions share that
+ * viewport so enlarged text cannot squeeze the list to zero height or clip the footer.
  */
 @Composable
 private fun ErrorLogModal(
@@ -956,110 +929,96 @@ private fun ErrorLogModal(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.dashboard_error_log_modal_title),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (errorLogUiState.entries.isEmpty()) {
-                // Reachable only in the brief window between the card being tapped and the next
-                // background poll observing a Clear that just happened -- not a designed "empty
-                // state" for this modal (the card itself is never shown with zero errors, per its
-                // own doc), just a safe placeholder for that transition.
-                Text(
-                    text = stringResource(R.string.dashboard_error_log_modal_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextMuted,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f, fill = false),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(errorLogUiState.pageEntries) { entry ->
-                        ErrorLogEntryRow(entry)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(onClick = onPreviousPage, enabled = errorLogUiState.page > 0) {
-                        Text(text = stringResource(R.string.dashboard_error_log_page_previous))
-                    }
+                item {
                     Text(
-                        text = stringResource(
-                            R.string.dashboard_error_log_page_indicator,
-                            errorLogUiState.page + 1,
-                            errorLogUiState.pageCount,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
+                        text = stringResource(R.string.dashboard_error_log_modal_empty),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted,
                     )
-                    OutlinedButton(
-                        onClick = onNextPage,
-                        enabled = errorLogUiState.page < errorLogUiState.pageCount - 1,
-                    ) {
-                        Text(text = stringResource(R.string.dashboard_error_log_page_next))
+                }
+            } else {
+                items(errorLogUiState.pageEntries) { entry -> ErrorLogEntryRow(entry) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(
+                                R.string.dashboard_error_log_page_indicator,
+                                errorLogUiState.page + 1,
+                                errorLogUiState.pageCount,
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextMuted,
+                        )
+                        OutlinedButton(
+                            shape = RoundedCornerShape(RADIUS_SM),
+                            onClick = onPreviousPage,
+                            enabled = errorLogUiState.page > 0,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.dashboard_error_log_page_previous)) }
+                        OutlinedButton(
+                            shape = RoundedCornerShape(RADIUS_SM),
+                            onClick = onNextPage,
+                            enabled = errorLogUiState.page < errorLogUiState.pageCount - 1,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.dashboard_error_log_page_next)) }
                     }
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            item {
                 OutlinedButton(
-                    onClick = { onCopyPage(errorLogUiState.pageEntries) },
-                    modifier = Modifier.weight(1f),
-                    enabled = errorLogUiState.pageEntries.isNotEmpty(),
-                ) {
-                    Text(text = stringResource(R.string.dashboard_error_action_copy))
-                }
-                OutlinedButton(
-                    onClick = onRequestClear,
-                    modifier = Modifier.weight(1f),
-                    enabled = errorLogUiState.entries.isNotEmpty(),
-                ) {
-                    Text(text = stringResource(R.string.dashboard_error_log_clear))
-                }
-            }
-
-            if (errorLogUiState.isClearConfirmVisible) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(RADIUS_SM),
-                    color = CockpitSlate,
-                    border = BorderStroke(1.dp, WarningRed.copy(alpha = 0.5f)),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    onClick = { onCopyPage(errorLogUiState.pageEntries) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    enabled = errorLogUiState.pageEntries.isNotEmpty(),
+                ) { Text(stringResource(R.string.dashboard_error_action_copy)) }
+            }
+            item {
+                OutlinedButton(
+                    shape = RoundedCornerShape(RADIUS_SM),
+                    onClick = onRequestClear,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    enabled = errorLogUiState.entries.isNotEmpty(),
+                ) { Text(stringResource(R.string.dashboard_error_log_clear)) }
+            }
+            if (errorLogUiState.isClearConfirmVisible) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(RADIUS_SM),
+                        color = CockpitSlate,
+                        border = BorderStroke(1.dp, WarningRed.copy(alpha = 0.5f)),
                     ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_error_log_clear_confirm_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextStencil,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            OutlinedButton(onClick = onDismissClearConfirmation, modifier = Modifier.weight(1f)) {
-                                Text(text = stringResource(R.string.dashboard_error_log_clear_cancel))
-                            }
-                            Button(
+                            Text(
+                                text = stringResource(R.string.dashboard_error_log_clear_confirm_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextStencil,
+                            )
+                            OutlinedButton(
+                                shape = RoundedCornerShape(RADIUS_SM),
+                                onClick = onDismissClearConfirmation,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) { Text(stringResource(R.string.dashboard_error_log_clear_cancel)) }
+                            OutlinedButton(
+                                shape = RoundedCornerShape(RADIUS_SM),
                                 onClick = onConfirmClear,
-                                modifier = Modifier.weight(1f),
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = WarningRed),
-                            ) {
-                                Text(text = stringResource(R.string.dashboard_error_log_clear_confirm))
-                            }
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) { Text(stringResource(R.string.dashboard_error_log_clear_confirm), color = WarningRed) }
                         }
                     }
                 }
             }
-
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(text = stringResource(R.string.dashboard_save_notice_dismiss))
+            item {
+                OutlinedButton(
+                    shape = RoundedCornerShape(RADIUS_SM),
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.dashboard_save_notice_dismiss)) }
             }
         }
     }
@@ -1083,9 +1042,9 @@ private fun ErrorLogEntryRow(entry: ErrorLogEntry) {
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = formatErrorLogTimestamp(entry.timestampMillis),

@@ -15,17 +15,17 @@ import androidx.compose.ui.unit.dp
  */
 
 /** Outer gutter applied around each screen's top-level scrollable content column. */
-val SCREEN_GUTTER = 24.dp
+val SCREEN_GUTTER = 16.dp
 
 /** Vertical spacing between a screen's top-level sections (header, cards, notices). */
 val SECTION_SPACING = 16.dp
 
 /**
- * Corner radius scale from `docs/design/index.html:47-52` (the design system's source of truth,
+ * Corner radius scale from `docs/design/index.html` (the design system's source of truth,
  * not the Compose code) -- named after that file's own custom-property names so the mapping stays
  * auditable. Neither Dashboard/Settings' pre-#221 `20.dp` section-card radius nor Gallery's
- * pre-#221 `16.dp` card radius appears anywhere in this scale; both are replaced by [RADIUS_LG]
- * below rather than either literal being promoted as-is.
+ * pre-#221 `16.dp` card radius appears anywhere in this scale; those were replaced by [RADIUS_LG]
+ * in #226. AB-2412-01 uses the shared v3 chassis [RADIUS_SM] for section cards.
  */
 val RADIUS_RIVET = 4.dp
 val RADIUS_SM = 8.dp
@@ -33,17 +33,8 @@ val RADIUS_MD = 14.dp
 val RADIUS_LG = 14.dp
 val RADIUS_FULL = 4.dp
 
-/** Corner radius for a screen's section-level [androidx.compose.material3.Card]s -- `--radius-lg`. */
-val CARD_SHAPE = RoundedCornerShape(RADIUS_LG)
+/** Section cards use the v3 chassis corner, `--radius-sm`. */
+val CARD_SHAPE = RoundedCornerShape(RADIUS_SM)
 
 /** Inner padding applied to the content of a screen's section-level cards. */
 val CARD_INNER_PADDING = 16.dp
-
-/** Size of the orange icon badge in each screen's header row -- see `ScreenHeader`. */
-val HEADER_BADGE_SIZE = 44.dp
-
-/** Corner radius of the header badge. */
-val HEADER_BADGE_SHAPE = RoundedCornerShape(12.dp)
-
-/** Size of the icon drawn inside the header badge. */
-val HEADER_BADGE_ICON_SIZE = 24.dp

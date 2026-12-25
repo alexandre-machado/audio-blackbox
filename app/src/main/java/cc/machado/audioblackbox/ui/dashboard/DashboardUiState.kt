@@ -189,6 +189,8 @@ data class DashboardUiState(
      * [cc.machado.audioblackbox.audio.AudioLevel.peakLevel]. Always `0f` unless
      * [captureStatus] is [CaptureStatus.Recording] -- see [DashboardViewModel.mapUiState]. */
     val inputLevel: Float = 0f,
+    /** Whole percent of output PCM delivered to the encoder; 100 only after file commit. */
+    val saveProgress: Int? = null,
 ) {
     val canSave: Boolean
         get() = bufferedMillis > 0 && saveState !is SaveUiState.Exporting &&

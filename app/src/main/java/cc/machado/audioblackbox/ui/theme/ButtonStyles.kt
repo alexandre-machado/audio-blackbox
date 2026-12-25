@@ -20,9 +20,12 @@ import androidx.compose.runtime.Composable
  * button becomes illegible.
  *
  * Issue #225: now that `primary`/`onPrimary` in the fixed cockpit `ColorScheme` *are* the brand
- * orange/white pair, this reads them from the theme instead of the [FlightOrange] / `Color.White`
+ * orange/ink pair, this reads them from the theme instead of the [FlightOrange] / `Color.White`
  * literals it used before -- the theme is the single source of truth for what "primary CTA colour"
  * means, and this helper stops being a second place that could drift from it.
+ *
+ * AB-2412-01: onPrimary is now CockpitSlate, meeting 4.5:1 on orange. The striped Save
+ * control owns its existing colors separately and does not use this helper.
  *
  * Deliberately not used by Gallery's play/pause button: that one is an icon-only
  * `FilledIconButton` inside a compact per-row action group, not a card-level primary CTA, and

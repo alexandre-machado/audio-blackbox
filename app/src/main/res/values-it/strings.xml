@@ -112,9 +112,9 @@
     <string name="dashboard_status_paused">In pausa</string>
     <string name="dashboard_status_error">Errore</string>
 
-    <string name="dashboard_idle_explanation">La registrazione è ferma. Al momento non viene registrato nulla. Attiva l\'interruttore per avviare la registrazione continua in background.</string>
+    <string name="dashboard_idle_explanation">Non si sta registrando nulla. Attiva l\'interruttore per iniziare.</string>
     <string name="dashboard_recording_explanation">La registrazione prosegue in background. Quando il buffer è pieno, l\'audio più vecchio viene sostituito automaticamente da quello più recente.</string>
-    <string name="dashboard_paused_explanation">La registrazione è in pausa perché un\'altra app sta usando il microfono. Riprenderà automaticamente non appena il microfono sarà libero.</string>
+    <string name="dashboard_paused_explanation">Un\'altra app usa il microfono. La registrazione riprenderà dopo.</string>
 
     <!-- Capture error reasons (issue #39) -->
     <string name="capture_error_buffer_allocation_failed">Memoria del dispositivo insufficiente per allocare il buffer audio. Prova a ridurre la finestra di conservazione nelle Impostazioni.</string>
@@ -150,7 +150,6 @@
     <string name="dashboard_save_disabled_no_audio">Attendi che il buffer si riempia prima di poter salvare.</string>
 
     <string name="dashboard_save_exporting_title">Salvataggio…</string>
-    <string name="dashboard_save_exporting_body">Scrittura dell\'intervallo selezionato nella memoria del dispositivo.</string>
     <string name="dashboard_save_success_title">Registrazione salvata</string>
     <string name="dashboard_save_success_body">File: %1$s</string>
     <string name="dashboard_save_error_title">Salvataggio non riuscito</string>
@@ -231,7 +230,6 @@
     <string name="settings_privacy_title">Privacy &amp; elaborazione locale</string>
     <string name="settings_privacy_explanation">Audio Blackbox conserva le registrazioni sul dispositivo e non invia audio né analisi di utilizzo. L’audio nel buffer resta in RAM finché non salvi o avvii Live, che registra in un file locale. Niente pubblicità, account o archiviazione cloud. Google Play Billing (servizi Play) comunica con Google per elaborare l’acquisto facoltativo, verificare il diritto di accesso e inviare la propria diagnostica.</string>
     <string name="settings_retention_title">Finestra di conservazione del buffer</string>
-    <string name="settings_retention_value">%1$d min (~%2$d MB)</string>
     <!-- Not a plural: values are always multiples of 5, never 1 (see values/strings.xml). -->
     <string name="settings_retention_value_active_cd" tools:ignore="PluralsCandidate">%1$d minuti, circa %2$d megabyte, attualmente attivo</string>
     <string name="settings_retention_value_pending_cd" tools:ignore="PluralsCandidate">%1$d minuti, circa %2$d megabyte, non ancora applicato</string>

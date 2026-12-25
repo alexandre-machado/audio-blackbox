@@ -4,27 +4,28 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import cc.machado.audioblackbox.ui.theme.ChassisPlate
+import cc.machado.audioblackbox.ui.theme.RIVET_ZONE
+import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -41,22 +42,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.ui.dashboardTagLabelRes
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.CautionAmber
-import cc.machado.audioblackbox.ui.theme.CockpitPanel
-import cc.machado.audioblackbox.ui.theme.CockpitRivet
 import cc.machado.audioblackbox.ui.theme.CockpitRivetBorder
-import cc.machado.audioblackbox.ui.theme.CockpitWell
 import cc.machado.audioblackbox.ui.theme.PulsingDot
-import cc.machado.audioblackbox.ui.theme.RADIUS_RIVET
-import cc.machado.audioblackbox.ui.theme.RADIUS_SM
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextSoft
 import cc.machado.audioblackbox.ui.theme.TextStencil
 import cc.machado.audioblackbox.ui.theme.WarningRed
+import androidx.compose.ui.unit.em
 
 /** Test tag of the big buffered-time readout, so tests can read its real layout. */
 const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
@@ -64,6 +62,9 @@ const val MEMORY_TIME_TEST_TAG = "dashboard_memory_time"
 const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
 /** Bounds of the mic VU well (also the REMOVE BEFORE FLIGHT tag's anchor). */
 const val VU_WELL_TEST_TAG = "dashboard_vu_well"
+const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
+const val CHASSIS_PLATE_TEST_TAG = "dashboard_chassis_plate"
+const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
 
@@ -85,75 +86,14 @@ private fun StatusTone.color(): Color = when (this) {
     StatusTone.ERROR -> WarningRed
 }
 
-/**
- * The metal chassis: panel fill, firm 1dp frame, top highlight / bottom shade, four rivets.
- * Matches the spec's `.chassis` (docs/design/index.html), 8dp corners.
- */
+/** Equal-width flat segments; lit ones take [litColor], the rest [unlit]. A null height fills the row. */
 @Composable
-private fun ChassisPlate(
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(RADIUS_SM)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(CockpitPanel)
-            .border(1.dp, CockpitRivetBorder, shape)
-            .drawBehind {
-                drawRect(Color.White.copy(alpha = 0.10f), size = Size(size.width, 2.dp.toPx()))
-                val shade = 3.dp.toPx()
-                drawRect(
-                    Color.Black.copy(alpha = 0.5f),
-                    topLeft = Offset(0f, size.height - shade),
-                    size = Size(size.width, shade),
-                )
-                val r = 3.5.dp.toPx()
-                val inset = 7.dp.toPx() + r
-                for (x in listOf(inset, size.width - inset)) {
-                    for (y in listOf(inset, size.height - inset)) {
-                        drawCircle(CockpitRivet, radius = r, center = Offset(x, y))
-                    }
-                }
-            },
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = if (compact) 14.dp else 20.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
-            content = { content() },
-        )
-    }
-}
-
-/** A recessed instrument window: darkest fill, firm 2dp frame, square-ish corners. */
-@Composable
-private fun InstrumentWell(
-    modifier: Modifier = Modifier,
-    verticalPadding: Dp = 12.dp,
-    spacing: Dp = 10.dp,
-    content: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(RADIUS_RIVET)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(CockpitWell, shape)
-            .border(2.dp, CockpitRivetBorder, shape)
-            .padding(horizontal = 12.dp, vertical = verticalPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-    ) { content() }
-}
-
-/** Equal-width flat segments; lit ones take [litColor], the rest [unlit]. */
-@Composable
-private fun SegmentRow(
+internal fun SegmentRow(
     count: Int,
     lit: Int,
     litColor: (Int) -> Color,
     unlit: Color,
-    segmentHeight: Dp,
+    segmentHeight: Dp?,
     gap: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -162,7 +102,7 @@ private fun SegmentRow(
             Box(
                 Modifier
                     .weight(1f)
-                    .height(segmentHeight)
+                    .then(if (segmentHeight == null) Modifier.fillMaxHeight() else Modifier.height(segmentHeight))
                     .background(if (i < lit) litColor(i) else unlit),
             )
         }
@@ -172,16 +112,14 @@ private fun SegmentRow(
 /**
  * The engine chassis: status plate, annunciator well with the state-coloured switch and the
  * adjacent warning, plus the buffered-time readout and the mic VU rack (also the REMOVE BEFORE
- * FLIGHT tag's anchor). While the tag is on the panel (Idle or Error) its well sits directly below
- * status and above MemoryWell so the ribbon is whole without scrolling; otherwise MemoryWell
- * precedes the mic rack. Save and Live live outside the chassis, below.
+ * FLIGHT tag's anchor). The order is always status, mic, memory. Removing the ribbon reveals the
+ * meter in the same well; engine transitions never reorder the instruments. Save and Live sit below.
  */
 @Composable
 internal fun EngineChassisCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
     rbfSlot: RbfOverlaySlot,
-    compact: Boolean = false,
 ) {
     val status = uiState.captureStatus
     val chassis = chassisStatus(status)
@@ -208,110 +146,123 @@ internal fun EngineChassisCard(
     val explanation = stringResource(statusExplanationRes(status, uiState.bufferedMillis))
 
     ChassisPlate(
-        modifier = Modifier.semantics {
+        modifier = Modifier.testTag(CHASSIS_PLATE_TEST_TAG).semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = announcement
         },
-        compact = compact,
+        // The last well ends above the bottom rivets, as the first one starts below the top ones.
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = RIVET_ZONE + 4.dp),
     ) {
-        // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
-        // pushes the other off at the narrowest width; stacked at large text).
-        HeaderPair(
-            label = stringResource(R.string.dashboard_chassis_label).uppercase(),
-            value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
-            color = TextMuted,
-        )
-
-        InstrumentWell(
-            verticalPadding = if (compact) 8.dp else 12.dp,
-            spacing = if (compact) 6.dp else 10.dp,
-        ) {
-            val identity: @Composable (Modifier) -> Unit = { m ->
-                Row(
-                    modifier = m,
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (status is CaptureStatus.Recording) {
-                        PulsingDot(color = tone.color(), size = 14.dp)
-                    } else {
-                        Box(Modifier.size(14.dp).background(tone.color(), CircleShape))
-                    }
-                    Column(Modifier.weight(1f, fill = false)) {
-                        // One line, stepped down: a state word is never broken across lines.
-                        Text(
-                            text = title.uppercase(),
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.ExtraBold,
-                            lineHeight = 24.sp,
-                            color = tone.color(),
-                            maxLines = 1,
-                            softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 1.sp),
-                        )
-                        Text(
-                            text = sub,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            color = TextSoft,
-                        )
-                    }
-                }
-            }
-            val engineSwitch: @Composable (Modifier) -> Unit = { m ->
-                EngineKeySwitch(
-                    checked = uiState.engineSwitch.checked,
-                    enabled = uiState.engineSwitch.enabled,
-                    tone = tone,
-                    label = stringResource(R.string.dashboard_engine_switch_label),
-                    stateText = stringResource(engineSwitchStateRes(status, uiState.engineSwitch)),
-                    onToggle = onToggleEngine,
-                    modifier = m.testTag(ENGINE_SWITCH_TEST_TAG),
-                )
-            }
-            if (rememberLargeText()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    identity(Modifier.fillMaxWidth())
-                    engineSwitch(Modifier.align(Alignment.End))
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    identity(Modifier.weight(1f))
-                    engineSwitch(Modifier)
-                }
-            }
-            Text(
-                text = explanation,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = TextSoft,
+        // Spare height goes mostly to memory, the reading that matters most from a distance.
+        SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
+            // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
+            // pushes the other off at the narrowest width; stacked at large text).
+            HeaderPair(
+                label = stringResource(R.string.dashboard_chassis_label).uppercase(),
+                value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
+                color = TextMuted,
+                lineHeight = 16.sp,
             )
-            if (status is CaptureStatus.Error && status.message.isNotBlank()) {
-                Text(
-                    text = status.message,
-                    fontSize = 12.sp,
-                    color = WarningRed,
-                )
-            }
-        }
 
-        val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(status, uiState.engineSwitch)
-        // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
-        // height and appearing/disappearing never reflows anything (issue #284).
-        val vuWell: @Composable () -> Unit = {
+            InstrumentWell(
+                modifier = Modifier.testTag(STATUS_WELL_TEST_TAG).spare(weight = 1f),
+                verticalPadding = 4.dp,
+                spacing = 4.dp,
+            ) {
+                val identity: @Composable (Modifier) -> Unit = { m ->
+                    Row(
+                        modifier = m,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (status is CaptureStatus.Recording) {
+                            PulsingDot(color = tone.color(), size = 14.dp)
+                        } else {
+                            Box(Modifier.size(14.dp).background(tone.color(), CircleShape))
+                        }
+                        Column(Modifier.weight(1f, fill = false)) {
+                            // One line, stepped down: a state word is never broken across lines.
+                            Text(
+                                text = title.uppercase(),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.ExtraBold,
+                                // In em, so it shrinks with the size and never fails the fixed height below.
+                                lineHeight = 1.15.em,
+                                color = tone.color(),
+                                maxLines = 1,
+                                softWrap = false,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp, stepSize = 1.sp),
+                                // Fixed, because the minimum height of auto-sized text is not reliable.
+                                modifier = Modifier.height(with(LocalDensity.current) { 24.sp.toDp() }),
+                            )
+                            Text(
+                                text = sub,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = TextSoft,
+                            )
+                        }
+                    }
+                }
+                val engineSwitch: @Composable (Modifier) -> Unit = { m ->
+                    EngineKeySwitch(
+                        checked = uiState.engineSwitch.checked,
+                        enabled = uiState.engineSwitch.enabled,
+                        tone = tone,
+                        label = stringResource(R.string.dashboard_engine_switch_label),
+                        stateText = stringResource(engineSwitchStateRes(status, uiState.engineSwitch)),
+                        onToggle = onToggleEngine,
+                        modifier = m.testTag(ENGINE_SWITCH_TEST_TAG),
+                    )
+                }
+                if (rememberLargeText()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        identity(Modifier.fillMaxWidth())
+                        engineSwitch(Modifier.align(Alignment.End))
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        identity(Modifier.weight(1f))
+                        engineSwitch(Modifier)
+                    }
+                }
+                Box(contentAlignment = Alignment.CenterStart) {
+                    // Every state reserves the longest of these texts, so no transition moves the
+                    // instruments. They fit two lines on a 360 dp phone; larger text may need more.
+                    // An error's own reason may be longer and then takes its own height.
+                    for (text in RESERVED_EXPLANATIONS) {
+                        Explanation(stringResource(text), Modifier.alpha(0f).clearAndSetSemantics {})
+                    }
+                    Explanation(explanation)
+                }
+                if (status is CaptureStatus.Error && status.message.isNotBlank()) {
+                    Text(
+                        text = status.message,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = WarningRed,
+                    )
+                }
+            }
+
+            val tagOnPanel = RemoveBeforeFlightTagPolicy.isOnPanel(status, uiState.engineSwitch)
+            // VU rack: the REMOVE BEFORE FLIGHT tag is laid over this well, so it costs the card no
+            // height and appearing/disappearing never reflows anything (issue #284).
             InstrumentWell(
                 modifier = Modifier
                     .testTag(VU_WELL_TEST_TAG)
+                    .spare(weight = 0.5f)
                     .onGloballyPositioned(rbfSlot::onAnchor),
-                verticalPadding = if (compact) 8.dp else 10.dp,
+                // Not tightened further: a two-line standby tag needs this height to clear Audio in memory.
+                verticalPadding = 8.dp,
             ) {
                 // Standby: the RBF tag replaces the meter. The meter stays laid out (so the well
                 // keeps its height and nothing reflows) but is invisible and out of the
@@ -324,28 +275,40 @@ internal fun EngineChassisCard(
                     VuRack(level = uiState.inputLevel)
                 }
             }
-        }
 
-        if (tagOnPanel) {
-            vuWell()
-            MemoryWell(uiState, compact = compact)
-        } else {
-            // Recording/paused: buffered time is the dashboard's key reading, so keep it before
-            // the mic rack above the pinned Save control on the approved phone viewports.
-            MemoryWell(uiState, compact = compact)
-            vuWell()
+            MemoryWell(uiState, Modifier.spare(weight = 2.5f))
         }
     }
 }
 
+/** The explanation of every state except an error. Off with audio still in memory shows while turning off. */
+private val RESERVED_EXPLANATIONS = listOf(
+    R.string.dashboard_switch_warning,
+    R.string.dashboard_idle_empty_explanation,
+    R.string.dashboard_idle_explanation,
+    R.string.dashboard_paused_explanation,
+)
+
 @Composable
-private fun Text12(text: String, color: Color, modifier: Modifier = Modifier, end: Boolean = false) {
+private fun Explanation(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, fontSize = 13.sp, lineHeight = 16.sp, color = TextSoft)
+}
+
+@Composable
+private fun Text12(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    end: Boolean = false,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+) {
     Text(
         text = text,
         modifier = modifier,
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         fontSize = 12.sp,
+        lineHeight = lineHeight,
         color = color,
         textAlign = if (end) TextAlign.End else null,
     )
@@ -353,18 +316,18 @@ private fun Text12(text: String, color: Color, modifier: Modifier = Modifier, en
 
 /** A label/value header: side by side, weighted so neither pushes the other off; stacked at large text. */
 @Composable
-private fun HeaderPair(label: String, value: String, color: Color) {
+private fun HeaderPair(label: String, value: String, color: Color, lineHeight: TextUnit = TextUnit.Unspecified) {
     if (rememberLargeText()) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text12(label, color)
-            Text12(value, color)
+            Text12(label, color, lineHeight = lineHeight)
+            Text12(value, color, lineHeight = lineHeight)
         }
     } else {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-            Text12(label, color, Modifier.weight(1f))
+            Text12(label, color, Modifier.weight(1f), lineHeight = lineHeight)
             // Unweighted: measured first, so the right-aligned value (dBFS, audio format) is never
             // clipped; the label takes whatever width remains.
-            Text12(value, color, Modifier, end = true)
+            Text12(value, color, Modifier, end = true, lineHeight = lineHeight)
         }
     }
 }
@@ -382,15 +345,20 @@ private fun VuRack(level: Float) {
         label = "mic-level",
     )
     val lit = (smoothed * VU_SEGMENTS).toInt().coerceIn(0, VU_SEGMENTS)
-    HeaderPair(
-        label = stringResource(R.string.dashboard_card_vu_label).uppercase(),
-        value = if (level <= 0f) {
-            stringResource(R.string.dashboard_mic_level_no_signal)
-        } else {
-            stringResource(R.string.dashboard_mic_level_dbfs, dbfsFor(level))
-        },
-        color = TextSoft,
-    )
+    val label = stringResource(R.string.dashboard_card_vu_label).uppercase()
+    val noSignal = stringResource(R.string.dashboard_mic_level_no_signal)
+    Box {
+        // "No signal" is wider than a level and can wrap the label. Its height stays reserved, so
+        // going from silence to sound moves nothing.
+        if (level > 0f) {
+            Box(Modifier.alpha(0f).clearAndSetSemantics {}) { HeaderPair(label, noSignal, TextSoft) }
+        }
+        HeaderPair(
+            label = label,
+            value = if (level <= 0f) noSignal else stringResource(R.string.dashboard_mic_level_dbfs, dbfsFor(level)),
+            color = TextSoft,
+        )
+    }
     SegmentRow(
         count = VU_SEGMENTS,
         lit = lit,
@@ -409,64 +377,81 @@ private fun VuRack(level: Float) {
 
 /** Large buffered time, `/ capacity`, and the 30-segment tape. All values are the real buffer's. */
 @Composable
-private fun MemoryWell(uiState: DashboardUiState, compact: Boolean = false) {
+private fun MemoryWell(uiState: DashboardUiState, modifier: Modifier = Modifier) {
     val bufferedLabel = formatMillisAsClock(uiState.bufferedMillis)
     val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
     val lit = tapeSegmentsLit(uiState.bufferedMillis, uiState.capacityMillis, TAPE_SEGMENTS)
     val progressCd = stringResource(R.string.dashboard_buffer_status_cd, bufferedLabel, capacityLabel)
     InstrumentWell(
-        modifier = Modifier.testTag(MEMORY_WELL_TEST_TAG),
-        verticalPadding = if (compact) 8.dp else 12.dp,
-        spacing = if (compact) 4.dp else 10.dp,
+        modifier = modifier.testTag(MEMORY_WELL_TEST_TAG),
+        verticalPadding = 4.dp,
+        spacing = 0.dp,
     ) {
-        Text12(stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft)
-        val time: @Composable (Modifier) -> Unit = { m ->
-            // Stepped down to fit one line at any width/font scale (a 3-digit capacity at 200%).
-            Text(
-                text = bufferedLabel,
-                modifier = m.testTag(MEMORY_TIME_TEST_TAG),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.ExtraBold,
-                lineHeight = 68.sp,
-                color = if (uiState.bufferedMillis > 0L) TextStencil else TextMuted,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 64.sp, stepSize = 1.sp),
+        SpareHeightColumn(gap = 2.dp, gapWeight = 0.3f, edgeWeight = 0.5f, modifier = Modifier.weight(1f, fill = true)) {
+            Text12(
+                stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
+                lineHeight = 16.sp,
             )
-        }
-        val capacity: @Composable (Modifier) -> Unit = { m ->
-            Text(
-                text = "/ $capacityLabel",
-                modifier = m,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 16.sp,
-                color = TextSoft,
-            )
-        }
-        if (rememberLargeText()) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                time(Modifier.fillMaxWidth())
-                capacity(Modifier)
+            val time: @Composable (Modifier) -> Unit = { m ->
+                // The largest size that fits both the width and the height this row was given.
+                Text(
+                    text = bufferedLabel,
+                    modifier = m.testTag(MEMORY_TIME_TEST_TAG),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 1.1.em,
+                    color = if (uiState.bufferedMillis > 0L) TextStencil else TextMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 12.sp, maxFontSize = 96.sp, stepSize = 1.sp,
+                    ),
+                )
             }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Bottom,
+            val capacity: @Composable (Modifier) -> Unit = { m ->
+                Text(
+                    text = "/ $capacityLabel",
+                    modifier = m,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 16.sp,
+                    color = TextSoft,
+                )
+            }
+            // The digits never go below their size on the shortest phone.
+            val digits = with(LocalDensity.current) { 48.sp.toDp() }
+            val capacityLine = with(LocalDensity.current) { 24.sp.toDp() }
+            val stacked = rememberLargeText()
+            BoxWithConstraints(
+                Modifier.spare(weight = 2f, min = if (stacked) digits + capacityLine else digits),
+                contentAlignment = Alignment.CenterStart,
             ) {
-                time(Modifier.weight(1f, fill = false))
-                capacity(Modifier.padding(bottom = 6.dp))
+                // Auto-sized text keeps its old, smaller size when it is only given more height. A
+                // new text per height makes the size depend on the space alone, not on what came before.
+                key(constraints.maxHeight) {
+                    if (stacked) {
+                        Column {
+                            time(Modifier.fillMaxWidth().weight(1f))
+                            capacity(Modifier)
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            time(Modifier.weight(1f, fill = false).alignByBaseline())
+                            capacity(Modifier.alignByBaseline())
+                        }
+                    }
+                }
             }
-        }
-        Box(Modifier.semantics { contentDescription = progressCd }) {
-            SegmentRow(
-                count = TAPE_SEGMENTS,
-                lit = lit,
-                litColor = { TextSoft },
-                unlit = CockpitRivetBorder,
-                segmentHeight = 30.dp,
-                gap = 2.dp,
-            )
+            Box(Modifier.spare(weight = 1f, min = 16.dp).semantics { contentDescription = progressCd }) {
+                SegmentRow(
+                    count = TAPE_SEGMENTS,
+                    lit = lit,
+                    litColor = { TextSoft },
+                    unlit = CockpitRivetBorder,
+                    segmentHeight = null,
+                    gap = 2.dp,
+                    modifier = Modifier.fillMaxHeight().testTag(MEMORY_TAPE_TEST_TAG),
+                )
+            }
         }
     }
 }

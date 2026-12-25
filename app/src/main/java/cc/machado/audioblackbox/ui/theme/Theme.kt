@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
  * `AGENTS.md` §5's superseded "dynamic color" rule (formerly `AGENTS.md:70-71`) is recorded, not
  * deleted, alongside this change.
  */
-private val CockpitColorScheme = darkColorScheme(
+internal val CockpitColorScheme = darkColorScheme(
     // Cockpit ground -- index.html:37-41.
     background = CockpitSlate,
     onBackground = TextStencil,
@@ -48,7 +48,7 @@ private val CockpitColorScheme = darkColorScheme(
     // Semantic annunciator roles -- AGENTS.md §5's "semantic colour-role rules".
     // Primary: the brand color, reserved for the card-level primary CTA (never a state color).
     primary = FlightOrange,
-    onPrimary = Color.White,
+    onPrimary = CockpitSlate,
     primaryContainer = FlightOrangeContainer,
     onPrimaryContainer = FlightOrange,
     inversePrimary = FlightOrangeDark,
