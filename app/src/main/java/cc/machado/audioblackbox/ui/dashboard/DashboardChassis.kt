@@ -181,7 +181,8 @@ internal fun EngineChassisCard(
                                 text = title.uppercase(),
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.ExtraBold,
-                                lineHeight = 24.sp,
+                                // In em, so it shrinks with the size and never fails the fixed height below.
+                                lineHeight = 1.15.em,
                                 color = tone.color(),
                                 maxLines = 1,
                                 softWrap = false,
@@ -277,11 +278,10 @@ internal fun EngineChassisCard(
     }
 }
 
-/** Every explanation shown while the recorder is simply on or off. */
+/** The explanations of a recorder that is simply on, or off with its memory cleared. */
 private val STEADY_EXPLANATIONS = listOf(
     R.string.dashboard_switch_warning,
     R.string.dashboard_idle_empty_explanation,
-    R.string.dashboard_idle_explanation,
 )
 
 @Composable
@@ -341,15 +341,20 @@ private fun VuRack(level: Float) {
         label = "mic-level",
     )
     val lit = (smoothed * VU_SEGMENTS).toInt().coerceIn(0, VU_SEGMENTS)
-    HeaderPair(
-        label = stringResource(R.string.dashboard_card_vu_label).uppercase(),
-        value = if (level <= 0f) {
-            stringResource(R.string.dashboard_mic_level_no_signal)
-        } else {
-            stringResource(R.string.dashboard_mic_level_dbfs, dbfsFor(level))
-        },
-        color = TextSoft,
-    )
+    val label = stringResource(R.string.dashboard_card_vu_label).uppercase()
+    val noSignal = stringResource(R.string.dashboard_mic_level_no_signal)
+    Box {
+        // "No signal" is wider than a level and can wrap the label. Its height stays reserved, so
+        // going from silence to sound moves nothing.
+        if (level > 0f) {
+            Box(Modifier.alpha(0f).clearAndSetSemantics {}) { HeaderPair(label, noSignal, TextSoft) }
+        }
+        HeaderPair(
+            label = label,
+            value = if (level <= 0f) noSignal else stringResource(R.string.dashboard_mic_level_dbfs, dbfsFor(level)),
+            color = TextSoft,
+        )
+    }
     SegmentRow(
         count = VU_SEGMENTS,
         lit = lit,

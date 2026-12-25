@@ -303,6 +303,41 @@ class DashboardV3Test {
     }
 
     /**
+     * Turning the recorder on, sound arriving and memory filling must not move or resize any
+     * instrument, in the languages with the longest labels too. Fails if one of them does.
+     */
+    @Test
+    fun recordingAndSoundMoveNothing() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 708.dp, fitToDevice = true)
+        val tags = listOf(STATUS_WELL_TEST_TAG, VU_WELL_TEST_TAG, MEMORY_WELL_TEST_TAG, MEMORY_TIME_TEST_TAG, MEMORY_TAPE_TEST_TAG)
+        val states = listOf(
+            "standby" to fixture(CaptureState.Idle, 0),
+            "silence" to fixture(CaptureState.Recording, 0, level = 0f),
+            "sound" to fixture(CaptureState.Recording, 0, level = 0.62f),
+            "later" to fixture(CaptureState.Recording, 18, level = 0.4f),
+        )
+        val failures = mutableListOf<String>()
+        for (scale in listOf(1f, 1.15f, 1.3f)) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+            val bounds = states.map { (name, ui) ->
+                composeRule.runOnIdle {
+                    fontScale.floatValue = scale
+                    locale.value = Locale.forLanguageTag(language)
+                    state.value = ui
+                }
+                settle()
+                name to tags.associateWith { composeRule.onScreenTag(it).getUnclippedBoundsInRoot() }
+            }
+            for ((name, now) in bounds.drop(1)) for (tag in tags) {
+                if (now[tag] != bounds.first().second[tag]) {
+                    failures += "$scale $language $name: $tag ${bounds.first().second[tag]} -> ${now[tag]}"
+                }
+            }
+        }
+        assertTrue("${failures.size} moves:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /**
      * On a 360x680 phone (608dp without system bars) only Save is pinned and Live scrolls. Fails if
      * the instruments grow into the free space and leave no sign of Live above Save.
      */

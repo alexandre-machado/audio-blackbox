@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.Dp
  * minimum height by [spare]. With no height to spare it is a plain column, taller than the minimum
  * if the children need it, so a scrolling parent can scroll it.
  *
- * Each child is asked for its minimum once and measured once. The result depends only on the
+ * Children without a weight are measured first at their own height. The others are asked for their
+ * minimum once, then measured once with their share. The result depends only on the
  * constraints and the content: nothing is remembered between passes, so leaving a screen and coming
  * back gives the same heights. `Modifier.weight` is not enough here because weights ignore how much
  * each child needs, which would cut the longest text on short phones.
@@ -59,10 +60,16 @@ private data class SpareHeightPolicy(val gap: Dp, val gapWeight: Float) : Measur
         val width = constraints.maxWidth
         val gapPx = gap.roundToPx()
         val gaps = (measurables.size - 1).coerceAtLeast(0)
-        val needed = measurables.map { need(it, width) }
+        val weights = measurables.map { (it.parentData as? SpareData)?.weight ?: 0f }
+        val own = measurables.mapIndexed { i, m ->
+            if (weights[i] > 0f) null else m.measure(Constraints(minWidth = width, maxWidth = width))
+        }
+        val needed = measurables.mapIndexed { i, m -> own[i]?.height ?: need(m, width) }
         val spare = constraints.minHeight - needed.sum() - gapPx * gaps
-        val shares = shareSpare(spare, measurables.map { it.data()?.weight ?: 0f } + List(gaps) { gapWeight })
-        val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(width, needed[i] + shares[i])) }
+        val shares = shareSpare(spare, weights + List(gaps) { gapWeight })
+        val placeables = measurables.mapIndexed { i, m ->
+            own[i] ?: m.measure(Constraints.fixed(width, needed[i] + shares[i]))
+        }
         val height = placeables.sumOf { it.height } + gapPx * gaps + shares.drop(measurables.size).sum()
         return layout(width, height.coerceAtLeast(constraints.minHeight)) {
             var y = 0
@@ -83,8 +90,6 @@ private data class SpareHeightPolicy(val gap: Dp, val gapWeight: Float) : Measur
         val min = (m.parentData as? SpareData)?.min ?: Dp.Unspecified
         return if (min == Dp.Unspecified) m.minIntrinsicHeight(width) else min.roundToPx()
     }
-
-    private fun Measurable.data() = parentData as? SpareData
 }
 
 /** Splits [spare] pixels by [weights], handing the rounding remainder out so the sum is exact. */

@@ -488,7 +488,9 @@ private fun BoxScope.RbfTagOverlay(
         val placeable = measurables.first().measure(
             Constraints(minWidth = width, maxWidth = width, minHeight = bounds?.height ?: 0),
         )
-        layout(constraints.maxWidth, constraints.maxHeight) {
+        // Height is unbounded only when the card is asked for its minimum height, which the tag must
+        // not influence: it is laid over the card, never part of its size.
+        layout(constraints.maxWidth, if (constraints.hasBoundedHeight) constraints.maxHeight else 0) {
             // Before the first layout pass has positioned the rack there is nowhere honest to put
             // the tag, so it is measured but not placed for that one frame rather than flashing at
             // the slot's origin and jumping.
