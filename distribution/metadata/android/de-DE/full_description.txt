@@ -16,10 +16,11 @@ So funktioniert es
 • Der Puffer startet mit 5 Minuten, in 5-Minuten-Schritten bis zur sicheren App-Speichergrenze der gewählten Qualität. Kein produktseitiges Zeitlimit; die Einstellungen zeigen die aktuelle Grenze.
 • Speichern sichert das Audio seit dem letzten Speichern (zuerst den ganzen Puffer) ohne Überschneidungen.
 • Kostenloses Audioformat für Speichern und Live: AAC (Standard) oder Opus (.ogg) für kleinere Sprachdateien. Manche Player und Messenger öffnen .ogg nicht. Ohne Opus-Encoder ist Opus deaktiviert: „Opus ist auf diesem Gerät nicht verfügbar.“
-• Live sichert den Puffer und nimmt in derselben Datei weiter auf: bei AAC als .aac (ADTS), schon während der Aufnahme abspielbar; bei Opus als .ogg, erst nach Aufnahmeende abspielbar. Nach unerwartetem App-Ende ist geschriebenes Opus-Audio möglicherweise wiederherstellbar; das Ende kann fehlen. Gratis: 2 Stunden Live-Aufnahme, dann automatische Speicherung. Mit dem gepufferten Anfang kann die Datei länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf. Pro kostenlos für Frühentschlossene: Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Bei Deinstallation und Neuinstallation oder einem Gerätewechsel bleibt er nicht erhalten.
+• Live sichert den Puffer und nimmt in derselben Datei weiter auf: bei AAC als .aac (ADTS), schon während der Aufnahme abspielbar; bei Opus als .ogg, erst nach Aufnahmeende abspielbar. Nach unerwartetem App-Ende ist geschriebenes Opus-Audio möglicherweise wiederherstellbar; das Ende kann fehlen. Gratis: 2 Stunden Live-Aufnahme, dann automatische Speicherung. Mit dem gepufferten Anfang kann die Datei länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf.
 
 Funktionen
 • Drei Qualitätsprofile: Sprache (16 kHz mono, der längste Puffer), Ausgewogen (32 kHz mono) und Hohe Klangtreue (44,1 kHz stereo, nutzt ggf. mehrere vorhandene Mikrofone). Höhere Qualität braucht mehr Speicher pro Minute und verkürzt den Puffer.
+• Kleine Anzeigen auf dem Hauptbildschirm: App-Speicher, Akku, freier Platz und Temperatur.
 • Startbildschirm-Widget zum Starten oder Stoppen der Aufnahme mit einem Tippen.
 • Speichern, Live und Stopp direkt in der Benachrichtigung.
 • Pausiert, wenn eine andere App das Mikrofon belegt (etwa bei Anrufen), und nimmt automatisch weiter auf, sobald es frei ist.

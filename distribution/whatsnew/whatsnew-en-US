@@ -1,6 +1,7 @@
 New main screen.
-• Save is now a large button that shows how much audio it will save.
-• The time of audio in memory is shown in large digits.
-• The switch is green while recording and amber when paused. Next to it, a reminder that turning off erases the audio in memory.
-• Saved and failed notices come into view without scrolling.
-• Small text is larger and easier to read.
+• A large Save button shows how much audio it saves, with the progress inside it.
+• Pull the red tag to start recording.
+• Small gauges for app memory, battery, free space and temperature. Tap them for details.
+• The save format and quality appear next to the time in memory.
+• Screens no longer change size when you switch tabs.
+• On Android 10, recording pauses when a call takes the microphone.

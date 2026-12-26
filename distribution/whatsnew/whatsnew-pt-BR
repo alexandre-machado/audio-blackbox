@@ -1,6 +1,7 @@
 Tela principal nova.
-• Salvar agora é um botão grande, com o tempo que vai ser salvo logo abaixo.
-• O tempo de áudio na memória aparece em números grandes.
-• A chave fica verde ao gravar e âmbar em pausa. Ao lado, o aviso de que desligar apaga o áudio na memória.
-• Os avisos de gravação salva ou com falha aparecem sem você precisar rolar a tela.
-• Letras pequenas ficaram maiores e mais fáceis de ler.
+• Um botão grande de Salvar mostra quanto áudio vai guardar, com o progresso dentro dele.
+• Puxe a etiqueta vermelha para começar a gravar.
+• Pequenos mostradores de memória do app, bateria, espaço livre e temperatura. Toque para ver detalhes.
+• O formato e a qualidade aparecem ao lado do tempo na memória.
+• As telas não mudam mais de tamanho ao trocar de aba.
+• No Android 10, a gravação pausa quando uma ligação usa o microfone.
