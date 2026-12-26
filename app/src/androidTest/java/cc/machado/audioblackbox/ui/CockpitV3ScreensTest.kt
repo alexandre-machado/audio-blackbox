@@ -108,6 +108,8 @@ class CockpitV3ScreensTest {
                                     Destination.DASHBOARD -> DashboardScreen(
                                         DashboardViewModel.mapUiState(CaptureState.Paused, 18 * 60_000L, 30, SaveUiState.Idle),
                                         {}, {}, {}, {}, {}, {},
+                                        gauges = SAMPLE_GAUGES,
+                                        saveFormat = cc.machado.audioblackbox.settings.SaveAudioFormat.AAC,
                                     )
                                     Destination.GALLERY -> GalleryScreen(
                                         GalleryUiState(

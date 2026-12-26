@@ -401,7 +401,15 @@
     <string name="settings_format_next_recording_opus">Vale para a próxima gravação. O Ao vivo atual continua em Opus (.ogg).</string>
 
     <!-- Dashboard v3 (issue #543) -->
-    <string name="dashboard_chassis_label">Status do sistema</string>
+    <string name="dashboard_gauge_heap">JVM</string>
+    <string name="dashboard_gauge_battery">BAT</string>
+    <string name="dashboard_gauge_storage">LIVRE</string>
+    <string name="dashboard_gauge_temperature">TEMP</string>
+    <string name="dashboard_gauges_cd">Memória do app %1$s, bateria %2$s, espaço livre %3$s, temperatura da bateria %4$s</string>
+    <string name="dashboard_gauge_caution">atenção</string>
+    <string name="dashboard_gauge_critical">crítico</string>
+    <string name="dashboard_gauge_unavailable">indisponível</string>
+    <string name="dashboard_gauges_open">Ver detalhes de energia e memória</string>
     <string name="dashboard_state_recording_title">Gravando</string>
     <string name="dashboard_state_recording_sub">Armado e ativo</string>
     <string name="dashboard_state_paused_title">Pausado</string>

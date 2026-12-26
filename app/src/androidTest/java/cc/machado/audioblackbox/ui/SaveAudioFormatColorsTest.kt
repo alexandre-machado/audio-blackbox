@@ -1,5 +1,6 @@
 package cc.machado.audioblackbox.ui
 
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -102,6 +103,9 @@ class SaveAudioFormatColorsTest {
         while (android.os.SystemClock.uptimeMillis() < deadline) {
             val pixels = rule.onNodeWithTag("saveFormatPopup").captureToImage().toPixelMap()
             if (pixels[pixels.width / 2, inset].toArgb() == CockpitPanel.toArgb()) break
+            // Advancing the clock alone draws nothing once Compose is idle, and the popup stayed on
+            // its 40% frame for all 30s (run 51912237285): make every window draw again.
+            rule.runOnUiThread { WindowInspector.getGlobalWindowViews().forEach { it.invalidate() } }
             rule.mainClock.advanceTimeByFrame()
             android.os.SystemClock.sleep(50L)
         }

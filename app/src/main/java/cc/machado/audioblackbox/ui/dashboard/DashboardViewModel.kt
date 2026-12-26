@@ -14,6 +14,7 @@ import cc.machado.audioblackbox.export.ForwardRecordingState
 import cc.machado.audioblackbox.export.clearErrorLog
 import cc.machado.audioblackbox.export.readErrorLog
 import cc.machado.audioblackbox.service.RecorderService
+import cc.machado.audioblackbox.telemetry.DeviceGauges
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -122,6 +123,9 @@ class DashboardViewModel(
             clearErrorLog(crashLogFileProvider())
         }
     },
+    // Wired by MainActivity, which has the Context. Without it every gauge reads "--".
+    private val gaugeReader: suspend () -> DeviceGauges = { DeviceGauges() },
+    private val gaugePollMillis: Long = GAUGE_POLL_MILLIS,
 ) : ViewModel() {
 
     // The most recent terminal ExportState (Success/Error) the user has explicitly dismissed --
@@ -560,6 +564,14 @@ class DashboardViewModel(
         val isClearConfirmVisible: Boolean = false,
     )
 
+    /** The gauge strip's readings. Polled only while the dashboard is on screen, like the flows around it. */
+    val gauges: StateFlow<DeviceGauges> = flow {
+        while (true) {
+            emit(gaugeReader())
+            delay(gaugePollMillis)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DeviceGauges())
+
     private val _errorLogModalState = MutableStateFlow(ErrorLogModalState())
 
     // Issue #346: reads + parses the durable error log off Dispatchers.IO on a polling cadence,
@@ -654,6 +666,9 @@ class DashboardViewModel(
         // log bounded at 2x5 MB (the live file plus its one `.old` generation) is not a
         // continuous background cost.
         private const val ERROR_LOG_POLL_MILLIS = 3_000L
+
+        /** These readings change slowly, and each one costs a call to the system. */
+        private const val GAUGE_POLL_MILLIS = 10_000L
 
         /** 1:1 mapping, kept as its own pure function (rather than inlined into [mapUiState]) so
          * it has a single, obvious oracle: every [CaptureState] subtype maps to exactly the

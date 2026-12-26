@@ -37,7 +37,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
+import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.settings.SaveAudioFormat
+import cc.machado.audioblackbox.telemetry.DeviceGauges
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -64,6 +70,8 @@ const val MEMORY_WELL_TEST_TAG = "dashboard_memory_well"
 const val VU_WELL_TEST_TAG = "dashboard_vu_well"
 const val STATUS_WELL_TEST_TAG = "dashboard_status_well"
 const val CHASSIS_PLATE_TEST_TAG = "dashboard_chassis_plate"
+/** Save format, bit rate and capture rate beside "Audio in memory". */
+const val AUDIO_SPEC_TEST_TAG = "dashboard_audio_spec"
 const val MEMORY_TAPE_TEST_TAG = "dashboard_memory_tape"
 
 private const val VU_SEGMENTS = 20
@@ -110,7 +118,7 @@ internal fun SegmentRow(
 }
 
 /**
- * The engine chassis: status plate, annunciator well with the state-coloured switch and the
+ * The engine chassis: gauge strip, annunciator well with the state-coloured switch and the
  * adjacent warning, plus the buffered-time readout and the mic VU rack (also the REMOVE BEFORE
  * FLIGHT tag's anchor). The order is always status, mic, memory. Removing the ribbon reveals the
  * meter in the same well; engine transitions never reorder the instruments. Save and Live sit below.
@@ -120,6 +128,10 @@ internal fun EngineChassisCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
     rbfSlot: RbfOverlaySlot,
+    gauges: DeviceGauges,
+    gaugeLayout: GaugeLayout,
+    saveFormat: SaveAudioFormat?,
+    onOpenTelemetry: () -> Unit,
 ) {
     val status = uiState.captureStatus
     val chassis = chassisStatus(status)
@@ -155,14 +167,7 @@ internal fun EngineChassisCard(
     ) {
         // Spare height goes mostly to memory, the reading that matters most from a distance.
         SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
-            // Status plate: label left, sample-rate tag right (issue #337: weighted so neither side
-            // pushes the other off at the narrowest width; stacked at large text).
-            HeaderPair(
-                label = stringResource(R.string.dashboard_chassis_label).uppercase(),
-                value = stringResource(uiState.qualityPreset.dashboardTagLabelRes()),
-                color = TextMuted,
-                lineHeight = 16.sp,
-            )
+            GaugeStrip(gauges, gaugeLayout, onOpenTelemetry)
 
             InstrumentWell(
                 modifier = Modifier.testTag(STATUS_WELL_TEST_TAG).spare(weight = 1f),
@@ -276,7 +281,7 @@ internal fun EngineChassisCard(
                 }
             }
 
-            MemoryWell(uiState, Modifier.spare(weight = 2.5f))
+            MemoryWell(uiState, saveFormat, Modifier.spare(weight = 2.5f))
         }
     }
 }
@@ -316,18 +321,18 @@ private fun Text12(
 
 /** A label/value header: side by side, weighted so neither pushes the other off; stacked at large text. */
 @Composable
-private fun HeaderPair(label: String, value: String, color: Color, lineHeight: TextUnit = TextUnit.Unspecified) {
+private fun HeaderPair(label: String, value: String, color: Color) {
     if (rememberLargeText()) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text12(label, color, lineHeight = lineHeight)
-            Text12(value, color, lineHeight = lineHeight)
+            Text12(label, color)
+            Text12(value, color)
         }
     } else {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-            Text12(label, color, Modifier.weight(1f), lineHeight = lineHeight)
-            // Unweighted: measured first, so the right-aligned value (dBFS, audio format) is never
+            Text12(label, color, Modifier.weight(1f))
+            // Unweighted: measured first, so the right-aligned value (dBFS) is never
             // clipped; the label takes whatever width remains.
-            Text12(value, color, Modifier, end = true, lineHeight = lineHeight)
+            Text12(value, color, Modifier, end = true)
         }
     }
 }
@@ -375,9 +380,51 @@ private fun VuRack(level: Float) {
     )
 }
 
+/** "Audio in memory" with what it is made of: the format it is saved in and the capture rate. */
+@Composable
+private fun MemoryHeader(preset: QualityPreset, saveFormat: SaveAudioFormat?) {
+    val label = stringResource(R.string.dashboard_memory_label).uppercase()
+    val rate = stringResource(preset.dashboardTagLabelRes())
+    val codec = saveFormat?.let { codecSpec(it, preset) }
+    val shownRate = if (codec != null && preset.channelCount > 1) sampleRateSpec(preset) else rate
+    val spec = buildAnnotatedString {
+        if (codec != null) {
+            withStyle(SpanStyle(color = TextStencil)) { append(codec) }
+            append(' ')
+        }
+        append(shownRate)
+    }
+    // Read out in full, also where the channels are left off the screen.
+    val specModifier = Modifier.testTag(AUDIO_SPEC_TEST_TAG)
+        .semantics { contentDescription = listOfNotNull(codec, rate).joinToString(", ") }
+    if (rememberLargeText()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text12(label, TextSoft, lineHeight = 16.sp)
+            Text(spec, specModifier, color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, lineHeight = 16.sp)
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text12(label, TextSoft, lineHeight = 16.sp)
+            // One line, stepped down in the longest languages, so it never adds a line to the panel.
+            Text(
+                text = spec,
+                modifier = specModifier.weight(1f).height(with(LocalDensity.current) { 16.sp.toDp() }),
+                color = TextMuted,
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.5.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.End,
+                lineHeight = 1.4.em,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
 /** Large buffered time, `/ capacity`, and the 30-segment tape. All values are the real buffer's. */
 @Composable
-private fun MemoryWell(uiState: DashboardUiState, modifier: Modifier = Modifier) {
+private fun MemoryWell(uiState: DashboardUiState, saveFormat: SaveAudioFormat?, modifier: Modifier = Modifier) {
     val bufferedLabel = formatMillisAsClock(uiState.bufferedMillis)
     val capacityLabel = formatMillisAsClock(uiState.capacityMillis)
     val lit = tapeSegmentsLit(uiState.bufferedMillis, uiState.capacityMillis, TAPE_SEGMENTS)
@@ -388,10 +435,7 @@ private fun MemoryWell(uiState: DashboardUiState, modifier: Modifier = Modifier)
         spacing = 0.dp,
     ) {
         SpareHeightColumn(gap = 2.dp, gapWeight = 0.3f, edgeWeight = 0.5f, modifier = Modifier.weight(1f, fill = true)) {
-            Text12(
-                stringResource(R.string.dashboard_memory_label).uppercase(), TextSoft,
-                lineHeight = 16.sp,
-            )
+            MemoryHeader(uiState.qualityPreset, saveFormat)
             val time: @Composable (Modifier) -> Unit = { m ->
                 // The largest size that fits both the width and the height this row was given.
                 Text(

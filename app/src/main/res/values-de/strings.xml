@@ -380,7 +380,15 @@
     <string name="settings_format_next_recording_opus">Gilt für die nächste Aufnahme. Die aktuelle Live-Aufnahme wird in Opus (.ogg) fortgesetzt.</string>
 
     <!-- Dashboard v3 (issue #543) -->
-    <string name="dashboard_chassis_label">Systemstatus</string>
+    <string name="dashboard_gauge_heap">JVM</string>
+    <string name="dashboard_gauge_battery">AKKU</string>
+    <string name="dashboard_gauge_storage">FREI</string>
+    <string name="dashboard_gauge_temperature">TEMP</string>
+    <string name="dashboard_gauges_cd">App-Speicher %1$s, Akku %2$s, freier Speicherplatz %3$s, Akkutemperatur %4$s</string>
+    <string name="dashboard_gauge_caution">Achtung</string>
+    <string name="dashboard_gauge_critical">kritisch</string>
+    <string name="dashboard_gauge_unavailable">nicht verfügbar</string>
+    <string name="dashboard_gauges_open">Details zu Energie und Speicher anzeigen</string>
     <string name="dashboard_state_recording_title">Aufnahme</string>
     <string name="dashboard_state_recording_sub">Scharf und aktiv</string>
     <string name="dashboard_state_paused_title">Pausiert</string>

@@ -48,6 +48,9 @@ import cc.machado.audioblackbox.permissions.PermissionSystem
 import cc.machado.audioblackbox.permissions.SharedPrefsOnboardingPreferences
 import cc.machado.audioblackbox.service.RecorderService
 import cc.machado.audioblackbox.settings.DataStoreRetentionWindowPreferences
+import cc.machado.audioblackbox.telemetry.DeviceGauges
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import cc.machado.audioblackbox.ui.dashboard.DashboardRoute
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
 import cc.machado.audioblackbox.ui.gallery.GalleryRoute
@@ -142,6 +145,13 @@ class MainActivity : ComponentActivity() {
                     selectedDestination = destinations[pagerState.currentPage]
                 }
 
+                val goTo: (Destination) -> Unit = { dest ->
+                    selectedDestination = dest
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(dest.ordinal)
+                    }
+                }
+
                 // The Scaffold + bottomBar shell lives in AppScaffold (issue #78) so an
                 // instrumented Compose UI test can assert its layout contract -- "content is never
                 // drawn under the bar", the thing PR #74 got wrong -- without standing up
@@ -153,12 +163,7 @@ class MainActivity : ComponentActivity() {
                 // harness tests that place (PR #87 review).
                 AppScaffold(
                     selectedDestination = selectedDestination,
-                    onSelectDestination = { dest ->
-                        selectedDestination = dest
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(dest.ordinal)
-                        }
-                    },
+                    onSelectDestination = goTo,
                     showBottomBar = stepState == OnboardingStep.DONE,
                 ) {
                     if (stepState == OnboardingStep.DONE) {
@@ -195,6 +200,9 @@ class MainActivity : ComponentActivity() {
                                                 this@MainActivity,
                                                 RecorderService.stopForwardIntent(this@MainActivity),
                                             )
+                                        },
+                                        gaugeReader = {
+                                            withContext(Dispatchers.IO) { DeviceGauges.read(applicationContext) }
                                         },
                                     )
                                 }
@@ -233,6 +241,7 @@ class MainActivity : ComponentActivity() {
                             when (destinations[page]) {
                                 Destination.DASHBOARD -> DashboardRoute(
                                     viewModel = viewModel(factory = dashboardViewModelFactory),
+                                    onOpenTelemetry = { goTo(Destination.SETTINGS) },
                                 )
                                 Destination.GALLERY -> GalleryRoute(viewModel = galleryViewModel)
                                 Destination.SETTINGS -> SettingsRoute(

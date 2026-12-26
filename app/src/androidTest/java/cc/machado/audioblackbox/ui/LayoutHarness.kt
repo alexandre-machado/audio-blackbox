@@ -64,6 +64,8 @@ internal fun HarnessApp(
                     onStartForwardRecording = {},
                     onStopForwardRecording = {},
                     onDismissForwardNotice = {},
+                    gauges = SAMPLE_GAUGES,
+                    saveFormat = cc.machado.audioblackbox.settings.SaveAudioFormat.AAC,
                 )
                 Destination.GALLERY -> cc.machado.audioblackbox.ui.gallery.GalleryScreen(
                     uiState = galleryUiState,
@@ -285,6 +287,8 @@ internal fun ShowcaseApp(destination: Destination, proState: ProCardState) {
                     onStartForwardRecording = {},
                     onStopForwardRecording = {},
                     onDismissForwardNotice = {},
+                    gauges = SAMPLE_GAUGES,
+                    saveFormat = cc.machado.audioblackbox.settings.SaveAudioFormat.AAC,
                 )
                 Destination.GALLERY -> cc.machado.audioblackbox.ui.gallery.GalleryScreen(
                     uiState = showcaseGalleryFixture(),
@@ -312,3 +316,10 @@ internal fun ShowcaseApp(destination: Destination, proState: ProCardState) {
 /** The single node with [tag] in the unmerged tree. */
 internal fun SemanticsNodeInteractionsProvider.onScreenTag(tag: String): SemanticsNodeInteraction =
     onNodeWithTag(tag, useUnmergedTree = true)
+
+/** A phone with every reading in range, for layout tests and store captures. */
+internal val SAMPLE_GAUGES = cc.machado.audioblackbox.telemetry.DeviceGauges(
+    usedHeapBytes = 82L shl 20, maxHeapBytes = 256L shl 20,
+    batteryPercent = 78, batteryCelsius = 31,
+    freeStorageBytes = 41_000_000_000L, totalStorageBytes = 128_000_000_000L,
+)

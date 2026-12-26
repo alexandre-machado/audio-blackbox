@@ -52,6 +52,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cc.machado.audioblackbox.settings.SaveAudioFormat
+import cc.machado.audioblackbox.telemetry.DeviceGauges
+import cc.machado.audioblackbox.ui.dashboard.GAUGE_STRIP_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.GAUGE_DIAL_TEST_TAG
+import cc.machado.audioblackbox.ui.dashboard.AUDIO_SPEC_TEST_TAG
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performClick
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.audio.CaptureErrorReason
 import cc.machado.audioblackbox.audio.CaptureState
@@ -89,6 +98,7 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import java.util.Locale
 import kotlin.math.absoluteValue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -157,6 +167,10 @@ class DashboardV3Test {
         enginePending = pending,
     )
 
+    private val gauges = mutableStateOf(SAMPLE_GAUGES)
+    private val saveFormat = mutableStateOf<SaveAudioFormat?>(SaveAudioFormat.AAC)
+    private var telemetryOpened = 0
+
     /** Scale [setPhone] applied to fit the phone on the device; root dp / this = the phone's own dp. */
     private var deviceFit = 1f
 
@@ -212,6 +226,9 @@ class DashboardV3Test {
                                         forwardConsumptions++
                                         if (acknowledgeSuccess) state.value = state.value.copy(forwardRecordingState = ForwardRecordingUiState.Idle)
                                     },
+                                    gauges = gauges.value,
+                                    saveFormat = saveFormat.value,
+                                    onOpenTelemetry = { telemetryOpened++ },
                                 )
                             }
                         }
@@ -263,6 +280,87 @@ class DashboardV3Test {
     private fun scrollViewportBottom(): Dp =
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .getUnclippedBoundsInRoot().bottom
+
+    // ---- gauge strip ------------------------------------------------------------------------
+
+    /**
+     * Oracle: the gauges have dials on a common phone and only numbers where the panel
+     * has no height for them, and there every instrument keeps the place it has without a reading.
+     * Fails if a reading, its absence, an alert or the charging mark moves anything.
+     */
+    @Test
+    fun gaugeReadingsNeverMoveTheInstruments() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 710.dp, fitToDevice = true)
+        val readings = listOf(
+            SAMPLE_GAUGES,
+            DeviceGauges(),
+            SAMPLE_GAUGES.copy(batteryPercent = 100, isCharging = true),
+            SAMPLE_GAUGES.copy(
+                usedHeapBytes = 250L shl 20, batteryPercent = 9, batteryCelsius = 46, freeStorageBytes = 1_400_000_000L,
+            ),
+        )
+        // Phone width and height, text size, dials. 320dp is a small phone or a larger display size.
+        val phones = listOf(
+            Triple(360.dp to 760.dp, 1f, 4), Triple(360.dp to 568.dp, 1f, 0), Triple(320.dp to 760.dp, 1f, 0),
+            Triple(360.dp to 760.dp, 1.15f, 0), Triple(360.dp to 760.dp, 1.3f, 0),
+            Triple(360.dp to 760.dp, 1.5f, 0), Triple(360.dp to 760.dp, 2f, 0), Triple(320.dp to 760.dp, 2f, 0),
+        )
+        val tags = listOf(GAUGE_STRIP_TEST_TAG, STATUS_WELL_TEST_TAG, VU_WELL_TEST_TAG, MEMORY_WELL_TEST_TAG)
+        for ((size, scale, dials) in phones) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+            val bounds = readings.map { reading ->
+                composeRule.runOnIdle {
+                    phoneWidth.value = size.first
+                    phoneHeight.value = size.second
+                    fontScale.floatValue = scale
+                    locale.value = Locale.forLanguageTag(language)
+                    gauges.value = reading
+                    state.value = fixture(CaptureState.Recording, 18, level = 0.4f)
+                }
+                settle()
+                composeRule.onAllNodesWithTag(GAUGE_DIAL_TEST_TAG, useUnmergedTree = true).assertCountEquals(dials)
+                assertTextsWholeIn(GAUGE_STRIP_TEST_TAG, "$language $size $scale $reading", count = 8)
+                tags.map { composeRule.onScreenTag(it).getUnclippedBoundsInRoot() }
+            }
+            for (now in bounds) assertEquals("$language $size $scale", bounds.first(), now)
+        }
+    }
+
+    /** Oracle: Save's format and bit rate stand beside the capture rate, on one line in every language. */
+    @Test
+    fun memoryHeaderNamesTheSaveFormat() {
+        composeRule.mainClock.autoAdvance = false
+        setPhone(width = 360.dp, height = 710.dp, fitToDevice = true)
+        val specs = mapOf(
+            (SaveAudioFormat.AAC to QualityPreset.VOICE) to "AAC 64k 16 kHz mono",
+            (SaveAudioFormat.OPUS to QualityPreset.VOICE) to "Opus 24k 16 kHz mono",
+            (SaveAudioFormat.AAC to QualityPreset.HIGH_FIDELITY) to "AAC 128k 44.1 kHz",
+            (null to QualityPreset.VOICE) to "16 kHz mono",
+        )
+        for (scale in listOf(1f, 1.15f)) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+            for ((case, spec) in specs) {
+                composeRule.runOnIdle {
+                    fontScale.floatValue = scale
+                    locale.value = Locale.forLanguageTag(language)
+                    saveFormat.value = case.first
+                    state.value = fixture(CaptureState.Recording, 18, level = 0.4f).copy(qualityPreset = case.second)
+                }
+                settle()
+                val node = composeRule.onNodeWithTag(AUDIO_SPEC_TEST_TAG, useUnmergedTree = true)
+                node.assertTextEquals(spec)
+                assertTextWhole("$language $scale $spec", node.textLayout())
+                val label = composeRule.onNodeWithText(str(R.string.dashboard_memory_label).uppercase(), useUnmergedTree = true)
+                assertEquals("$language $scale label lines", 1, label.textLayout().lineCount)
+            }
+        }
+    }
+
+    @Test
+    fun tappingTheGaugesOpensTheirDetails() {
+        setPhone(width = 360.dp, height = 710.dp, fitToDevice = true)
+        composeRule.onNodeWithTag(GAUGE_STRIP_TEST_TAG).performClick()
+        composeRule.runOnIdle { assertEquals(1, telemetryOpened) }
+    }
 
     // ---- the four reference states ---------------------------------------------------------
 
@@ -1323,6 +1421,23 @@ class DashboardV3Test {
             assertTrue("the tag must be back on the panel after $name", isTagRed(rest.center.y))
         }
         assertEquals("a cancelled drag must not arm the recorder", 0, toggles)
+    }
+
+    private fun assertTextsWholeIn(tag: String, case: String, count: Int) {
+        val nodes = composeRule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and hasAnyAncestor(hasTestTag(tag)),
+            useUnmergedTree = true,
+        )
+        nodes.assertCountEquals(count)
+        val area = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val texts = nodes.fetchSemanticsNodes()
+        for (i in 0 until count) {
+            assertTextWhole("$case: text #$i", nodes[i].textLayout())
+            // The layout alone cannot see a neighbour drawn over it, nor a text squeezed out of its slot.
+            val box = texts[i].boundsInRoot
+            assertTrue("$case: text #$i leaves the strip", box.right <= area.right + 1f && box.width >= nodes[i].textLayout().size.width - 1f)
+            for (other in texts.drop(i + 1)) assertFalse("$case: text #$i overlaps another", box.deflate(0.5f).overlaps(other.boundsInRoot.deflate(0.5f)))
+        }
     }
 
     private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
