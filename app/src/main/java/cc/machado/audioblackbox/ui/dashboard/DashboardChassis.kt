@@ -410,7 +410,7 @@ private fun MemoryHeader(preset: QualityPreset, saveFormat: SaveAudioFormat?) {
                 text = spec,
                 modifier = specModifier.weight(1f).height(with(LocalDensity.current) { 16.sp.toDp() }),
                 color = TextMuted,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.5.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.End,

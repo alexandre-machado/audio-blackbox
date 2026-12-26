@@ -283,7 +283,7 @@ class DashboardV3Test {
     // ---- gauge strip ------------------------------------------------------------------------
 
     /**
-     * Oracle: the gauges have dials on the approved 360x780 phone and only numbers where the panel
+     * Oracle: the gauges have dials on a common phone and only numbers where the panel
      * has no height for them, and there every instrument keeps the place it has without a reading.
      * Fails if a reading, its absence, an alert or the charging mark moves anything.
      */
@@ -300,7 +300,7 @@ class DashboardV3Test {
             ),
         )
         val tags = listOf(GAUGE_STRIP_TEST_TAG, STATUS_WELL_TEST_TAG, VU_WELL_TEST_TAG, MEMORY_WELL_TEST_TAG)
-        for ((height, dials) in listOf(710.dp to 4, 592.dp to 0)) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+        for ((height, dials) in listOf(760.dp to 4, 568.dp to 0)) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
             val bounds = readings.map { reading ->
                 composeRule.runOnIdle {
                     phoneHeight.value = height

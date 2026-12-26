@@ -407,7 +407,7 @@ private suspend fun ScrollState.scrollOutcomeIntoView(
 private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
 /** Room the header and instruments need, in every state, before the gauges can have dials. */
-private val DIALS_MIN_HEIGHT = 400.dp
+private val DIALS_MIN_HEIGHT = 370.dp
 
 /** Beyond this the labels no longer fit beside a dial on a 360 dp phone. */
 private const val DIALS_MAX_FONT_SCALE = 1.05f
