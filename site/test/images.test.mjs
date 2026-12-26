@@ -9,7 +9,8 @@ import { join, dirname } from 'node:path';
 //  - Derived outputs and the icon are owned by this site: a hand edit, a missing file or a changed icon fails.
 //  - The store captures under distribution/** are owned by Android CI (AGENTS.md section 9), which refreshes them on
 //    UI PRs. A PR that only changes those captures must not turn the Site check red, so a drifted capture is
-//    reported as a diagnostic ("derivatives stale, rerun build-images"), not as a failure.
+//    only a diagnostic. The published site does not depend on it: the deploy rebuilds the app images from the
+//    captures of the version in production (scripts/ci/site-production-media.sh).
 // No sharp is needed: it only compares sha256 values.
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(readFileSync(join(root, 'docs/assets/img/manifest.json'), 'utf8'));
@@ -22,10 +23,7 @@ test('image sources exist; the icon matches the manifest; CI-owned captures only
     assert.ok(existsSync(join(root, path)), `${path} missing`);
     if (sha(join(root, path)) === expected) continue;
     if (ciOwned(path)) {
-      const message = `STALE: ${path} was refreshed by CI after the derivatives were built; ${hint}`;
-      t.diagnostic(message);
-      // Surface it as a GitHub Actions annotation so a stale home screenshot is visible on a green run (PR #521 REV-10).
-      if (process.env.GITHUB_ACTIONS) console.log(`::warning file=${path}::${message}`);
+      t.diagnostic(`${path} is newer than the committed derivatives (used only in local and PR builds); ${hint}`);
     }
     else assert.fail(`${path} changed since the derivatives were built; ${hint}`);
   }

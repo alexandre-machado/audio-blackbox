@@ -1,0 +1,33 @@
+name: Site after Production Release
+run-name: Site after release · ${{ github.event.workflow_run.display_title }}
+
+# When a version reaches production, publish the site again so its app images and version number follow the store.
+# It only asks site.yml to run on main; that workflow finds the production version by itself.
+# Separate from site.yml on purpose: every Android run would otherwise enter site.yml's "pages" concurrency group,
+# where a newer waiting run replaces an older one, and could drop a real site deploy.
+on:
+  workflow_run:
+    workflows: ['Android CI and Play Release']
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Site / Publish after production release
+    # The event check matters: a pull request title is part of the run title, a dispatch needs write access.
+    if: >-
+      github.repository == 'alexandre-machado/audio-blackbox' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      endsWith(github.event.workflow_run.display_title, ' · production')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Run the site workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main
