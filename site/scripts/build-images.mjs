@@ -24,6 +24,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { availableParallelism } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(join(root, 'site/tools/images/'));
@@ -54,15 +55,19 @@ async function encode(input, base, width, extract) {
 
 const icon = join(root, 'docs/assets/icon.png');
 manifest.sources[rel(icon)] = await sha(icon);
-for (const width of [256, 512]) await encode(icon, join(out, `icon-${width}`), width);
+const jobs = [256, 512].map(width => () => encode(icon, join(out, `icon-${width}`), width));
 
 for (const { locale, lang } of locales) {
   for (const [name, file] of screens) {
     const input = join(root, 'distribution/metadata/android', locale, 'images/phoneScreenshots', file);
     manifest.sources[rel(input)] = await sha(input);
-    for (const width of screenWidths) await encode(input, join(out, `app-${name}-${lang}-${width}`), width, crop);
+    for (const width of screenWidths) jobs.push(() => encode(input, join(out, `app-${name}-${lang}-${width}`), width, crop));
   }
 }
+// Encoding is single-threaded, so run one image per core. The order does not change the bytes.
+await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
+  while (jobs.length) await jobs.shift()();
+}));
 manifest.sources = Object.fromEntries(Object.entries(manifest.sources).sort());
 manifest.outputs = Object.fromEntries(Object.entries(manifest.outputs).sort());
 await writeFile(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
