@@ -231,10 +231,9 @@ fun DashboardScreen(
                         gap = INSTRUMENT_GAP,
                         gapWeight = 0.3f,
                         // Draw order, not layout. The REMOVE BEFORE FLIGHT tag is an overlay hosted
-                        // inside EngineCard's slot. zIndex(1f) keeps a dragged tag painted (and
-                        // hit-testable) above later siblings inside this scroll container, including
-                        // non-pinned controls and outcome notices, while the scroll viewport itself
-                        // bounds the drag above pinned Save/Live.
+                        // inside EngineCard's slot. zIndex(1f) keeps it above later siblings in this
+                        // scroll container where no LiftOverlayHost paints it (previews, isolated
+                        // tests); in the app a dragged tag is painted above the whole window.
                         modifier = Modifier.zIndex(1f).fillMaxWidth().heightIn(min = instrumentsHeight),
                     ) {
                         ScreenHeader(
@@ -460,15 +459,12 @@ internal class RbfOverlaySlot {
  * because the tag happens to be shorter than the card, but because the tag's measurement is never
  * an input to anyone else's.
  *
- * **The tag draws above everything and is not clipped while dragged.** Nothing in the chain from
- * here up to the dashboard's scroll viewport clips: it is Boxes all the way, whereas the card is a
- * [androidx.compose.material3.Surface] and *does* clip, which is why the tag had to leave it. The
- * `zIndex` at the [EngineCard] call site then carries a dragged tag over the sibling cards below,
- * which would otherwise paint on top of it. The only boundary left is the `verticalScroll`
- * viewport -- the visible panel -- and the bottom bar, which lives in `AppScaffold`
- * outside this composition and still draws over the tag. That last one is deliberate: it is what
- * stops a draggable element from covering the app's own navigation, and it is what keeps
- * `ScreenLayoutTest`'s "content stays clear of the bar" assertion meaningful.
+ * **The tag draws above everything while dragged** (owner decision, 2026-12-26): the pinned Save
+ * and Live buttons and the tab bar included. Those live outside this scroll viewport, which clips,
+ * so no `zIndex` in here can reach over them. The tag is painted instead by the
+ * [cc.machado.audioblackbox.ui.theme.LiftOverlayHost] in `AppScaffold` for as long as it is away
+ * from its resting place. Only the painting moves: at rest the tag is ordinary content of this
+ * slot, so `ScreenLayoutTest`'s "content stays clear of the bar" assertion is unaffected.
  *
  * The overlay is given the whole slot's size rather than a zero one so that the tag at rest is
  * inside its parent's bounds and is unambiguously hit-testable. Once a drag is under way the

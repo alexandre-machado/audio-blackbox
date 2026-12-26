@@ -1248,8 +1248,8 @@ class DashboardV3Test {
 
     /**
      * Oracle (#284): while held mid-drag over the memory readout, the tag paints over the chassis
-     * rather than disappearing under its clipped Surface. Save is now pinned outside the panel's
-     * scroll viewport, so it is no longer a valid drag target. The pointer is cancelled afterwards.
+     * rather than disappearing under its clipped Surface. The next test covers what is outside the
+     * panel. The pointer is cancelled afterwards.
      */
     @Test
     fun draggedRemoveBeforeFlightTagPaintsOverTheMemoryWell() {
@@ -1274,6 +1274,54 @@ class DashboardV3Test {
             "the dragged tag must paint over the memory well; pixel there is $c (expected tag red #B91C1C)",
             c.red > 0.6f && c.green < 0.25f && c.blue < 0.25f,
         )
+        assertEquals("a cancelled drag must not arm the recorder", 0, toggles)
+    }
+
+    /**
+     * Oracle (owner report, 2026-12-26): the dragged tag is painted over every component it crosses.
+     * The pinned Save and Live and the tab bar sit outside the panel's scroll viewport, which used to
+     * cut the tag off. After the drag is cancelled the tag is painted at its resting place again.
+     */
+    @Test
+    fun draggedRemoveBeforeFlightTagPaintsOverEveryComponentOfTheWindow() {
+        state.value = fixture(CaptureState.Idle, 0)
+        setPhone(height = 780.dp, fitToDevice = true)
+        val tag = composeRule.onNodeWithText(rbfText())
+        val rest = tag.fetchSemanticsNode().boundsInRoot
+        fun bounds(testTag: String) = composeRule.onNodeWithTag(testTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        fun isTagRed(y: Float): Boolean {
+            // An empty strip of the tag: its right end, past the text.
+            val c = composeRule.onRoot().captureToImage().toPixelMap()[(rest.right - 6f).toInt(), y.toInt()]
+            return c.red > 0.6f && c.green < 0.25f && c.blue < 0.25f
+        }
+        val saveTop = composeRule.onNodeWithTag(SAVE_FRAME_TEST_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        assertTrue("Save must be pinned outside the scrolling panel for this to test anything", saveTop >= scrollViewportBottom())
+        val targets = listOf(
+            "the header" to bounds(SCREEN_HEADER_TEST_TAG).center.y,
+            "the status well" to bounds(STATUS_WELL_TEST_TAG).center.y,
+            "the memory well" to bounds(MEMORY_WELL_TEST_TAG).center.y,
+            "Save" to bounds(SAVE_FRAME_TEST_TAG).center.y,
+            "Live" to bounds(FORWARD_START_BUTTON_TEST_TAG).center.y,
+            "the tab bar" to bounds(FLOATING_BOTTOM_BAR_TEST_TAG).center.y,
+        )
+        for ((name, y) in targets) {
+            assertTrue("$name must not be tag red before the drag", !isTagRed(y))
+            tag.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, if (y > rest.center.y) 24f else -24f))
+                moveBy(Offset(0f, y - rest.center.y - if (y > rest.center.y) 24f else -24f))
+            }
+            composeRule.waitForIdle()
+            val painted = isTagRed(y)
+            val leftBehind = isTagRed(rest.center.y)
+            tag.performTouchInput { cancel() }
+            composeRule.waitForIdle()
+            assertTrue("the dragged tag must paint over $name", painted)
+            if (kotlin.math.abs(y - rest.center.y) > rest.height) {
+                assertTrue("the tag must not also be painted where it came from ($name)", !leftBehind)
+            }
+            assertTrue("the tag must be back on the panel after $name", isTagRed(rest.center.y))
+        }
         assertEquals("a cancelled drag must not arm the recorder", 0, toggles)
     }
 
