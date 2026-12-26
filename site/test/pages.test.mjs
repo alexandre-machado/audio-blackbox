@@ -340,7 +340,7 @@ test('journalists page: all copy is rendered, and the button names match the app
 });
 test('journalists page: its own Short sits beside the opening text, with the same player rules as the musicians page', () => {
   // Oracle: a musicians Short on this page, a second player, autoplay under reduced motion, or an untranslated caption fails.
-  const id = 'vUEhqYSKt7k';
+  const id = 'PHiiprfjoZg';
   for (const [lang, prefix] of locales) {
     const html = read(prefix + 'use-cases/journalists/'), t = data(lang);
     const aside = html.match(/<header class="page-head">[\s\S]*?<div class="head-aside" id="shorts">([\s\S]*?)<\/header>/);
