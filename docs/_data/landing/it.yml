@@ -254,6 +254,7 @@ jour_good:
   - "L'app non trascrive. Riascolta il file prima di pubblicare una dichiarazione."
   - "Registrare altre persone può richiedere il loro consenso, anche se è solo un backup. Chiedi prima e controlla le leggi locali sulla registrazione."
 jour_privacy: "Audio Blackbox non carica mai le tue registrazioni. Vengono salvate sul tuo telefono e sei solo tu a decidere se condividerle."
+jour_short_caption: una dichiarazione salvata dopo essere stata detta
 
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Salva la frase che non hai registrato"

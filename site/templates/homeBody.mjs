@@ -1,7 +1,7 @@
 // Landing + page bodies for all six locales (2026-11 redesign; split into pages in #528). Approved copy stays in docs/_data/landing/<locale>.yml;
 // optional keys (slogan, feature_lookback_details*, feature_network_short) render only when a locale defines them.
 import {escape, relative} from '../lib.mjs';
-import {PAGES, USE_CASE_PAGES, MUSICIANS_SLUG, JOURNALISTS_SLUG, SHORTS, pagePath} from '../pages.mjs';
+import {PAGES, USE_CASE_PAGES, MUSICIANS_SLUG, JOURNALISTS_SLUG, SHORTS, JOURNALISTS_SHORT, pagePath} from '../pages.mjs';
 
 const PLAY = 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox';
 const img = name => relative(`/assets/img/${name}`);
@@ -78,21 +78,23 @@ function pageHead({t, page}, {crumbs, label, title, lead = '', prose = '', aside
 }
 
 // The featured Short: a real privacy-enhanced YouTube player in a reserved 9:16 stage. A tiny synchronous inline script
-// right after the slot draws one of the three Shorts (no cookie, no storage) and creates the single iframe, so only one
+// right after the slot draws one of the page's Shorts (no cookie, no storage) and creates the single iframe, so only one
 // player is ever requested. Muted autoplay and loop, except under prefers-reduced-motion (no autoplay). Without JS a
 // <noscript> iframe plays Short 1 (no autoplay), so the slot is never empty.
 const PLAYER = 'https://www.youtube-nocookie.com/embed/';
 const IFRAME = 'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"';
-const shortTitle = ({t}, i) => t.mus_play_label.replace('{n}', i + 1).replace('{caption}', t.mus_short_captions[i]);
-function shortSlot(ctx) {
-  const {t} = ctx, id = SHORTS[0];
-  const data = JSON.stringify(SHORTS.map((s, i) => ({i: s, t: shortTitle(ctx, i), c: upper(t.mus_short_captions[i])}))).replace(/</g, '\\u003c');
+const musicianShorts = ({t}) => SHORTS.map((id, i) => ({id, caption: t.mus_short_captions[i], title: t.mus_play_label.replace('{n}', i + 1).replace('{caption}', t.mus_short_captions[i])}));
+const journalistShorts = ({t}) => [{id: JOURNALISTS_SHORT, caption: t.jour_short_caption, title: t.mus_play_label.replace(' {n}', '').replace('{caption}', t.jour_short_caption)}];
+function shortSlot(shorts) {
+  const {id, caption, title} = shorts[0];
+  const data = JSON.stringify(shorts.map(s => ({i: s.id, t: s.title, c: upper(s.caption)}))).replace(/</g, '\\u003c');
   const script = `<script>(function(){var D=${data},d=D[Math.floor(Math.random()*D.length)],s=document.getElementById("short-stage"),f=document.createElement("iframe"),m=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;f.className="short-frame";f.setAttribute("width","315");f.setAttribute("height","560");f.setAttribute("title",d.t);f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture; fullscreen");f.setAttribute("allowfullscreen","");f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");f.setAttribute("src","${PLAYER}"+d.i+"?"+(m?"":"autoplay=1&mute=1&")+"playsinline=1&loop=1&playlist="+d.i);s.textContent="";s.appendChild(f);document.getElementById("short-caption").textContent=d.c})();</script>`;
   return `<ul class="shorts" id="shorts-slot"><li class="short">
-          <div class="short-stage" id="short-stage"><noscript><iframe class="short-frame" width="315" height="560" title="${escape(shortTitle(ctx, 0))}" src="${PLAYER}${id}?playsinline=1&amp;loop=1&amp;playlist=${id}" ${IFRAME}></iframe></noscript></div>
-          <p class="short-caption" id="short-caption">${escape(upper(t.mus_short_captions[0]))}</p>
+          <div class="short-stage" id="short-stage"><noscript><iframe class="short-frame" width="315" height="560" title="${escape(title)}" src="${PLAYER}${id}?playsinline=1&amp;loop=1&amp;playlist=${id}" ${IFRAME}></iframe></noscript></div>
+          <p class="short-caption" id="short-caption">${escape(upper(caption))}</p>
         </li></ul>${script}`;
 }
+const shortAside = ({t}, shorts) => `<div class="head-aside" id="shorts">${shortSlot(shorts)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`;
 
 // What every use-case page says besides its own story: what the app is (with the install link), a few visible questions, and links to the sibling pages.
 const appLine = ({t}) => `<p class="note">${t.usecase_app_line} <a class="text-link" href="${PLAY}" target="_blank" rel="noopener noreferrer">${t.usecase_get}</a></p>`;
@@ -145,7 +147,7 @@ const bodies = {
   </section>
   ${cta(t)}`; },
 
-  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: `<div class="head-aside" id="shorts">${shortSlot(ctx)}<p class="shorts-note">${t.mus_shorts_intro}</p></div>`, prose: `${appLine(ctx)}<p class="privacy-line">${t.mus_privacy}</p>`})}
+  [MUSICIANS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[0].title}], label: t.usecases[0].title, title: t.mus_title, lead: t.mus_lead, aside: shortAside(ctx, musicianShorts(ctx)), prose: `${appLine(ctx)}<p class="privacy-line">${t.mus_privacy}</p>`})}
 
   <section>
     <div class="container">
@@ -184,7 +186,7 @@ const bodies = {
   ${useCaseEnd(ctx, MUSICIANS_SLUG, t.mus_faq)}
   ${cta(t)}`; },
 
-  [JOURNALISTS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[1].title}], label: t.usecases[1].title, title: t.jour_title, lead: t.jour_lead, aside: `<div class="head-aside"><div class="phone phone-small">${shot(page.lang.toLowerCase(), 'dashboard', t.dashboard_alt, {sizes: '(max-width: 600px) 200px, 240px'})}</div></div>`, prose: `${appLine(ctx)}<p class="privacy-line">${t.jour_privacy}</p>`})}
+  [JOURNALISTS_SLUG]: ctx => { const {t, page} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_usecases, href: url(page, 'use-cases')}, {name: t.usecases[1].title}], label: t.usecases[1].title, title: t.jour_title, lead: t.jour_lead, aside: shortAside(ctx, journalistShorts(ctx)), prose: `${appLine(ctx)}<p class="privacy-line">${t.jour_privacy}</p>`})}
 
   <section>
     <div class="container">

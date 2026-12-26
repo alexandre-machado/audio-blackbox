@@ -254,6 +254,7 @@ jour_good:
   - "Die App transkribiert nicht. Hör dir die Datei noch einmal an, bevor du ein Zitat veröffentlichst."
   - "Die Aufnahme anderer Personen kann deren Einwilligung erfordern, auch wenn sie nur als Backup dient. Frag vorher nach und prüfe die Aufnahmegesetze vor Ort."
 jour_privacy: "Audio Blackbox lädt deine Aufnahmen nie hoch. Sie werden auf deinem Handy gespeichert, und nur du entscheidest, ob du sie teilst."
+jour_short_caption: ein Zitat, das nach dem Aussprechen gespeichert wurde
 
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Verpasstes Zitat nachträglich speichern"
