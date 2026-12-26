@@ -1,7 +1,7 @@
 New main screen.
 • A large Save button shows how much audio it saves, with the progress inside it.
 • Pull the red tag to start recording.
-• Small gauges for app memory, battery, free space and temperature. Tap them for details.
+• Small gauges for app memory, battery, free space and temperature. Tap for battery and memory details.
 • The save format and quality appear next to the time in memory.
-• Screens no longer change size when you switch tabs.
+• The main screen no longer changes size when you switch tabs.
 • On Android 10, recording pauses when a call takes the microphone.

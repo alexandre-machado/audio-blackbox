@@ -20,7 +20,7 @@ So funktioniert es
 
 Funktionen
 • Drei Qualitätsprofile: Sprache (16 kHz mono, der längste Puffer), Ausgewogen (32 kHz mono) und Hohe Klangtreue (44,1 kHz stereo, nutzt ggf. mehrere vorhandene Mikrofone). Höhere Qualität braucht mehr Speicher pro Minute und verkürzt den Puffer.
-• Kleine Anzeigen auf dem Hauptbildschirm: App-Speicher, Akku, freier Platz und Temperatur.
+• Kleine Instrumente auf dem Hauptbildschirm: App-Speicher, Akku, freier Platz und Temperatur.
 • Startbildschirm-Widget zum Starten oder Stoppen der Aufnahme mit einem Tippen.
 • Speichern, Live und Stopp direkt in der Benachrichtigung.
 • Pausiert, wenn eine andere App das Mikrofon belegt (etwa bei Anrufen), und nimmt automatisch weiter auf, sobald es frei ist.

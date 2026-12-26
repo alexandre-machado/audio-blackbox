@@ -1,7 +1,7 @@
 Nouvel écran principal.
 • Un grand bouton Sauver indique la durée à sauvegarder et affiche la progression.
 • Tirez l’étiquette rouge pour commencer à enregistrer.
-• Petits cadrans : mémoire de l’app, batterie, espace libre et température. Touchez-les pour les détails.
+• Petits cadrans : mémoire de l’app, batterie, espace libre et température. Touchez : détails batterie et mémoire.
 • Le format et la qualité s’affichent à côté de la durée en mémoire.
-• Les écrans ne changent plus de taille d’un onglet à l’autre.
+• L’écran principal ne change plus de taille d’un onglet à l’autre.
 • Sur Android 10, l’enregistrement se met en pause quand un appel utilise le micro.

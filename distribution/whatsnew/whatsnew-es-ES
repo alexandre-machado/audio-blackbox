@@ -1,7 +1,7 @@
 Nueva pantalla principal.
 • Un botón grande de Guardar indica cuánto audio guardará, con el progreso dentro.
 • Tira de la etiqueta roja para empezar a grabar.
-• Pequeños indicadores de memoria de la app, batería, espacio libre y temperatura. Tócalos para ver detalles.
+• Pequeños indicadores de memoria de la app, batería, espacio libre y temperatura. Toca para ver batería y memoria.
 • El formato y la calidad aparecen junto al tiempo en memoria.
-• Las pantallas ya no cambian de tamaño al cambiar de pestaña.
+• La pantalla principal ya no cambia de tamaño al cambiar de pestaña.
 • En Android 10, la grabación se pausa cuando una llamada usa el micrófono.
