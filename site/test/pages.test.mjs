@@ -347,7 +347,9 @@ test('journalists page: its own Short sits beside the opening text, with the sam
     assert.ok(aside && aside[1].includes(t.mus_shorts_intro), `${lang}: slot and note in the head`);
     assert.ok(!shortIds.some(other => html.includes(other)), `${lang}: no musicians Short`);
     assert.equal((html.match(/<iframe/g) || []).length, 1, `${lang}: one noscript player`);
-    const title = t.mus_play_label.replace(' {n}', '').replace('{caption}', t.jour_short_caption);
+    const title = t.jour_short_label;
+    assert.ok(title.endsWith(t.jour_short_caption) && !/[{}]/.test(title), `${lang}: label carries the caption and no placeholder`);
+    assert.equal(decode(html.match(/id="short-caption">([^<]*)</)[1]).toLowerCase(), t.jour_short_caption.toLowerCase(), `${lang}: caption without JS`);
     const f = attrs(html.match(/<noscript>(<iframe[^>]*>)/)[1]);
     assert.equal(f.src, `${player(id)}?playsinline=1&loop=1&playlist=${id}`, lang);
     assert.equal(f.title, title, lang);
@@ -384,7 +386,7 @@ test('use-case pages are self-contained for search and answer engines: intent ti
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_short_caption', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_short_caption', 'jour_short_label', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

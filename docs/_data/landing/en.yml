@@ -255,6 +255,7 @@ jour_good:
   - "Recording other people may require their consent, even for a backup. Ask first and check your local recording laws."
 jour_privacy: "Audio Blackbox never uploads your recordings. They are saved on your phone, and only you decide whether to share them."
 jour_short_caption: a quote saved after it was said
+jour_short_label: "Play short: a quote saved after it was said"
 
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Save a quote you forgot to record"

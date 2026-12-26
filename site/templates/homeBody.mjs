@@ -84,7 +84,7 @@ function pageHead({t, page}, {crumbs, label, title, lead = '', prose = '', aside
 const PLAYER = 'https://www.youtube-nocookie.com/embed/';
 const IFRAME = 'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"';
 const musicianShorts = ({t}) => SHORTS.map((id, i) => ({id, caption: t.mus_short_captions[i], title: t.mus_play_label.replace('{n}', i + 1).replace('{caption}', t.mus_short_captions[i])}));
-const journalistShorts = ({t}) => [{id: JOURNALISTS_SHORT, caption: t.jour_short_caption, title: t.mus_play_label.replace(' {n}', '').replace('{caption}', t.jour_short_caption)}];
+const journalistShorts = ({t}) => [{id: JOURNALISTS_SHORT, caption: t.jour_short_caption, title: t.jour_short_label}];
 function shortSlot(shorts) {
   const {id, caption, title} = shorts[0];
   const data = JSON.stringify(shorts.map(s => ({i: s.id, t: s.title, c: upper(s.caption)}))).replace(/</g, '\\u003c');

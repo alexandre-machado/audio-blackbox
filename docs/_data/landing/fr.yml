@@ -255,6 +255,7 @@ jour_good:
   - "Enregistrer d'autres personnes peut nécessiter leur consentement, même pour une simple copie de secours. Demandez d'abord et vérifiez les lois locales sur l'enregistrement."
 jour_privacy: "Audio Blackbox n'envoie jamais vos enregistrements. Ils sont stockés sur votre téléphone et vous seul décidez de les partager ou non."
 jour_short_caption: une citation sauvegardée après avoir été dite
+jour_short_label: "Lire le short : une citation sauvegardée après avoir été dite"
 
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Gardez la citation non enregistrée"
