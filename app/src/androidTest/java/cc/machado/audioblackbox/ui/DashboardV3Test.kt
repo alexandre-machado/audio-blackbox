@@ -1277,6 +1277,55 @@ class DashboardV3Test {
         assertEquals("a cancelled drag must not arm the recorder", 0, toggles)
     }
 
+    /**
+     * Oracle (owner report, 2026-12-26): the dragged tag is painted over every component it crosses.
+     * The pinned Save and Live and the tab bar sit outside the panel's scroll viewport, which used to
+     * cut the tag off. After the drag is cancelled the tag is painted at its resting place again.
+     */
+    @Test
+    fun draggedRemoveBeforeFlightTagPaintsOverEveryComponentOfTheWindow() {
+        state.value = fixture(CaptureState.Idle, 0)
+        setPhone(height = 780.dp, fitToDevice = true)
+        val tag = composeRule.onNodeWithText(rbfText())
+        val rest = tag.fetchSemanticsNode().boundsInRoot
+        fun bounds(testTag: String) = composeRule.onNodeWithTag(testTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        fun isTagRed(y: Float): Boolean {
+            // An empty strip of the tag: its right end, past the text.
+            val c = composeRule.onRoot().captureToImage().toPixelMap()[(rest.right - 6f).toInt(), y.toInt()]
+            return c.red > 0.6f && c.green < 0.25f && c.blue < 0.25f
+        }
+        val content = bounds(APP_CONTENT_TEST_TAG)
+        val save = bounds(SAVE_FRAME_TEST_TAG)
+        assertTrue("Save must be below the panel for this to test anything", save.top > rest.bottom)
+        val targets = listOf(
+            "the header" to content.top + rest.height,
+            "the status well" to bounds(STATUS_WELL_TEST_TAG).center.y,
+            "the memory well" to bounds(MEMORY_WELL_TEST_TAG).center.y,
+            "Save" to save.center.y,
+            "Live" to (save.bottom + content.bottom) / 2f,
+            "the tab bar" to content.bottom + rest.height / 2f,
+        )
+        for ((name, y) in targets) {
+            assertTrue("$name must not be tag red before the drag", !isTagRed(y))
+            tag.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, if (y > rest.center.y) 24f else -24f))
+                moveBy(Offset(0f, y - rest.center.y - if (y > rest.center.y) 24f else -24f))
+            }
+            composeRule.waitForIdle()
+            val painted = isTagRed(y)
+            val leftBehind = isTagRed(rest.center.y)
+            tag.performTouchInput { cancel() }
+            composeRule.waitForIdle()
+            assertTrue("the dragged tag must paint over $name", painted)
+            if (kotlin.math.abs(y - rest.center.y) > rest.height) {
+                assertTrue("the tag must not also be painted where it came from ($name)", !leftBehind)
+            }
+            assertTrue("the tag must be back on the panel after $name", isTagRed(rest.center.y))
+        }
+        assertEquals("a cancelled drag must not arm the recorder", 0, toggles)
+    }
+
     private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
         performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }

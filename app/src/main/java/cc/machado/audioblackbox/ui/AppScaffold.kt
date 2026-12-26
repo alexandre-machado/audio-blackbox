@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import cc.machado.audioblackbox.ui.theme.LiftOverlayHost
 
 /**
  * The app's window shell: the single [Scaffold] that hosts [FloatingBottomBar] in its `bottomBar`
@@ -36,6 +37,9 @@ import androidx.compose.ui.unit.dp
  * permissions, onboarding preferences, DataStore and a bound
  * [cc.machado.audioblackbox.service.RecorderService].
  *
+ * The whole shell sits in a [LiftOverlayHost], so the dashboard's dragged tag can be painted over
+ * the bar as well as over the content.
+ *
  * @param showBottomBar false while onboarding is still in progress -- the same gate the caller's
  *   content uses, so the bar and the content it insets never disagree about whether the bar exists.
  * @param content laid out as a [Column] inside the space left over by the bar and the system bars.
@@ -48,27 +52,28 @@ fun AppScaffold(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
-        modifier = modifier,
-        bottomBar = {
-            if (showBottomBar) {
-                FloatingBottomBar(
-                    selected = selectedDestination,
-                    onSelect = onSelectDestination,
-                    // Flat and flush with the bottom edge; the bar pads its own content by the
-                    // navigation-bar insets, and Scaffold reserves its measured height.
-                    modifier = Modifier.padding(BOTTOM_BAR_MARGIN),
-                )
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .testTag(APP_CONTENT_TEST_TAG),
-            content = content,
-        )
+    LiftOverlayHost(modifier) {
+        Scaffold(
+            bottomBar = {
+                if (showBottomBar) {
+                    FloatingBottomBar(
+                        selected = selectedDestination,
+                        onSelect = onSelectDestination,
+                        // Flat and flush with the bottom edge; the bar pads its own content by the
+                        // navigation-bar insets, and Scaffold reserves its measured height.
+                        modifier = Modifier.padding(BOTTOM_BAR_MARGIN),
+                    )
+                }
+            },
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .testTag(APP_CONTENT_TEST_TAG),
+                content = content,
+            )
+        }
     }
 }
 

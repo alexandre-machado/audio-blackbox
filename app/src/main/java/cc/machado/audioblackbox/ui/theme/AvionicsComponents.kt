@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -282,8 +283,9 @@ private const val RBF_MAX_SWING_DEGREES = 7f
  * A dragging tag needs a host that neither clips it nor lets it take part in the layout, and this
  * composable does not provide one -- it is an ordinary `fillMaxWidth()` Surface. On the dashboard
  * that host is `RbfTagOverlay` in `DashboardScreen`, which lays it over the mic-input-level rack
- * from a zero-size layout outside the card's clipping `Surface`. Anywhere else, put it somewhere
- * with the same two properties or the tag will be cut off at the first ancestor that clips.
+ * outside the card's clipping `Surface`. While it is away from its resting place it is painted by
+ * the window's [LiftOverlayHost], above every other component; with no such host around it, the tag
+ * is cut off at the first ancestor that clips.
  *
  * @param onRemove invoked at most once, when the tag is pulled clear. Null makes the tag inert.
  * @param removeEnabled mirrors the engine switch's own enabled gate; false freezes the gesture in
@@ -449,17 +451,29 @@ fun RemoveBeforeFlightTag(
         }
     }
 
+    fun transform() = LiftTransform(
+        translation = Offset(offset.value.x - (1f - entry.value) * entrySlidePx, offset.value.y),
+        // A real tag hangs off its grommet, so it swings rather than sliding flat.
+        rotationDegrees = (offset.value.x / thresholdPx).coerceIn(-1f, 1f) * RBF_MAX_SWING_DEGREES,
+        alpha = entry.value * departure.value,
+    )
+    // Off its resting place, the tag is painted above everything in the window, tabs included.
+    val away by remember { derivedStateOf { offset.value != Offset.Zero } }
+    val (restingPlace, liftedDrawing) = liftAboveWindow(away, ::transform)
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(restingPlace)
             .graphicsLayer {
-                translationX = offset.value.x - (1f - entry.value) * entrySlidePx
-                translationY = offset.value.y
-                alpha = entry.value * departure.value
-                // A real tag hangs off its grommet, so it swings rather than sliding flat.
-                rotationZ = (offset.value.x / thresholdPx).coerceIn(-1f, 1f) * RBF_MAX_SWING_DEGREES
+                val now = transform()
+                translationX = now.translation.x
+                translationY = now.translation.y
+                alpha = now.alpha
+                rotationZ = now.rotationDegrees
                 transformOrigin = TransformOrigin(0f, 0.5f)
             }
+            .then(liftedDrawing)
             .then(pullGesture)
             .semantics(mergeDescendants = true) {
                 val action = currentOnRemove
