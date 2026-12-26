@@ -326,18 +326,43 @@ test('musicians page: no credits, names, handles or channel mentions in any loca
     assert.deepEqual(named, [], `${lang}: a performer's name appears`);
   }
 });
-test('journalists page: all copy is rendered, no YouTube player, and the button names match the app in every locale', () => {
-  // Oracle: a section dropped from the template, a player copied from the musicians page, or a button name the app does not use, fails.
+test('journalists page: all copy is rendered, and the button names match the app in every locale', () => {
+  // Oracle: a section dropped from the template or a button name the app does not use, fails.
   const res = {en: 'values', 'pt-br': 'values-pt-rBR', es: 'values-es', fr: 'values-fr', de: 'values-de', it: 'values-it'};
   for (const [lang, prefix] of locales) {
     const t = data(lang), html = read(prefix + 'use-cases/journalists/');
     const strings = readFileSync(new URL(`../../app/src/main/res/${res[lang.toLowerCase()]}/strings.xml`, import.meta.url), 'utf8');
     const label = name => strings.match(new RegExp(`name="${name}">([^<]+)<`))[1];
     for (const text of [t.jour_title, t.jour_lead, t.jour_idea_title, t.jour_idea, t.jour_how_title, t.jour_source_title, t.jour_good_title, t.mus_calc_link, t.jour_privacy, ...t.jour_steps, ...t.jour_source, ...t.jour_good]) assert.ok(html.includes(text), `${lang}: ${text}`);
-    assert.ok(!/youtube|short-stage/i.test(html.match(/<main>([\s\S]*?)<\/main>/)[1]), `${lang}: no player`);
     assert.ok(t.jour_steps[2].includes(`<strong>${label('dashboard_panel_save_label')}</strong>`), `${lang}: Save`);
     assert.ok(t.jour_steps[3].includes(`<strong>${label('dashboard_panel_live_label')}</strong>`), `${lang}: Live`);
   }
+});
+test('journalists page: its own Short sits beside the opening text, with the same player rules as the musicians page', () => {
+  // Oracle: a musicians Short on this page, a second player, autoplay under reduced motion, or an untranslated caption fails.
+  const id = 'vUEhqYSKt7k';
+  for (const [lang, prefix] of locales) {
+    const html = read(prefix + 'use-cases/journalists/'), t = data(lang);
+    const aside = html.match(/<header class="page-head">[\s\S]*?<div class="head-aside" id="shorts">([\s\S]*?)<\/header>/);
+    assert.ok(aside && aside[1].includes(t.mus_shorts_intro), `${lang}: slot and note in the head`);
+    assert.ok(!shortIds.some(other => html.includes(other)), `${lang}: no musicians Short`);
+    assert.equal((html.match(/<iframe/g) || []).length, 1, `${lang}: one noscript player`);
+    const title = t.jour_short_label;
+    assert.ok(title.endsWith(t.jour_short_caption) && !/[{}]/.test(title), `${lang}: label carries the caption and no placeholder`);
+    assert.equal(decode(html.match(/id="short-caption">([^<]*)</)[1]).toLowerCase(), t.jour_short_caption.toLowerCase(), `${lang}: caption without JS`);
+    const f = attrs(html.match(/<noscript>(<iframe[^>]*>)/)[1]);
+    assert.equal(f.src, `${player(id)}?playsinline=1&loop=1&playlist=${id}`, lang);
+    assert.equal(f.title, title, lang);
+    for (const draw of [0, 0.99]) for (const reduced of [false, true]) {
+      const {created, stage, caption} = runPick(html, draw, reduced);
+      assert.equal(created.length, 1, `${lang}: one iframe`);
+      assert.deepEqual(stage.children, created, lang);
+      assert.equal(created[0].attrs.src, `${player(id)}?${reduced ? '' : 'autoplay=1&mute=1&'}playsinline=1&loop=1&playlist=${id}`, lang);
+      assert.equal(created[0].attrs.title, title, lang);
+      assert.equal(caption.textContent.toLowerCase(), t.jour_short_caption.toLowerCase(), lang);
+    }
+  }
+  assert.equal(new Set(locales.map(([lang]) => data(lang).jour_short_caption)).size, locales.length, 'caption translated in every locale');
 });
 test('use-case pages are self-contained for search and answer engines: intent title, app line, visible questions, app data, sibling link', () => {
   // Oracle: a page that never says what the app is, hides the questions from the visible text, or drops the link to the other use case fails.
@@ -361,7 +386,7 @@ test('use-case pages are self-contained for search and answer engines: intent ti
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_short_caption', 'jour_short_label', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

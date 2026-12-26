@@ -254,6 +254,8 @@ jour_good:
   - "La app no transcribe. Vuelve a escuchar el archivo antes de publicar una declaración."
   - "Grabar a otras personas puede requerir su consentimiento, aunque solo sea una copia de seguridad. Pregunta antes y consulta las leyes de grabación de tu zona."
 jour_privacy: "Audio Blackbox nunca sube tus grabaciones. Se guardan en tu teléfono y solo tú decides si compartirlas."
+jour_short_caption: una declaración guardada después de decirse
+jour_short_label: "Reproducir short: una declaración guardada después de decirse"
 
 # Search titles, app line and visible questions of the use-case pages.
 page_journalists_title: "Guarda la cita que olvidaste grabar"
