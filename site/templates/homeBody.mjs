@@ -1,7 +1,7 @@
 // Landing + page bodies for all six locales (2026-11 redesign; split into pages in #528). Approved copy stays in docs/_data/landing/<locale>.yml;
 // optional keys (slogan, feature_lookback_details*, feature_network_short) render only when a locale defines them.
 import {escape, relative} from '../lib.mjs';
-import {PAGES, USE_CASE_PAGES, MUSICIANS_SLUG, JOURNALISTS_SLUG, SHORTS, JOURNALISTS_SHORT, pagePath} from '../pages.mjs';
+import {PAGES, USE_CASE_PAGES, MUSICIANS_SLUG, JOURNALISTS_SLUG, SHORTS, JOURNALISTS_SHORTS, pagePath} from '../pages.mjs';
 
 const PLAY = 'https://play.google.com/store/apps/details?id=cc.machado.audioblackbox';
 const img = name => relative(`/assets/img/${name}`);
@@ -84,7 +84,7 @@ function pageHead({t, page}, {crumbs, label, title, lead = '', prose = '', aside
 const PLAYER = 'https://www.youtube-nocookie.com/embed/';
 const IFRAME = 'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"';
 const musicianShorts = ({t}) => SHORTS.map((id, i) => ({id, caption: t.mus_short_captions[i], title: t.mus_play_label.replace('{n}', i + 1).replace('{caption}', t.mus_short_captions[i])}));
-const journalistShorts = ({t}) => [{id: JOURNALISTS_SHORT, caption: t.jour_short_caption, title: t.jour_short_label}];
+const journalistShorts = ({t}) => JOURNALISTS_SHORTS.map(id => ({id, caption: t.jour_short_caption, title: t.jour_short_label}));
 function shortSlot(shorts) {
   const {id, caption, title} = shorts[0];
   const data = JSON.stringify(shorts.map(s => ({i: s.id, t: s.title, c: upper(s.caption)}))).replace(/</g, '\\u003c');

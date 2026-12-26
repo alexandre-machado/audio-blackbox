@@ -21,8 +21,8 @@ export const USE_CASE_PAGES = [
 ];
 // The three Shorts shown on the musicians page, in order.
 export const SHORTS = ['LyyYbeI01yU', '2JM_S5PlY8k', 'ypFO01qHvQ8'];
-// The Short shown on the journalists page.
-export const JOURNALISTS_SHORT = 'PHiiprfjoZg';
+// The Shorts the journalists page draws from. The first is the one shown without JS.
+export const JOURNALISTS_SHORTS = ['PHiiprfjoZg', 'vUEhqYSKt7k'];
 // '' is the home. Order is the sitemap order.
 export const SLUGS = ['', ...PAGES.map(p => p.slug), ...USE_CASE_PAGES.map(p => p.slug)];
 export const pagePath = (locale, slug) => locale.path + (slug ? `${slug}/` : '');
