@@ -30,3 +30,28 @@ test('deployment stages with the tested script and checks files before upload',(
     for(const match of (step.run??'').matchAll(/npm ci([^\n&]*)/g)) assert.ok(match[1].includes('--ignore-scripts'));
   }
 });
+test('the deployed site takes its app images from the version in production, and the image tooling never sees a token',()=>{
+  // Oracle: building the site before the media step, or giving the token to the step that runs sharp, fails.
+  const job=workflow.jobs['build-cloudflare'];
+  assert.deepEqual(job.permissions,{contents:'read',actions:'read'});
+  const at=text=>job.steps.findIndex(s=>s.run?.includes(text));
+  const [find,media,build]=['site-production-release.sh','site-production-media.sh','npm test'].map(at);
+  assert.ok(find>=0&&find<media&&media<build);
+  assert.ok(!job.steps[find].run.includes('|'),'a pipe would hide a failure: the default shell has no pipefail');
+  job.steps.forEach((step,i)=>{if(i!==find) assert.doesNotMatch(JSON.stringify(step),/github\.token|secrets\./);});
+  assert.ok(workflow.on.push.paths.includes('scripts/ci/site-production-*.sh'));
+});
+test('only a successful production release dispatched from main publishes the site again',()=>{
+  // Oracle: dropping any condition, above all the event check (a PR title is part of the run title), fails.
+  const release=parse(readFileSync(new URL('../../.github/workflows/site-after-release.yml',import.meta.url),'utf8'));
+  const android=parse(readFileSync(new URL('../../.github/workflows/android.yml',import.meta.url),'utf8'));
+  assert.deepEqual(release.on.workflow_run,{workflows:[android.name],types:['completed'],branches:['main']});
+  assert.deepEqual(release.permissions,{});
+  const [job]=Object.values(release.jobs);
+  assert.deepEqual(job.permissions,{actions:'write'});
+  for(const check of ["workflow_run.event == 'workflow_dispatch'","workflow_run.conclusion == 'success'","workflow_run.head_branch == 'main'","endsWith(github.event.workflow_run.display_title, ' · production')"]) assert.ok(job.if.includes(check),check);
+  assert.equal(job.steps.length,1);
+  // The names the release script relies on.
+  assert.match(android['run-name'],/· \$\{\{ github\.event_name == 'pull_request' && 'checks' \|\| \(inputs\.sync_only && 'listing sync' \|\| \(inputs\.track/);
+  assert.equal(android.jobs['deploy-playstore'].name,'Play / Publish bundle and sync listing');
+});

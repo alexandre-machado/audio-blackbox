@@ -14,6 +14,7 @@ on:
       - 'scripts/ci/setup-jekyll-ruby.sh'
       - 'scripts/ci/jekyll-ruby-linux-64.lock'
       - 'scripts/ci/stage-cloudflare-site.sh'
+      - 'scripts/ci/site-production-*.sh'
       - 'cloudflare/**'
   pull_request:
   workflow_dispatch:
@@ -187,6 +188,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.repository == 'alexandre-machado/audio-blackbox'
     permissions:
       contents: read
+      actions: read # find the production release
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -197,6 +199,19 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      # The app images and the version on the design page follow the version in production, not main.
+      # The token is only in the first step; the image tooling runs without it.
+      - name: Find the version in production
+        id: production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/site-production-release.sh >> "$GITHUB_OUTPUT"
+      - name: Build the app images of that version
+        if: steps.production.outputs.sha != ''
+        env:
+          SHA: ${{ steps.production.outputs.sha }}
+          VERSION: ${{ steps.production.outputs.version }}
+        run: bash scripts/ci/site-production-media.sh "$SHA" "$VERSION"
       - name: Build and test generator
         working-directory: site
         run: npm ci --ignore-scripts && npm test
