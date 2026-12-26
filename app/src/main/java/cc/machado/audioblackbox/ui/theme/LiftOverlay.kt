@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 
 /** Where a lifted element is drawn: its resting place plus this. Rotation is around its left-centre. */
@@ -35,6 +37,9 @@ internal class LiftTransform(val translation: Offset, val rotationDegrees: Float
 internal class LiftOverlayState {
     var coordinates: LayoutCoordinates? = null
     var lifted by mutableStateOf<Lifted?>(null)
+
+    /** Coordinates are not observable, so a lifted element that is moved by its parent says so here. */
+    var moves by mutableIntStateOf(0)
 
     class Lifted(
         val layer: GraphicsLayer,
@@ -59,6 +64,7 @@ internal fun LiftOverlayHost(modifier: Modifier = Modifier, content: @Composable
                     .onPlaced { state.coordinates = it }
                     .drawBehind {
                         val lifted = state.lifted ?: return@drawBehind
+                        state.moves // Redraw when the resting place moves under a finger held still.
                         val host = state.coordinates?.takeIf { it.isAttached } ?: return@drawBehind
                         val source = lifted.coordinates()?.takeIf { it.isAttached } ?: return@drawBehind
                         val transform = lifted.transform()
@@ -94,7 +100,13 @@ internal fun liftAboveWindow(lifted: Boolean, transform: () -> LiftTransform): P
     }
     // Both modifiers stay in the chain at rest too: a chain that changed shape as the drag started
     // could restart the pointer input that is tracking it.
-    return remember(source) { Modifier.onPlaced { source[0] = it } } to
+    val restingPlace = remember(host, layer) {
+        Modifier.onGloballyPositioned {
+            source[0] = it
+            if (host.lifted?.layer === layer) host.moves++
+        }
+    }
+    return restingPlace to
         Modifier.drawWithContent {
             // Follows the host's own state, so the element is always painted exactly once.
             if (host.lifted?.layer === layer) {
