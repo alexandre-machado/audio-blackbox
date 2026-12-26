@@ -53,5 +53,7 @@ test('only a successful production release dispatched from main publishes the si
   assert.equal(job.steps.length,1);
   // The names the release script relies on.
   assert.match(android['run-name'],/· \$\{\{ github\.event_name == 'pull_request' && 'checks' \|\| \(inputs\.sync_only && 'listing sync' \|\| \(inputs\.track/);
-  assert.equal(android.jobs['deploy-playstore'].name,'Play / Publish bundle and sync listing');
+  assert.ok(android.jobs['deploy-playstore'].steps.some(s=>s.name==='Upload to Google Play'));
+  // A draft, halted or staged production release must not end in "· production".
+  assert.ok(android['run-name'].trim().endsWith("${{ inputs.status && inputs.status != 'completed' && format(' ({0})', inputs.status) || '' }}"));
 });

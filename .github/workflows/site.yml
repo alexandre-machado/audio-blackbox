@@ -207,7 +207,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/site-production-release.sh >> "$GITHUB_OUTPUT"
       - name: Build the app images of that version
-        if: steps.production.outputs.sha != ''
         env:
           SHA: ${{ steps.production.outputs.sha }}
           VERSION: ${{ steps.production.outputs.version }}

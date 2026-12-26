@@ -29,7 +29,10 @@ import { availableParallelism } from 'node:os';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(join(root, 'site/tools/images/'));
 const sharp = require('sharp');
-const sharpVersion = require('sharp/package.json').version;
+const sharpVersion = sharp.versions.sharp;
+// Every input is a PNG; refuse any other decoder.
+sharp.block({ operation: ['VipsForeignLoad'] });
+sharp.unblock({ operation: ['VipsForeignLoadPng'] });
 const out = join(root, 'docs/assets/img');
 await mkdir(out, { recursive: true });
 
