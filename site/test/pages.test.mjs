@@ -338,9 +338,9 @@ test('journalists page: all copy is rendered, and the button names match the app
     assert.ok(t.jour_steps[3].includes(`<strong>${label('dashboard_panel_live_label')}</strong>`), `${lang}: Live`);
   }
 });
-test('journalists page: its own Short sits beside the opening text, with the same player rules as the musicians page', () => {
-  // Oracle: a musicians Short on this page, a second player, autoplay under reduced motion, or an untranslated caption fails.
-  const id = 'vUEhqYSKt7k';
+test('journalists page: one of its own two Shorts, drawn at random, sits beside the opening text, with the same player rules as the musicians page', () => {
+  // Oracle: a musicians Short on this page, a draw stuck on one Short, a second player, autoplay under reduced motion, or an untranslated caption fails.
+  const ids = ['PHiiprfjoZg', 'vUEhqYSKt7k'];
   for (const [lang, prefix] of locales) {
     const html = read(prefix + 'use-cases/journalists/'), t = data(lang);
     const aside = html.match(/<header class="page-head">[\s\S]*?<div class="head-aside" id="shorts">([\s\S]*?)<\/header>/);
@@ -351,9 +351,9 @@ test('journalists page: its own Short sits beside the opening text, with the sam
     assert.ok(title.endsWith(t.jour_short_caption) && !/[{}]/.test(title), `${lang}: label carries the caption and no placeholder`);
     assert.equal(decode(html.match(/id="short-caption">([^<]*)</)[1]).toLowerCase(), t.jour_short_caption.toLowerCase(), `${lang}: caption without JS`);
     const f = attrs(html.match(/<noscript>(<iframe[^>]*>)/)[1]);
-    assert.equal(f.src, `${player(id)}?playsinline=1&loop=1&playlist=${id}`, lang);
+    assert.equal(f.src, `${player(ids[0])}?playsinline=1&loop=1&playlist=${ids[0]}`, lang);
     assert.equal(f.title, title, lang);
-    for (const draw of [0, 0.99]) for (const reduced of [false, true]) {
+    for (const [draw, id] of [[0, ids[0]], [0.49, ids[0]], [0.5, ids[1]], [0.99, ids[1]]]) for (const reduced of [false, true]) {
       const {created, stage, caption} = runPick(html, draw, reduced);
       assert.equal(created.length, 1, `${lang}: one iframe`);
       assert.deepEqual(stage.children, created, lang);
