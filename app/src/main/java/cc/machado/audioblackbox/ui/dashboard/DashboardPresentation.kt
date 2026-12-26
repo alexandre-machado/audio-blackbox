@@ -14,7 +14,10 @@ import java.util.Locale
  * is not in (AGENTS.md §5, "Never fake a signal in the UI").
  */
 
-/** The codec and bit rate Save and Live write at [preset], such as "AAC 64k". */
+/**
+ * The codec and bit rate Save writes at [preset], such as "AAC 64k". A Live recording already running
+ * keeps the format it started with; Avionics names that one.
+ */
 internal fun codecSpec(format: SaveAudioFormat, preset: QualityPreset): String {
     val config = preset.config(bufferDurationMinutes = 1)
     val bitsPerSecond = when (format) {

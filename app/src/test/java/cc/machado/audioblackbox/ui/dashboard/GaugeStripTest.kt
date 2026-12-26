@@ -47,13 +47,13 @@ class GaugeStripTest {
 
     @Test
     fun `each gauge turns amber and red at its own limit`() {
-        fun at(heapPercent: Long, battery: Int, free: Long, celsius: Int, plugged: Boolean = false) =
-            levels(DeviceGauges(heapPercent, 100, battery, plugged, celsius, free, 128_000_000_000L))
-        assertEquals(List(4) { GaugeLevel.NORMAL }, at(79, 21, 2_000_000_001L, 39))
-        assertEquals(List(4) { GaugeLevel.CAUTION }, at(80, 20, 2_000_000_000L, 40))
-        assertEquals(List(4) { GaugeLevel.CAUTION }, at(89, 11, 500_000_001L, 44))
-        assertEquals(List(4) { GaugeLevel.WARNING }, at(90, 10, 500_000_000L, 45))
-        assertEquals("a low battery on the charger needs nothing", GaugeLevel.NORMAL, at(10, 5, 9_000_000_000L, 30, plugged = true)[1])
+        fun at(heapPercent: Long, battery: Int, free: Long, celsius: Int, charging: Boolean = false) =
+            levels(DeviceGauges(heapPercent, 100, battery, charging, celsius, free, 128_000_000_000L))
+        assertEquals(List(4) { GaugeLevel.NORMAL }, at(89, 21, 2_000_000_001L, 39))
+        assertEquals(List(4) { GaugeLevel.CAUTION }, at(90, 20, 2_000_000_000L, 40))
+        assertEquals(List(4) { GaugeLevel.CAUTION }, at(94, 11, 500_000_001L, 44))
+        assertEquals(List(4) { GaugeLevel.WARNING }, at(95, 10, 500_000_000L, 45))
+        assertEquals("a low battery on the charger needs nothing", GaugeLevel.NORMAL, at(10, 5, 9_000_000_000L, 30, charging = true)[1])
     }
 
     @Test
@@ -76,6 +76,7 @@ class GaugeStripTest {
         assertNull(DeviceGauges.batteryCelsius(Int.MIN_VALUE))
         assertEquals(32, DeviceGauges.batteryCelsius(315))
         assertEquals(-5, DeviceGauges.batteryCelsius(-50))
+        assertEquals(listOf("46°C", "-9°C", "-10°"), listOf(46, -9, -10).map(::celsiusText))
     }
 
     @Test

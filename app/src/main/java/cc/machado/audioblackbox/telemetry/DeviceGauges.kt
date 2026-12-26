@@ -14,7 +14,8 @@ data class DeviceGauges(
     val usedHeapBytes: Long? = null,
     val maxHeapBytes: Long? = null,
     val batteryPercent: Int? = null,
-    val isPluggedIn: Boolean = false,
+    /** Really charging (or full), not merely plugged in: a weak port can still drain the battery. */
+    val isCharging: Boolean = false,
     val batteryCelsius: Int? = null,
     val freeStorageBytes: Long? = null,
     val totalStorageBytes: Long? = null,
@@ -37,7 +38,7 @@ data class DeviceGauges(
                     battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1,
                     battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1,
                 ),
-                isPluggedIn = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0,
+                isCharging = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) in CHARGING_STATES,
                 batteryCelsius = batteryCelsius(
                     battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE,
                 ),
@@ -45,6 +46,8 @@ data class DeviceGauges(
                 totalStorageBytes = total,
             )
         }
+
+        private val CHARGING_STATES = setOf(BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL)
 
         internal fun batteryPercent(level: Int, scale: Int): Int? =
             if (level < 0 || scale <= 0) null else (level * 100 / scale).coerceIn(0, 100)

@@ -98,6 +98,7 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import java.util.Locale
 import kotlin.math.absoluteValue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -294,26 +295,34 @@ class DashboardV3Test {
         val readings = listOf(
             SAMPLE_GAUGES,
             DeviceGauges(),
-            SAMPLE_GAUGES.copy(batteryPercent = 100, isPluggedIn = true),
+            SAMPLE_GAUGES.copy(batteryPercent = 100, isCharging = true),
             SAMPLE_GAUGES.copy(
                 usedHeapBytes = 250L shl 20, batteryPercent = 9, batteryCelsius = 46, freeStorageBytes = 1_400_000_000L,
             ),
         )
+        // Phone width and height, text size, dials. 320dp is a small phone or a larger display size.
+        val phones = listOf(
+            Triple(360.dp to 760.dp, 1f, 4), Triple(360.dp to 568.dp, 1f, 0), Triple(320.dp to 760.dp, 1f, 0),
+            Triple(360.dp to 760.dp, 1.15f, 0), Triple(360.dp to 760.dp, 1.3f, 0),
+            Triple(360.dp to 760.dp, 1.5f, 0), Triple(360.dp to 760.dp, 2f, 0), Triple(320.dp to 760.dp, 2f, 0),
+        )
         val tags = listOf(GAUGE_STRIP_TEST_TAG, STATUS_WELL_TEST_TAG, VU_WELL_TEST_TAG, MEMORY_WELL_TEST_TAG)
-        for ((height, dials) in listOf(760.dp to 4, 568.dp to 0)) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
+        for ((size, scale, dials) in phones) for (language in listOf("en", "pt-BR", "es", "fr", "de", "it")) {
             val bounds = readings.map { reading ->
                 composeRule.runOnIdle {
-                    phoneHeight.value = height
+                    phoneWidth.value = size.first
+                    phoneHeight.value = size.second
+                    fontScale.floatValue = scale
                     locale.value = Locale.forLanguageTag(language)
                     gauges.value = reading
                     state.value = fixture(CaptureState.Recording, 18, level = 0.4f)
                 }
                 settle()
                 composeRule.onAllNodesWithTag(GAUGE_DIAL_TEST_TAG, useUnmergedTree = true).assertCountEquals(dials)
-                assertTextsWholeIn(GAUGE_STRIP_TEST_TAG, "$language $height $reading", count = 8)
+                assertTextsWholeIn(GAUGE_STRIP_TEST_TAG, "$language $size $scale $reading", count = 8)
                 tags.map { composeRule.onScreenTag(it).getUnclippedBoundsInRoot() }
             }
-            for (now in bounds) assertEquals("$language $height", bounds.first(), now)
+            for (now in bounds) assertEquals("$language $size $scale", bounds.first(), now)
         }
     }
 
@@ -1420,7 +1429,15 @@ class DashboardV3Test {
             useUnmergedTree = true,
         )
         nodes.assertCountEquals(count)
-        for (i in 0 until count) assertTextWhole("$case: text #$i", nodes[i].textLayout())
+        val area = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val texts = nodes.fetchSemanticsNodes()
+        for (i in 0 until count) {
+            assertTextWhole("$case: text #$i", nodes[i].textLayout())
+            // The layout alone cannot see a neighbour drawn over it, nor a text squeezed out of its slot.
+            val box = texts[i].boundsInRoot
+            assertTrue("$case: text #$i leaves the strip", box.right <= area.right + 1f && box.width >= nodes[i].textLayout().size.width - 1f)
+            for (other in texts.drop(i + 1)) assertFalse("$case: text #$i overlaps another", box.deflate(0.5f).overlaps(other.boundsInRoot.deflate(0.5f)))
+        }
     }
 
     private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {

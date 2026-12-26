@@ -129,7 +129,7 @@ internal fun EngineChassisCard(
     onToggleEngine: () -> Unit,
     rbfSlot: RbfOverlaySlot,
     gauges: DeviceGauges,
-    showDials: Boolean,
+    gaugeLayout: GaugeLayout,
     saveFormat: SaveAudioFormat?,
     onOpenTelemetry: () -> Unit,
 ) {
@@ -167,7 +167,7 @@ internal fun EngineChassisCard(
     ) {
         // Spare height goes mostly to memory, the reading that matters most from a distance.
         SpareHeightColumn(gap = 4.dp, gapWeight = 0.25f, modifier = Modifier.weight(1f, fill = true)) {
-            GaugeStrip(gauges, showDials, onOpenTelemetry)
+            GaugeStrip(gauges, gaugeLayout, onOpenTelemetry)
 
             InstrumentWell(
                 modifier = Modifier.testTag(STATUS_WELL_TEST_TAG).spare(weight = 1f),

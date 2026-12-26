@@ -218,6 +218,7 @@ fun DashboardScreen(
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // On short screens Live scrolls below the instruments, so they keep their minimum
                 // height: growing them would push it out of sight.
+                val instrumentsWidth = maxWidth - (SCREEN_GUTTER + CHASSIS_PADDING) * 2
                 val instrumentsHeight = with(density) {
                     if (pinLive) (constraints.maxHeight - topPaddingPx - bottomPaddingPx).coerceAtLeast(0).toDp() else 0.dp
                 }
@@ -262,7 +263,10 @@ fun DashboardScreen(
                             onToggleEngine = onToggleEngine,
                             gauges = gauges,
                             // Decided by the screen alone, so no state change can move the panel.
-                            showDials = fontScale <= DIALS_MAX_FONT_SCALE && instrumentsHeight >= DIALS_MIN_HEIGHT,
+                            gaugeLayout = gaugeLayout(
+                                width = instrumentsWidth,
+                                roomForDials = fontScale <= DIALS_MAX_FONT_SCALE && instrumentsHeight >= DIALS_MIN_HEIGHT,
+                            ),
                             saveFormat = saveFormat,
                             onOpenTelemetry = onOpenTelemetry,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
@@ -406,10 +410,13 @@ private suspend fun ScrollState.scrollOutcomeIntoView(
 
 private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
+/** Padding between the panel's edge and its instruments, see EngineChassisCard. */
+private val CHASSIS_PADDING = 16.dp
+
 /** Room the header and instruments need, in every state, before the gauges can have dials. */
 private val DIALS_MIN_HEIGHT = 370.dp
 
-/** Beyond this the labels no longer fit beside a dial on a 360 dp phone. */
+/** Larger text needs more height than [DIALS_MIN_HEIGHT] allows for. */
 private const val DIALS_MAX_FONT_SCALE = 1.05f
 
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
@@ -542,7 +549,7 @@ private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
     gauges: DeviceGauges,
-    showDials: Boolean,
+    gaugeLayout: GaugeLayout,
     saveFormat: SaveAudioFormat?,
     onOpenTelemetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -556,7 +563,7 @@ private fun EngineCard(
             onToggleEngine = onToggleEngine,
             rbfSlot = rbfSlot,
             gauges = gauges,
-            showDials = showDials,
+            gaugeLayout = gaugeLayout,
             saveFormat = saveFormat,
             onOpenTelemetry = onOpenTelemetry,
         )

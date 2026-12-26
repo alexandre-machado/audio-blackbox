@@ -385,6 +385,9 @@
     <string name="dashboard_gauge_storage">LIBRE</string>
     <string name="dashboard_gauge_temperature">TEMP</string>
     <string name="dashboard_gauges_cd">Memoria de la app %1$s, batería %2$s, espacio libre %3$s, temperatura de la batería %4$s</string>
+    <string name="dashboard_gauge_caution">atención</string>
+    <string name="dashboard_gauge_critical">crítico</string>
+    <string name="dashboard_gauge_unavailable">no disponible</string>
     <string name="dashboard_gauges_open">Ver detalles de energía y memoria</string>
     <string name="dashboard_state_recording_title">Grabando</string>
     <string name="dashboard_state_recording_sub">Armada y activa</string>
