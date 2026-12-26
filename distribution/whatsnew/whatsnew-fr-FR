@@ -1,6 +1,7 @@
 Nouvel écran principal.
-• Sauver est maintenant un grand bouton qui indique la durée à sauvegarder.
-• La durée de l’audio en mémoire s’affiche en grands chiffres.
-• L’interrupteur est vert pendant l’enregistrement et ambre en pause. À côté, un rappel : désactiver efface l’audio en mémoire.
-• Les avis de réussite ou d’échec s’affichent sans défilement.
-• Les petits textes sont plus grands et plus lisibles.
+• Un grand bouton Sauver indique la durée à sauvegarder et affiche la progression.
+• Tirez l’étiquette rouge pour commencer à enregistrer.
+• Petits cadrans : mémoire de l’app, batterie, espace libre et température. Touchez : détails batterie et mémoire.
+• Le format et la qualité s’affichent à côté de la durée en mémoire.
+• L’écran principal ne change plus de taille d’un onglet à l’autre.
+• Sur Android 10, l’enregistrement se met en pause quand un appel utilise le micro.

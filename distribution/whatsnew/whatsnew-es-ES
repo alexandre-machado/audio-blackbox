@@ -1,6 +1,7 @@
 Nueva pantalla principal.
-• Guardar ahora es un botón grande que indica cuánto audio se guardará.
-• El tiempo de audio en memoria se muestra en números grandes.
-• El interruptor está verde al grabar y ámbar en pausa. Al lado, el aviso de que apagar borra el audio de la memoria.
-• Los avisos de grabación guardada o con error aparecen sin desplazar la pantalla.
-• Los textos pequeños son más grandes y fáciles de leer.
+• Un botón grande de Guardar indica cuánto audio guardará, con el progreso dentro.
+• Tira de la etiqueta roja para empezar a grabar.
+• Pequeños indicadores de memoria de la app, batería, espacio libre y temperatura. Toca para ver batería y memoria.
+• El formato y la calidad aparecen junto al tiempo en memoria.
+• La pantalla principal ya no cambia de tamaño al cambiar de pestaña.
+• En Android 10, la grabación se pausa cuando una llamada usa el micrófono.

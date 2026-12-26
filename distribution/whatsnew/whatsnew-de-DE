@@ -1,6 +1,7 @@
 Neuer Hauptbildschirm.
-• Speichern ist jetzt eine große Taste und zeigt, wie viel Audio gespeichert wird.
-• Die Audiozeit im Speicher steht in großen Ziffern.
-• Der Schalter ist bei Aufnahme grün, bei Pause gelb. Daneben der Hinweis: Ausschalten löscht das Audio im Speicher.
-• Meldungen zu gespeicherten oder fehlgeschlagenen Aufnahmen erscheinen ohne Scrollen.
-• Kleine Texte sind größer und besser lesbar.
+• Die große Taste Speichern zeigt, wie viel Audio gespeichert wird, samt Fortschritt.
+• Zieh am roten Anhänger, um die Aufnahme zu starten.
+• Kleine Instrumente für App-Speicher, Akku, freien Platz und Temperatur. Antippen zeigt Details zu Akku und Speicher.
+• Format und Qualität stehen neben der Zeit im Speicher.
+• Der Hauptbildschirm ändert beim Tabwechsel nicht mehr seine Größe.
+• Unter Android 10 pausiert die Aufnahme, wenn ein Anruf das Mikrofon nutzt.
