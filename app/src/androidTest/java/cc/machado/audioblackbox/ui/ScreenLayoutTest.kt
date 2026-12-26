@@ -822,7 +822,8 @@ class ScreenLayoutTest {
             }
         }
 
-        val tagText = localizedString(ptLocale, R.string.dashboard_preset_high_fidelity_specs)
+        // The channels are left off beside the codec, where the full text would not fit.
+        val tagText = "AAC 128k 44.1 kHz"
         val tagNode = composeRule.onNodeWithText(tagText)
         tagNode.performScrollTo()
         tagNode.assertIsDisplayed()

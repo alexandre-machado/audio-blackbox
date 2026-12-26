@@ -380,7 +380,12 @@
     <string name="settings_format_next_recording_opus">Si applica alla prossima registrazione. Il Live attuale continua in Opus (.ogg).</string>
 
     <!-- Dashboard v3 (issue #543) -->
-    <string name="dashboard_chassis_label">Stato del sistema</string>
+    <string name="dashboard_gauge_heap">JVM</string>
+    <string name="dashboard_gauge_battery">BAT</string>
+    <string name="dashboard_gauge_storage">LIBERO</string>
+    <string name="dashboard_gauge_temperature">TEMP</string>
+    <string name="dashboard_gauges_cd">Memoria dell\'app %1$s, batteria %2$s, spazio libero %3$s, temperatura della batteria %4$s</string>
+    <string name="dashboard_gauges_open">Mostra i dettagli su energia e memoria</string>
     <string name="dashboard_state_recording_title">Registrazione</string>
     <string name="dashboard_state_recording_sub">Armato e attivo</string>
     <string name="dashboard_state_paused_title">In pausa</string>

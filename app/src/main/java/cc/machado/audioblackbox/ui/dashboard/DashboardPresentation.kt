@@ -2,12 +2,35 @@ package cc.machado.audioblackbox.ui.dashboard
 
 import androidx.annotation.StringRes
 import cc.machado.audioblackbox.R
+import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.export.OpusEncoding
+import cc.machado.audioblackbox.export.StreamingAacWriter
+import cc.machado.audioblackbox.settings.SaveAudioFormat
+import java.util.Locale
 
 /**
  * Pure, JVM-testable decisions behind the v3 dashboard (issue #543). Everything here is a function
  * of real production state; nothing is a placeholder, so the screen cannot show a state the engine
  * is not in (AGENTS.md §5, "Never fake a signal in the UI").
  */
+
+/** The codec and bit rate Save and Live write at [preset], such as "AAC 64k". */
+internal fun codecSpec(format: SaveAudioFormat, preset: QualityPreset): String {
+    val config = preset.config(bufferDurationMinutes = 1)
+    val bitsPerSecond = when (format) {
+        SaveAudioFormat.AAC -> StreamingAacWriter.BIT_RATE_PER_CHANNEL_BPS * config.channelCount
+        SaveAudioFormat.OPUS -> OpusEncoding.bitrate(config)
+    }
+    val name = when (format) {
+        SaveAudioFormat.AAC -> "AAC"
+        SaveAudioFormat.OPUS -> "Opus"
+    }
+    return "$name ${bitsPerSecond / 1000}k"
+}
+
+/** Sample rate alone, for the one preset whose full "44.1 kHz stereo" does not fit beside a codec. */
+internal fun sampleRateSpec(preset: QualityPreset): String =
+    String.format(Locale.ROOT, "%.1f kHz", preset.sampleRateHz / 1000f)
 
 /** Which annunciator colour the status lamp, title and engine switch share. */
 internal enum class StatusTone { RECORDING, PAUSED, OFF, ERROR }

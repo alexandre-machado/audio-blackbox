@@ -93,6 +93,8 @@ class CockpitStabilityTest {
                                             onStartForwardRecording = {},
                                             onStopForwardRecording = {},
                                             onDismissForwardNotice = {},
+                                            gauges = SAMPLE_GAUGES,
+                                            saveFormat = cc.machado.audioblackbox.settings.SaveAudioFormat.AAC,
                                         )
                                     } else {
                                         Box(Modifier.fillMaxSize())

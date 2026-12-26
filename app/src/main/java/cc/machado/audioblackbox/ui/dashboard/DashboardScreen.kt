@@ -59,6 +59,10 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cc.machado.audioblackbox.settings.SaveAudioFormat
+import cc.machado.audioblackbox.settings.SaveAudioFormatPreferences
+import cc.machado.audioblackbox.telemetry.DeviceGauges
+import kotlinx.coroutines.flow.catch
 import cc.machado.audioblackbox.ui.ScreenHeader
 import cc.machado.audioblackbox.R
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,13 +105,21 @@ import kotlinx.coroutines.flow.first
 fun DashboardRoute(
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
+    onOpenTelemetry: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val errorLogUiState by viewModel.errorLogUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val gauges by viewModel.gauges.collectAsStateWithLifecycle()
+    // An unreadable preference leaves the codec out rather than naming the wrong one.
+    val saveFormat by remember(context) { SaveAudioFormatPreferences(context).format.catch { } }
+        .collectAsStateWithLifecycle(initialValue = null)
     DashboardScreen(
         uiState = uiState,
+        gauges = gauges,
+        saveFormat = saveFormat,
+        onOpenTelemetry = onOpenTelemetry,
         proState = proState,
         onPurchase = onPurchase,
         onToggleEngine = viewModel::toggleEngine,
@@ -155,6 +167,10 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     proState: cc.machado.audioblackbox.ui.ProCardState = cc.machado.audioblackbox.ui.ProCardState(),
     onPurchase: () -> Unit = {},
+    gauges: DeviceGauges = DeviceGauges(),
+    /** What Save writes. Null until the preference is read; the codec is then left out. */
+    saveFormat: SaveAudioFormat? = null,
+    onOpenTelemetry: () -> Unit = {},
 ) {
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
@@ -244,6 +260,11 @@ fun DashboardScreen(
                         EngineCard(
                             uiState = uiState,
                             onToggleEngine = onToggleEngine,
+                            gauges = gauges,
+                            // Decided by the screen alone, so no state change can move the panel.
+                            showDials = fontScale <= DIALS_MAX_FONT_SCALE && instrumentsHeight >= DIALS_MIN_HEIGHT,
+                            saveFormat = saveFormat,
+                            onOpenTelemetry = onOpenTelemetry,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
                         )
                         if (pinLive) errorLogCard()
@@ -385,6 +406,12 @@ private suspend fun ScrollState.scrollOutcomeIntoView(
 
 private enum class DashboardPin { None, SaveOnly, SaveAndLive }
 
+/** Room the header and instruments need, in every state, before the gauges can have dials. */
+private val DIALS_MIN_HEIGHT = 400.dp
+
+/** Beyond this the labels no longer fit beside a dial on a 360 dp phone. */
+private const val DIALS_MAX_FONT_SCALE = 1.05f
+
 private val PIN_SAVE_MIN_HEIGHT = 440.dp
 private val PIN_BOTH_MIN_HEIGHT = 560.dp
 
@@ -514,6 +541,10 @@ private fun BoxScope.RbfTagOverlay(
 private fun EngineCard(
     uiState: DashboardUiState,
     onToggleEngine: () -> Unit,
+    gauges: DeviceGauges,
+    showDials: Boolean,
+    saveFormat: SaveAudioFormat?,
+    onOpenTelemetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -524,6 +555,10 @@ private fun EngineCard(
             uiState = uiState,
             onToggleEngine = onToggleEngine,
             rbfSlot = rbfSlot,
+            gauges = gauges,
+            showDials = showDials,
+            saveFormat = saveFormat,
+            onOpenTelemetry = onOpenTelemetry,
         )
 
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.
