@@ -12,6 +12,17 @@
   {% assign seo_url = page.url | absolute_url | default: site.url %}
   <link rel="icon" type="image/png" href="{{ '/assets/icon.png' | absolute_url }}">
   {% unless page.canonical == false %}<link rel="canonical" href="{{ seo_url | escape }}">{% endunless %}
+  {% if page.comparison %}
+  <link rel="alternate" hreflang="en" href="https://audioblackbox.machado.cc/comparison/">
+  <link rel="alternate" hreflang="pt-BR" href="https://audioblackbox.machado.cc/pt-br/comparison/">
+  <link rel="alternate" hreflang="x-default" href="https://audioblackbox.machado.cc/comparison/">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+    {"@type":"ListItem","position":1,"name":"{% if page.lang == 'pt-BR' %}Início{% else %}Home{% endif %}","item":"{% if page.lang == 'pt-BR' %}https://audioblackbox.machado.cc/pt-br/{% else %}https://audioblackbox.machado.cc/{% endif %}"},
+    {"@type":"ListItem","position":2,"name":{{ page.title | jsonify }},"item":{{ seo_url | jsonify }}}
+  ]}
+  </script>
+  {% endif %}
   <link rel="apple-touch-icon" href="{{ '/assets/icon.png' | absolute_url }}">
   {% if page.robots %}<meta name="robots" content="{{ page.robots | escape }}">{% else %}<meta name="robots" content="index,follow,max-image-preview:large">{% endif %}
   {% if page.image %}
@@ -46,6 +57,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url | escape }}">
+  {% if page.comparison %}<link rel="stylesheet" href="{{ '/assets/css/comparison.css' | relative_url | escape }}">{% endif %}
   {% if jekyll.environment == 'production' %}
     {% if site.gtm_id %}
     <!-- Google Tag Manager (current install snippet from the GTM "Install Google Tag Manager" dialog) -->
@@ -70,14 +82,18 @@
   {% endif %}
 </head>
 <body>
-  <div class="container markdown-body">
+  <div class="container markdown-body{% if page.comparison %} comparison-body{% endif %}">
     {% if page.url != '/' and page.url != '/README.html' and page.url != '/index.html' %}
     <nav class="breadcrumb">
-      <a href="{{ '/' | relative_url }}">Home</a>
+      <a href="{{ '/' | relative_url }}">{% if page.lang == 'pt-BR' %}Início{% else %}Home{% endif %}</a>
     </nav>
     {% endif %}
     <main>
+      {% if page.comparison %}
+      {{ content | replace: '<table>', '<div class="comparison-table" role="region" tabindex="0" aria-label="Audio Blackbox / Reverb"><table>' | replace: '</table>', '</table></div>' }}
+      {% else %}
       {{ content }}
+      {% endif %}
     </main>
   </div>
 </body>

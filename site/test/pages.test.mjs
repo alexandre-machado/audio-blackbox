@@ -68,14 +68,44 @@ test('analytics loaders (GTM and Clarity) appear exactly once on all 60 pages', 
   }
 });
 
-test('sitemap lists the 60 localized pages, each with six alternates and x-default, plus the 7 pages that have no translation', () => {
+test('sitemap lists the 60 localized pages, two comparison pages, and 7 pages without translation', () => {
   // Oracle: a page left out of the sitemap, an alternate missing from one entry or a stale hreflang fails.
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
-  const expectedUrls = everyPage.map(p => p.url).concat(['design/', 'features/01-capture-and-memory-core.html', 'features/02-android-integration.html', 'features/03-export-engine.html', 'features/04-user-interface.html', 'release/privacy-policy', 'release/terms'].map(x => `${origin}/${x}`)).sort();
+  const expectedUrls = everyPage.map(p => p.url).concat(['comparison/', 'pt-br/comparison/', 'design/', 'features/01-capture-and-memory-core.html', 'features/02-android-integration.html', 'features/03-export-engine.html', 'features/04-user-interface.html', 'release/privacy-policy', 'release/terms'].map(x => `${origin}/${x}`)).sort();
   assert.deepEqual(entries.map(e => e.url), expectedUrls);
   for (const p of everyPage) {
     const entry = entries.find(e => e.url === p.url);
     assert.deepEqual(entry.alternates.map(a => [a.hreflang, a.href]), locales.map(([lang, prefix]) => [lang, `${origin}/${prefix}${p.slug}`]).concat([['x-default', `${origin}/${p.slug}`]]).sort((a, b) => a[0].localeCompare(b[0])), p.url);
+  }
+});
+
+test('comparison exists only in English and pt-BR with reciprocal metadata, sources and a FAQ link', () => {
+  // Oracle: a third-language placeholder, an unsourced Reverb row, or a missing route/alternate fails.
+  const alternates = [['en', `${origin}/comparison/`], ['pt-BR', `${origin}/pt-br/comparison/`], ['x-default', `${origin}/comparison/`]].sort((a, b) => a[0].localeCompare(b[0]));
+  const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
+  for (const [lang, prefix] of locales) {
+    const comparisonPath = `${prefix}comparison/`;
+    if (lang !== 'en' && lang !== 'pt-BR') {
+      assert.ok(!existsSync(join(dist, comparisonPath, 'index.html')), comparisonPath);
+      assert.doesNotMatch(read(`${prefix}faq/`), /href="[^"]*comparison\//, lang);
+      continue;
+    }
+    const html = read(comparisonPath);
+    const pageUrl = `${origin}/${comparisonPath}`;
+    const meta = metadata(html);
+    assert.equal(meta.canonical, pageUrl);
+    assert.deepEqual(meta.hreflang.map(a => [a.lang, a.href]), alternates);
+    assert.ok(meta.jsonLdTypes.includes('BreadcrumbList'));
+    assert.deepEqual(entries.find(e => e.url === pageUrl).alternates.map(a => [a.hreflang, a.href]), alternates);
+    assert.match(read(`${prefix}faq/`), new RegExp(`href="/${comparisonPath}"`));
+    assert.doesNotMatch(read(prefix), /href="[^"]*comparison\//);
+    const rows = [...html.matchAll(/<tr>[\s\S]*?<\/tr>/g)].slice(1);
+    assert.equal(rows.length, 5);
+    for (const row of rows) {
+      assert.match(row[0], /https:\/\/f-droid\.org\/en\/packages\/app\.smallthingz\.reverb\//);
+      assert.match(row[0], /0\.1\.3/);
+      assert.match(row[0], lang === 'en' ? /2026-12-29/ : /29\/12\/2026/);
+    }
   }
 });
 

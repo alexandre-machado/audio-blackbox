@@ -382,6 +382,7 @@ const bodies = {
         </div>
         `).join('')}
       </div>
+      ${(ctx.page.lang === 'en' || ctx.page.lang === 'pt-BR') ? `<p class="note"><a class="text-link" href="${url(ctx.page, 'comparison')}">${ctx.page.lang === 'en' ? 'Compare Audio Blackbox and Reverb' : 'Compare Audio Blackbox e Reverb'}</a></p>` : ''}
     </div>
   </section>
   ${cta(t)}`; },

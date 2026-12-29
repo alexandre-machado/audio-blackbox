@@ -6,6 +6,7 @@ function pageMeta(t, slug) {
   const brand = 'Audio Blackbox';
   const withBrand = title => title.includes(brand) ? title : `${title} | ${brand}`;
   if (slug === '') return {title: t.title, description: t.description, social: t.social_description, crumbs: []};
+  if (slug === 'comparison') return {title: t.comparison_title, description: t.comparison_description, social: t.comparison_description, crumbs: [{slug, name: t.comparison_title}]};
   const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
   if (useCase) return {title: withBrand(t[useCase.title]), description: t[useCase.desc], social: t[useCase.desc], crumbs: [{slug: 'use-cases', name: t.nav_usecases}, {slug, name: t.usecases[useCase.index].title}]};
   const p = PAGES.find(x => x.slug === slug);
@@ -14,6 +15,7 @@ function pageMeta(t, slug) {
 export function landingHead({t,page,languages}) {
 const slug = page.slug ?? '';
 const meta = pageMeta(t, slug);
+const alternateLanguages = slug === 'comparison' ? languages.filter(l => l.lang === 'en' || l.lang === 'pt-BR') : languages;
 const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
 const breadcrumb = meta.crumbs.length ? `<script type="application/ld+json">${json({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{name: t.home_label, slug: ''}, ...meta.crumbs].map((c, i) => ({'@type': 'ListItem', position: i + 1, name: stripHtml(c.name), item: absolute(pagePath(page, c.slug))}))})}</script>` : '';
 const isHome = slug === '', isFaq = slug === 'faq';
@@ -27,7 +29,7 @@ return `<meta charset="UTF-8">
   <meta name="description" content="${escape(meta.description)}">
   <link rel="icon" type="image/png" href="https://audioblackbox.machado.cc/assets/icon.png">
   <link rel="canonical" href="${absolute(page.url)}">
-  ${languages.map((language, index) => { const forloop = {last:index === languages.length - 1}; return `
+  ${alternateLanguages.map((language, index) => { const forloop = {last:index === alternateLanguages.length - 1}; return `
   <link rel="alternate" hreflang="${language.lang}" href="${absolute(pagePath(language, slug))}">
   `; }).join('')}
   <link rel="alternate" hreflang="x-default" href="${absolute(pagePath(languages[0], slug))}">
@@ -40,7 +42,7 @@ return `<meta charset="UTF-8">
   <meta property="og:url" content="${absolute(page.url)}">
   <meta property="og:site_name" content="Audio Blackbox">
   <meta property="og:locale" content="${page.og_locale}">
-  ${languages.map((language, index) => { const forloop = {last:index === languages.length - 1}; return `${(language.og_locale != page.og_locale) ? `
+  ${alternateLanguages.map((language, index) => { const forloop = {last:index === alternateLanguages.length - 1}; return `${(language.og_locale != page.og_locale) ? `
   <meta property="og:locale:alternate" content="${language.og_locale}">
   ` : ''}`; }).join('')}
   <meta property="og:title" content="${escape(meta.title)}">

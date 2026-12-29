@@ -34,7 +34,7 @@ export function header({t, page, languages}) {
 // The selector points to the same page in the other locale; pages without a locale variant (legal, docs, design,
 // 404) have no `slug` and fall back to each locale's home.
 function languageLinks(languages, page) {
-  return languages.map(l=>`<a href="${relative(page.slug === undefined ? l.path : pagePath(l, page.slug))}" lang="${l.lang}" hreflang="${l.lang}" data-lang="${l.lang}">${escape(l.name)}</a>`).join(' ');
+  return languages.map(l=>`<a href="${relative(page.slug === undefined || (page.slug === 'comparison' && l.lang !== 'en' && l.lang !== 'pt-BR') ? l.path : pagePath(l, page.slug))}" lang="${l.lang}" hreflang="${l.lang}" data-lang="${l.lang}">${escape(l.name)}</a>`).join(' ');
 }
 export function footer({t, page, languages}) {
   return `<footer class="site-footer" data-site-footer><div class="site-shell">
