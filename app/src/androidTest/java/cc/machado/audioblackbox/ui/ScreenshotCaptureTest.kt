@@ -67,9 +67,9 @@ class ScreenshotCaptureTest {
     fun capturesMemorySectionInEnglishAndPortuguese() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         var localeTag by mutableStateOf(LOCALE_EN)
-        val snapshot = MemoryMeasurementController.snapshot(composeRule.activity)
         composeRule.setContent {
             val localized = remember(localeTag) { localizedContext(localeTag) }
+            val snapshot = remember(localeTag) { MemoryMeasurementController.snapshot(localized) }
             CompositionLocalProvider(
                 LocalContext provides localized,
                 LocalConfiguration provides localized.resources.configuration,
