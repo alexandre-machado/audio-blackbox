@@ -1366,6 +1366,7 @@
           <p style="color:var(--text-muted); line-height:1.7;">{{ faq.a | escape }}</p>
         </div>
         {% endfor %}
+        <p style="color:var(--text-muted); line-height:1.7;"><a href="{{ page.url | append: 'comparison/' | relative_url }}">{{ t.comparison_link | escape }}</a></p>
       </div>
     </div>
   </section>

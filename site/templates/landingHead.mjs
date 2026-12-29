@@ -15,7 +15,7 @@ function pageMeta(t, slug) {
 export function landingHead({t,page,languages}) {
 const slug = page.slug ?? '';
 const meta = pageMeta(t, slug);
-const alternateLanguages = slug === 'comparison' ? languages.filter(l => l.lang === 'en' || l.lang === 'pt-BR') : languages;
+const alternateLanguages = languages;
 const useCase = USE_CASE_PAGES.find(x => x.slug === slug);
 const breadcrumb = meta.crumbs.length ? `<script type="application/ld+json">${json({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{name: t.home_label, slug: ''}, ...meta.crumbs].map((c, i) => ({'@type': 'ListItem', position: i + 1, name: stripHtml(c.name), item: absolute(pagePath(page, c.slug))}))})}</script>` : '';
 const isHome = slug === '', isFaq = slug === 'faq';
