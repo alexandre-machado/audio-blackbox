@@ -57,7 +57,7 @@ class MemoryMeasurementRunner(
         val lastExit: String,
     )
 
-    fun snapshot(): Snapshot {
+    fun snapshot(displayContext: Context = context): Snapshot {
         val system = memoryInfo()
         return Snapshot(
             heapMaxMiB = mib(runtime.maxMemory()),
@@ -67,11 +67,11 @@ class MemoryMeasurementRunner(
             totalRamMiB = mib(system.totalMem),
             availableRamMiB = mib(system.availMem),
             lowThresholdMiB = mib(system.threshold),
-            lastExit = previousExit(),
+            lastExit = previousExit(displayContext),
         )
     }
 
-    fun previousExit(): String = lastExit()
+    fun previousExit(displayContext: Context = context): String = lastExit(displayContext)
     fun lastSummary(): String = context.getSharedPreferences("memory_measurement", Context.MODE_PRIVATE)
         .getString("last_summary", "") ?: ""
     fun isRunning(): Boolean = worker?.isAlive == true
@@ -282,24 +282,24 @@ class MemoryMeasurementRunner(
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
         return if (level >= 0 && scale > 0) level * 100 / scale else 0
     }
-    private fun lastExit(): String = if (Build.VERSION.SDK_INT >= 30) {
+    private fun lastExit(displayContext: Context): String = if (Build.VERSION.SDK_INT >= 30) {
         activityManager.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()
             ?.let {
                 val reason = when (it.reason) {
-                    ApplicationExitInfo.REASON_LOW_MEMORY -> localized("low memory", "pouca memória")
-                    ApplicationExitInfo.REASON_CRASH -> localized("crash", "falha do app")
-                    ApplicationExitInfo.REASON_CRASH_NATIVE -> localized("native crash", "falha nativa")
-                    ApplicationExitInfo.REASON_ANR -> localized("app not responding", "app sem resposta")
-                    ApplicationExitInfo.REASON_USER_REQUESTED -> localized("user requested", "pedido do usuário")
-                    ApplicationExitInfo.REASON_USER_STOPPED -> localized("user stopped", "parado pelo usuário")
-                    else -> localized("other", "outro")
+                    ApplicationExitInfo.REASON_LOW_MEMORY -> localized("low memory", "pouca memória", displayContext)
+                    ApplicationExitInfo.REASON_CRASH -> localized("crash", "falha do app", displayContext)
+                    ApplicationExitInfo.REASON_CRASH_NATIVE -> localized("native crash", "falha nativa", displayContext)
+                    ApplicationExitInfo.REASON_ANR -> localized("app not responding", "app sem resposta", displayContext)
+                    ApplicationExitInfo.REASON_USER_REQUESTED -> localized("user requested", "pedido do usuário", displayContext)
+                    ApplicationExitInfo.REASON_USER_STOPPED -> localized("user stopped", "parado pelo usuário", displayContext)
+                    else -> localized("other", "outro", displayContext)
                 }
                 val whenText = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(it.timestamp))
-                "${localized("Reason", "Motivo")}: $reason (${it.reason}) · $whenText"
-            } ?: localized("unavailable", "indisponível")
-    } else localized("unavailable below Android 11", "indisponível antes do Android 11")
-    private fun localized(en: String, pt: String): String =
-        if (context.resources.configuration.locales[0].language == "pt") pt else en
+                "${localized("Reason", "Motivo", displayContext)}: $reason (${it.reason}) · $whenText"
+            } ?: localized("unavailable", "indisponível", displayContext)
+    } else localized("unavailable below Android 11", "indisponível antes do Android 11", displayContext)
+    private fun localized(en: String, pt: String, displayContext: Context = context): String =
+        if (displayContext.resources.configuration.locales[0].language == "pt") pt else en
     private fun logNew(lines: List<String>) {
         while (loggedLines < lines.size) {
             runCatching { MemoryMeasurementLog.append(context, lines[loggedLines]) }

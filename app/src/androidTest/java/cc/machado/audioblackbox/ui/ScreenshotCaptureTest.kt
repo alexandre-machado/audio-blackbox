@@ -66,6 +66,12 @@ class ScreenshotCaptureTest {
     @Test
     fun capturesMemorySectionInEnglishAndPortuguese() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
+        MemoryMeasurementController.snapshot(localizedContext(LOCALE_EN))
+        val portugueseExit = MemoryMeasurementController.snapshot(localizedContext("pt-BR")).lastExit
+        assertTrue(
+            "last-exit text must follow the display locale even after the runner was created in English: $portugueseExit",
+            portugueseExit.startsWith("Motivo:") || portugueseExit.startsWith("indisponível"),
+        )
         var localeTag by mutableStateOf(LOCALE_EN)
         composeRule.setContent {
             val localized = remember(localeTag) { localizedContext(localeTag) }

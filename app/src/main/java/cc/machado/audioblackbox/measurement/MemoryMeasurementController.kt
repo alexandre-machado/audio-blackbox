@@ -15,9 +15,11 @@ object MemoryMeasurementController {
     private var runner: MemoryMeasurementRunner? = null
 
     @Synchronized private fun getRunner(context: Context): MemoryMeasurementRunner =
-        runner ?: MemoryMeasurementRunner(context.applicationContext).also { runner = it }
+        runner ?: MemoryMeasurementRunner(
+            context.applicationContext.createConfigurationContext(context.resources.configuration),
+        ).also { runner = it }
 
-    fun snapshot(context: Context): MemoryMeasurementRunner.Snapshot = getRunner(context).snapshot()
+    fun snapshot(context: Context): MemoryMeasurementRunner.Snapshot = getRunner(context).snapshot(context)
 
     fun refresh(context: Context) {
         if (!BuildConfig.IS_TEST_VERSION) return
