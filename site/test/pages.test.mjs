@@ -145,7 +145,7 @@ test('seven-app comparison exists only in English and pt-BR with reciprocal meta
     assert.match(blocks[2], /WAV/);
     assert.match(blocks[2], lang === 'en' ? /2 or 6 hours/ : /2 ou 6 horas/);
     assert.match(rows[5][0], /AAC/);
-    assert.match(blocks[5], /10 days|10 dias/);
+    assert.match(blocks[5], /23 hours 59 minutes|23 horas e 59 minutos/);
     assert.match(blocks[5], /MP4/);
     assert.match(blocks[6], /2\.1\.21/);
     assert.match(blocks[6], /Android 8\.0/);
