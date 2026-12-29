@@ -15,13 +15,13 @@ These seven apps let you save recent audio after it happened. The details come f
 
 | App | Recent audio | History window | Saved files |
 | --- | --- | --- | --- |
-| Audio Blackbox | RAM until saved | Five-minute steps; device and quality limit | AAC (.aac) or Opus (.ogg) |
-| Reverb | On-device storage | Time or size limit | WAV; FLAC for compatible 16-bit PCM |
-| Echo | RAM | Memory setting; exact duration not reported | Opus (.ogg); other formats not reported |
-| Gecko | RAM | 1, 5 or 30 min; 2 or 6 h; custom or full buffer | WAV |
-| good-echo | Compressed audio in RAM | RAM setting; exact duration not reported | Opus (.opus) |
-| Alibi | Not reported | Last 30 min; configurable | Audio and video; file formats not reported |
-| Life Recorder | App-private storage on the phone | Up to 60 min; custom save length | Not reported |
+| [Audio Blackbox](#audio-blackbox) | RAM until saved | Five-minute steps; device and quality limit | AAC (.aac) or Opus (.ogg) |
+| [Reverb](#reverb) | On-device storage | Time or size limit | WAV; FLAC for compatible 16-bit PCM |
+| [Echo](#echo) | RAM | Memory setting; exact duration not reported | Opus (.ogg); other formats not reported |
+| [Gecko](#gecko) | RAM | 1, 5 or 30 min; 2 or 6 h; custom or full buffer | WAV |
+| [good-echo](#good-echo) | Compressed audio in RAM | RAM setting; exact duration not reported | Opus (.opus) |
+| [Alibi](#alibi) | Not reported | Last 30 min; configurable | Audio and video; file formats not reported |
+| [Life Recorder](#life-recorder) | App-private storage on the phone | Up to 60 min; custom save length | Not reported |
 
 ## App details
 
@@ -39,7 +39,7 @@ Each app uses the same field order. A window is a published save choice or buffe
 <div><dt>Price and purchases</dt><dd>Free to install and use; optional one-time Pro unlock for unlimited Live recording time.</dd></div>
 <div><dt>Minimum Android</dt><dd>Android 10.</dd></div>
 <div><dt>Install</dt><dd><a href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Google Play</a>.</dd></div>
-<div><dt>Version and date</dt><dd>Version not reported on Google Play; listing updated December 10, 2026.</dd></div>
+<div><dt>Version and date</dt><dd>2222; sent to Google Play on December 26, 2026.</dd></div>
 </dl>
 <p><a class="comparison-play" href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Get Audio Blackbox on Google Play</a></p>
 </section>
@@ -144,7 +144,7 @@ Each app uses the same field order. A window is a published save choice or buffe
 
 Official pages checked December 29, 2026. The version dates below are the sources' published dates.
 
-- **Audio Blackbox:** [Google Play listing](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox), updated December 10, 2026, for storage, window, formats, ads, license and purchases; [capture and memory specification](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) for volatile history; [Android build settings](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) for the minimum SDK. Play does not show a version number.
+- **Audio Blackbox 2222:** [production release run](https://github.com/alexandre-machado/audio-blackbox/actions/runs/51996817523), sent to Google Play on December 26, 2026, for the released version and date; [Google Play listing](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) for storage, window, formats, ads, license and purchases; [capture and memory specification](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) for volatile history; [Android build settings](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) for the minimum SDK.
 - **Reverb 0.1.3:** [F-Droid listing](https://f-droid.org/en/packages/app.smallthingz.reverb/), added December 4, 2026, for storage, retention, formats, ads, license and Android minimum; [source repository](https://github.com/SmallThingz/reverb) for the disk-backed buffer.
 - **Echo 2.1.0:** [F-Droid listing](https://f-droid.org/en/packages/eu.mrogalski.saidit/), added December 2, 2026, for Opus, license and Android minimum; [source repository](https://github.com/mafik/echo) for the in-memory buffer and free availability.
 - **Gecko 1.0.5:** [F-Droid listing](https://f-droid.org/en/packages/com.anant.gecko/), added November 20, 2026, for the memory buffer, save lengths, WAV, ads, license and Android minimum; [source repository](https://github.com/anantdark/Gecko) for install channels.

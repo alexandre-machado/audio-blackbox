@@ -15,13 +15,13 @@ Estes sete apps permitem salvar áudio recente depois que ele aconteceu. Os dado
 
 | App | Áudio recente | Janela de histórico | Arquivos salvos |
 | --- | --- | --- | --- |
-| Audio Blackbox | RAM até salvar | Passos de cinco minutos; limite do aparelho e da qualidade | AAC (.aac) ou Opus (.ogg) |
-| Reverb | Armazenamento do aparelho | Limite por tempo ou tamanho | WAV; FLAC para PCM de 16 bits compatível |
-| Echo | RAM | Ajuste de memória; duração exata não informada | Opus (.ogg); outros formatos não informados |
-| Gecko | RAM | 1, 5 ou 30 min; 2 ou 6 h; personalizado ou todo o buffer | WAV |
-| good-echo | Áudio comprimido na RAM | Ajuste de RAM; duração exata não informada | Opus (.opus) |
-| Alibi | Não informado | Últimos 30 min; configurável | Áudio e vídeo; formatos de arquivo não informados |
-| Life Recorder | Armazenamento privativo do app no aparelho | Até 60 min; duração personalizada ao salvar | Não informado |
+| [Audio Blackbox](#audio-blackbox) | RAM até salvar | Passos de cinco minutos; limite do aparelho e da qualidade | AAC (.aac) ou Opus (.ogg) |
+| [Reverb](#reverb) | Armazenamento do aparelho | Limite por tempo ou tamanho | WAV; FLAC para PCM de 16 bits compatível |
+| [Echo](#echo) | RAM | Ajuste de memória; duração exata não informada | Opus (.ogg); outros formatos não informados |
+| [Gecko](#gecko) | RAM | 1, 5 ou 30 min; 2 ou 6 h; personalizado ou todo o buffer | WAV |
+| [good-echo](#good-echo) | Áudio comprimido na RAM | Ajuste de RAM; duração exata não informada | Opus (.opus) |
+| [Alibi](#alibi) | Não informado | Últimos 30 min; configurável | Áudio e vídeo; formatos de arquivo não informados |
+| [Life Recorder](#life-recorder) | Armazenamento privativo do app no aparelho | Até 60 min; duração personalizada ao salvar | Não informado |
 
 ## Detalhes dos apps
 
@@ -39,7 +39,7 @@ Os campos aparecem na mesma ordem para todos. A janela é uma opção de salvame
 <div><dt>Preço e compras</dt><dd>Instalação e uso gratuitos; desbloqueio Pro opcional de pagamento único para tirar o limite de tempo do Ao vivo.</dd></div>
 <div><dt>Android mínimo</dt><dd>Android 10.</dd></div>
 <div><dt>Onde instalar</dt><dd><a href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Google Play</a>.</dd></div>
-<div><dt>Versão e data</dt><dd>Versão não informada no Google Play; ficha atualizada em 10/12/2026.</dd></div>
+<div><dt>Versão e data</dt><dd>2222; enviada ao Google Play em 26/12/2026.</dd></div>
 </dl>
 <p><a class="comparison-play" href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Instalar Audio Blackbox pelo Google Play</a></p>
 </section>
@@ -144,7 +144,7 @@ Os campos aparecem na mesma ordem para todos. A janela é uma opção de salvame
 
 Páginas oficiais consultadas em 29/12/2026. As datas de versão abaixo são as datas publicadas pelas fontes.
 
-- **Audio Blackbox:** [ficha no Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox), atualizada em 10/12/2026, para armazenamento, janela, formatos, anúncios, licença e compras; [especificação de captura e memória](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) para a volatilidade do histórico; [configuração Android](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) para o SDK mínimo. O Play não informa o número da versão.
+- **Audio Blackbox 2222:** [run de produção](https://github.com/alexandre-machado/audio-blackbox/actions/runs/51996817523), enviada ao Google Play em 26/12/2026, para versão e data da publicação; [ficha no Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) para armazenamento, janela, formatos, anúncios, licença e compras; [especificação de captura e memória](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) para a volatilidade do histórico; [configuração Android](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) para o SDK mínimo.
 - **Reverb 0.1.3:** [ficha no F-Droid](https://f-droid.org/en/packages/app.smallthingz.reverb/), adicionada em 04/12/2026, para armazenamento, retenção, formatos, anúncios, licença e Android mínimo; [repositório](https://github.com/SmallThingz/reverb) para o buffer no armazenamento.
 - **Echo 2.1.0:** [ficha no F-Droid](https://f-droid.org/en/packages/eu.mrogalski.saidit/), adicionada em 02/12/2026, para Opus, licença e Android mínimo; [repositório](https://github.com/mafik/echo) para o buffer em memória e a disponibilidade gratuita.
 - **Gecko 1.0.5:** [ficha no F-Droid](https://f-droid.org/en/packages/com.anant.gecko/), adicionada em 20/11/2026, para buffer em memória, durações, WAV, anúncios, licença e Android mínimo; [repositório](https://github.com/anantdark/Gecko) para os canais de instalação.

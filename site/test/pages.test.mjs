@@ -121,10 +121,13 @@ test('seven-app comparison exists only in English and pt-BR with reciprocal meta
     const table = html.match(/<table>[\s\S]*?<\/table>/)[0];
     const rows = [...table.matchAll(/<tr>[\s\S]*?<\/tr>/g)].slice(1);
     assert.equal(rows.length, 7);
-    assert.doesNotMatch(table, /<a\b/);
     const names = ['Audio Blackbox', 'Reverb', 'Echo', 'Gecko', 'good-echo', 'Alibi', 'Life Recorder'];
+    const ids = ['audio-blackbox', 'reverb', 'echo', 'gecko', 'good-echo', 'alibi', 'life-recorder'];
+    assert.equal((table.match(/<a\b/g) || []).length, names.length, `${lang}: only app names are linked`);
+    for (const [i, row] of rows.entries()) assert.match(row[0], new RegExp(`<td><a href="#${ids[i]}">${names[i]}</a></td>`), `${lang}: ${names[i]} links to its block`);
     const blocks = [...html.matchAll(/<section class="comparison-app" id="[^"]+">([\s\S]*?)<\/section>/g)].map(m => m[1]);
     assert.equal(blocks.length, names.length, `${lang}: one block per app`);
+    for (const id of ids) assert.ok(html.includes(`<section class="comparison-app" id="${id}">`), `${lang}: #${id} target`);
     const labels = lang === 'en' ? ['Recent audio', 'History window', 'Saved files', 'Ads', 'License', 'Price and purchases', 'Minimum Android', 'Install', 'Version and date'] : ['Áudio recente', 'Janela de histórico', 'Arquivos salvos', 'Anúncios', 'Licença', 'Preço e compras', 'Android mínimo', 'Onde instalar', 'Versão e data'];
     for (const [i, block] of blocks.entries()) {
       assert.match(block, new RegExp(`<h3>${names[i]}</h3>`));
@@ -134,6 +137,9 @@ test('seven-app comparison exists only in English and pt-BR with reciprocal meta
     const sources = html.match(lang === 'en' ? /<h2>Sources<\/h2>([\s\S]*?)<\/main>/ : /<h2>Fontes<\/h2>([\s\S]*?)<\/main>/)[1];
     for (const url of ['app.smallthingz.reverb', 'eu.mrogalski.saidit', 'com.anant.gecko', 'com.goodecho.app', 'app.myzel394.alibi', 'com.record.liferecorder', 'cc.machado.audioblackbox']) assert.ok(sources.includes(url), `${lang}: ${url} source`);
     assert.match(sources, lang === 'en' ? /December 29, 2026/ : /29\/12\/2026/);
+    assert.match(sources, /actions\/runs\/51996817523/);
+    assert.match(blocks[0], lang === 'en' ? /2222; sent to Google Play on December 26, 2026/ : /2222; enviada ao Google Play em 26\/12\/2026/);
+    assert.doesNotMatch(blocks[0], /December 10, 2026|10\/12\/2026|Version not reported|Versão não informada/);
     assert.match(html, /class="comparison-play" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/);
   }
 });

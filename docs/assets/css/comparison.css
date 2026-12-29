@@ -73,6 +73,7 @@
   .comparison-table tr { display: block; padding: 16px 18px; background: var(--color-cockpit-panel, #111827) !important; border-radius: var(--radius-sm, 8px); }
   .comparison-table table td { display: block; width: auto !important; padding: 0; border: 0; }
   .comparison-table td:first-child { margin-bottom: 12px; font-size: 1.12rem; font-weight: 700; color: var(--color-text-stencil, #f8fafc); }
+  .comparison-table td:first-child a { display: flex; align-items: center; min-height: 44px; width: 100%; }
   .comparison-table td:not(:first-child) { margin-top: 10px; }
   .comparison-table td:not(:first-child)::before { display: block; font-weight: 700; color: var(--color-text-muted, #94a3b8); }
   :lang(en) .comparison-table td:nth-child(2)::before { content: "Recent audio"; }
