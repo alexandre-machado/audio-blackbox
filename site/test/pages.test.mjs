@@ -79,8 +79,8 @@ test('sitemap lists the 60 localized pages, two comparison pages, and 7 pages wi
   }
 });
 
-test('comparison exists only in English and pt-BR with reciprocal metadata, sources and a FAQ link', () => {
-  // Oracle: a third-language placeholder, an unsourced Reverb row, or a missing route/alternate fails.
+test('comparison exists only in English and pt-BR with reciprocal metadata, consolidated sources, a Play link and a FAQ link', () => {
+  // Oracle: a third-language placeholder, a missing source or action, or a broken route/alternate fails.
   const alternates = [['en', `${origin}/comparison/`], ['pt-BR', `${origin}/pt-br/comparison/`], ['x-default', `${origin}/comparison/`]].sort((a, b) => a[0].localeCompare(b[0]));
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
   for (const [lang, prefix] of locales) {
@@ -99,13 +99,16 @@ test('comparison exists only in English and pt-BR with reciprocal metadata, sour
     assert.deepEqual(entries.find(e => e.url === pageUrl).alternates.map(a => [a.hreflang, a.href]), alternates);
     assert.match(read(`${prefix}faq/`), new RegExp(`href="/${comparisonPath}"`));
     assert.doesNotMatch(read(prefix), /href="[^"]*comparison\//);
-    const rows = [...html.matchAll(/<tr>[\s\S]*?<\/tr>/g)].slice(1);
+    const table = html.match(/<table>[\s\S]*?<\/table>/)[0];
+    const rows = [...table.matchAll(/<tr>[\s\S]*?<\/tr>/g)].slice(1);
     assert.equal(rows.length, 5);
-    for (const row of rows) {
-      assert.match(row[0], /https:\/\/f-droid\.org\/en\/packages\/app\.smallthingz\.reverb\//);
-      assert.match(row[0], /0\.1\.3/);
-      assert.match(row[0], lang === 'en' ? /2026-12-29/ : /29\/12\/2026/);
-    }
+    assert.doesNotMatch(table, /<a\b/);
+    const sources = html.match(lang === 'en' ? /<h2>Sources<\/h2>([\s\S]*?)<h2>/ : /<h2>Fontes<\/h2>([\s\S]*?)<h2>/)[1];
+    assert.match(sources, /https:\/\/f-droid\.org\/en\/packages\/app\.smallthingz\.reverb\//);
+    assert.match(sources, /https:\/\/github\.com\/SmallThingz\/reverb/);
+    assert.match(sources, /0\.1\.3/);
+    assert.match(sources, lang === 'en' ? /December 29, 2026/ : /29\/12\/2026/);
+    assert.match(html, /class="comparison-play" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/);
   }
 });
 

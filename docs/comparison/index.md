@@ -9,20 +9,27 @@ description: A sourced comparison of two retroactive audio recorders for Android
 
 # Audio Blackbox and Reverb
 
-Both Android apps keep recent audio so you can save something after it happened. They make different choices about where that history lives. This comparison uses Reverb version 0.1.3 on [F-Droid](https://f-droid.org/en/packages/app.smallthingz.reverb/), consulted December 29, 2026, and the current [Audio Blackbox documentation](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md). Features can change after that date.
+Both Android apps keep recent audio so you can save something after it happened. They make different choices about where that history lives. This comparison uses each project's published documentation; features can change.
 
-| Question | Audio Blackbox | Reverb 0.1.3 |
+| Question | Audio Blackbox | Reverb |
 | --- | --- | --- |
-| Where is recent audio kept? | In a rolling RAM buffer, without writing the buffered history to storage until Save or Live starts. [Capture and memory core](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) | On disk. [F-Droid, v0.1.3, consulted 2026-12-29](https://f-droid.org/en/packages/app.smallthingz.reverb/) |
-| What happens after an app restart? | The unsaved RAM buffer is lost. [Capture and memory core](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) | Its disk-backed history restores across app restarts. [F-Droid, v0.1.3, consulted 2026-12-29](https://f-droid.org/en/packages/app.smallthingz.reverb/) |
-| How is retention set? | Starts at five minutes, grows in five-minute steps, and stops at the safe memory limit for the selected quality and device. It is not unlimited. [Audio Blackbox on Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) | Configurable limits by time or size. [F-Droid, v0.1.3, consulted 2026-12-29](https://f-droid.org/en/packages/app.smallthingz.reverb/) |
-| Which files can be saved? | AAC or Opus. [Audio Blackbox on Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) | WAV, or FLAC when the source is compatible 16-bit PCM. [F-Droid, v0.1.3, consulted 2026-12-29](https://f-droid.org/en/packages/app.smallthingz.reverb/) |
-| Ads and source code? | No ads; source published under GPL-3.0. [Audio Blackbox on Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) | No ads; source published under GPL-3.0. [F-Droid, v0.1.3, consulted 2026-12-29](https://f-droid.org/en/packages/app.smallthingz.reverb/) |
+| Where is recent audio kept? | In a rolling RAM buffer, off storage until Save or Live. | On-device storage. |
+| What happens after an app restart? | The unsaved RAM buffer is lost. | Stored history returns after restart. |
+| How is retention set? | Five-minute steps up to the safe memory limit for the device and quality. | Limits by time or size. |
+| Which files can be saved? | AAC or Opus. | WAV, or FLAC for compatible 16-bit PCM. |
+| Ads and source code? | No ads; GPL-3.0 source. | No ads; GPL-3.0 source. |
+
+## Sources
+
+- [Audio Blackbox capture and memory core](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) documents the RAM buffer and its volatility. The [Google Play listing](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) documents the safe retention limit, AAC and Opus, no ads and the GPL-3.0 source.
+- [Reverb on F-Droid](https://f-droid.org/en/packages/app.smallthingz.reverb/), version 0.1.3, consulted December 29, 2026, documents on-device storage, restart recovery, retention by time or size, WAV and compatible 16-bit PCM FLAC, no ads and GPL-3.0 source. Its [source repository](https://github.com/SmallThingz/reverb) also describes the disk-backed buffer.
 
 ## When to choose Audio Blackbox
 
-Choose it if you want recent audio held in volatile memory until you explicitly save or start Live, and AAC or Opus output suits your workflow. Its RAM window depends on the device and quality setting. Unsaved audio does not survive a restart. [See how its buffer works](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md).
+Choose it if you want recent audio held in volatile memory until you explicitly save or start Live, and AAC or Opus output suits your workflow. Its RAM window depends on the device and quality setting. Unsaved audio does not survive a restart.
+
+<p><a class="comparison-play" href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox" target="_blank" rel="noopener noreferrer">Get it on Google Play</a></p>
 
 ## When to choose Reverb
 
-Choose it if recovering recent history after an app restart matters more to you, or if you need to select a range on a waveform and export WAV or compatible 16-bit PCM as FLAC. Reverb also lets you preview a selection and trim a saved recording. [F-Droid, Reverb v0.1.3, consulted 2026-12-29](https://f-droid.org/en/packages/app.smallthingz.reverb/).
+Choose it if recovering recent history after an app restart matters more to you, or if you need to select a range on a waveform and export WAV or compatible 16-bit PCM as FLAC. Reverb also lets you preview a selection and trim a saved recording.
