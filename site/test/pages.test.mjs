@@ -29,6 +29,25 @@ test('all ten pages exist in all six locales (60 pages), each with the right htm
   }
 });
 
+test('expired Pro offer is absent from every sales page and LLM file, while the legal entitlement remains', () => {
+  // Oracle: restoring the promotion with or without its date in any locale, including FAQ JSON-LD or the home Offer, fails.
+  const expired = /Early[- ]bird Pro|Pro grátis para quem chega cedo|Pro gratis para quienes llegan pronto|Pro gratuit pour les premiers arrivés|Pro kostenlos für Frühentschlossene|Pro gratis per chi arriva prima|December 19|19 de (?:dezembro|diciembre)|19 décembre|19\. Dezember|19 dicembre/i;
+  for (const p of everyPage) assert.doesNotMatch(read(p.path), expired, p.path);
+  for (const name of ['llms.txt', 'llms-full.txt']) {
+    assert.doesNotMatch(readFileSync(join(dist, name), 'utf8'), expired, name);
+  }
+  const terms = readFileSync(join(dist, 'release/terms.html'), 'utf8');
+  assert.match(terms, /Installs before December 20, 2026/);
+  assert.match(terms, /Instalações anteriores a 20 de dezembro de 2026/);
+});
+
+test('each Pro page still links to the Google Play listing', () => {
+  // Oracle: removing the promotion must not strand Pro visitors without the install action.
+  for (const [lang, prefix] of locales) {
+    assert.match(read(`${prefix}pro/`), /<a href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/, lang);
+  }
+});
+
 test('every page: one h1, self canonical, og:url/title/description/image, hreflang for all six languages and x-default', () => {
   // Oracle: a second h1, a canonical pointing elsewhere or an og tag left out of one page fails.
   for (const p of everyPage) {
@@ -426,7 +445,7 @@ test('use-case pages are self-contained for search and answer engines: intent ti
 test('copy keys: every new key exists in all six locales with the same list lengths', () => {
   // Oracle: a key added in English only (a rendered "undefined" in another language) fails.
   const en = data('en');
-  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_short_caption', 'jour_short_label', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'pro_early_title', 'pro_early', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
+  const keys = ['site_pages', 'home_pages_tag', 'home_pages_title', 'page_how_desc', 'page_usecases_desc', 'page_features_desc', 'page_specs_desc', 'home_specs_title', 'home_specs_desc', 'page_pro_desc', 'page_faq_desc', 'page_download_desc', 'page_musicians_desc', 'page_journalists_desc', 'jour_title', 'jour_lead', 'jour_idea_title', 'jour_idea', 'jour_how_title', 'jour_steps', 'jour_source_title', 'jour_source', 'jour_good_title', 'jour_good', 'jour_privacy', 'jour_short_caption', 'jour_short_label', 'jour_faq', 'mus_faq', 'page_journalists_title', 'page_musicians_title', 'usecase_app_line', 'usecase_get', 'usecase_faq_title', 'usecase_more_title', 'usecase_all', 'breadcrumb_label', 'home_label', 'pro_title', 'pro_intro', 'pro_free_title', 'pro_free', 'pro_unlock_title', 'pro_unlock', 'pro_note', 'mus_title', 'mus_lead', 'mus_idea_title', 'mus_idea', 'mus_how_title', 'mus_steps', 'mus_good_title', 'mus_good', 'mus_calc_link', 'mus_privacy', 'mus_shorts_intro', 'mus_play_label', 'mus_short_captions'];
   for (const [lang] of locales) {
     const t = data(lang);
     for (const key of keys) {

@@ -5,7 +5,7 @@
 Key facts:
 
 - Package name: cc.machado.audioblackbox
-- Price: free to install and use. One optional in-app purchase, a one-time Pro unlock (`pro_unlock`), removes the 2-hour limit on live recording time (excluding the minutes before the tap). Everything else, including keeping the last minutes in memory and all quality presets, is free. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it. The app has no account and no ads, and sends no usage analytics itself.
+- Price: free to install and use. One optional in-app purchase, a one-time Pro unlock (`pro_unlock`), removes the 2-hour limit on live recording time (excluding the minutes before the tap). Everything else, including keeping the last minutes in memory and all quality presets, is free. The app has no account and no ads, and sends no usage analytics itself.
 - This website uses Google Analytics 4 and Microsoft Clarity to measure visits. That applies to the website only, not to the app.
 - License: GNU General Public License v3.0, source on GitHub.
 - Platform: Android 10 (API 29) and newer.
@@ -39,7 +39,7 @@ The app itself sends no audio or usage analytics. Google Play Billing (Play serv
 - [Use cases](https://audioblackbox.machado.cc/use-cases/): the moments the app is built for; [musicians and songwriters](https://audioblackbox.machado.cc/use-cases/musicians/) and [journalists and interviews](https://audioblackbox.machado.cc/use-cases/journalists/) have their own pages
 - [Features and privacy](https://audioblackbox.machado.cc/features/): saving the past, capture, interruptions, battery, player, and what stays on the device
 - [Specifications](https://audioblackbox.machado.cc/specs/): RAM calculator per quality preset
-- [Free and Pro](https://audioblackbox.machado.cc/pro/): what is free, what the one-time Pro unlock adds, early-bird Pro
+- [Free and Pro](https://audioblackbox.machado.cc/pro/): what is free, what the one-time Pro unlock adds
 - [FAQ](https://audioblackbox.machado.cc/faq/): questions and answers
 - [Download](https://audioblackbox.machado.cc/download/): install from Google Play
 - [Google Play listing](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox): install the app (free, with an optional one-time Pro unlock)
