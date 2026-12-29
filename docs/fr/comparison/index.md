@@ -29,7 +29,7 @@ Les champs suivent le même ordre pour chaque application. Une durée correspond
 
 <section class="comparison-app" id="audio-blackbox">
 <h3>Audio Blackbox</h3>
-<p>Pour les personnes qui veulent garder l'audio récent en mémoire volatile jusqu'à choisir de le sauvegarder, avec sortie AAC ou Opus et mode facultatif d'enregistrement continu.</p>
+<p>Pour les personnes qui veulent garder l'audio récent en mémoire volatile jusqu'à choisir de le sauvegarder, avec sortie AAC ou Opus et la possibilité de poursuivre l'enregistrement à partir de ce moment.</p>
 <dl>
 <div><dt>Audio récent</dt><dd>Tampon circulaire en RAM ; l'audio non sauvegardé est perdu si l'app redémarre. Sauvegarder et Direct écrivent dans le stockage du téléphone.</dd></div>
 <div><dt>Durée d'historique</dt><dd>Commence à cinq minutes et se règle par paliers de cinq minutes jusqu'à la limite de RAM sûre selon l'appareil et la qualité.</dd></div>
@@ -50,7 +50,7 @@ Les champs suivent le même ordre pour chaque application. Une durée correspond
 <dl>
 <div><dt>Audio récent</dt><dd>Tampon sur le stockage de l'appareil ; l'historique est restauré après un redémarrage de l'app.</dd></div>
 <div><dt>Durée d'historique</dt><dd>Conservation configurable selon le temps ou la taille ; aucun maximum fixe n'est indiqué.</dd></div>
-<div><dt>Fichiers sauvegardés</dt><dd>WAV ou FLAC pour PCM 16 bits compatible.</dd></div>
+<div><dt>Fichiers sauvegardés</dt><dd>WAV ; FLAC pour PCM 16 bits compatible.</dd></div>
 <div><dt>Publicités</dt><dd>Aucune publicité.</dd></div>
 <div><dt>Licence</dt><dd>GPL-3.0-only.</dd></div>
 <div><dt>Prix et achats</dt><dd>Téléchargement gratuit sur F-Droid ; achats non indiqués.</dd></div>
@@ -65,7 +65,7 @@ Les champs suivent le même ordre pour chaque application. Une durée correspond
 <p>Pour les personnes qui veulent un tampon en RAM gratuit et open source, avec des durées prédéfinies pour sauvegarder des fichiers Opus ou WAV.</p>
 <dl>
 <div><dt>Audio récent</dt><dd>Tampon circulaire en RAM.</dd></div>
-<div><dt>Durée d'historique</dt><dd>Sauvegarde les dernières 1, 5 ou 30 minutes, 2 ou 6 heures, ou tout l'audio en RAM ; la limite de RAM est réglable.</dd></div>
+<div><dt>Durée d'historique</dt><dd>Sauvegarde 1, 5 ou 30 minutes, 2 ou 6 heures d'audio récent, ou tout l'audio en RAM ; la limite de RAM est réglable.</dd></div>
 <div><dt>Fichiers sauvegardés</dt><dd>Opus (.ogg) ou WAV (.wav) non compressé.</dd></div>
 <div><dt>Publicités</dt><dd>Non indiqué.</dd></div>
 <div><dt>Licence</dt><dd>GPL-3.0-only.</dd></div>
@@ -81,7 +81,7 @@ Les champs suivent le même ordre pour chaque application. Une durée correspond
 <p>Pour les personnes qui veulent un tampon en RAM avec durées prédéfinies ou personnalisées et la possibilité de continuer l'enregistrement.</p>
 <dl>
 <div><dt>Audio récent</dt><dd>Tampon circulaire en RAM.</dd></div>
-<div><dt>Durée d'historique</dt><dd>Sauvegarde les dernières 1, 5 ou 30 minutes, 2 ou 6 heures, une durée personnalisée ou tout le tampon ; la limite de RAM et la fréquence d'échantillonnage sont réglables.</dd></div>
+<div><dt>Durée d'historique</dt><dd>Sauvegarde 1, 5 ou 30 minutes, 2 ou 6 heures d'audio récent, une durée personnalisée ou tout le tampon ; la limite de RAM et la fréquence d'échantillonnage sont réglables.</dd></div>
 <div><dt>Fichiers sauvegardés</dt><dd>WAV.</dd></div>
 <div><dt>Publicités</dt><dd>Aucune publicité.</dd></div>
 <div><dt>Licence</dt><dd>GPL-3.0-only.</dd></div>
@@ -129,7 +129,7 @@ Les champs suivent le même ordre pour chaque application. Une durée correspond
 <p>Pour les personnes qui veulent un tampon circulaire d'une heure sur Android ou iPhone, avec transcription facultative sur l'appareil via PRO.</p>
 <dl>
 <div><dt>Audio récent</dt><dd>Stockage privé de l'app sur le téléphone.</dd></div>
-<div><dt>Durée d'historique</dt><dd>Tampon circulaire de 60 minutes ; sauvegarde les dernières 5, 10 ou un nombre personnalisé de minutes jusqu'à une heure.</dd></div>
+<div><dt>Durée d'historique</dt><dd>Tampon circulaire de 60 minutes ; sauvegarde les 5 ou 10 dernières minutes, ou un nombre personnalisé de minutes jusqu'à une heure.</dd></div>
 <div><dt>Fichiers sauvegardés</dt><dd>Non indiqué.</dd></div>
 <div><dt>Publicités</dt><dd>Aucune mention “Contient des annonces” sur Google Play.</dd></div>
 <div><dt>Licence</dt><dd>Propriétaire ; usage personnel et non commercial selon les <a href="https://liferecorderapp.com/terms.html">conditions de l'auteur</a>.</dd></div>

@@ -89,7 +89,7 @@
   <div class="container markdown-body{% if page.comparison %} comparison-body{% endif %}">
     {% if page.url != '/' and page.url != '/README.html' and page.url != '/index.html' %}
     <nav class="breadcrumb">
-      <a href="{% if page.comparison %}{{ locale_home | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">{% if page.comparison %}{{ site.data.landing[landing_lang].home_label }}{% elsif page.lang == 'pt-BR' %}Início{% else %}Home{% endif %}</a>
+      <a href="{% if page.comparison %}{{ locale_home | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">{% if page.comparison %}{{ site.data.landing[landing_lang].home_label | escape }}{% elsif page.lang == 'pt-BR' %}Início{% else %}Home{% endif %}</a>
     </nav>
     {% endif %}
     {% if page.comparison %}

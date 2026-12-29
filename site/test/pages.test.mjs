@@ -107,7 +107,7 @@ test('seven-app comparison exists in all six languages with reciprocal metadata,
     es: ['Audio reciente', 'Ventana de historial', 'Archivos guardados', 'Anuncios', 'Licencia', 'Precio y compras', 'Android mínimo', 'Instalación', 'Versión y fecha'],
     fr: ['Audio récent', "Durée d'historique", 'Fichiers sauvegardés', 'Publicités', 'Licence', 'Prix et achats', 'Android minimum', 'Installation', 'Version et date'],
     de: ['Jüngstes Audio', 'Verlaufsdauer', 'Gespeicherte Dateien', 'Werbung', 'Lizenz', 'Preis und Käufe', 'Android-Mindestversion', 'Installation', 'Version und Datum'],
-    it: ['Audio recente', 'Durata della cronologia', 'File salvati', 'Annunci', 'Licenza', 'Prezzo e acquisti', 'Android minimo', 'Installazione', 'Versione e data']
+    it: ['Audio recente', 'Durata della cronologia', 'File salvati', 'Pubblicità', 'Licenza', 'Prezzo e acquisti', 'Android minimo', 'Installazione', 'Versione e data']
   };
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
   let sourceLinks, contentLinks, numericFacts;

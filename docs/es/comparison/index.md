@@ -29,7 +29,7 @@ Los campos siguen el mismo orden en todas las apps. La ventana es una opción pu
 
 <section class="comparison-app" id="audio-blackbox">
 <h3>Audio Blackbox</h3>
-<p>Para quienes quieren mantener el audio reciente en memoria volátil hasta decidir guardarlo, con salida AAC u Opus y un modo opcional de grabación continua.</p>
+<p>Para quienes quieren mantener el audio reciente en memoria volátil hasta decidir guardarlo, con salida AAC u Opus y la opción de seguir grabando a partir de ese momento.</p>
 <dl>
 <div><dt>Audio reciente</dt><dd>Búfer circular en RAM; el audio no guardado se pierde si la app se reinicia. Guardar y Directo escriben en el almacenamiento del teléfono.</dd></div>
 <div><dt>Ventana de historial</dt><dd>Empieza en cinco minutos y se ajusta en pasos de cinco minutos hasta el límite seguro de RAM según el dispositivo y la calidad.</dd></div>
@@ -50,7 +50,7 @@ Los campos siguen el mismo orden en todas las apps. La ventana es una opción pu
 <dl>
 <div><dt>Audio reciente</dt><dd>Búfer en el almacenamiento del dispositivo; el historial se restaura tras reiniciar la app.</dd></div>
 <div><dt>Ventana de historial</dt><dd>Retención configurable por tiempo o tamaño; no se indica un máximo fijo.</dd></div>
-<div><dt>Archivos guardados</dt><dd>WAV o FLAC para PCM compatible de 16 bits.</dd></div>
+<div><dt>Archivos guardados</dt><dd>WAV; FLAC para PCM compatible de 16 bits.</dd></div>
 <div><dt>Anuncios</dt><dd>Sin anuncios.</dd></div>
 <div><dt>Licencia</dt><dd>GPL-3.0-only.</dd></div>
 <div><dt>Precio y compras</dt><dd>Descarga gratuita en F-Droid; compras no indicadas.</dd></div>

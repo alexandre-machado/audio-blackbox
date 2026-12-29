@@ -29,14 +29,14 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 
 <section class="comparison-app" id="audio-blackbox">
 <h3>Audio Blackbox</h3>
-<p>Für Menschen, die kürzlich aufgenommenen Ton bis zum gezielten Speichern im flüchtigen Arbeitsspeicher halten möchten, mit AAC- oder Opus-Ausgabe und optionaler fortlaufender Aufnahme.</p>
+<p>Für Menschen, die kürzlich aufgenommenen Ton bis zum gezielten Speichern im flüchtigen Arbeitsspeicher halten möchten, mit AAC- oder Opus-Ausgabe und der Möglichkeit, ab diesem Moment weiter aufzunehmen.</p>
 <dl>
 <div><dt>Jüngstes Audio</dt><dd>Ringpuffer im RAM; nicht gespeicherter Ton geht bei einem Neustart der App verloren. Speichern und Live schreiben in den Gerätespeicher.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>Beginnt bei fünf Minuten und lässt sich in Fünf-Minuten-Schritten bis zur sicheren RAM-Grenze für Gerät und Qualität einstellen.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>AAC (.aac) oder Opus (.ogg), sofern ein Opus-Encoder verfügbar ist.</dd></div>
 <div><dt>Werbung</dt><dd>Keine Werbung.</dd></div>
 <div><dt>Lizenz</dt><dd>GPL-3.0.</dd></div>
-<div><dt>Preis und Käufe</dt><dd>Kostenlose Installation und Nutzung; Live ist auf 2 Stunden begrenzt, sofern nicht die optionale einmalige Pro-Freischaltung gekauft wird.</dd></div>
+<div><dt>Preis und Käufe</dt><dd>Kostenlose Installation und Nutzung; Live ist auf 2 Stunden begrenzt, sofern nicht das optionale Pro-Upgrade per Einmalkauf erworben wird.</dd></div>
 <div><dt>Android-Mindestversion</dt><dd>Android 10.</dd></div>
 <div><dt>Installation</dt><dd><a href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Google Play</a>.</dd></div>
 <div><dt>Version und Datum</dt><dd>2222; am 26.12.2026 an Google Play gesendet.</dd></div>
@@ -50,7 +50,7 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 <dl>
 <div><dt>Jüngstes Audio</dt><dd>Puffer im Gerätespeicher; der Verlauf wird nach App-Neustarts wiederhergestellt.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>Aufbewahrung nach Zeit oder Größe einstellbar; ein fester Höchstwert ist nicht angegeben.</dd></div>
-<div><dt>Gespeicherte Dateien</dt><dd>WAV oder FLAC für kompatibles 16-Bit-PCM.</dd></div>
+<div><dt>Gespeicherte Dateien</dt><dd>WAV; FLAC für kompatibles 16-Bit-PCM.</dd></div>
 <div><dt>Werbung</dt><dd>Keine Werbung.</dd></div>
 <div><dt>Lizenz</dt><dd>GPL-3.0-only.</dd></div>
 <div><dt>Preis und Käufe</dt><dd>Kostenloser Download bei F-Droid; Käufe nicht angegeben.</dd></div>
@@ -142,7 +142,7 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 
 ## Quellen
 
-Offizielle Seiten abgerufen am 29.12.2026. Die folgenden Versionsdaten stammen aus den veröffentlichten Quellen.
+Offizielle Seiten abgerufen am 29.12.2026. Die folgenden Datumsangaben zu den Versionen sind die von den Quellen veröffentlichten.
 
 - **Audio Blackbox 2222:** [Produktionslauf](https://github.com/alexandre-machado/audio-blackbox/actions/runs/51996817523), am 26.12.2026 an Google Play gesendet, für Version und Datum; [Google-Play-Eintrag](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) für RAM-Puffer, Dauer, Formate, Werbung, Lizenz, kostenloses Live-Limit und Käufe; [Android-Build-Einstellungen](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) für das Mindest-SDK.
 - **Reverb 0.1.3:** [F-Droid-Eintrag](https://f-droid.org/en/packages/app.smallthingz.reverb/), hinzugefügt am 04.12.2026, für Gerätespeicher, Aufbewahrung, Formate, Werbung, Lizenz und Android-Mindestversion; [Repository](https://github.com/SmallThingz/reverb) für den Puffer im Gerätespeicher; [GitHub-Release](https://github.com/SmallThingz/reverb/releases/tag/v0.1.3) für die APK.
