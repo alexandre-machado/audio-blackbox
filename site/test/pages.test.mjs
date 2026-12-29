@@ -79,8 +79,8 @@ test('sitemap lists the 60 localized pages, two comparison pages, and 7 pages wi
   }
 });
 
-test('comparison exists only in English and pt-BR with reciprocal metadata, consolidated sources, a Play link and a FAQ link', () => {
-  // Oracle: a third-language placeholder, a missing source or action, or a broken route/alternate fails.
+test('seven-app comparison exists only in English and pt-BR with reciprocal metadata, consistent fields, official sources and a Play link', () => {
+  // Oracle: a third-language placeholder, a dropped app/field/source/action, or a broken route/alternate fails.
   const alternates = [['en', `${origin}/comparison/`], ['pt-BR', `${origin}/pt-br/comparison/`], ['x-default', `${origin}/comparison/`]].sort((a, b) => a[0].localeCompare(b[0]));
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
   for (const [lang, prefix] of locales) {
@@ -101,12 +101,19 @@ test('comparison exists only in English and pt-BR with reciprocal metadata, cons
     assert.doesNotMatch(read(prefix), /href="[^"]*comparison\//);
     const table = html.match(/<table>[\s\S]*?<\/table>/)[0];
     const rows = [...table.matchAll(/<tr>[\s\S]*?<\/tr>/g)].slice(1);
-    assert.equal(rows.length, 5);
+    assert.equal(rows.length, 7);
     assert.doesNotMatch(table, /<a\b/);
-    const sources = html.match(lang === 'en' ? /<h2>Sources<\/h2>([\s\S]*?)<h2>/ : /<h2>Fontes<\/h2>([\s\S]*?)<h2>/)[1];
-    assert.match(sources, /https:\/\/f-droid\.org\/en\/packages\/app\.smallthingz\.reverb\//);
-    assert.match(sources, /https:\/\/github\.com\/SmallThingz\/reverb/);
-    assert.match(sources, /0\.1\.3/);
+    const names = ['Audio Blackbox', 'Reverb', 'Echo', 'Gecko', 'good-echo', 'Alibi', 'Life Recorder'];
+    const blocks = [...html.matchAll(/<section class="comparison-app" id="[^"]+">([\s\S]*?)<\/section>/g)].map(m => m[1]);
+    assert.equal(blocks.length, names.length, `${lang}: one block per app`);
+    const labels = lang === 'en' ? ['Recent audio', 'History window', 'Saved files', 'Ads', 'License', 'Price and purchases', 'Minimum Android', 'Install', 'Version and date'] : ['Áudio recente', 'Janela de histórico', 'Arquivos salvos', 'Anúncios', 'Licença', 'Preço e compras', 'Android mínimo', 'Onde instalar', 'Versão e data'];
+    for (const [i, block] of blocks.entries()) {
+      assert.match(block, new RegExp(`<h3>${names[i]}</h3>`));
+      const fields = [...block.matchAll(/<dt>(.*?)<\/dt>/g)].map(m => m[1]);
+      assert.deepEqual(fields, labels, `${lang}: ${names[i]} fields`);
+    }
+    const sources = html.match(lang === 'en' ? /<h2>Sources<\/h2>([\s\S]*?)<\/main>/ : /<h2>Fontes<\/h2>([\s\S]*?)<\/main>/)[1];
+    for (const url of ['app.smallthingz.reverb', 'eu.mrogalski.saidit', 'com.anant.gecko', 'com.goodecho.app', 'app.myzel394.alibi', 'com.record.liferecorder', 'cc.machado.audioblackbox']) assert.ok(sources.includes(url), `${lang}: ${url} source`);
     assert.match(sources, lang === 'en' ? /December 29, 2026/ : /29\/12\/2026/);
     assert.match(html, /class="comparison-play" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/);
   }

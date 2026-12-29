@@ -3,33 +3,151 @@ layout: default
 permalink: /pt-br/comparison/
 lang: pt-BR
 comparison: true
-title: Audio Blackbox e Reverb
-description: Comparação com fontes de dois gravadores retroativos para Android, incluindo armazenamento, recuperação após reinício e formatos de exportação.
+title: Gravadores retroativos no Android
+description: Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais.
 ---
 
-# Audio Blackbox e Reverb
+# Gravadores retroativos no Android
 
-Os dois apps Android guardam áudio recente para você salvar algo depois que aconteceu. A principal diferença é onde esse histórico fica. A comparação usa a documentação publicada de cada projeto; os recursos podem mudar.
+Estes sete apps permitem salvar áudio recente depois que ele aconteceu. Os dados vêm das fontes publicadas por cada projeto, consultadas em 29/12/2026. “Não informado” significa que essas fontes não estabeleceram a resposta. Esta página é publicada pelo autor do Audio Blackbox.
 
-| Pergunta | Audio Blackbox | Reverb |
-| --- | --- | --- |
-| Onde fica o áudio recente? | Em um buffer circular na RAM, fora do armazenamento até Salvar ou Ao vivo. | No armazenamento do aparelho. |
-| O que acontece após reiniciar o app? | O buffer não salvo na RAM se perde. | O histórico no armazenamento do aparelho volta após reiniciar. |
-| Como se ajusta a retenção? | De cinco em cinco minutos, até o limite seguro de memória para o aparelho e a qualidade. | Limites por tempo ou tamanho. |
-| Em quais formatos salva? | AAC ou Opus. | WAV ou FLAC para PCM de 16 bits compatível. |
-| Anúncios e código-fonte? | Sem anúncios; código sob GPL-3.0. | Sem anúncios; código sob GPL-3.0. |
+## Visão geral
+
+| App | Áudio recente | Janela de histórico | Arquivos salvos |
+| --- | --- | --- | --- |
+| Audio Blackbox | RAM até salvar | Passos de cinco minutos; limite do aparelho e da qualidade | AAC (.aac) ou Opus (.ogg) |
+| Reverb | Armazenamento do aparelho | Limite por tempo ou tamanho | WAV; FLAC para PCM de 16 bits compatível |
+| Echo | RAM | Ajuste de memória; duração exata não informada | Opus (.ogg); outros formatos não informados |
+| Gecko | RAM | 1, 5 ou 30 min; 2 ou 6 h; personalizado ou todo o buffer | WAV |
+| good-echo | Áudio comprimido na RAM | Ajuste de RAM; duração exata não informada | Opus (.opus) |
+| Alibi | Não informado | Últimos 30 min; configurável | Áudio e vídeo; formatos de arquivo não informados |
+| Life Recorder | Armazenamento privativo do app no aparelho | Até 60 min; duração personalizada ao salvar | Não informado |
+
+## Detalhes dos apps
+
+Os campos aparecem na mesma ordem para todos. A janela é uma opção de salvamento ou ajuste de buffer publicado, não uma garantia de que todo aparelho guardará aquele tempo de áudio.
+
+<section class="comparison-app" id="audio-blackbox">
+<h3>Audio Blackbox</h3>
+<p>Serve a quem quer manter o áudio recente na memória volátil até escolher salvá-lo, com saída AAC ou Opus e gravação adiante opcional.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Buffer circular na RAM; o áudio não salvo se perde se o app reiniciar. Salvar e Ao vivo gravam no armazenamento do aparelho.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Começa em cinco minutos e cresce de cinco em cinco, até o limite seguro de memória do aparelho e da qualidade.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>AAC (.aac) ou Opus (.ogg), quando há codificador Opus disponível.</dd></div>
+<div><dt>Anúncios</dt><dd>Sem anúncios.</dd></div>
+<div><dt>Licença</dt><dd>GPL-3.0.</dd></div>
+<div><dt>Preço e compras</dt><dd>Instalação e uso gratuitos; desbloqueio Pro opcional de pagamento único para tirar o limite de tempo do Ao vivo.</dd></div>
+<div><dt>Android mínimo</dt><dd>Android 10.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Google Play</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>Versão não informada no Google Play; ficha atualizada em 10/12/2026.</dd></div>
+</dl>
+<p><a class="comparison-play" href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox">Instalar Audio Blackbox pelo Google Play</a></p>
+</section>
+
+<section class="comparison-app" id="reverb">
+<h3>Reverb</h3>
+<p>Serve a quem quer um histórico no armazenamento do aparelho que volte após reiniciar o app, com seleção por forma de onda e exportação WAV ou FLAC compatível.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Buffer no armazenamento do aparelho; o histórico volta após reiniciar o app.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Retenção configurável por tempo ou tamanho; máximo fixo não informado.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>WAV, ou FLAC para PCM de 16 bits compatível.</dd></div>
+<div><dt>Anúncios</dt><dd>Sem anúncios.</dd></div>
+<div><dt>Licença</dt><dd>GPL-3.0-only.</dd></div>
+<div><dt>Preço e compras</dt><dd>Download gratuito no F-Droid; compras não informadas.</dd></div>
+<div><dt>Android mínimo</dt><dd>Android 9.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://f-droid.org/en/packages/app.smallthingz.reverb/">F-Droid</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>0.1.3; adicionada ao F-Droid em 04/12/2026.</dd></div>
+</dl>
+</section>
+
+<section class="comparison-app" id="echo">
+<h3>Echo</h3>
+<p>Serve a quem prefere um buffer em memória, gratuito e de código aberto, para escolher um ponto no passado recente e salvá-lo.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Buffer circular em memória.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Ajustável pela memória; duração exata não informada.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>Opus (.ogg) documentado para a versão 2.1.0; outros formatos não informados ali.</dd></div>
+<div><dt>Anúncios</dt><dd>Não informado.</dd></div>
+<div><dt>Licença</dt><dd>GPL-3.0-only.</dd></div>
+<div><dt>Preço e compras</dt><dd>Gratuito segundo o repositório; compras não informadas.</dd></div>
+<div><dt>Android mínimo</dt><dd>Android 11 para a versão 2.1.0.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://f-droid.org/en/packages/eu.mrogalski.saidit/">F-Droid</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>2.1.0; adicionada ao F-Droid em 02/12/2026.</dd></div>
+</dl>
+</section>
+
+<section class="comparison-app" id="gecko">
+<h3>Gecko</h3>
+<p>Serve a quem quer um buffer na RAM com durações prontas ou personalizadas e opção de continuar gravando adiante.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Buffer circular em memória.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Salva os últimos 1, 5 ou 30 minutos, 2 ou 6 horas, um período personalizado ou todo o buffer; orçamento de RAM e taxa de amostragem ajustáveis.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>WAV.</dd></div>
+<div><dt>Anúncios</dt><dd>Sem anúncios.</dd></div>
+<div><dt>Licença</dt><dd>GPL-3.0-only.</dd></div>
+<div><dt>Preço e compras</dt><dd>Download gratuito no F-Droid; compras não informadas.</dd></div>
+<div><dt>Android mínimo</dt><dd>Android 10.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://f-droid.org/en/packages/com.anant.gecko/">F-Droid</a> ou <a href="https://github.com/anantdark/Gecko/releases">GitHub Releases</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>1.0.5; adicionada ao F-Droid em 20/11/2026.</dd></div>
+</dl>
+</section>
+
+<section class="comparison-app" id="good-echo">
+<h3>good-echo</h3>
+<p>Serve a quem quer uma derivação gratuita do Echo que mantém áudio Opus comprimido em um buffer de RAM configurável.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Quadros Opus comprimidos na RAM.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Ajustável pelo orçamento de RAM; duração exata não informada.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>Opus em contêiner Ogg (.opus).</dd></div>
+<div><dt>Anúncios</dt><dd>Sem anúncios.</dd></div>
+<div><dt>Licença</dt><dd>GPL-3.0-or-later.</dd></div>
+<div><dt>Preço e compras</dt><dd>Gratuito; o projeto informa que removeu compras pelo Google Play.</dd></div>
+<div><dt>Android mínimo</dt><dd>Android 11.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://f-droid.org/en/packages/com.goodecho.app/">F-Droid</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>2.0.0; adicionada ao F-Droid em 10/07/2026.</dd></div>
+</dl>
+</section>
+
+<section class="comparison-app" id="alibi">
+<h3>Alibi</h3>
+<p>Serve a quem quer salvar áudio e vídeo recentes juntos, inclusive para usar o celular como câmera veicular.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Não informado.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Salva os últimos 30 minutos; o projeto diz que as opções são configuráveis, sem detalhar aqui o ajuste.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>Áudio e vídeo; formatos de arquivo não informados.</dd></div>
+<div><dt>Anúncios</dt><dd>Não informado.</dd></div>
+<div><dt>Licença</dt><dd>GPL-3.0-only.</dd></div>
+<div><dt>Preço e compras</dt><dd>Download gratuito no Google Play; compras não informadas.</dd></div>
+<div><dt>Android mínimo</dt><dd>Android 7.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://f-droid.org/en/packages/app.myzel394.alibi/">F-Droid</a> ou <a href="https://play.google.com/store/apps/details?id=app.myzel394.alibi">Google Play</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>0.5.3; adicionada ao F-Droid em 16/09/2024.</dd></div>
+</dl>
+</section>
+
+<section class="comparison-app" id="life-recorder">
+<h3>Life Recorder</h3>
+<p>Serve a quem quer um buffer circular de uma hora no Android ou iPhone, com transcrição local opcional pelo PRO.</p>
+<dl>
+<div><dt>Áudio recente</dt><dd>Armazenamento privativo do app no aparelho.</dd></div>
+<div><dt>Janela de histórico</dt><dd>Buffer circular de 60 minutos; salva os últimos 5, 10 ou uma quantidade personalizada de minutos até uma hora.</dd></div>
+<div><dt>Arquivos salvos</dt><dd>Não informado.</dd></div>
+<div><dt>Anúncios</dt><dd>Não informado.</dd></div>
+<div><dt>Licença</dt><dd>Não informado.</dd></div>
+<div><dt>Preço e compras</dt><dd>Ouvir, salvar, cortar e compartilhar gratuitamente; assinatura PRO de US$ 2,49/mês ou US$ 14,99/ano nos EUA, com preços variáveis por país.</dd></div>
+<div><dt>Android mínimo</dt><dd>Não informado.</dd></div>
+<div><dt>Onde instalar</dt><dd><a href="https://play.google.com/store/apps/details?id=com.record.liferecorder">Google Play</a>; também disponível para iPhone pelo <a href="https://liferecorderapp.com/">site do autor</a>.</dd></div>
+<div><dt>Versão e data</dt><dd>Versão não informada no Google Play; ficha atualizada em 22/12/2026.</dd></div>
+</dl>
+</section>
 
 ## Fontes
 
-- O [núcleo de captura e memória do Audio Blackbox](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) documenta o buffer em RAM e sua volatilidade. A [listagem no Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) documenta o limite seguro de retenção, AAC e Opus, ausência de anúncios e código sob GPL-3.0.
-- A [página do Reverb no F-Droid](https://f-droid.org/en/packages/app.smallthingz.reverb/), versão 0.1.3, consultada em 29/12/2026, documenta armazenamento no aparelho, recuperação após reinício, retenção por tempo ou tamanho, WAV e FLAC para PCM de 16 bits compatível, ausência de anúncios e código sob GPL-3.0. O [repositório do projeto](https://github.com/SmallThingz/reverb) também descreve o buffer em armazenamento.
+Páginas oficiais consultadas em 29/12/2026. As datas de versão abaixo são as datas publicadas pelas fontes.
 
-## Quando escolher o Audio Blackbox
-
-Escolha se você prefere manter o áudio recente em memória volátil até salvar ou iniciar Ao vivo, e AAC ou Opus atende ao seu uso. A janela na RAM depende do aparelho e da qualidade. O áudio não salvo não resiste a uma reinicialização.
-
-<p><a class="comparison-play" href="https://play.google.com/store/apps/details?id=cc.machado.audioblackbox" target="_blank" rel="noopener noreferrer">Instalar pelo Google Play</a></p>
-
-## Quando escolher o Reverb
-
-Escolha se recuperar o histórico recente após reiniciar o app é prioridade, ou se você precisa selecionar um trecho pela forma de onda e exportar WAV ou FLAC a partir de PCM de 16 bits compatível. O Reverb também permite ouvir a seleção e cortar uma gravação salva.
+- **Audio Blackbox:** [ficha no Google Play](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox), atualizada em 10/12/2026, para armazenamento, janela, formatos, anúncios, licença e compras; [especificação de captura e memória](https://github.com/alexandre-machado/audio-blackbox/blob/main/docs/features/01-capture-and-memory-core.md) para a volatilidade do histórico; [configuração Android](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) para o SDK mínimo. O Play não informa o número da versão.
+- **Reverb 0.1.3:** [ficha no F-Droid](https://f-droid.org/en/packages/app.smallthingz.reverb/), adicionada em 04/12/2026, para armazenamento, retenção, formatos, anúncios, licença e Android mínimo; [repositório](https://github.com/SmallThingz/reverb) para o buffer no armazenamento.
+- **Echo 2.1.0:** [ficha no F-Droid](https://f-droid.org/en/packages/eu.mrogalski.saidit/), adicionada em 02/12/2026, para Opus, licença e Android mínimo; [repositório](https://github.com/mafik/echo) para o buffer em memória e a disponibilidade gratuita.
+- **Gecko 1.0.5:** [ficha no F-Droid](https://f-droid.org/en/packages/com.anant.gecko/), adicionada em 20/11/2026, para buffer em memória, durações, WAV, anúncios, licença e Android mínimo; [repositório](https://github.com/anantdark/Gecko) para os canais de instalação.
+- **good-echo 2.0.0:** [ficha no F-Droid](https://f-droid.org/en/packages/com.goodecho.app/), adicionada em 10/07/2026, para licença e Android mínimo; [repositório](https://github.com/shkarlsson/good-echo) para histórico Opus comprimido na RAM, arquivos Opus, ajuste de memória, anúncios e compras.
+- **Alibi 0.5.3:** [ficha no F-Droid](https://f-droid.org/en/packages/app.myzel394.alibi/), adicionada em 16/09/2024, para janela de 30 minutos, licença e Android mínimo; [repositório](https://github.com/Myzel394/Alibi) para áudio e vídeo; [ficha no Google Play](https://play.google.com/store/apps/details?id=app.myzel394.alibi) para instalação.
+- **Life Recorder:** [site do autor](https://liferecorderapp.com/) para buffer privativo no aparelho, janela de 60 minutos, disponibilidade no iPhone e preço PRO; [ficha no Google Play](https://play.google.com/store/apps/details?id=com.record.liferecorder), atualizada em 22/12/2026, para instalação no Android. Nenhuma das páginas informa um número de versão.

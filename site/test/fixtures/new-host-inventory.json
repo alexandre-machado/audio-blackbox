@@ -2669,9 +2669,9 @@
           "href": "https://audioblackbox.machado.cc/comparison/"
         }
       ],
-      "title": "Audio Blackbox and Reverb",
+      "title": "Retroactive Android recorders",
       "robots": "index,follow,max-image-preview:large",
-      "description": "A sourced comparison of two retroactive audio recorders for Android, including storage, restart recovery and export formats.",
+      "description": "Compare seven retroactive Android recorders by storage, history window, saved formats, cost and installation, using official sources.",
       "jsonLdTypes": [
         "BreadcrumbList",
         "ListItem"
@@ -2690,7 +2690,7 @@
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "Audio Blackbox and Reverb",
+              "name": "Retroactive Android recorders",
               "item": "https://audioblackbox.machado.cc/comparison/"
             }
           ]
@@ -2703,7 +2703,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "A sourced comparison of two retroactive audio recorders for Android, including storage, restart recovery and export formats."
+          "content": "Compare seven retroactive Android recorders by storage, history window, saved formats, cost and installation, using official sources."
         },
         {
           "name": "twitter:image",
@@ -2711,11 +2711,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox and Reverb"
+          "content": "Retroactive Android recorders"
         },
         {
           "property": "og:description",
-          "content": "A sourced comparison of two retroactive audio recorders for Android, including storage, restart recovery and export formats."
+          "content": "Compare seven retroactive Android recorders by storage, history window, saved formats, cost and installation, using official sources."
         },
         {
           "property": "og:image:alt",
@@ -2747,7 +2747,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox and Reverb"
+          "content": "Retroactive Android recorders"
         },
         {
           "property": "og:type",
@@ -10597,9 +10597,9 @@
           "href": "https://audioblackbox.machado.cc/comparison/"
         }
       ],
-      "title": "Audio Blackbox e Reverb",
+      "title": "Gravadores retroativos no Android",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Comparação com fontes de dois gravadores retroativos para Android, incluindo armazenamento, recuperação após reinício e formatos de exportação.",
+      "description": "Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais.",
       "jsonLdTypes": [
         "BreadcrumbList",
         "ListItem"
@@ -10618,7 +10618,7 @@
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "Audio Blackbox e Reverb",
+              "name": "Gravadores retroativos no Android",
               "item": "https://audioblackbox.machado.cc/pt-br/comparison/"
             }
           ]
@@ -10631,7 +10631,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Comparação com fontes de dois gravadores retroativos para Android, incluindo armazenamento, recuperação após reinício e formatos de exportação."
+          "content": "Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais."
         },
         {
           "name": "twitter:image",
@@ -10639,11 +10639,11 @@
         },
         {
           "name": "twitter:title",
-          "content": "Audio Blackbox e Reverb"
+          "content": "Gravadores retroativos no Android"
         },
         {
           "property": "og:description",
-          "content": "Comparação com fontes de dois gravadores retroativos para Android, incluindo armazenamento, recuperação após reinício e formatos de exportação."
+          "content": "Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais."
         },
         {
           "property": "og:image:alt",
@@ -10675,7 +10675,7 @@
         },
         {
           "property": "og:title",
-          "content": "Audio Blackbox e Reverb"
+          "content": "Gravadores retroativos no Android"
         },
         {
           "property": "og:type",

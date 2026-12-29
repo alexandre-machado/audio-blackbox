@@ -90,7 +90,8 @@
     {% endif %}
     <main>
       {% if page.comparison %}
-      {{ content | replace: '<table>', '<div class="comparison-table" role="region" tabindex="0" aria-label="Audio Blackbox / Reverb"><table>' | replace: '</table>', '</table></div>' }}
+      {% capture comparison_table_open %}<div class="comparison-table" role="region" tabindex="0" aria-label="{% if page.lang == 'pt-BR' %}Tabela de comparação{% else %}Comparison table{% endif %}"><table>{% endcapture %}
+      {{ content | replace: '<table>', comparison_table_open | replace: '</table>', '</table></div>' }}
       {% else %}
       {{ content }}
       {% endif %}
