@@ -642,7 +642,7 @@ private fun MemoryMeasurementSection(
                 label = stringResource(R.string.memory_card_label),
                 modifier = Modifier.testTag("memory_measurement_header"),
             )
-            InstrumentWell(spacing = 10.dp) {
+            InstrumentWell(modifier = Modifier.testTag("memory_measurement_limits"), spacing = 10.dp) {
                 SpecRow(stringResource(R.string.memory_heap_max), value(snapshot?.heapMaxMiB), true)
                 SpecRow(stringResource(R.string.memory_class), value(snapshot?.memoryClassMiB), true)
                 SpecRow(stringResource(R.string.memory_large_class), value(snapshot?.largeMemoryClassMiB), true)

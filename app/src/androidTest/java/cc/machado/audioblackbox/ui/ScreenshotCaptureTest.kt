@@ -82,7 +82,7 @@ class ScreenshotCaptureTest {
         }
         for (tag in listOf(LOCALE_EN, "pt-BR")) {
             localeTag = tag
-            composeRule.onNodeWithTag("memory_measurement_header").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("memory_measurement_limits").performScrollTo().assertIsDisplayed()
             capture("07-memory-${tag}-limits")
             composeRule.onNodeWithTag("memory_measurement_actions").performScrollTo().assertIsDisplayed()
             capture("08-memory-${tag}-actions")

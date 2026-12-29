@@ -2,6 +2,8 @@ package cc.machado.audioblackbox.measurement
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import android.os.Bundle
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.service.RecorderService
 import org.junit.Assert.assertEquals
@@ -43,6 +45,8 @@ class MemoryMeasurementInstrumentedTest {
         assertEquals(config, RecorderService.captureConfig)
         assertEquals(state, RecorderService.captureState.value)
         assertTrue(MemoryMeasurementLog.file(context).readText().contains("ABMEM Run 1:"))
-        println("EMULATOR MEMORY MEASUREMENT (8 MiB cap, Opus excluded):\n$report")
+        InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+            putString("stream", "EMULATOR MEMORY MEASUREMENT (8 MiB cap, Opus excluded):\n$report")
+        })
     }
 }
