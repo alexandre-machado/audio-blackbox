@@ -43,6 +43,26 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/comparison/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/comparison/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/de/",
       "alternates": [
         {
@@ -1903,6 +1923,26 @@
       ]
     },
     {
+      "url": "https://audioblackbox.machado.cc/pt-br/comparison/",
+      "alternates": [
+        {
+          "rel": "alternate",
+          "hreflang": "en",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/comparison/"
+        },
+        {
+          "rel": "alternate",
+          "hreflang": "x-default",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        }
+      ]
+    },
+    {
       "url": "https://audioblackbox.machado.cc/pt-br/download/",
       "alternates": [
         {
@@ -2609,6 +2649,113 @@
         {
           "property": "og:url",
           "content": "https://audioblackbox.machado.cc/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/comparison/",
+      "canonical": "https://audioblackbox.machado.cc/comparison/",
+      "hreflang": [
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/comparison/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        }
+      ],
+      "title": "Retroactive Android recorders",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Compare seven retroactive Android recorders by storage, history window, saved formats, cost and installation, using official sources.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://audioblackbox.machado.cc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Retroactive Android recorders",
+              "item": "https://audioblackbox.machado.cc/comparison/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Compare seven retroactive Android recorders by storage, history window, saved formats, cost and installation, using official sources."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Retroactive Android recorders"
+        },
+        {
+          "property": "og:description",
+          "content": "Compare seven retroactive Android recorders by storage, history window, saved formats, cost and installation, using official sources."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: the flight recorder app icon beside the name Audio Blackbox and the line Save the recent past, on demand."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:locale",
+          "content": "en_US"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Retroactive Android recorders"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/comparison/"
         }
       ]
     },
@@ -10430,6 +10577,113 @@
         {
           "property": "og:url",
           "content": "https://audioblackbox.machado.cc/pt-br/"
+        }
+      ]
+    },
+    {
+      "url": "https://audioblackbox.machado.cc/pt-br/comparison/",
+      "canonical": "https://audioblackbox.machado.cc/pt-br/comparison/",
+      "hreflang": [
+        {
+          "lang": "en",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        },
+        {
+          "lang": "pt-BR",
+          "href": "https://audioblackbox.machado.cc/pt-br/comparison/"
+        },
+        {
+          "lang": "x-default",
+          "href": "https://audioblackbox.machado.cc/comparison/"
+        }
+      ],
+      "title": "Gravadores retroativos no Android",
+      "robots": "index,follow,max-image-preview:large",
+      "description": "Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais.",
+      "jsonLdTypes": [
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Início",
+              "item": "https://audioblackbox.machado.cc/pt-br/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Gravadores retroativos no Android",
+              "item": "https://audioblackbox.machado.cc/pt-br/comparison/"
+            }
+          ]
+        }
+      ],
+      "social": [
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-pt-br.png"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Gravadores retroativos no Android"
+        },
+        {
+          "property": "og:description",
+          "content": "Compare sete gravadores retroativos para Android por armazenamento, duração, formatos, custo e instalação, com fontes oficiais."
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Audio Blackbox: o ícone do app, um gravador de voo, ao lado do nome Audio Blackbox e da frase Salve o passado recente, quando quiser."
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image",
+          "content": "https://audioblackbox.machado.cc/assets/og-home-b-pt-br.png"
+        },
+        {
+          "property": "og:locale:alternate",
+          "content": "en_US"
+        },
+        {
+          "property": "og:locale",
+          "content": "pt_BR"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Audio Blackbox"
+        },
+        {
+          "property": "og:title",
+          "content": "Gravadores retroativos no Android"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:url",
+          "content": "https://audioblackbox.machado.cc/pt-br/comparison/"
         }
       ]
     },

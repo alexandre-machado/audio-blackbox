@@ -46,6 +46,18 @@ for(const l of languages) {
     await emit(`${pagePath(l,slug).slice(1)}index.html`,layout({context,detect:slug==='' && l.path==='/',fragments:slug==='',head:head+analytics(landing),body:`<main>${body}</main>`,scripts}));
   }
 }
+// The comparison is intentionally limited to the two reviewed languages. It is
+// kept outside SLUGS so the other four locales never acquire empty pages.
+const comparisonLanguages=languages.filter(l=>l.lang==='en'||l.lang==='pt-BR');
+for(const l of comparisonLanguages) {
+  const file=`${l.lang==='en'?'':'pt-br/'}comparison/index.md`;
+  const source=await read(file);
+  const meta=parse(source.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1]);
+  const context={t:{...translations[l.lang],comparison_title:meta.title,comparison_description:meta.description},page:{...l,url:pagePath(l,'comparison'),slug:'comparison'},languages};
+  const content=marked(stripFrontMatter(source)).replace('<table>','<div class="comparison-table" role="region" tabindex="0" aria-label="'+(l.lang==='en'?'Comparison table':'Tabela de comparação')+'"><table>').replace('</table>','</table></div>');
+  const head=homeHead(context)+`<link rel="stylesheet" href="${relative('/assets/css/style.css')}"><link rel="stylesheet" href="${relative('/assets/css/comparison.css')}">`;
+  await emit(`${pagePath(l,'comparison').slice(1)}index.html`,layout({context,head:head+analytics(landing),body:`<main class="container markdown-body comparison-body">${content}</main>`}));
+}
 for(const name of ['privacy-policy','terms']) {
   const source=await read(`release/${name}.html`);
   // Keep the approved bilingual body, language toggle and scripts verbatim.
@@ -60,6 +72,7 @@ async function markdownFiles(dir='') {
 for(const file of await markdownFiles()) {
   // Jekyll/GitHub Pages excludes README documents from public HTML routes.
   if(file.split('/').pop()==='README.md') continue;
+  if(file==='comparison/index.md'||file==='pt-br/comparison/index.md') continue;
   const markdown=await read(file);
   const path=`/${file.replace(/\.md$/,'.html')}`;
   const title=markdown.match(/^# (.+)$/m)?.[1] ?? '';

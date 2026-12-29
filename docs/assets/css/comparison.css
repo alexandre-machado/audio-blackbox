@@ -1,0 +1,89 @@
+.comparison-body {
+  padding-top: 48px;
+  padding-bottom: 96px;
+}
+
+.comparison-body > p,
+.comparison-body > h2 { max-width: 72ch; }
+.comparison-body > h2 { margin-top: 72px; }
+
+.comparison-table { margin: 28px 0 64px; }
+.markdown-body.comparison-body .comparison-table table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin: 0;
+}
+.comparison-table th:first-child,
+.comparison-table td:first-child { width: 20%; }
+.comparison-table th:nth-child(2),
+.comparison-table td:nth-child(2) { width: 27%; }
+.comparison-table th:nth-child(3),
+.comparison-table td:nth-child(3),
+.comparison-table th:nth-child(4),
+.comparison-table td:nth-child(4) { width: 26.5%; }
+.comparison-table th,
+.comparison-table td { vertical-align: top; }
+.comparison-table:focus-visible { outline: 2px solid var(--color-flight-orange-light); outline-offset: 4px; }
+
+.comparison-app {
+  margin: 28px 0;
+  padding: 28px;
+  background: var(--color-cockpit-panel, #111827);
+  border-radius: var(--radius-lg, 14px);
+}
+.comparison-app h3 { margin: 0 0 8px; }
+.comparison-app > p { max-width: 68ch; }
+.comparison-app dl { margin: 24px 0 0; }
+.comparison-app dl > div {
+  display: grid;
+  grid-template-columns: minmax(130px, 25%) minmax(0, 1fr);
+  gap: 8px 24px;
+  padding: 11px 14px;
+}
+.comparison-app dl > div:nth-child(even) { background: var(--color-cockpit-panel-raised, #1a2234); }
+.comparison-app dt { font-weight: 700; color: var(--color-text-muted, #94a3b8); }
+.comparison-app dd { margin: 0; color: var(--color-text-stencil, #f8fafc); overflow-wrap: anywhere; }
+.comparison-app > p:last-child { margin: 24px 0 0; }
+
+.comparison-body a.comparison-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-flight-orange, #ff5722);
+  color: var(--color-cockpit-bg, #0a0e17);
+  font: 700 1rem/1.25 var(--font-sans, Roboto, sans-serif);
+  text-align: center;
+  text-decoration: none;
+}
+.comparison-body a.comparison-play:hover { background: var(--color-flight-orange-light, #ff8a50); }
+.comparison-body a.comparison-play:focus-visible { outline: 2px solid var(--color-flight-orange-light, #ff8a50); outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .comparison-body { padding-top: 28px; padding-bottom: 64px; }
+  :lang(pt-BR) .comparison-body h1 { font-size: 1.75rem; }
+  .comparison-body > h2 { margin-top: 52px; }
+  .comparison-table { margin-bottom: 48px; }
+  .markdown-body.comparison-body .comparison-table table { display: block; width: 100%; min-width: 0; }
+  .comparison-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .comparison-table tbody { display: grid; gap: 12px; }
+  .comparison-table tr { display: block; padding: 16px 18px; background: var(--color-cockpit-panel, #111827) !important; border-radius: var(--radius-sm, 8px); }
+  .comparison-table table td { display: block; width: auto !important; padding: 0; border: 0; }
+  .comparison-table td:first-child { margin-bottom: 12px; font-size: 1.12rem; font-weight: 700; color: var(--color-text-stencil, #f8fafc); }
+  .comparison-table td:first-child a { display: flex; align-items: center; min-height: 44px; width: 100%; }
+  .comparison-table td:not(:first-child) { margin-top: 10px; }
+  .comparison-table td:not(:first-child)::before { display: block; font-weight: 700; color: var(--color-text-muted, #94a3b8); }
+  :lang(en) .comparison-table td:nth-child(2)::before { content: "Recent audio"; }
+  :lang(en) .comparison-table td:nth-child(3)::before { content: "History window"; }
+  :lang(en) .comparison-table td:nth-child(4)::before { content: "Saved files"; }
+  :lang(pt-BR) .comparison-table td:nth-child(2)::before { content: "Áudio recente"; }
+  :lang(pt-BR) .comparison-table td:nth-child(3)::before { content: "Janela de histórico"; }
+  :lang(pt-BR) .comparison-table td:nth-child(4)::before { content: "Arquivos salvos"; }
+  .comparison-app { padding: 20px 16px; }
+  .comparison-app dl > div { display: block; padding: 12px; }
+  .comparison-app dt { margin-bottom: 4px; }
+  .comparison-body a.comparison-play { display: flex; width: 100%; }
+}
