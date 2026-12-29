@@ -72,6 +72,9 @@ env:
   # Renaming ci.yml resets the counter: old 100 + run number reached ~#680 (777+).
   # 2000 + 1 = 2001 exceeds old values, including intervening merges. Never lower this.
   VERSION_CODE_OFFSET: 2000
+  # Main pushes -> internal, tags -> alpha, dispatch -> selected track. A production
+  # dispatch is the only final build; unset locally defaults to false in Gradle.
+  AB_TEST_VERSION: ${{ github.event_name != 'workflow_dispatch' || inputs.track != 'production' }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 # Owner decision 2026-11-24 (AB-2411-34): a newer push to the same PR branch cancels the older
@@ -199,6 +202,16 @@ jobs:
 
       - name: Lint
         run: ./gradlew lintDebug --no-daemon
+
+      # PR build above exercises the test version. Compile and test the default-off
+      # final variant too, so both sides of the shared marker are checked before merge.
+      - name: Verify final-version gate
+        env:
+          AB_TEST_VERSION: "false"
+        run: |
+          ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest minifyReleaseWithR8 --no-daemon
+          rg -q 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
+          rg -q 'MemoryMeasurementSection' app/build/outputs/mapping/release/usage.txt
 
       - name: Upload lint report
         if: always()
@@ -796,7 +809,13 @@ jobs:
           PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_KEYSTORE_PASSWORD }}
           PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
           PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.track }}" == "production" ]]; then
+            test "$AB_TEST_VERSION" = "false"
+          else
+            test "$AB_TEST_VERSION" = "true"
+          fi
+          ./gradlew bundleRelease --no-daemon
 
       - name: Upload to Google Play
         if: ${{ !inputs.sync_only }}

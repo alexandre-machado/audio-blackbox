@@ -121,6 +121,14 @@ android {
         versionCode = computeDynamicVersionCode()
         versionName = computeDynamicVersionName()
         buildConfigField("String", "BUILD_DATE", "\"${computeBuildDate()}\"")
+        // A single CI-controlled switch shared by the measurement and future test-only features.
+        // Unset means final version, including every local release build by default.
+        val testVersion = when (val flag = System.getenv("AB_TEST_VERSION")) {
+            null, "false" -> false
+            "true" -> true
+            else -> throw GradleException("AB_TEST_VERSION must be true or false, was $flag")
+        }
+        buildConfigField("boolean", "IS_TEST_VERSION", testVersion.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

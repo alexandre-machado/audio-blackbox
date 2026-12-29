@@ -1,0 +1,43 @@
+package cc.machado.audioblackbox.measurement
+
+import android.content.Context
+import cc.machado.audioblackbox.BuildConfig
+import cc.machado.audioblackbox.audio.CaptureState
+import cc.machado.audioblackbox.service.RecorderService
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Process-lifetime owner: a long run continues if Settings is briefly left. */
+object MemoryMeasurementController {
+    data class State(val running: Boolean = false, val progress: String = "", val summary: String = "")
+    private val mutableState = MutableStateFlow(State())
+    val state = mutableState.asStateFlow()
+    private var runner: MemoryMeasurementRunner? = null
+
+    @Synchronized private fun getRunner(context: Context): MemoryMeasurementRunner =
+        runner ?: MemoryMeasurementRunner(context.applicationContext).also { runner = it }
+
+    fun snapshot(context: Context): MemoryMeasurementRunner.Snapshot = getRunner(context).snapshot()
+
+    fun refresh(context: Context) {
+        if (!BuildConfig.IS_TEST_VERSION) return
+        val active = getRunner(context)
+        mutableState.value = mutableState.value.copy(
+            running = active.isRunning(), summary = active.lastSummary(),
+        )
+    }
+
+    @Synchronized fun start(context: Context, longRun: Boolean): Boolean {
+        if (!BuildConfig.IS_TEST_VERSION || mutableState.value.running ||
+            RecorderService.captureState.value !is CaptureState.Recording) return false
+        val active = getRunner(context)
+        mutableState.value = State(running = true, progress = "…", summary = mutableState.value.summary)
+        active.start(longRun,
+            progress = { message -> mutableState.value = mutableState.value.copy(progress = message) },
+            done = { _ -> mutableState.value = State(summary = active.lastSummary()) },
+        )
+        return true
+    }
+
+    fun cancel() { runner?.cancel() }
+}

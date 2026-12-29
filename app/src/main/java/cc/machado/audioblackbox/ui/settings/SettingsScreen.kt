@@ -64,6 +64,14 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.WarningRed
 import androidx.compose.foundation.clickable
 import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.audio.CaptureState
+import cc.machado.audioblackbox.measurement.MemoryMeasurementController
+import cc.machado.audioblackbox.measurement.MemoryMeasurementRunner
+import cc.machado.audioblackbox.service.RecorderService
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import cc.machado.audioblackbox.settings.SaveAudioFormatPreferences
@@ -95,6 +103,19 @@ fun SettingsRoute(
     val runningLiveFormat by viewModel.runningLiveFormat.collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
+    val measurementState by MemoryMeasurementController.state.collectAsStateWithLifecycle()
+    var measurementSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<MemoryMeasurementRunner.Snapshot?>(null) }
+    var requestedLongRun by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(BuildConfig.IS_TEST_VERSION) {
+        if (BuildConfig.IS_TEST_VERSION) {
+            MemoryMeasurementController.refresh(context)
+            while (true) {
+                measurementSnapshot = withContext(Dispatchers.IO) { MemoryMeasurementController.snapshot(context) }
+                delay(5_000)
+            }
+        }
+    }
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
     val formatPreferences = androidx.compose.runtime.remember(context) { SaveAudioFormatPreferences(context) }
     var formatError by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -159,8 +180,28 @@ fun SettingsRoute(
         isExportingDiagnosticLog = isExportingDiagnosticLog,
         // Issue #444: the Route owns the Intent; the Screen only reports the tap.
         onSupportClick = { launchSupportLink(context) },
+        showMeasurement = BuildConfig.IS_TEST_VERSION,
+        measurementSnapshot = measurementSnapshot,
+        measurementState = measurementState,
+        isRecordingForMeasurement = captureState is CaptureState.Recording,
+        onStartShortMeasurement = { requestedLongRun = false },
+        onStartLongMeasurement = { requestedLongRun = true },
+        onCancelMeasurement = MemoryMeasurementController::cancel,
         modifier = modifier,
     )
+    requestedLongRun?.let { longRun ->
+        AvionicsConfirmation(
+            onDismissRequest = { requestedLongRun = null },
+            title = stringResource(R.string.memory_confirm_title),
+            titleColor = CautionAmber,
+            message = stringResource(R.string.memory_warning),
+            confirmLabel = stringResource(R.string.memory_confirm_action),
+            onConfirm = {
+                MemoryMeasurementController.start(context, longRun)
+                requestedLongRun = null
+            },
+        )
+    }
 }
 
 @Composable
@@ -183,6 +224,13 @@ fun SettingsScreen(
     proState: cc.machado.audioblackbox.ui.ProCardState = cc.machado.audioblackbox.ui.ProCardState(),
     onPurchase: () -> Unit = {},
     onSupportClick: () -> Unit = {},
+    showMeasurement: Boolean = false,
+    measurementSnapshot: MemoryMeasurementRunner.Snapshot? = null,
+    measurementState: MemoryMeasurementController.State = MemoryMeasurementController.State(),
+    isRecordingForMeasurement: Boolean = false,
+    onStartShortMeasurement: () -> Unit = {},
+    onStartLongMeasurement: () -> Unit = {},
+    onCancelMeasurement: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -202,6 +250,14 @@ fun SettingsScreen(
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
+        if (showMeasurement) MemoryMeasurementSection(
+            snapshot = measurementSnapshot,
+            state = measurementState,
+            isRecording = isRecordingForMeasurement,
+            onStartShort = onStartShortMeasurement,
+            onStartLong = onStartLongMeasurement,
+            onCancel = onCancelMeasurement,
+        )
         DiagnosticsSection(
             onExportDiagnosticLog = onExportDiagnosticLog,
             isExporting = isExportingDiagnosticLog,
@@ -565,6 +621,71 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
                     color = TextMuted,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun MemoryMeasurementSection(
+    snapshot: MemoryMeasurementRunner.Snapshot?,
+    state: MemoryMeasurementController.State,
+    isRecording: Boolean,
+    onStartShort: () -> Unit,
+    onStartLong: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val pending = stringResource(R.string.memory_pending)
+    fun value(number: Number?): String = number?.let { "$it MiB" } ?: pending
+    AvionicsCard(modifier = Modifier.fillMaxWidth().testTag("memory_measurement_section")) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AvionicsCardHeaderBar(
+                label = stringResource(R.string.memory_card_label),
+                modifier = Modifier.testTag("memory_measurement_header"),
+            )
+            InstrumentWell(spacing = 10.dp) {
+                SpecRow(stringResource(R.string.memory_heap_max), value(snapshot?.heapMaxMiB), true)
+                SpecRow(stringResource(R.string.memory_class), value(snapshot?.memoryClassMiB), true)
+                SpecRow(stringResource(R.string.memory_large_class), value(snapshot?.largeMemoryClassMiB), true)
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(stringResource(R.string.memory_used), value(snapshot?.usedHeapMiB), true)
+                SpecRow(stringResource(R.string.memory_ram_total), value(snapshot?.totalRamMiB), true)
+                SpecRow(stringResource(R.string.memory_ram_free), value(snapshot?.availableRamMiB), true)
+                SpecRow(stringResource(R.string.memory_low_threshold), value(snapshot?.lowThresholdMiB), true)
+                HorizontalDivider(color = CockpitBorder)
+                SpecRow(stringResource(R.string.memory_last_exit), snapshot?.lastExit ?: pending)
+            }
+            Text(
+                text = stringResource(if (isRecording) R.string.memory_warning else R.string.memory_start_recording),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+            )
+            OutlinedButton(
+                onClick = onStartShort, enabled = isRecording && !state.running,
+                shape = RoundedCornerShape(RADIUS_SM),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.memory_short)) }
+            OutlinedButton(
+                onClick = onStartLong, enabled = isRecording && !state.running,
+                shape = RoundedCornerShape(RADIUS_SM),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("memory_measurement_actions"),
+            ) { Text(stringResource(R.string.memory_long)) }
+            if (state.running) {
+                Text(
+                    text = state.progress,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                OutlinedButton(
+                    onClick = onCancel, shape = RoundedCornerShape(RADIUS_SM),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.memory_cancel)) }
+            }
+            Text(stringResource(R.string.memory_last_result), style = MaterialTheme.typography.labelMedium)
+            Text(
+                text = state.summary.ifBlank { stringResource(R.string.memory_no_result) },
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+            )
         }
     }
 }

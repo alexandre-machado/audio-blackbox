@@ -322,6 +322,25 @@
 
     <!-- Full Diagnostic Log export (issue #388) -->
     <string name="settings_card_diagnostics_label">LOG DE DIAGNÓSTICO</string>
+    <string name="memory_card_label">MEDIÇÃO DE MEMÓRIA · VERSÃO DE TESTE</string>
+    <string name="memory_heap_max">Limite ativo de memória do app</string>
+    <string name="memory_class">Limite normal do app</string>
+    <string name="memory_large_class">Limite ampliado do app</string>
+    <string name="memory_used">Memória do app em uso agora</string>
+    <string name="memory_ram_total">RAM total do aparelho</string>
+    <string name="memory_ram_free">RAM disponível do aparelho</string>
+    <string name="memory_low_threshold">Limiar de pouca memória do sistema</string>
+    <string name="memory_last_exit">Último encerramento do app</string>
+    <string name="memory_pending">Lendo…</string>
+    <string name="memory_warning">O áudio não salvo pode se perder se o Android encerrar o app. Salve-o antes de começar. Nada é enviado automaticamente.</string>
+    <string name="memory_start_recording">Inicie a gravação no Painel e salve o áudio que quiser guardar antes da medição.</string>
+    <string name="memory_short">Executar medição curta</string>
+    <string name="memory_long">Executar medição longa (até 8 horas)</string>
+    <string name="memory_cancel">Cancelar medição</string>
+    <string name="memory_last_result">Último resultado</string>
+    <string name="memory_no_result">Nenhuma medição ainda. Os detalhes entram no log de diagnóstico.</string>
+    <string name="memory_confirm_title">Áudio não salvo</string>
+    <string name="memory_confirm_action">Salvei; iniciar</string>
     <string name="settings_diagnostics_explanation">Exporta o log de diagnóstico completo do aparelho (entradas de erro, auditoria e falha) em um único arquivo, para compartilhar com o suporte. Nada é enviado automaticamente; isso apenas abre o compartilhamento padrão do Android.</string>
     <string name="settings_diagnostics_export_action">Exportar log de diagnóstico</string>
     <string name="settings_diagnostics_export_empty_toast">O log de diagnóstico está vazio, nada para exportar</string>

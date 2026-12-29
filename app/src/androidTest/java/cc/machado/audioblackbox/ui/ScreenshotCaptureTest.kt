@@ -24,11 +24,16 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.R
+import cc.machado.audioblackbox.BuildConfig
+import cc.machado.audioblackbox.measurement.MemoryMeasurementController
+import cc.machado.audioblackbox.ui.settings.SettingsScreen
+import org.junit.Assume.assumeTrue
 import java.util.Locale
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -57,6 +62,32 @@ class ScreenshotCaptureTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun capturesMemorySectionInEnglishAndPortuguese() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        var localeTag by mutableStateOf(LOCALE_EN)
+        val snapshot = MemoryMeasurementController.snapshot(composeRule.activity)
+        composeRule.setContent {
+            val localized = remember(localeTag) { localizedContext(localeTag) }
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration,
+            ) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    SettingsScreen(settingsFixture(), {}, {}, {}, {}, showMeasurement = true,
+                        measurementSnapshot = snapshot)
+                }
+            }
+        }
+        for (tag in listOf(LOCALE_EN, "pt-BR")) {
+            localeTag = tag
+            composeRule.onNodeWithTag("memory_measurement_header").performScrollTo().assertIsDisplayed()
+            capture("07-memory-${tag}-limits")
+            composeRule.onNodeWithTag("memory_measurement_actions").performScrollTo().assertIsDisplayed()
+            capture("08-memory-${tag}-actions")
+        }
+    }
 
     /**
      * Mirrors `MainActivity`'s exact `enableEdgeToEdge` call (issue #225), not the no-arg default
