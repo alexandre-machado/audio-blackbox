@@ -13,26 +13,26 @@ Mit diesen sieben Apps lässt sich kürzlich aufgenommener Ton speichern, nachde
 
 ## Auf einen Blick
 
-| App | Letztes Audio | Verlaufsdauer | Gespeicherte Dateien |
+| App | Jüngstes Audio | Verlaufsdauer | Gespeicherte Dateien |
 | --- | --- | --- | --- |
 | [Audio Blackbox](#audio-blackbox) | RAM bis zum Speichern | Fünf-Minuten-Schritte; Grenze je nach Gerät und Qualität | AAC (.aac) oder Opus (.ogg) |
 | [Reverb](#reverb) | Gerätespeicher | Zeit- oder Größenlimit | WAV; FLAC für kompatibles 16-Bit-PCM |
-| [Echo](#echo) | RAM | 1, 5 oder 30 Min.; 2 oder 6 Std.; gesamter Speicher; Speicherlimit einstellbar | Opus (.ogg) oder WAV (.wav) |
+| [Echo](#echo) | RAM | 1, 5 oder 30 Min.; 2 oder 6 Std.; gesamter RAM-Puffer; RAM-Limit einstellbar | Opus (.ogg) oder WAV (.wav) |
 | [Gecko](#gecko) | RAM | 1, 5 oder 30 Min.; 2 oder 6 Std.; individuell oder gesamter Puffer | WAV |
 | [good-echo](#good-echo) | Komprimiertes Audio im RAM | RAM-Einstellung; genaue Dauer nicht angegeben | Opus (.opus) |
 | [Alibi](#alibi) | Gerätespeicher | Einstellbar von 1 Min. bis 23 Std. 59 Min. | AAC (.aac) ab Android 8 standardmäßig; Video MP4 ab Android 10, darunter 3GP |
-| [Life Recorder](#life-recorder) | Privater App-Speicher auf dem Telefon | Bis 60 Min.; individuelle Speicherlänge | Nicht angegeben |
+| [Life Recorder](#life-recorder) | Privater Dateispeicher der App auf dem Telefon | Bis 60 Min.; individuelle Dauer beim Speichern | Nicht angegeben |
 
 ## Details zu den Apps
 
-Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine veröffentlichte Speicheroption oder Puffereinstellung und keine Zusage, dass jedes Gerät so viel Audio vorhält.
+Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine veröffentlichte Option zum Speichern oder eine Puffereinstellung und keine Zusage, dass jedes Gerät so viel Audio vorhält.
 
 <section class="comparison-app" id="audio-blackbox">
 <h3>Audio Blackbox</h3>
-<p>Für Menschen, die kürzlich aufgenommenen Ton bis zum gezielten Speichern im flüchtigen Speicher halten möchten, mit AAC- oder Opus-Ausgabe und optionaler fortlaufender Aufnahme.</p>
+<p>Für Menschen, die kürzlich aufgenommenen Ton bis zum gezielten Speichern im flüchtigen Arbeitsspeicher halten möchten, mit AAC- oder Opus-Ausgabe und optionaler fortlaufender Aufnahme.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Ringpuffer im RAM; nicht gespeicherter Ton geht bei einem Neustart der App verloren. Speichern und Live schreiben in den Gerätespeicher.</dd></div>
-<div><dt>Verlaufsdauer</dt><dd>Beginnt bei fünf Minuten und lässt sich in Fünf-Minuten-Schritten bis zur sicheren Speichergrenze für Gerät und Qualität einstellen.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Ringpuffer im RAM; nicht gespeicherter Ton geht bei einem Neustart der App verloren. Speichern und Live schreiben in den Gerätespeicher.</dd></div>
+<div><dt>Verlaufsdauer</dt><dd>Beginnt bei fünf Minuten und lässt sich in Fünf-Minuten-Schritten bis zur sicheren RAM-Grenze für Gerät und Qualität einstellen.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>AAC (.aac) oder Opus (.ogg), sofern ein Opus-Encoder verfügbar ist.</dd></div>
 <div><dt>Werbung</dt><dd>Keine Werbung.</dd></div>
 <div><dt>Lizenz</dt><dd>GPL-3.0.</dd></div>
@@ -48,7 +48,7 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 <h3>Reverb</h3>
 <p>Für Menschen, die einen Verlauf im Gerätespeicher möchten, der nach einem App-Neustart wiederhergestellt wird, mit Auswahl anhand der Wellenform und Export als WAV oder kompatibles FLAC.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Puffer im Gerätespeicher; der Verlauf wird nach App-Neustarts wiederhergestellt.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Puffer im Gerätespeicher; der Verlauf wird nach App-Neustarts wiederhergestellt.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>Aufbewahrung nach Zeit oder Größe einstellbar; ein fester Höchstwert ist nicht angegeben.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>WAV oder FLAC für kompatibles 16-Bit-PCM.</dd></div>
 <div><dt>Werbung</dt><dd>Keine Werbung.</dd></div>
@@ -62,10 +62,10 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 
 <section class="comparison-app" id="echo">
 <h3>Echo</h3>
-<p>Für Menschen, die einen kostenlosen Open-Source-Puffer im Speicher mit festen Speicherlängen und Opus- oder WAV-Dateien möchten.</p>
+<p>Für Menschen, die einen kostenlosen Open-Source-Puffer im RAM mit festen Speicherdauern und Opus- oder WAV-Dateien möchten.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Ringpuffer im Speicher.</dd></div>
-<div><dt>Verlaufsdauer</dt><dd>Speichert die letzten 1, 5 oder 30 Minuten, 2 oder 6 Stunden oder das gesamte Audio im Speicher; das Speicherlimit ist einstellbar.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Ringpuffer im RAM.</dd></div>
+<div><dt>Verlaufsdauer</dt><dd>Speichert die letzten 1, 5 oder 30 Minuten, 2 oder 6 Stunden oder das gesamte Audio im RAM; das RAM-Limit ist einstellbar.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>Opus (.ogg) oder unkomprimiertes WAV (.wav).</dd></div>
 <div><dt>Werbung</dt><dd>Nicht angegeben.</dd></div>
 <div><dt>Lizenz</dt><dd>GPL-3.0-only.</dd></div>
@@ -78,9 +78,9 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 
 <section class="comparison-app" id="gecko">
 <h3>Gecko</h3>
-<p>Für Menschen, die einen RAM-Puffer mit festen oder individuellen Speicherlängen und der Möglichkeit zur anschließenden Aufnahme möchten.</p>
+<p>Für Menschen, die einen RAM-Puffer mit festen oder individuellen Speicherdauern und der Möglichkeit zur anschließenden Aufnahme möchten.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Ringpuffer im Speicher.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Ringpuffer im RAM.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>Speichert die letzten 1, 5 oder 30 Minuten, 2 oder 6 Stunden, einen individuellen Zeitraum oder den gesamten Puffer; RAM-Budget und Abtastrate sind einstellbar.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>WAV.</dd></div>
 <div><dt>Werbung</dt><dd>Keine Werbung.</dd></div>
@@ -96,7 +96,7 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 <h3>good-echo</h3>
 <p>Für Menschen, die einen kostenlosen Echo-Ableger mit komprimiertem Opus-Audio in einem einstellbaren RAM-Puffer möchten.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Komprimierte Opus-Frames im RAM.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Komprimierte Opus-Frames im RAM.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>Über das RAM-Budget einstellbar; genaue Dauer nicht angegeben.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>Opus in einem Ogg-Container (.opus).</dd></div>
 <div><dt>Werbung</dt><dd>Keine Werbung.</dd></div>
@@ -112,7 +112,7 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 <h3>Alibi</h3>
 <p>Für Menschen, die kürzlich aufgenommenen Ton oder Video mit optionalem Ton speichern möchten, auch als Dashcam.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Aufnahmeblöcke werden standardmäßig im privaten, verschlüsselten App-Speicher abgelegt; ein anderer Ordner ist wählbar.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Aufnahmeblöcke werden standardmäßig im privaten, verschlüsselten Dateispeicher der App abgelegt; ein anderer Ordner ist wählbar.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>Dauer von 1 Minute bis 23 Stunden und 59 Minuten einstellbar; die veröffentlichten 30 Minuten sind eine mögliche Einstellung.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>Ab Android 8 standardmäßig AAC-Audio (.aac); andere Audioformate sind wählbar. Video ist ab Android 10 MP4, darunter 3GP.</dd></div>
 <div><dt>Werbung</dt><dd>Bei Google Play erscheint keine Kennzeichnung „Enthält Werbung“.</dd></div>
@@ -128,7 +128,7 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 <h3>Life Recorder</h3>
 <p>Für Menschen, die einen einstündigen Ringpuffer auf Android oder iPhone mit optionaler Transkription auf dem Gerät über PRO möchten.</p>
 <dl>
-<div><dt>Letztes Audio</dt><dd>Privater App-Speicher auf dem Telefon.</dd></div>
+<div><dt>Jüngstes Audio</dt><dd>Privater Dateispeicher der App auf dem Telefon.</dd></div>
 <div><dt>Verlaufsdauer</dt><dd>60-Minuten-Ringpuffer; speichert die letzten 5, 10 oder eine individuelle Anzahl Minuten bis zu einer Stunde.</dd></div>
 <div><dt>Gespeicherte Dateien</dt><dd>Nicht angegeben.</dd></div>
 <div><dt>Werbung</dt><dd>Bei Google Play erscheint keine Kennzeichnung „Enthält Werbung“.</dd></div>
@@ -145,9 +145,9 @@ Die Angaben stehen bei allen Apps in derselben Reihenfolge. Die Dauer ist eine v
 Offizielle Seiten abgerufen am 29.12.2026. Die folgenden Versionsdaten stammen aus den veröffentlichten Quellen.
 
 - **Audio Blackbox 2222:** [Produktionslauf](https://github.com/alexandre-machado/audio-blackbox/actions/runs/51996817523), am 26.12.2026 an Google Play gesendet, für Version und Datum; [Google-Play-Eintrag](https://play.google.com/store/apps/details?id=cc.machado.audioblackbox) für RAM-Puffer, Dauer, Formate, Werbung, Lizenz, kostenloses Live-Limit und Käufe; [Android-Build-Einstellungen](https://github.com/alexandre-machado/audio-blackbox/blob/main/app/build.gradle.kts) für das Mindest-SDK.
-- **Reverb 0.1.3:** [F-Droid-Eintrag](https://f-droid.org/en/packages/app.smallthingz.reverb/), hinzugefügt am 04.12.2026, für Speicher, Aufbewahrung, Formate, Werbung, Lizenz und Android-Mindestversion; [Repository](https://github.com/SmallThingz/reverb) für den Speicherpuffer; [GitHub-Release](https://github.com/SmallThingz/reverb/releases/tag/v0.1.3) für die APK.
-- **Echo 2.1.0:** [F-Droid-Eintrag](https://f-droid.org/en/packages/eu.mrogalski.saidit/), hinzugefügt am 02.12.2026, für Lizenz und Android-Mindestversion; [Repository](https://github.com/mafik/echo) für Speicherpuffer und kostenlose Verfügbarkeit; [Audio-Voreinstellungen](https://github.com/mafik/echo/blob/df6e2ca28a32/SaidIt/src/main/java/eu/mrogalski/saidit/AudioPreset.java) und [Speicherfunktionen](https://github.com/mafik/echo/blob/df6e2ca28a32/SaidIt/src/main/java/eu/mrogalski/saidit/SaidItFragment.java) für Opus, WAV und feste Zeiträume.
-- **Gecko:** [F-Droid-Eintrag](https://f-droid.org/en/packages/com.anant.gecko/), 1.0.5 hinzugefügt am 20.11.2026, für Speicherpuffer, Zeiträume, WAV, Werbung, Lizenz und Android-Mindestversion; [GitHub-Release](https://github.com/anantdark/Gecko/releases/tag/v1.0.7-build7) für 1.0.7, veröffentlicht am 08.11.2026.
-- **good-echo 2.0.0:** [F-Droid-Eintrag](https://f-droid.org/en/packages/com.goodecho.app/), hinzugefügt am 10.07.2026, für Lizenz und Android-Mindestversion; [Repository](https://github.com/shkarlsson/good-echo) für komprimierten Opus-Verlauf im RAM, Opus-Dateien, einstellbaren Speicher, Werbung und Käufe.
-- **Alibi 0.5.3:** [F-Droid-Eintrag](https://f-droid.org/en/packages/app.myzel394.alibi/), hinzugefügt am 16.09.2024, für Lizenz und Android-Mindestversion; [Quelltexte](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/res/values/strings.xml) für privaten Speicher und einstellbare Dauer; [Dauerauswahl](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/java/app/myzel394/alibi/ui/components/SettingsScreen/Tiles/MaxDurationTile.kt) für auswählbare Grenzen; [Einstellungscode](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/java/app/myzel394/alibi/db/AppSettings.kt) für Formate; [Videorekorder](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/java/app/myzel394/alibi/services/VideoRecorderService.kt) für optionalen Ton; [README](https://github.com/Myzel394/Alibi/blob/v0.5.3/README.md) für Bezugsquellen; [Google-Play-Eintrag](https://play.google.com/store/apps/details?id=app.myzel394.alibi) für die Werbekennzeichnung.
-- **Life Recorder 2.1.21:** [Anbieterseite](https://liferecorderapp.com/) für den privaten Puffer auf dem Gerät, 60-Minuten-Dauer, iPhone-Verfügbarkeit und PRO-Preise; [Nutzungsbedingungen](https://liferecorderapp.com/terms.html) für die Lizenz; [Google-Play-Eintrag](https://play.google.com/store/apps/details?id=com.record.liferecorder), aktualisiert am 22.12.2026, für Version, Android-Mindestversion, Installation und Werbekennzeichnung.
+- **Reverb 0.1.3:** [F-Droid-Eintrag](https://f-droid.org/en/packages/app.smallthingz.reverb/), hinzugefügt am 04.12.2026, für Gerätespeicher, Aufbewahrung, Formate, Werbung, Lizenz und Android-Mindestversion; [Repository](https://github.com/SmallThingz/reverb) für den Puffer im Gerätespeicher; [GitHub-Release](https://github.com/SmallThingz/reverb/releases/tag/v0.1.3) für die APK.
+- **Echo 2.1.0:** [F-Droid-Eintrag](https://f-droid.org/en/packages/eu.mrogalski.saidit/), hinzugefügt am 02.12.2026, für Lizenz und Android-Mindestversion; [Repository](https://github.com/mafik/echo) für RAM-Puffer und kostenlose Verfügbarkeit; [Audio-Voreinstellungen](https://github.com/mafik/echo/blob/df6e2ca28a32/SaidIt/src/main/java/eu/mrogalski/saidit/AudioPreset.java) und [Speicherfunktionen](https://github.com/mafik/echo/blob/df6e2ca28a32/SaidIt/src/main/java/eu/mrogalski/saidit/SaidItFragment.java) für Opus, WAV und feste Zeiträume.
+- **Gecko:** [F-Droid-Eintrag](https://f-droid.org/en/packages/com.anant.gecko/), 1.0.5 hinzugefügt am 20.11.2026, für RAM-Puffer, Zeiträume, WAV, Werbung, Lizenz und Android-Mindestversion; [GitHub-Release](https://github.com/anantdark/Gecko/releases/tag/v1.0.7-build7) für 1.0.7, veröffentlicht am 08.11.2026.
+- **good-echo 2.0.0:** [F-Droid-Eintrag](https://f-droid.org/en/packages/com.goodecho.app/), hinzugefügt am 10.07.2026, für Lizenz und Android-Mindestversion; [Repository](https://github.com/shkarlsson/good-echo) für komprimierten Opus-Verlauf im RAM, Opus-Dateien, einstellbares RAM-Budget, Werbung und Käufe.
+- **Alibi 0.5.3:** [F-Droid-Eintrag](https://f-droid.org/en/packages/app.myzel394.alibi/), hinzugefügt am 16.09.2024, für Lizenz und Android-Mindestversion; [Quelltexte](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/res/values/strings.xml) für privaten Dateispeicher und einstellbare Dauer; [Dauerauswahl](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/java/app/myzel394/alibi/ui/components/SettingsScreen/Tiles/MaxDurationTile.kt) für auswählbare Grenzen; [Einstellungscode](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/java/app/myzel394/alibi/db/AppSettings.kt) für Formate; [Videorekorder](https://github.com/Myzel394/Alibi/blob/v0.5.3/app/src/main/java/app/myzel394/alibi/services/VideoRecorderService.kt) für optionalen Ton; [README](https://github.com/Myzel394/Alibi/blob/v0.5.3/README.md) für Bezugsquellen; [Google-Play-Eintrag](https://play.google.com/store/apps/details?id=app.myzel394.alibi) für die Werbekennzeichnung.
+- **Life Recorder 2.1.21:** [Anbieterseite](https://liferecorderapp.com/) für den privaten Dateispeicher auf dem Gerät, 60-Minuten-Dauer, iPhone-Verfügbarkeit und PRO-Preise; [Nutzungsbedingungen](https://liferecorderapp.com/terms.html) für die Lizenz; [Google-Play-Eintrag](https://play.google.com/store/apps/details?id=com.record.liferecorder), aktualisiert am 22.12.2026, für Version, Android-Mindestversion, Installation und Werbekennzeichnung.

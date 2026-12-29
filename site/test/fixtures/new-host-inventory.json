@@ -9492,7 +9492,7 @@
       ],
       "title": "Registratori retroattivi per Android",
       "robots": "index,follow,max-image-preview:large",
-      "description": "Confronta sette registratori retroattivi per Android per memoria, durata, formati, costi e installazione, con fonti ufficiali.",
+      "description": "Confronta sette registratori retroattivi per Android per archiviazione, durata, formati, costi e installazione, con fonti ufficiali.",
       "jsonLdTypes": [
         "BreadcrumbList",
         "ListItem"
@@ -9524,7 +9524,7 @@
         },
         {
           "name": "twitter:description",
-          "content": "Confronta sette registratori retroattivi per Android per memoria, durata, formati, costi e installazione, con fonti ufficiali."
+          "content": "Confronta sette registratori retroattivi per Android per archiviazione, durata, formati, costi e installazione, con fonti ufficiali."
         },
         {
           "name": "twitter:image",
@@ -9536,7 +9536,7 @@
         },
         {
           "property": "og:description",
-          "content": "Confronta sette registratori retroattivi per Android per memoria, durata, formati, costi e installazione, con fonti ufficiali."
+          "content": "Confronta sette registratori retroattivi per Android per archiviazione, durata, formati, costi e installazione, con fonti ufficiali."
         },
         {
           "property": "og:image:alt",

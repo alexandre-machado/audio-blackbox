@@ -92,7 +92,7 @@
   :lang(fr) .comparison-table td:nth-child(2)::before { content: "Audio récent"; }
   :lang(fr) .comparison-table td:nth-child(3)::before { content: "Durée d'historique"; }
   :lang(fr) .comparison-table td:nth-child(4)::before { content: "Fichiers sauvegardés"; }
-  :lang(de) .comparison-table td:nth-child(2)::before { content: "Letztes Audio"; }
+  :lang(de) .comparison-table td:nth-child(2)::before { content: "Jüngstes Audio"; }
   :lang(de) .comparison-table td:nth-child(3)::before { content: "Verlaufsdauer"; }
   :lang(de) .comparison-table td:nth-child(4)::before { content: "Gespeicherte Dateien"; }
   :lang(it) .comparison-table td:nth-child(2)::before { content: "Audio recente"; }
