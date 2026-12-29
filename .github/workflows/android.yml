@@ -210,8 +210,8 @@ jobs:
           AB_TEST_VERSION: "false"
         run: |
           ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest minifyReleaseWithR8 --no-daemon
-          rg -q 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
-          rg -q 'MemoryMeasurementSection' app/build/outputs/mapping/release/usage.txt
+          grep -q 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
+          grep -q 'MemoryMeasurementSection' app/build/outputs/mapping/release/usage.txt
 
       - name: Upload lint report
         if: always()
