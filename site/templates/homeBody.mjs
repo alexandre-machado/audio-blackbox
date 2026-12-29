@@ -359,9 +359,9 @@ const bodies = {
         </div>
       </div>
       <p class="note">${t.pro_note}</p>
-
     </div>
-  </section>`; },
+  </section>
+  ${cta(t)}`; },
 
   'faq': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_faq}], label: t.faq_tag, title: t.faq_title})}
 

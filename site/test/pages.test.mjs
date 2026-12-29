@@ -30,8 +30,8 @@ test('all ten pages exist in all six locales (60 pages), each with the right htm
 });
 
 test('expired Pro offer is absent from every sales page and LLM file, while the legal entitlement remains', () => {
-  // Oracle: restoring the dated promotion in any locale, including FAQ JSON-LD or the home Offer, fails.
-  const expired = /(?:December 19|19 de (?:dezembro|diciembre)|19 décembre|19\. Dezember|19 dicembre)[^<\n]*2026/i;
+  // Oracle: restoring the promotion with or without its date in any locale, including FAQ JSON-LD or the home Offer, fails.
+  const expired = /Early[- ]bird Pro|Pro grátis para quem chega cedo|Pro gratis para quienes llegan pronto|Pro gratuit pour les premiers arrivés|Pro kostenlos für Frühentschlossene|Pro gratis per chi arriva prima|December 19|19 de (?:dezembro|diciembre)|19 décembre|19\. Dezember|19 dicembre/i;
   for (const p of everyPage) assert.doesNotMatch(read(p.path), expired, p.path);
   for (const name of ['llms.txt', 'llms-full.txt']) {
     assert.doesNotMatch(readFileSync(join(dist, name), 'utf8'), expired, name);
@@ -39,6 +39,13 @@ test('expired Pro offer is absent from every sales page and LLM file, while the 
   const terms = readFileSync(join(dist, 'release/terms.html'), 'utf8');
   assert.match(terms, /Installs before December 20, 2026/);
   assert.match(terms, /Instalações anteriores a 20 de dezembro de 2026/);
+});
+
+test('each Pro page still links to the Google Play listing', () => {
+  // Oracle: removing the promotion must not strand Pro visitors without the install action.
+  for (const [lang, prefix] of locales) {
+    assert.match(read(`${prefix}pro/`), /<a href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/, lang);
+  }
 });
 
 test('every page: one h1, self canonical, og:url/title/description/image, hreflang for all six languages and x-default', () => {
