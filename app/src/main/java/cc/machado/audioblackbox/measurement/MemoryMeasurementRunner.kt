@@ -169,12 +169,16 @@ class MemoryMeasurementRunner(
                     Thread.sleep(250)
                 }
                 lines += "Run ${repetition + 1}: released=$released MiB; GC requested=$requestGc; return to 10% above baseline=${returnedMs?.let { "$it ms" } ?: ">15 s"}"
-                returnedMs?.let { if (requestGc) withGc += it else noGc += it }
+                val measuredOrBound = returnedMs ?: 15_001L
+                if (requestGc) withGc += measuredOrBound else noGc += measuredOrBound
                 logNew(lines)
+                // Reset only after the no-GC observation window has closed. Otherwise the
+                // previous trial's unreclaimed chunks would shrink the next trial's load.
+                if (!requestGc) System.gc()
             }
         }
-        lines += "Return without GC: median=${noGc.medianText()} worst=${noGc.maxOrNull()?.toString() ?: "n/a"} ms"
-        lines += "Return with GC: median=${withGc.medianText()} worst=${withGc.maxOrNull()?.toString() ?: "n/a"} ms"
+        lines += "Return without GC: median=${noGc.medianText()} worst=${noGc.maxOrNull().latencyText()}"
+        lines += "Return with GC: median=${withGc.medianText()} worst=${withGc.maxOrNull().latencyText()}"
         lines += "RSS anonymous+swap after=${mib(footprint())} MiB"
         lines += "Capture at end: ${RecorderService.captureState.value}; observed interruptions=${captureFaults.get()}"
         lines += observations
@@ -194,7 +198,8 @@ class MemoryMeasurementRunner(
         logNew(lines)
         try {
             for (i in 0 until target) {
-                if (cancelled.get() || batteryPercent() < 20) break
+                if (cancelled.get() || batteryPercent() < 20 ||
+                    memoryInfo().availMem <= memoryInfo().threshold + 2L * MemoryMeasurementPolicy.CHUNK_BYTES) break
                 chunks.add(ByteArray(MemoryMeasurementPolicy.CHUNK_BYTES).also { it[0] = 1 })
                 if (i % 4 == 0) progress("Long: $i/$target MiB")
             }
@@ -290,5 +295,10 @@ class MemoryMeasurementRunner(
             .putString("last_summary", lines.takeLast(3).joinToString("\n").take(800)).commit()
     }
     private fun mib(bytes: Long) = (bytes.toDouble() / MemoryMeasurementPolicy.CHUNK_BYTES).roundToLong()
-    private fun List<Long>.medianText() = MemoryMeasurementPolicy.median(this)?.toString() ?: "n/a"
+    private fun Long?.latencyText(): String = when {
+        this == null -> "n/a"
+        this > 15_000 -> ">15 s"
+        else -> "$this ms"
+    }
+    private fun List<Long>.medianText() = MemoryMeasurementPolicy.median(this).latencyText()
 }

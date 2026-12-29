@@ -20,6 +20,7 @@ class MemoryMeasurementPolicyTest {
         assertTrue(MemoryMeasurementPolicy.shouldStop(0, 100, 19, false))
         assertFalse(MemoryMeasurementPolicy.shouldStop(99, 100, 20, false))
         assertEquals(9L, MemoryMeasurementPolicy.median(listOf(12, 3, 9)))
+        assertEquals(15_001L, MemoryMeasurementPolicy.median(listOf(15_001, 3, 15_001)))
     }
 
     @Test fun buildMarkerDefaultsOffAndMatchesCiTrack() {
