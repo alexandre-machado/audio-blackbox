@@ -2529,7 +2529,7 @@
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "Free to use, with an optional one-time Pro unlock. Open source and available now for Android 10 and newer. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it."
+            "description": "Free to use, with an optional one-time Pro unlock. Open source and available now for Android 10 and newer."
           }
         }
       ],
@@ -2709,7 +2709,7 @@
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "Kostenlos nutzbar, mit optionalem Pro-Upgrade per Einmalkauf. Quelloffen und jetzt für Android 10 und neuer verfügbar. Pro kostenlos für Frühentschlossene: Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Wenn du die App deinstallierst und neu installierst oder das Gerät wechselst, bleibt er nicht erhalten."
+            "description": "Kostenlos nutzbar, mit optionalem Pro-Upgrade per Einmalkauf. Quelloffen und jetzt für Android 10 und neuer verfügbar."
           }
         }
       ],
@@ -3059,7 +3059,7 @@
               "name": "Ist Audio Blackbox kostenlos und quelloffen?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Installation und Nutzung sind kostenlos, der Quellcode steht unter GPL-3.0. Nur das optionale Pro-Upgrade per Einmalkauf ist kostenpflichtig. Live speichert das Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf: .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Weil die Datei die Minuten vor dem Tippen enthält, kann sie länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf. Pro kostenlos für Frühentschlossene: Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Wenn du die App deinstallierst und neu installierst oder das Gerät wechselst, bleibt er nicht erhalten."
+                "text": "Installation und Nutzung sind kostenlos, der Quellcode steht unter GPL-3.0. Nur das optionale Pro-Upgrade per Einmalkauf ist kostenpflichtig. Live speichert das Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf: .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Weil die Datei die Minuten vor dem Tippen enthält, kann sie länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf."
               }
             },
             {
@@ -4549,7 +4549,7 @@
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "De uso gratuito, con un desbloqueo Pro opcional de pago único. De código abierto y disponible para Android 10 o posterior. Pro gratis para quienes llegan pronto: instala Audio Blackbox hasta el 19 de diciembre de 2026 (antes del 20 de diciembre, a las 00:00, hora de Brasilia, UTC−3) y Pro queda desbloqueado en ese dispositivo, sin coste, para siempre. El beneficio corresponde a esa instalación: si desinstalas y vuelves a instalar, o cambias de dispositivo, no se conserva."
+            "description": "De uso gratuito, con un desbloqueo Pro opcional de pago único. De código abierto y disponible para Android 10 o posterior."
           }
         }
       ],
@@ -4899,7 +4899,7 @@
               "name": "¿Audio Blackbox es gratuita y de código abierto?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Gratis para instalar y usar, y de código abierto bajo GPL-3.0. Todo sigue siendo gratis salvo el desbloqueo Pro opcional de pago único. Directo guarda el audio de antes del toque y continúa en un único archivo: .aac (ADTS) con AAC (predeterminado), reproducible mientras se graba, o .ogg con Opus, que debes reproducir una vez terminada la grabación. El tiempo de grabación en directo está limitado a 2 horas en el plan gratuito; después, el archivo se guarda automáticamente. El archivo puede superar las 2 horas porque incluye los minutos anteriores al toque. Pro, de pago único, elimina el límite de tiempo en directo. Pro gratis para quienes llegan pronto: instala Audio Blackbox hasta el 19 de diciembre de 2026 (antes del 20 de diciembre, a las 00:00, hora de Brasilia, UTC−3) y Pro queda desbloqueado en ese dispositivo, sin coste, para siempre. El beneficio corresponde a esa instalación: si desinstalas y vuelves a instalar, o cambias de dispositivo, no se conserva."
+                "text": "Gratis para instalar y usar, y de código abierto bajo GPL-3.0. Todo sigue siendo gratis salvo el desbloqueo Pro opcional de pago único. Directo guarda el audio de antes del toque y continúa en un único archivo: .aac (ADTS) con AAC (predeterminado), reproducible mientras se graba, o .ogg con Opus, que debes reproducir una vez terminada la grabación. El tiempo de grabación en directo está limitado a 2 horas en el plan gratuito; después, el archivo se guarda automáticamente. El archivo puede superar las 2 horas porque incluye los minutos anteriores al toque. Pro, de pago único, elimina el límite de tiempo en directo."
               }
             },
             {
@@ -6213,7 +6213,7 @@
               "name": "Is Audio Blackbox free and open source?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Free to install and use, and open source under GPL-3.0. Everything except the optional one-time Pro unlock stays free. Live saves the audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the minutes before the tap. A one-time Pro unlock removes the live time limit. Early-bird Pro, free: install Audio Blackbox by December 19, 2026 (before December 20, 00:00 Brasília time, UTC−3) and Pro stays unlocked on that device at no cost, for good. The benefit belongs to that installation: uninstalling and reinstalling, or switching devices, does not keep it."
+                "text": "Free to install and use, and open source under GPL-3.0. Everything except the optional one-time Pro unlock stays free. Live saves the audio from before the tap and continues in a single file: .aac (ADTS) with AAC (default), playable while recording, or .ogg with Opus, which you must wait until recording ends to play. Live recording time is limited to 2 hours on the free plan, then the file is saved automatically. The file can exceed 2 hours because it includes the minutes before the tap. A one-time Pro unlock removes the live time limit."
               }
             },
             {
@@ -6806,7 +6806,7 @@
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "Utilisation gratuite, avec un déblocage Pro facultatif en achat unique. Open source et disponible dès maintenant pour Android 10 et versions ultérieures. Pro gratuit pour les premiers arrivés : installez Audio Blackbox au plus tard le 19 décembre 2026 (avant le 20 décembre à 00:00, heure de Brasília, UTC−3) et Pro reste débloqué sur cet appareil, gratuitement, pour toujours. Cet avantage est lié à cette installation : si vous désinstallez puis réinstallez l'app, ou changez d'appareil, il n'est pas conservé."
+            "description": "Utilisation gratuite, avec un déblocage Pro facultatif en achat unique. Open source et disponible dès maintenant pour Android 10 et versions ultérieures."
           }
         }
       ],
@@ -7156,7 +7156,7 @@
               "name": "Audio Blackbox est-il gratuit et open source ?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Installation et utilisation gratuites, code open source sous GPL-3.0. Tout reste gratuit sauf le déblocage Pro facultatif en achat unique. Direct sauvegarde l'audio d'avant le toucher et continue dans un seul fichier : .aac (ADTS) avec AAC (par défaut), lisible pendant l’enregistrement, ou .ogg avec Opus, à écouter une fois l’enregistrement terminé. Le temps d'enregistrement en direct est limité à 2 heures en version gratuite ; le fichier est ensuite sauvegardé automatiquement. Il peut dépasser 2 heures car il inclut les minutes d'avant le toucher. Pro, en achat unique, supprime cette limite de temps. Pro gratuit pour les premiers arrivés : installez Audio Blackbox au plus tard le 19 décembre 2026 (avant le 20 décembre à 00:00, heure de Brasília, UTC−3) et Pro reste débloqué sur cet appareil, gratuitement, pour toujours. Cet avantage est lié à cette installation : si vous désinstallez puis réinstallez l'app, ou changez d'appareil, il n'est pas conservé."
+                "text": "Installation et utilisation gratuites, code open source sous GPL-3.0. Tout reste gratuit sauf le déblocage Pro facultatif en achat unique. Direct sauvegarde l'audio d'avant le toucher et continue dans un seul fichier : .aac (ADTS) avec AAC (par défaut), lisible pendant l’enregistrement, ou .ogg avec Opus, à écouter une fois l’enregistrement terminé. Le temps d'enregistrement en direct est limité à 2 heures en version gratuite ; le fichier est ensuite sauvegardé automatiquement. Il peut dépasser 2 heures car il inclut les minutes d'avant le toucher. Pro, en achat unique, supprime cette limite de temps."
               }
             },
             {
@@ -8578,7 +8578,7 @@
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "Uso gratuito, con sblocco Pro facoltativo ad acquisto unico. Open source e disponibile ora per Android 10 e versioni successive. Pro gratis per chi arriva prima: installa Audio Blackbox entro il 19 dicembre 2026 (prima del 20 dicembre alle 00:00, ora di Brasília, UTC−3) e Pro resta sbloccato su quel dispositivo, senza costi, per sempre. Il beneficio vale per quella installazione: se disinstalli e reinstalli l'app, o cambi dispositivo, non viene mantenuto."
+            "description": "Uso gratuito, con sblocco Pro facoltativo ad acquisto unico. Open source e disponibile ora per Android 10 e versioni successive."
           }
         }
       ],
@@ -8928,7 +8928,7 @@
               "name": "Audio Blackbox è gratuita e open source?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Installazione e uso gratuiti, codice open source sotto GPL-3.0. Tutto resta gratuito salvo lo sblocco Pro facoltativo con acquisto unico. Live salva l'audio di prima del tocco e continua in un unico file: .aac (ADTS) con AAC (predefinito), riproducibile durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include i minuti prima del tocco. Pro, con acquisto unico, rimuove il limite di tempo live. Pro gratis per chi arriva prima: installa Audio Blackbox entro il 19 dicembre 2026 (prima del 20 dicembre alle 00:00, ora di Brasília, UTC−3) e Pro resta sbloccato su quel dispositivo, senza costi, per sempre. Il beneficio vale per quella installazione: se disinstalli e reinstalli l'app, o cambi dispositivo, non viene mantenuto."
+                "text": "Installazione e uso gratuiti, codice open source sotto GPL-3.0. Tutto resta gratuito salvo lo sblocco Pro facoltativo con acquisto unico. Live salva l'audio di prima del tocco e continua in un unico file: .aac (ADTS) con AAC (predefinito), riproducibile durante la registrazione, oppure .ogg con Opus, da ascoltare al termine della registrazione. Il tempo di registrazione live è limitato a 2 ore nel piano gratuito; poi il file viene salvato automaticamente. Il file può superare le 2 ore perché include i minuti prima del tocco. Pro, con acquisto unico, rimuove il limite di tempo live."
               }
             },
             {
@@ -10350,7 +10350,7 @@
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "Uso gratuito, com desbloqueio Pro opcional de pagamento único. Código aberto e disponível para Android 10 ou mais recente. Pro grátis para quem chega cedo: instale o Audio Blackbox até 19 de dezembro de 2026 (antes de 20/12, 00h no horário de Brasília) e o Pro fica liberado neste aparelho, sem custo, para sempre. O benefício vale para essa instalação: se desinstalar e instalar de novo, ou trocar de aparelho, ele não é mantido."
+            "description": "Uso gratuito, com desbloqueio Pro opcional de pagamento único. Código aberto e disponível para Android 10 ou mais recente."
           }
         }
       ],
@@ -10700,7 +10700,7 @@
               "name": "O Audio Blackbox é gratuito e de código aberto?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Gratuito para instalar e usar, com código aberto sob GPL-3.0. Tudo continua gratuito, exceto o desbloqueio Pro opcional de pagamento único. Ao vivo salva o áudio de antes do toque e continua em um único arquivo: .aac (ADTS) com AAC (padrão), reproduzível durante a gravação, ou .ogg com Opus, que exige aguardar o término para ouvir. O tempo de gravação ao vivo é limitado a 2 horas no plano gratuito; depois, o arquivo é salvo automaticamente. O arquivo pode ultrapassar 2 horas porque inclui os minutos de antes do toque. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo. Pro grátis para quem chega cedo: instale o Audio Blackbox até 19 de dezembro de 2026 (antes de 20/12, 00h no horário de Brasília) e o Pro fica liberado neste aparelho, sem custo, para sempre. O benefício vale para essa instalação: se desinstalar e instalar de novo, ou trocar de aparelho, ele não é mantido."
+                "text": "Gratuito para instalar e usar, com código aberto sob GPL-3.0. Tudo continua gratuito, exceto o desbloqueio Pro opcional de pagamento único. Ao vivo salva o áudio de antes do toque e continua em um único arquivo: .aac (ADTS) com AAC (padrão), reproduzível durante a gravação, ou .ogg com Opus, que exige aguardar o término para ouvir. O tempo de gravação ao vivo é limitado a 2 horas no plano gratuito; depois, o arquivo é salvo automaticamente. O arquivo pode ultrapassar 2 horas porque inclui os minutos de antes do toque. O desbloqueio Pro de pagamento único remove o limite de tempo ao vivo."
               }
             },
             {

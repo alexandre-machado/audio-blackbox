@@ -16,7 +16,7 @@ GitHub repository paths containing `/audio-blackbox` are source links and remain
 |---|---|---|
 | `site/lib.mjs` | old origin + `/audio-blackbox` → NEW + empty base | Fix REV-2 for every composed navigation, image, CSS and fragment URL. |
 | `docs/_config.yml` | old `url` + `baseurl` → NEW + empty base | Same root contract for Jekyll. |
-| `site/templates/landingHead.mjs` | OLD social/schema assets → NEW; helper-based canonical/alternates → NEW | Indexable robots; root WebSite name Audio Blackbox; Person/GitHub unchanged; offer description reuses approved Pro/early-bird copy. |
+| `site/templates/landingHead.mjs` | OLD social/schema assets → NEW; helper-based canonical/alternates → NEW | Indexable robots; root WebSite name Audio Blackbox; Person/GitHub unchanged; offer description reuses approved Pro copy. |
 | `docs/_layouts/landing.html` | OLD social/schema/legal URLs → NEW; composed canonical/alternates → NEW | Jekyll equivalent; same author, free base offer and approved Pro description. |
 | `site/templates/document.mjs` | composed OLD canonical → NEW | Indexable documents, absolute existing PNG icon/apple icon; 404 stays noindex. |
 | `docs/_layouts/default.html` | composed OLD canonical/assets → NEW | Matching Jekyll robots/icon behavior, preserve 404 exception. |

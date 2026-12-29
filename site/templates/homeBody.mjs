@@ -359,16 +359,9 @@ const bodies = {
         </div>
       </div>
       <p class="note">${t.pro_note}</p>
-
-      <div class="panel design-banner">
-        <div>
-          <h2>${t.pro_early_title}</h2>
-          <p>${t.pro_early}</p>
-        </div>
-        <a href="${PLAY}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${playIcon}${t.open_play}</a>
-      </div>
     </div>
-  </section>`; },
+  </section>
+  ${cta(t)}`; },
 
   'faq': ctx => { const {t} = ctx; return `${pageHead(ctx, {crumbs: [{name: t.nav_faq}], label: t.faq_tag, title: t.faq_title})}
 

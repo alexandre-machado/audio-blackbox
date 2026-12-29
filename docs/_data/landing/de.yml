@@ -78,7 +78,7 @@ usage_4: "Wenn gerade etwas passiert ist, das du behalten möchtest, tippe auf <
 usage_5: Öffne den integrierten Player, um die exportierte Aufnahme anzuhören, zu spulen und über ein beliebiges Ziel im Android-Teilen-Menü zu teilen.
 download_tag: Download
 download_title: Audio Blackbox bei Google Play herunterladen
-download_intro: "Kostenlos nutzbar, mit optionalem Pro-Upgrade per Einmalkauf. Quelloffen und jetzt für Android 10 und neuer verfügbar. Pro kostenlos für Frühentschlossene: Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Wenn du die App deinstallierst und neu installierst oder das Gerät wechselst, bleibt er nicht erhalten."
+download_intro: "Kostenlos nutzbar, mit optionalem Pro-Upgrade per Einmalkauf. Quelloffen und jetzt für Android 10 und neuer verfügbar."
 install_title: Aus dem Play Store installieren
 install_desc: Öffne den Eintrag auf deinem Android-Gerät und tippe auf Installieren. Keine Kontoanmeldung, keine Einladung.
 open_play: Play Store öffnen →
@@ -147,7 +147,7 @@ faq:
   - q: Leert ein ständig aktiver Rekorder den Akku?
     a: "Audio Blackbox wurde auf einem Samsung Galaxy S25 bei kontinuierlicher Aufnahme mit dem Profil Sprache gemessen. Bei ausgeschaltetem Bildschirm benötigte es etwa 1,0 % bis 1,5 % Akku pro Stunde und weniger als 1 % CPU, ohne dass beim bloßen Mithören etwas in den Gerätespeicher geschrieben wird. Andere Handys und Einstellungen liefern andere Werte."
   - q: Ist Audio Blackbox kostenlos und quelloffen?
-    a: "Installation und Nutzung sind kostenlos, der Quellcode steht unter GPL-3.0. Nur das optionale Pro-Upgrade per Einmalkauf ist kostenpflichtig. Live speichert das Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf: .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Weil die Datei die Minuten vor dem Tippen enthält, kann sie länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf. Pro kostenlos für Frühentschlossene: Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Wenn du die App deinstallierst und neu installierst oder das Gerät wechselst, bleibt er nicht erhalten."
+    a: "Installation und Nutzung sind kostenlos, der Quellcode steht unter GPL-3.0. Nur das optionale Pro-Upgrade per Einmalkauf ist kostenpflichtig. Live speichert das Audio von vor dem Tippen und nimmt in einer einzigen Datei weiter auf: .aac (ADTS) mit AAC (Standard), schon während der Aufnahme abspielbar, oder .ogg mit Opus, erst nach Ende der Aufnahme abspielen. Die Live-Aufnahmezeit ist kostenlos auf 2 Stunden begrenzt; danach wird die Datei automatisch gespeichert. Weil die Datei die Minuten vor dem Tippen enthält, kann sie länger als 2 Stunden sein. Pro hebt per Einmalkauf die Live-Zeitgrenze auf."
   - q: "Gibt es eine quelloffene Alternative zu rückwirkenden Aufnahme-Apps auf Android?"
     a: "Installation und Nutzung sind kostenlos, der Quellcode steht unter GPL-3.0. Nur das optionale Pro-Upgrade per Einmalkauf ist kostenpflichtig. Die App selbst sendet weder Audio noch Nutzungsanalysen. Google Play Billing (Google Play-Dienste) kommuniziert mit Google, um den optionalen Kauf abzuwickeln und die Pro-Berechtigung zu prüfen; die Bibliothek sendet auch eigene Nutzungs- und Fehlerdiagnosen. Keine Werbung, kein Konto und kein Cloud-Audiospeicher."
   - q: Welche Android-Versionen werden unterstützt?
@@ -203,8 +203,6 @@ pro_unlock:
   - Hebt das 2-Stunden-Limit der Live-Aufnahme auf
   - Optional, einmal bezahlt über Google Play Billing
 pro_note: "Das 2-Stunden-Limit gilt nur für die Live-Aufnahmezeit. Die gespeicherte Datei kann länger als 2 Stunden sein, weil sie die Minuten vor dem Tippen enthält."
-pro_early_title: Pro kostenlos für Frühentschlossene
-pro_early: "Installiere Audio Blackbox bis zum 19. Dezember 2026 (vor dem 20. Dezember, 00:00 Uhr Brasília-Zeit, UTC−3), und Pro bleibt auf diesem Gerät dauerhaft kostenlos freigeschaltet. Der Vorteil gilt für diese Installation: Wenn du die App deinstallierst und neu installierst oder das Gerät wechselst, bleibt er nicht erhalten."
 mus_title: Audio Blackbox für Musiker und Songwriter
 mus_lead: "Die Aufnahme, die du wolltest, ist oft die, die du nicht aufgenommen hast. Audio Blackbox hält die letzten Minuten nur im Speicher deines Handys: Wenn ein Riff oder eine Melodie gelingt, tippst du auf Speichern und behältst es, auch wenn du nie auf Aufnahme gedrückt hast."
 mus_idea_title: Die Idee kommt, während du spielst
