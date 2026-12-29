@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import cc.machado.audioblackbox.BuildConfig
+import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.OpusEncoding
@@ -17,6 +18,9 @@ import cc.machado.audioblackbox.export.StreamingOpusWriter
 import cc.machado.audioblackbox.service.RecorderService
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToLong
@@ -105,16 +109,17 @@ class MemoryMeasurementRunner(
                 if (longRun) runLong(lines, progress) else runShort(lines, progress, captureFaults)
             } catch (e: InterruptedException) {
                 lines += "Cancelled"
+                saveSummary(context.getString(R.string.memory_cancelled_summary))
             } catch (e: OutOfMemoryError) {
                 lines += "Allocation failed: OutOfMemoryError"
+                saveSummary(context.getString(R.string.memory_failed_summary))
             } catch (e: Exception) {
                 lines += "Measurement failed: ${e.javaClass.simpleName}: ${e.message}"
+                saveSummary(context.getString(R.string.memory_failed_summary))
             } finally {
                 monitor.cancel()
                 lines += "Capture non-recording transitions=${captureFaults.get()}"
                 logNew(lines)
-                context.getSharedPreferences("memory_measurement", Context.MODE_PRIVATE).edit()
-                    .putString("last_summary", lines.takeLast(3).joinToString("\n").take(800)).apply()
                 done(lines.joinToString("\n"))
             }
         }, "memory-measurement").also { it.start() }
@@ -144,7 +149,7 @@ class MemoryMeasurementRunner(
                     chunks.add(ByteArray(MemoryMeasurementPolicy.CHUNK_BYTES).also { it[0] = 1; it[it.lastIndex] = 1 })
                     if (i % 4 == 0) {
                         peak = maxOf(peak, footprint())
-                        progress("${repetition + 1}/6: $i/$target MiB; capture ${RecorderService.captureState.value.javaClass.simpleName}")
+                        progress(context.getString(R.string.memory_progress_short, repetition + 1, i, target))
                     }
                     if (RecorderService.captureState.value !is CaptureState.Recording && captureAtStart is CaptureState.Recording) {
                         observations += "capture changed at allocation $i to ${RecorderService.captureState.value}"
@@ -187,6 +192,9 @@ class MemoryMeasurementRunner(
         if (cancelled.get()) lines += "Cancelled"
         val environment = if (Build.FINGERPRINT.contains("generic", true) || Build.MODEL.contains("emulator", true)) "emulator" else "physical device"
         lines += "Short duration=${SystemClock.elapsedRealtime() - started} ms; environment=$environment."
+        if (cancelled.get()) saveSummary(context.getString(R.string.memory_cancelled_summary))
+        else saveSummary(context.getString(R.string.memory_short_summary,
+            noGc.medianText(), withGc.medianText(), captureFaults.get()))
         logNew(lines)
     }
 
@@ -201,7 +209,7 @@ class MemoryMeasurementRunner(
                 if (cancelled.get() || batteryPercent() < 20 ||
                     memoryInfo().availMem <= memoryInfo().threshold + 2L * MemoryMeasurementPolicy.CHUNK_BYTES) break
                 chunks.add(ByteArray(MemoryMeasurementPolicy.CHUNK_BYTES).also { it[0] = 1 })
-                if (i % 4 == 0) progress("Long: $i/$target MiB")
+                if (i % 4 == 0) progress(context.getString(R.string.memory_progress_long_load, i, target))
             }
             lines += "Long load=${chunks.size} MiB; capture at start=$initialCapture"
             logNew(lines)
@@ -212,11 +220,14 @@ class MemoryMeasurementRunner(
                 val state = RecorderService.captureState.value
                 lines += "minute=$minute RSS anonymous+swap=${mib(footprint())} MiB RAM available=${mib(system.availMem)} MiB battery=${batteryPercent()}% capture=$state"
                 logNew(lines)
-                progress("Long: minute $minute; battery ${batteryPercent()}%; capture $state")
+                val summary = context.getString(R.string.memory_long_summary, minute, mib(footprint()), batteryPercent())
+                progress(summary)
+                saveSummary(summary)
                 minute++
                 Thread.sleep(60_000)
             }
             lines += "Stopped: cancelled=${cancelled.get()} battery=${batteryPercent()}% elapsed=${SystemClock.elapsedRealtime() - start} ms"
+            saveSummary(context.getString(R.string.memory_long_stopped_summary))
             logNew(lines)
         } finally { chunks.clear(); System.gc() }
     }
@@ -275,24 +286,29 @@ class MemoryMeasurementRunner(
         activityManager.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()
             ?.let {
                 val reason = when (it.reason) {
-                    ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
-                    ApplicationExitInfo.REASON_CRASH -> "crash"
-                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
-                    ApplicationExitInfo.REASON_ANR -> "app not responding"
-                    ApplicationExitInfo.REASON_USER_REQUESTED -> "user requested"
-                    ApplicationExitInfo.REASON_USER_STOPPED -> "user stopped"
-                    else -> "other"
+                    ApplicationExitInfo.REASON_LOW_MEMORY -> localized("low memory", "pouca memória")
+                    ApplicationExitInfo.REASON_CRASH -> localized("crash", "falha do app")
+                    ApplicationExitInfo.REASON_CRASH_NATIVE -> localized("native crash", "falha nativa")
+                    ApplicationExitInfo.REASON_ANR -> localized("app not responding", "app sem resposta")
+                    ApplicationExitInfo.REASON_USER_REQUESTED -> localized("user requested", "pedido do usuário")
+                    ApplicationExitInfo.REASON_USER_STOPPED -> localized("user stopped", "parado pelo usuário")
+                    else -> localized("other", "outro")
                 }
-                "reason=$reason (${it.reason}) timestamp=${it.timestamp}"
-            } ?: "unavailable"
-    } else "unavailable below API 30"
+                val whenText = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(it.timestamp))
+                "${localized("Reason", "Motivo")}: $reason (${it.reason}) · $whenText"
+            } ?: localized("unavailable", "indisponível")
+    } else localized("unavailable below Android 11", "indisponível antes do Android 11")
+    private fun localized(en: String, pt: String): String =
+        if (context.resources.configuration.locales[0].language == "pt") pt else en
     private fun logNew(lines: List<String>) {
         while (loggedLines < lines.size) {
             runCatching { MemoryMeasurementLog.append(context, lines[loggedLines]) }
             loggedLines++
         }
+    }
+    private fun saveSummary(value: String) {
         context.getSharedPreferences("memory_measurement", Context.MODE_PRIVATE).edit()
-            .putString("last_summary", lines.takeLast(3).joinToString("\n").take(800)).commit()
+            .putString("last_summary", value.take(800)).commit()
     }
     private fun mib(bytes: Long) = (bytes.toDouble() / MemoryMeasurementPolicy.CHUNK_BYTES).roundToLong()
     private fun Long?.latencyText(): String = when {

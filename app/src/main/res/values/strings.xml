@@ -369,6 +369,13 @@
     <string name="memory_no_result">No measurement yet. Details are included in the diagnostic log.</string>
     <string name="memory_confirm_title">Unsaved audio</string>
     <string name="memory_confirm_action">Saved; start</string>
+    <string name="memory_progress_short">Trial %1$d/6: %2$d/%3$d MiB</string>
+    <string name="memory_progress_long_load">Long load: %1$d/%2$d MiB</string>
+    <string name="memory_long_summary">Long run, minute %1$d: app memory %2$d MiB, battery %3$d%%.</string>
+    <string name="memory_short_summary">Short run: no-GC median %1$s; with-GC median %2$s; capture changes %3$d.</string>
+    <string name="memory_long_stopped_summary">Long run stopped. Details are in the diagnostic log.</string>
+    <string name="memory_cancelled_summary">Measurement cancelled. Earlier details remain in the diagnostic log.</string>
+    <string name="memory_failed_summary">Measurement stopped after an error. See the diagnostic log.</string>
     <string name="settings_diagnostics_explanation">Exports the complete on-device diagnostic log (error, audit, and crash entries) as one file, for sharing with support. Nothing is sent automatically; this only opens the standard share sheet.</string>
     <string name="settings_diagnostics_export_action">Export diagnostic log</string>
     <string name="settings_diagnostics_export_empty_toast">Diagnostic log is empty, nothing to export</string>

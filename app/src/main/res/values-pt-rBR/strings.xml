@@ -341,6 +341,13 @@
     <string name="memory_no_result">Nenhuma medição ainda. Os detalhes entram no log de diagnóstico.</string>
     <string name="memory_confirm_title">Áudio não salvo</string>
     <string name="memory_confirm_action">Salvei; iniciar</string>
+    <string name="memory_progress_short">Repetição %1$d/6: %2$d/%3$d MiB</string>
+    <string name="memory_progress_long_load">Carga longa: %1$d/%2$d MiB</string>
+    <string name="memory_long_summary">Medição longa, minuto %1$d: memória do app %2$d MiB, bateria %3$d%%.</string>
+    <string name="memory_short_summary">Medição curta: mediana sem limpeza %1$s; com limpeza %2$s; mudanças na captura %3$d.</string>
+    <string name="memory_long_stopped_summary">Medição longa encerrada. Os detalhes estão no log de diagnóstico.</string>
+    <string name="memory_cancelled_summary">Medição cancelada. Os detalhes anteriores permanecem no log de diagnóstico.</string>
+    <string name="memory_failed_summary">Medição encerrada após uma falha. Veja o log de diagnóstico.</string>
     <string name="settings_diagnostics_explanation">Exporta o log de diagnóstico completo do aparelho (entradas de erro, auditoria e falha) em um único arquivo, para compartilhar com o suporte. Nada é enviado automaticamente; isso apenas abre o compartilhamento padrão do Android.</string>
     <string name="settings_diagnostics_export_action">Exportar log de diagnóstico</string>
     <string name="settings_diagnostics_export_empty_toast">O log de diagnóstico está vazio, nada para exportar</string>
