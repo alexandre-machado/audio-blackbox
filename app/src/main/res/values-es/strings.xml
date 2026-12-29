@@ -322,8 +322,11 @@
     <string name="memory_confirm_action">Saved; start</string>
     <string name="memory_progress_short">Trial %1$d/6: %2$d/%3$d MiB</string>
     <string name="memory_progress_long_load">Long load: %1$d/%2$d MiB</string>
-    <string name="memory_long_summary">Long run, minute %1$d: app memory %2$d MiB, battery %3$d%%.</string>
-    <string name="memory_short_summary">Short run: no-GC median %1$s; with-GC median %2$s; capture changes %3$d.</string>
+    <string name="memory_long_summary">Long run, minute %1$d: app memory %2$s, battery %3$d%%.</string>
+    <string name="memory_short_summary">Short run: no-GC median %1$s; with-GC median %2$s; audio gaps %3$s.</string>
+    <string name="memory_invalid_summary">Measurement invalid: physical memory load could not be verified.</string>
+    <string name="memory_audio_gap_summary">about %1$d ms missing; longest write stall %2$d ms</string>
+    <string name="memory_audio_not_measured">not measured (recording inactive)</string>
     <string name="memory_long_stopped_summary">Long run stopped. Details are in the diagnostic log.</string>
     <string name="memory_cancelled_summary">Measurement cancelled. Earlier details remain in the diagnostic log.</string>
     <string name="memory_failed_summary">Measurement stopped after an error. See the diagnostic log.</string>

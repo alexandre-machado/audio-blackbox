@@ -343,8 +343,11 @@
     <string name="memory_confirm_action">Salvei; iniciar</string>
     <string name="memory_progress_short">Repetição %1$d/6: %2$d/%3$d MiB</string>
     <string name="memory_progress_long_load">Carga longa: %1$d/%2$d MiB</string>
-    <string name="memory_long_summary">Medição longa, minuto %1$d: memória do app %2$d MiB, bateria %3$d%%.</string>
-    <string name="memory_short_summary">Medição curta: mediana sem limpeza %1$s; com limpeza %2$s; mudanças na captura %3$d.</string>
+    <string name="memory_long_summary">Medição longa, minuto %1$d: memória do app %2$s, bateria %3$d%%.</string>
+    <string name="memory_short_summary">Medição curta: mediana sem limpeza %1$s; com limpeza %2$s; falhas de áudio %3$s.</string>
+    <string name="memory_invalid_summary">Medição inválida: não foi possível verificar a carga física de memória.</string>
+    <string name="memory_audio_gap_summary">cerca de %1$d ms ausentes; maior pausa de gravação %2$d ms</string>
+    <string name="memory_audio_not_measured">não medidas (gravação inativa)</string>
     <string name="memory_long_stopped_summary">Medição longa encerrada. Os detalhes estão no log de diagnóstico.</string>
     <string name="memory_cancelled_summary">Medição cancelada. Os detalhes anteriores permanecem no log de diagnóstico.</string>
     <string name="memory_failed_summary">Medição encerrada após uma falha. Veja o log de diagnóstico.</string>

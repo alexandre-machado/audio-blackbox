@@ -38,6 +38,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.R
@@ -107,12 +110,15 @@ fun SettingsRoute(
     val measurementState by MemoryMeasurementController.state.collectAsStateWithLifecycle()
     var measurementSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<MemoryMeasurementRunner.Snapshot?>(null) }
     var requestedLongRun by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(BuildConfig.IS_TEST_VERSION) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(BuildConfig.IS_TEST_VERSION, lifecycle) {
         if (BuildConfig.IS_TEST_VERSION) {
-            MemoryMeasurementController.refresh(context)
-            while (true) {
-                measurementSnapshot = withContext(Dispatchers.IO) { MemoryMeasurementController.snapshot(context) }
-                delay(5_000)
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MemoryMeasurementController.refresh(context)
+                while (true) {
+                    measurementSnapshot = withContext(Dispatchers.IO) { MemoryMeasurementController.snapshot(context) }
+                    delay(5_000)
+                }
             }
         }
     }

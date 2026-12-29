@@ -119,7 +119,6 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = computeDynamicVersionCode()
-        versionName = computeDynamicVersionName()
         buildConfigField("String", "BUILD_DATE", "\"${computeBuildDate()}\"")
         // A single CI-controlled switch shared by the measurement and future test-only features.
         // Unset means final version, including every local release build by default.
@@ -128,6 +127,7 @@ android {
             "true" -> true
             else -> throw GradleException("AB_TEST_VERSION must be true or false, was $flag")
         }
+        versionName = computeDynamicVersionName() + if (testVersion) "-test" else ""
         buildConfigField("boolean", "IS_TEST_VERSION", testVersion.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

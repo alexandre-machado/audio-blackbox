@@ -42,6 +42,9 @@ class MemoryMeasurementInstrumentedTest {
         } finally { runner.cancel() }
         assertTrue(report, report.contains("RSS anonymous+swap before="))
         assertTrue(report, report.contains("Run 1: allocated="))
+        assertTrue("Physical load did not reach RSS: $report", report.contains("Run 1:") &&
+            report.lines().filter { it.contains("allocated=") }.all { it.contains("load=VALID") })
+        assertTrue("No return latency measured: $report", report.contains("valid trials=3"))
         assertEquals(config, RecorderService.captureConfig)
         assertEquals(state, RecorderService.captureState.value)
         assertTrue(MemoryMeasurementLog.file(context).readText().contains("ABMEM Run 1:"))

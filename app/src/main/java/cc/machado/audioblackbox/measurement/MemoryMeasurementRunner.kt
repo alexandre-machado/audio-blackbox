@@ -7,7 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
-import android.os.Process
+import android.os.Debug
 import android.os.SystemClock
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.R
@@ -21,6 +21,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Random
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToLong
@@ -28,7 +29,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Test-version only. Uses the same process as capture, but never touches its buffer or hot thread. */
@@ -43,7 +46,7 @@ class MemoryMeasurementRunner(
     private val cancelled = AtomicBoolean(false)
     private val activityManager = context.getSystemService(ActivityManager::class.java)
     private val runtime = Runtime.getRuntime()
-    private var worker: Thread? = null
+    @Volatile private var worker: Thread? = null
     private var loggedLines = 0
 
     data class Snapshot(
@@ -78,14 +81,14 @@ class MemoryMeasurementRunner(
 
     fun cancel() { cancelled.set(true); worker?.interrupt() }
 
-    fun start(longRun: Boolean, progress: (String) -> Unit, done: (String) -> Unit) {
-        check(BuildConfig.IS_TEST_VERSION) { "Memory measurement is test-version only" }
-        check(worker?.isAlive != true)
+    @Synchronized fun start(longRun: Boolean, progress: (String) -> Unit, done: (String) -> Unit): Boolean {
+        if (!BuildConfig.IS_TEST_VERSION || worker?.isAlive == true) return false
         cancelled.set(false)
         loggedLines = 0
         worker = Thread({
             val lines = mutableListOf<String>()
             val captureFaults = AtomicInteger(0)
+            val gapProbe = CaptureGapProbe()
             val monitor = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             monitor.launch {
                 var previous = RecorderService.captureState.value
@@ -97,6 +100,18 @@ class MemoryMeasurementRunner(
                     previous = current
                 }
             }
+            monitor.launch {
+                while (isActive) {
+                    val state = RecorderService.captureState.value
+                    gapProbe.sample(
+                        recording = state is CaptureState.Recording,
+                        cursor = RecorderService.engine.writeCursor(),
+                        timeMs = SystemClock.elapsedRealtime(),
+                        bytesPerSecond = RecorderService.captureConfig.bytesPerSecond,
+                    )
+                    delay(MemoryMeasurementPolicy.CAPTURE_POLL_MS)
+                }
+            }
             try {
                 lines += "Audio Blackbox internal memory measurement; test version only"
                 lines += "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}); model ${Build.MODEL}"
@@ -106,7 +121,7 @@ class MemoryMeasurementRunner(
                 lines += "Last exit: ${previousExit()}"
                 lines += "Execution in app process with capture; no separate process (separate heap would falsify pressure on capture)."
                 logNew(lines)
-                if (longRun) runLong(lines, progress) else runShort(lines, progress, captureFaults)
+                if (longRun) runLong(lines, progress) else runShort(lines, progress, gapProbe)
             } catch (e: InterruptedException) {
                 lines += "Cancelled"
                 saveSummary(context.getString(R.string.memory_cancelled_summary))
@@ -119,133 +134,217 @@ class MemoryMeasurementRunner(
             } finally {
                 monitor.cancel()
                 lines += "Capture non-recording transitions=${captureFaults.get()}"
+                val gaps = gapProbe.result()
+                lines += if (gaps.measured) {
+                    "Audio gaps estimate=${gaps.estimatedMissingMs} ms; maximum cursor lag=${gaps.maximumLagMs} ms; longest write stall=${gaps.longestStallMs} ms; read/state errors=${captureFaults.get()}"
+                } else "Audio gaps: not measured (recording inactive or cursor unavailable)"
                 logNew(lines)
                 done(lines.joinToString("\n"))
             }
         }, "memory-measurement").also { it.start() }
+        return true
     }
 
-    private fun runShort(lines: MutableList<String>, progress: (String) -> Unit, captureFaults: AtomicInteger) {
+    private fun runShort(lines: MutableList<String>, progress: (String) -> Unit, gapProbe: CaptureGapProbe) {
         val started = SystemClock.elapsedRealtime()
         val captureAtStart = RecorderService.captureState.value
         lines += "Capture at start: ${captureAtStart.javaClass.simpleName}"
         val before = footprint()
-        lines += "RSS anonymous+swap before=${mib(before)} MiB"
-        val observations = mutableListOf<String>()
+        lines += "RSS anonymous+swap before=${footprintText(before)}"
         val noGc = mutableListOf<Long>()
         val withGc = mutableListOf<Long>()
+        var invalidTrials = 0
         repeat(6) { repetition ->
             if (cancelled.get() || SystemClock.elapsedRealtime() - started >= MemoryMeasurementPolicy.SHORT_LIMIT_MS) return@repeat
             val chunks = ArrayList<ByteArray>()
+            val initialSystem = memoryInfo()
             val target = minOf(maxChunks, MemoryMeasurementPolicy.additionalChunks(
-                runtime.maxMemory(), usedHeap(), memoryInfo().availMem,
+                runtime.maxMemory(), usedHeap(), initialSystem.availMem, initialSystem.threshold,
             ))
-            val baseline = footprint()
+            val baseline = settledFootprint()
             var peak = baseline
+            val random = Random(SystemClock.elapsedRealtimeNanos() xor repetition.toLong())
             try {
                 for (i in 0 until target) {
+                    val system = memoryInfo()
                     if (cancelled.get() || SystemClock.elapsedRealtime() - started >= MemoryMeasurementPolicy.SHORT_LIMIT_MS ||
-                        memoryInfo().availMem <= memoryInfo().threshold + 2L * MemoryMeasurementPolicy.CHUNK_BYTES) break
-                    chunks.add(ByteArray(MemoryMeasurementPolicy.CHUNK_BYTES).also { it[0] = 1; it[it.lastIndex] = 1 })
-                    if (i % 4 == 0) {
-                        peak = maxOf(peak, footprint())
+                        MemoryMeasurementPolicy.systemPressure(system.availMem, system.threshold, system.lowMemory) ||
+                        usedHeap() + MemoryMeasurementPolicy.CHUNK_BYTES + 2L * MemoryMeasurementPolicy.CHUNK_BYTES >=
+                        runtime.maxMemory() * 85 / 100) break
+                    chunks.add(MemoryMeasurementLoad.filledChunk(random))
+                    if (i % 4 == 0 || i == target - 1) {
+                        footprint()?.let { peak = maxOf(peak ?: it, it) }
                         progress(context.getString(R.string.memory_progress_short, repetition + 1, i, target))
                     }
-                    if (RecorderService.captureState.value !is CaptureState.Recording && captureAtStart is CaptureState.Recording) {
-                        observations += "capture changed at allocation $i to ${RecorderService.captureState.value}"
-                    }
                 }
-                peak = maxOf(peak, footprint())
-                lines += "Run ${repetition + 1}: allocated=${chunks.size} MiB; RSS anonymous+swap peak=${mib(peak)} MiB"
+                footprint()?.let { peak = maxOf(peak ?: it, it) }
+                val allocatedBytes = chunks.size.toLong() * MemoryMeasurementPolicy.CHUNK_BYTES
+                val validity = MemoryMeasurementPolicy.loadValidity(allocatedBytes, baseline, peak)
+                val risePercent = MemoryMeasurementPolicy.risePercent(allocatedBytes, baseline, peak)
+                lines += "Run ${repetition + 1}: allocated=${chunks.size} MiB; RSS baseline=${footprintText(baseline)} peak=${footprintText(peak)} rise=${risePercent?.let { "$it%" } ?: "unavailable"}; load=$validity"
+                if (validity != MemoryMeasurementPolicy.LoadValidity.VALID) invalidTrials++
                 logNew(lines)
             } catch (oom: OutOfMemoryError) {
                 lines += "Run ${repetition + 1}: allocation OOM at ${chunks.size} MiB"
+                invalidTrials++
                 logNew(lines)
             } finally {
                 val released = chunks.size
+                val allocatedBytes = released.toLong() * MemoryMeasurementPolicy.CHUNK_BYTES
+                val validity = MemoryMeasurementPolicy.loadValidity(allocatedBytes, baseline, peak)
                 chunks.clear()
                 val requestGc = repetition % 2 == 1
                 val releaseAt = SystemClock.elapsedRealtime()
                 if (requestGc) System.gc()
-                val targetFootprint = baseline + (peak - baseline) / 10
+                val targetFootprint = if (validity == MemoryMeasurementPolicy.LoadValidity.VALID)
+                    baseline!! + (peak!! - baseline) / 10 else null
                 var returnedMs: Long? = null
-                while (!cancelled.get() && SystemClock.elapsedRealtime() - releaseAt < 15_000) {
-                    if (footprint() <= targetFootprint) { returnedMs = SystemClock.elapsedRealtime() - releaseAt; break }
-                    Thread.sleep(250)
+                var unavailable = false
+                while (targetFootprint != null && !cancelled.get() && SystemClock.elapsedRealtime() - releaseAt < 15_000) {
+                    val current = footprint()
+                    if (current == null) { unavailable = true; break }
+                    if (current <= targetFootprint) { returnedMs = SystemClock.elapsedRealtime() - releaseAt; break }
+                    Thread.sleep(MemoryMeasurementPolicy.RETURN_POLL_MS)
                 }
-                lines += "Run ${repetition + 1}: released=$released MiB; GC requested=$requestGc; return to 10% above baseline=${returnedMs?.let { "$it ms" } ?: ">15 s"}"
-                val measuredOrBound = returnedMs ?: 15_001L
-                if (requestGc) withGc += measuredOrBound else noGc += measuredOrBound
+                val returnText = when {
+                    validity != MemoryMeasurementPolicy.LoadValidity.VALID -> "not measurable (load $validity)"
+                    unavailable -> "not measurable (RSS unavailable)"
+                    cancelled.get() -> "cancelled"
+                    returnedMs != null -> "$returnedMs ms"
+                    else -> ">15 s (not returned within deadline)"
+                }
+                lines += "Run ${repetition + 1}: released=$released MiB; GC requested=$requestGc; return to 10% above baseline=$returnText (10 ms polling)"
+                if (validity == MemoryMeasurementPolicy.LoadValidity.VALID && !unavailable && !cancelled.get()) {
+                    val measuredOrBound = returnedMs ?: 15_001L
+                    if (requestGc) withGc += measuredOrBound else noGc += measuredOrBound
+                }
                 logNew(lines)
                 // Reset only after the no-GC observation window has closed. Otherwise the
                 // previous trial's unreclaimed chunks would shrink the next trial's load.
                 if (!requestGc) System.gc()
             }
         }
-        lines += "Return without GC: median=${noGc.medianText()} worst=${noGc.maxOrNull().latencyText()}"
-        lines += "Return with GC: median=${withGc.medianText()} worst=${withGc.maxOrNull().latencyText()}"
-        lines += "RSS anonymous+swap after=${mib(footprint())} MiB"
-        lines += "Capture at end: ${RecorderService.captureState.value}; observed interruptions=${captureFaults.get()}"
-        lines += observations
-        if (captureAtStart !is CaptureState.Recording) lines += "Capture fault check unavailable: recording was not active at start."
+        lines += "Return without GC: median=${noGc.medianText()} worst=${noGc.maxOrNull().latencyText()}; valid trials=${noGc.size}"
+        lines += "Return with GC: median=${withGc.medianText()} worst=${withGc.maxOrNull().latencyText()}; valid trials=${withGc.size}"
+        lines += "Invalid load trials=$invalidTrials; any invalid trial invalidates the short-run comparison."
+        lines += "RSS anonymous+swap after=${footprintText(footprint())}"
+        lines += "Capture at end: ${RecorderService.captureState.value}"
+        val gaps = gapProbe.result()
+        lines += if (gaps.measured) "Audio gaps estimate=${gaps.estimatedMissingMs} ms; longest write stall=${gaps.longestStallMs} ms"
+            else "Audio gaps: not measured (recording inactive or cursor unavailable)"
         if (!cancelled.get() && includeOpus) benchmarkOpus(lines, progress, started)
         if (cancelled.get()) lines += "Cancelled"
         val environment = if (Build.FINGERPRINT.contains("generic", true) || Build.MODEL.contains("emulator", true)) "emulator" else "physical device"
         lines += "Short duration=${SystemClock.elapsedRealtime() - started} ms; environment=$environment."
         if (cancelled.get()) saveSummary(context.getString(R.string.memory_cancelled_summary))
+        else if (invalidTrials > 0 || noGc.isEmpty() || withGc.isEmpty())
+            saveSummary(context.getString(R.string.memory_invalid_summary))
         else saveSummary(context.getString(R.string.memory_short_summary,
-            noGc.medianText(), withGc.medianText(), captureFaults.get()))
+            noGc.medianText(), withGc.medianText(),
+            if (gaps.measured) context.getString(R.string.memory_audio_gap_summary,
+                gaps.estimatedMissingMs, gaps.longestStallMs)
+            else context.getString(R.string.memory_audio_not_measured)))
         logNew(lines)
     }
 
     private fun runLong(lines: MutableList<String>, progress: (String) -> Unit) {
         val start = SystemClock.elapsedRealtime()
         val chunks = ArrayList<ByteArray>()
-        val target = minOf(maxChunks, MemoryMeasurementPolicy.additionalChunks(runtime.maxMemory(), usedHeap(), memoryInfo().availMem))
+        val initialSystem = memoryInfo()
+        val target = minOf(maxChunks, MemoryMeasurementPolicy.additionalChunks(
+            runtime.maxMemory(), usedHeap(), initialSystem.availMem, initialSystem.threshold))
         val initialCapture = RecorderService.captureState.value
-        logNew(lines)
+        val baseline = settledFootprint()
+        var peak = baseline
+        val random = Random(SystemClock.elapsedRealtimeNanos())
+        var stopReason: String? = null
         try {
             for (i in 0 until target) {
-                if (cancelled.get() || batteryPercent() < 20 ||
-                    memoryInfo().availMem <= memoryInfo().threshold + 2L * MemoryMeasurementPolicy.CHUNK_BYTES) break
-                chunks.add(ByteArray(MemoryMeasurementPolicy.CHUNK_BYTES).also { it[0] = 1 })
+                stopReason = longStopReason(start)
+                if (stopReason != null) break
+                chunks.add(MemoryMeasurementLoad.filledChunk(random))
+                if (i % 4 == 0 || i == target - 1) footprint()?.let { peak = maxOf(peak ?: it, it) }
                 if (i % 4 == 0) progress(context.getString(R.string.memory_progress_long_load, i, target))
             }
-            lines += "Long load=${chunks.size} MiB; capture at start=$initialCapture"
+            footprint()?.let { peak = maxOf(peak ?: it, it) }
+            val allocatedBytes = chunks.size.toLong() * MemoryMeasurementPolicy.CHUNK_BYTES
+            val validity = MemoryMeasurementPolicy.loadValidity(allocatedBytes, baseline, peak)
+            lines += "Long load=${chunks.size} MiB; RSS baseline=${footprintText(baseline)} peak=${footprintText(peak)} rise=${MemoryMeasurementPolicy.risePercent(allocatedBytes, baseline, peak)?.let { "$it%" } ?: "unavailable"}; load=$validity; capture at start=$initialCapture"
             logNew(lines)
+            if (validity != MemoryMeasurementPolicy.LoadValidity.VALID) {
+                lines += "Long result INVALID: physical RSS did not rise by at least 90% of allocation, or RSS was unavailable."
+                saveSummary(context.getString(R.string.memory_invalid_summary))
+                logNew(lines)
+                return
+            }
             var minute = 0
-            while (!MemoryMeasurementPolicy.shouldStop(SystemClock.elapsedRealtime() - start,
-                    MemoryMeasurementPolicy.LONG_LIMIT_MS, batteryPercent(), cancelled.get())) {
+            var nextSampleAt = SystemClock.elapsedRealtime()
+            while (true) {
+                stopReason = longStopReason(start)
+                if (stopReason != null) break
+                if (SystemClock.elapsedRealtime() < nextSampleAt) {
+                    Thread.sleep(100)
+                    continue
+                }
                 val system = memoryInfo()
                 val state = RecorderService.captureState.value
-                lines += "minute=$minute RSS anonymous+swap=${mib(footprint())} MiB RAM available=${mib(system.availMem)} MiB battery=${batteryPercent()}% capture=$state"
+                val elapsedMs = SystemClock.elapsedRealtime() - start
+                lines += "minute=$minute elapsed=$elapsedMs ms RSS anonymous+swap=${footprintText(footprint())} RAM available=${mib(system.availMem)} MiB battery=${batteryPercent()}% capture=$state"
                 logNew(lines)
-                val summary = context.getString(R.string.memory_long_summary, minute, mib(footprint()), batteryPercent())
+                val summary = context.getString(R.string.memory_long_summary, minute, footprintText(footprint()), batteryPercent())
                 progress(summary)
                 saveSummary(summary)
                 minute++
-                Thread.sleep(60_000)
+                nextSampleAt = SystemClock.elapsedRealtime() + 60_000
             }
-            lines += "Stopped: cancelled=${cancelled.get()} battery=${batteryPercent()}% elapsed=${SystemClock.elapsedRealtime() - start} ms"
+            lines += "Stopped: reason=$stopReason battery=${batteryPercent()}% elapsed=${SystemClock.elapsedRealtime() - start} ms"
             saveSummary(context.getString(R.string.memory_long_stopped_summary))
             logNew(lines)
         } finally { chunks.clear(); System.gc() }
     }
 
+    private fun longStopReason(startMs: Long): String? {
+        if (cancelled.get()) return "cancelled"
+        if (RecorderService.captureState.value !is CaptureState.Recording) return "capture stopped"
+        val system = memoryInfo()
+        if (MemoryMeasurementPolicy.systemPressure(system.availMem, system.threshold, system.lowMemory))
+            return "system low memory or less than 64 MiB above threshold"
+        if (usedHeap() + 2L * MemoryMeasurementPolicy.CHUNK_BYTES >= runtime.maxMemory() * 85 / 100)
+            return "app heap headroom exhausted"
+        if (batteryPercent() < 20) return "battery below 20%"
+        if (SystemClock.elapsedRealtime() - startMs >= MemoryMeasurementPolicy.LONG_LIMIT_MS)
+            return "eight-hour limit"
+        return null
+    }
+
     private fun benchmarkOpus(lines: MutableList<String>, progress: (String) -> Unit, started: Long) {
-        // Use the production writer and resampler. /dev/null discards synthetic output without
-        // storing audio. Process CPU includes the app's work, not the remote codec service.
+        // Measure only this worker thread. The matching PCM copy control captures loop overhead;
+        // remote codec-service CPU is outside this process and is excluded.
         for (preset in QualityPreset.entries) {
             if (cancelled.get() || SystemClock.elapsedRealtime() - started >= MemoryMeasurementPolicy.SHORT_LIMIT_MS) break
             progress("Opus ${preset.name}")
             val config = preset.config(5)
             if (!OpusEncoding.available(config)) { lines += "Opus ${preset.name}: unavailable"; continue }
             try {
-                val cpuStart = Process.getElapsedCpuTime()
+                val pcm = ByteArray(4096) { index -> ((index * 37 + index / 7) and 0xff).toByte() }
+                val copy = ByteArray(pcm.size)
+                var controlRemaining = config.bytesPerSecond * 60
+                val controlWallStart = SystemClock.elapsedRealtimeNanos()
+                val controlCpuStart = Debug.threadCpuTimeNanos()
+                while (controlRemaining > 0 && !cancelled.get() &&
+                    SystemClock.elapsedRealtime() - started < MemoryMeasurementPolicy.SHORT_LIMIT_MS) {
+                    val count = minOf(pcm.size, controlRemaining)
+                    System.arraycopy(pcm, 0, copy, 0, count)
+                    controlRemaining -= count
+                }
+                val controlCpuMs = (Debug.threadCpuTimeNanos() - controlCpuStart) / 1_000_000
+                val controlWallMs = (SystemClock.elapsedRealtimeNanos() - controlWallStart) / 1_000_000
+                if (controlRemaining != 0) { lines += "Opus ${preset.name}: control incomplete"; continue }
+                val encodeWallStart = SystemClock.elapsedRealtimeNanos()
+                val encodeCpuStart = Debug.threadCpuTimeNanos()
                 var complete = true
                 FileOutputStream("/dev/null").use { sink ->
                     StreamingOpusWriter(sink.fd, config).use { writer ->
-                        val pcm = ByteArray(4096) { index -> ((index * 37 + index / 7) and 0xff).toByte() }
                         var remaining = config.bytesPerSecond * 60
                         while (remaining > 0 && !cancelled.get() &&
                             SystemClock.elapsedRealtime() - started < MemoryMeasurementPolicy.SHORT_LIMIT_MS) {
@@ -257,8 +356,9 @@ class MemoryMeasurementRunner(
                         if (complete) writer.finish()
                     }
                 }
-                val cpuMsPerMinute = Process.getElapsedCpuTime() - cpuStart
-                lines += "Opus ${preset.name}: process CPU=$cpuMsPerMinute ms per minute audio (60 s synthetic PCM; production writer/resampler; codec service excluded; capture may contribute); completed=$complete"
+                val encodeCpuMs = (Debug.threadCpuTimeNanos() - encodeCpuStart) / 1_000_000
+                val encodeWallMs = (SystemClock.elapsedRealtimeNanos() - encodeWallStart) / 1_000_000
+                lines += "Opus ${preset.name}: worker-thread CPU=${encodeCpuMs} ms; control copy CPU=$controlCpuMs ms; incremental CPU=${(encodeCpuMs - controlCpuMs).coerceAtLeast(0)} ms per 60 s audio; encode wall=$encodeWallMs ms; control wall=$controlWallMs ms; production writer/resampler; remote codec-service CPU excluded; completed=$complete"
                 logNew(lines)
             } catch (e: Exception) {
                 lines += "Opus ${preset.name}: ${e.javaClass.simpleName}"
@@ -269,13 +369,24 @@ class MemoryMeasurementRunner(
 
     private fun usedHeap() = runtime.totalMemory() - runtime.freeMemory()
     private fun memoryInfo() = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
-    private fun footprint(): Long = runCatching {
+    private fun footprint(): Long? = runCatching {
         File("/proc/self/status").useLines { lines ->
             val values = lines.filter { it.startsWith("RssAnon:") || it.startsWith("VmSwap:") }
                 .map { it.substringAfter(':').trim().substringBefore(' ').toLong() * 1024L }.toList()
-            values.sum()
+            if (values.size == 2) values.sum() else null
         }
-    }.getOrDefault(-1L)
+    }.getOrNull()
+    private fun footprintText(bytes: Long?): String = bytes?.let { "${mib(it)} MiB" } ?: "unavailable"
+    private fun settledFootprint(): Long? {
+        var previous = footprint() ?: return null
+        repeat(20) {
+            Thread.sleep(50)
+            val current = footprint() ?: return null
+            if (kotlin.math.abs(current - previous) <= MemoryMeasurementPolicy.CHUNK_BYTES) return current
+            previous = current
+        }
+        return null
+    }
     private fun batteryPercent(): Int {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return 0
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)

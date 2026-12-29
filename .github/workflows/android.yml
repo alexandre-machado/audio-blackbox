@@ -210,8 +210,8 @@ jobs:
           AB_TEST_VERSION: "false"
         run: |
           ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest minifyReleaseWithR8 --no-daemon
-          grep -q 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
-          grep -q 'MemoryMeasurementSection' app/build/outputs/mapping/release/usage.txt
+          grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner:' app/build/outputs/mapping/release/usage.txt
+          grep -Eqx '[[:space:]]*.*MemoryMeasurementSection\(.*\)' app/build/outputs/mapping/release/usage.txt
 
       - name: Upload lint report
         if: always()
@@ -809,8 +809,9 @@ jobs:
           PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_KEYSTORE_PASSWORD }}
           PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
           PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+          PLAY_TRACK: ${{ inputs.track }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.track }}" == "production" ]]; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "$PLAY_TRACK" == "production" ]]; then
             test "$AB_TEST_VERSION" = "false"
           else
             test "$AB_TEST_VERSION" = "true"

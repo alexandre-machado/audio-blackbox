@@ -33,12 +33,14 @@ object MemoryMeasurementController {
         if (!BuildConfig.IS_TEST_VERSION || mutableState.value.running ||
             RecorderService.captureState.value !is CaptureState.Recording) return false
         val active = getRunner(context)
-        mutableState.value = State(running = true, progress = "…", summary = mutableState.value.summary)
-        active.start(longRun,
+        val previous = mutableState.value
+        mutableState.value = State(running = true, progress = "…", summary = previous.summary)
+        val started = active.start(longRun,
             progress = { message -> mutableState.value = mutableState.value.copy(progress = message) },
             done = { _ -> mutableState.value = State(summary = active.lastSummary()) },
         )
-        return true
+        if (!started) refresh(context)
+        return started
     }
 
     fun cancel() { runner?.cancel() }
