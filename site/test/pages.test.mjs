@@ -140,6 +140,17 @@ test('seven-app comparison exists only in English and pt-BR with reciprocal meta
     assert.match(sources, /actions\/runs\/51996817523/);
     assert.match(blocks[0], lang === 'en' ? /2222; sent to Google Play on December 26, 2026/ : /2222; enviada ao Google Play em 26\/12\/2026/);
     assert.doesNotMatch(blocks[0], /December 10, 2026|10\/12\/2026|Version not reported|Versão não informada/);
+    // Oracle: the corrected comparison must expose the published limits and formats in both views.
+    assert.match(rows[2][0], /WAV/);
+    assert.match(blocks[2], /WAV/);
+    assert.match(blocks[2], lang === 'en' ? /2 or 6 hours/ : /2 ou 6 horas/);
+    assert.match(rows[5][0], /AAC/);
+    assert.match(blocks[5], /10 days|10 dias/);
+    assert.match(blocks[5], /MP4/);
+    assert.match(blocks[6], /2\.1\.21/);
+    assert.match(blocks[6], /Android 8\.0/);
+    assert.match(blocks[6], /liferecorderapp\.com\/terms\.html/);
+    assert.match(blocks[0], lang === 'en' ? /limited to 2 hours/ : /limitado a 2 horas/);
     assert.match(html, /class="comparison-play" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/);
   }
 });
