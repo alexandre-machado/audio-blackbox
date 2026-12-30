@@ -114,12 +114,14 @@ class MemoryFormatSwitchCoordinatorTest {
             val commits = mutableListOf<MemoryProfile>()
             val coordinator = coordinator(old, next, commits)
             oneSecond(coordinator, from.config)
+            val oldExtension = if (from.format == SaveAudioFormat.OPUS) "ogg" else "m4a"
+            val oldName = "blackbox_old_${from.format}.$oldExtension"
             assertEquals(SwitchResult.Switched(48_000, true),
-                coordinator.switchTo(to, "blackbox_old_${from.format}.ogg"))
+                coordinator.switchTo(to, oldName))
             assertEquals(48_000L, old.sealedAt)
             assertEquals(listOf(to), commits)
             assertEquals(to, coordinator.profile)
-            assertEquals(1, old.savedNames.size)
+            assertEquals(listOf(oldName), old.savedNames)
             assertTrue(old.discarded)
             assertFalse(next.discarded)
             assertFalse(coordinator.hasRetainedOldMemory)
