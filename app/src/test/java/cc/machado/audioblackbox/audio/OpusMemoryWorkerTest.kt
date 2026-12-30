@@ -12,6 +12,13 @@ class OpusMemoryWorkerTest {
         saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
     private fun queue() = OpusPcmQueue(config, slotBytes = 640, capacityBytes = 1280)
     private fun pcm(value: Byte = 1) = ByteArray(640) { value }
+    private fun awaitState(message: String, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (!condition()) {
+            if (System.nanoTime() >= deadline) fail(message)
+            Thread.yield()
+        }
+    }
     private class FakeCodec(
         private val failAtFeed: Int = Int.MAX_VALUE,
         private val emitDuringFeed: Boolean = true,
@@ -194,28 +201,47 @@ class OpusMemoryWorkerTest {
         worker.offerPcm(pcm(1), 0, 640, 1)
         worker.pumpOnce()
         val pin = constrained.pinWindow()!!
+        worker.offerPcm(pcm(2), 0, 640, 2)
+        worker.offerPcm(pcm(3), 0, 640, 3)
+        worker.start()
         try {
-            worker.offerPcm(pcm(2), 0, 640, 2)
-            worker.offerPcm(pcm(3), 0, 640, 3)
-            worker.pumpOnce()
-            worker.pumpOnce()
+            awaitState("worker never waited for the pinned reader") { worker.status.waitingForReader }
             assertNull("reader lag must not kill recording", worker.status.failure)
-            assertNotNull(worker.pendingPacket)
-            assertTrue(worker.status.waitingForReader)
             assertEquals(OpusPacketBlockStore.AppendResult.SAVE_READER_LAG,
                 worker.status.lastStoreRefusal)
             assertEquals(640, worker.status.pendingPcmBytes)
+            val offered = CountDownLatch(1)
+            var accepted = OpusPcmQueue.OfferResult.FULL
+            Thread {
+                accepted = worker.offerPcm(pcm(4), 0, 640, 4)
+                offered.countDown()
+            }.start()
+            assertTrue("capture waited for the pinned reader", offered.await(1, TimeUnit.SECONDS))
+            assertEquals(OpusPcmQueue.OfferResult.ADDED, accepted)
+            val workerThread = worker.javaClass.getDeclaredField("thread").apply { isAccessible = true }
+                .get(worker) as Thread
+            awaitState("worker spun instead of waiting for the reader with accepted PCM queued") {
+                workerThread.state == Thread.State.TIMED_WAITING
+            }
         } finally { pin.close() }
-        worker.pumpOnce()
-        assertNull(worker.status.failure)
-        assertFalse(worker.status.waitingForReader)
-        assertEquals(0, worker.status.pendingPcmBytes)
-        worker.offerPcm(pcm(4), 0, 640, 4)
-        worker.pumpOnce()
+        awaitState("worker did not resume after pin release") { !worker.status.waitingForReader }
         assertNull(worker.status.failure)
         worker.requestFinish()
-        worker.pumpOnce()
+        assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS))
         assertTrue(worker.status.finished)
+        assertNull(worker.status.failure)
+        assertEquals(0, worker.status.pendingPcmBytes)
+        assertEquals(3840L, constrained.endSample48k)
+        assertEquals(1, worker.segments.size)
+        constrained.pinWindow()!!.use { window ->
+            var packets = 0
+            while (true) {
+                val item = window.readNext() ?: break
+                assertTrue("accepted queued PCM was turned into silence", item is OpusPacketBlockStore.Item.Packet)
+                packets++
+            }
+            assertTrue(packets > 0)
+        }
     }
 
     @Test fun finishSealsAdmissionAtExactFrameAndTerminalOffersHaveReasons() {
@@ -313,6 +339,14 @@ class OpusMemoryWorkerTest {
         assertEquals(1L, store.pinWindow()!!.use { it.window.nextSequence - it.window.firstSequence })
     }
 
+    @Test fun workerCannotReuseAnotherWorkersPacketMemory() {
+        val memory = store()
+        OpusMemoryWorker(config, memory, queue(), { FakeCodec() }, System::nanoTime)
+        assertThrows(IllegalStateException::class.java) {
+            OpusMemoryWorker(config, memory, queue(), { FakeCodec() }, System::nanoTime)
+        }
+    }
+
     @Test fun discardAlsoZeroesPacketHeldDuringSaveReaderLag() {
         val store = OpusPacketBlockStore(blockSizeBytes = 2, maxBytes = 372,
             saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
@@ -323,12 +357,11 @@ class OpusMemoryWorkerTest {
         val pin = store.pinWindow()!!
         worker.offerPcm(pcm(), 0, 640, 2)
         worker.offerPcm(pcm(), 0, 640, 3)
-        worker.pumpOnce()
-        worker.pumpOnce()
+        worker.start()
+        awaitState("worker never held a packet behind the pinned reader") { worker.status.waitingForReader }
         val held = worker.pendingPacket!!
         assertTrue(held.any { it != 0.toByte() })
-        worker.close()
-        assertTrue(worker.discard(1, TimeUnit.SECONDS))
+        assertTrue(worker.discard(5, TimeUnit.SECONDS))
         assertTrue(held.all { it == 0.toByte() })
         assertNull(worker.pendingPacket)
         assertEquals(0L, store.budgetedBytes)

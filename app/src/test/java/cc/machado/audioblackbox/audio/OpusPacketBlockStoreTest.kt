@@ -412,4 +412,87 @@ class OpusPacketBlockStoreTest {
             assertEquals(2L, fresh.window.firstSequence)
         }
     }
+
+    @Test fun pressureCeilingCutReportsFreedBytesAndLostTimeWithoutImmediateRegrowth() {
+        var now = 100L
+        val store = smallStore(clock = { now })
+        repeat(4) { store.append(ByteArray(8) { it.toByte() }, 960) }
+        assertEquals(768L, store.budgetedBytes)
+
+        val pressure = store.adjustCeiling(576, underPressure = true)
+        val cut = pressure.cut!!
+        assertEquals(576L, pressure.effectiveBytes)
+        assertEquals(OpusPacketBlockStore.CutReason.MEMORY_PRESSURE, cut.reason)
+        assertEquals(384L, cut.bytesFreed)
+        assertEquals(1_920L, cut.durationLostSamples48k)
+        assertEquals(2, cut.blocksRemoved)
+        assertEquals(384L, store.budgetedBytes)
+        assertEquals(1_920L, store.oldestAudibleSample48k)
+        assertEquals(576L, store.ceilingBytes)
+        assertTrue(store.adjustCeiling(960).growthDeferred)
+        assertEquals(576L, store.ceilingBytes)
+
+        now += OpusPacketBlockStore.PRESSURE_HOLD_NANOS
+        assertFalse(store.adjustCeiling(960).growthDeferred)
+        assertEquals(960L, store.ceilingBytes)
+    }
+
+    @Test fun pressureCutNeverDeletesUnreadPinnedPacket() {
+        val store = smallStore()
+        repeat(4) { store.append(ByteArray(8) { it.toByte() }, 960) }
+        val reader = store.pinWindow()!!
+        val blocked = store.adjustCeiling(576, underPressure = true)
+        assertTrue(blocked.blockedByReader)
+        assertNull(blocked.cut)
+        assertEquals(768L, store.budgetedBytes)
+        repeat(4) { index ->
+            assertEquals(index.toLong(),
+                (reader.readNext() as OpusPacketBlockStore.Item.Packet).sequence)
+        }
+        assertNull(reader.readNext())
+        val retried = store.adjustCeiling(576)
+        assertFalse(retried.blockedByReader)
+        assertEquals(384L, retried.cut!!.bytesFreed)
+        assertEquals(2L, store.pinWindow()!!.use { it.window.firstSequence })
+    }
+
+    @Test fun automaticCapacityCutReportsLostTimeEvenWhenBlockIsRecycled() {
+        val store = smallStore(maxBytes = 384, reserveBytes = 0)
+        store.append(ByteArray(8) { 1 }, 960)
+        store.append(ByteArray(8) { 2 }, 960)
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(ByteArray(8) { 3 }, 960))
+        val cut = store.lastCut!!
+        assertEquals(OpusPacketBlockStore.CutReason.CAPACITY, cut.reason)
+        assertEquals(960L, cut.durationLostSamples48k)
+        assertEquals(0L, cut.bytesFreed) // recycled backing block still occupies memory
+        assertEquals(1, cut.blocksRemoved)
+    }
+
+    @Test fun catchUpWaitWakesOnPacketAndRejectsResetSession() {
+        val store = smallStore()
+        store.append(byteArrayOf(1), 960)
+        val generation = store.sessionGeneration
+        assertFalse(store.awaitSequence(generation, 1, 0))
+        val entered = CountDownLatch(1)
+        var arrived = false
+        val reader = Thread {
+            entered.countDown()
+            arrived = store.awaitSequence(generation, 1, 5_000)
+        }
+        reader.start()
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        store.append(byteArrayOf(2), 960)
+        reader.join(5_000)
+        assertFalse(reader.isAlive)
+        assertTrue(arrived)
+
+        store.clear()
+        try {
+            store.awaitSequence(generation, 2, 0)
+            fail("old catch-up cursor crossed a cleared session")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message!!.contains("session reset"))
+        }
+    }
 }

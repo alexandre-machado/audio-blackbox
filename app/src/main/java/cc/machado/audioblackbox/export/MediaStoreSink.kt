@@ -131,7 +131,13 @@ class MediaStoreSink(
             }
 
             override fun abortUnstarted() {
-                try { close() } finally { resolver.delete(uri, null, null) }
+                abortAndDelete()
+            }
+            override fun abortAndDelete() {
+                try { close() } finally {
+                    try { resolver.delete(uri, null, null) }
+                    finally { runCatching { InterruptedLiveRecovery.forget(context, uri) } }
+                }
             }
             override val fileDescriptor: FileDescriptor get() = checkNotNull(pfd).fileDescriptor
             override val outputStream: OutputStream by lazy {

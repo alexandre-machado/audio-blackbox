@@ -78,6 +78,9 @@ interface StreamingExportTarget : Closeable, AutoCloseable {
     /** Only before the first audio write: delete the unusable published row. */
     fun abortUnstarted() { close() }
 
+    /** Delete a partial save after a handled failure; process death remains journal-recoverable. */
+    fun abortAndDelete() { abortUnstarted() }
+
     /** The content URI of the MediaStore row. */
     val uri: Uri
 

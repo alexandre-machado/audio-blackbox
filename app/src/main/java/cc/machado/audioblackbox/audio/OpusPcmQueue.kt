@@ -1,6 +1,7 @@
 package cc.machado.audioblackbox.audio
 
 import java.util.Arrays
+import java.util.concurrent.TimeUnit
 
 /** Preallocated PCM handoff. The capture path only copies into an empty slot under this lock. */
 internal class OpusPcmQueue(
@@ -167,8 +168,18 @@ internal class OpusPcmQueue(
     fun isEmpty(): Boolean = synchronized(lock) { count == 0 }
     fun hasUnsubmitted(): Boolean = synchronized(lock) { submitted < count }
 
-    fun awaitWork(timeoutMillis: Long) = synchronized(lock) {
-        if (submitted == count && admission == Admission.OPEN) lock.wait(timeoutMillis)
+    /** Release the queue lock while the codec waits for input or a pinned reader. */
+    fun awaitWork(timeoutMillis: Long) = synchronized(lock) { lock.wait(timeoutMillis) }
+
+    /** Reader lag must wait a full retry interval even while capture keeps offering PCM. */
+    fun awaitReaderRetry(timeoutMillis: Long) = synchronized(lock) {
+        val started = System.nanoTime()
+        val interval = TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+        while (admission != Admission.CLOSED && admission != Admission.DISCARDED) {
+            val remaining = interval - (System.nanoTime() - started)
+            if (remaining <= 0) break
+            TimeUnit.NANOSECONDS.timedWait(lock, remaining)
+        }
     }
 
     /** Only after worker termination. A failed codec deliberately leaves PCM inspectable. */
