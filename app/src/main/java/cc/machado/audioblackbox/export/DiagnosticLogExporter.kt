@@ -9,6 +9,7 @@ import androidx.core.content.FileProvider
 import cc.machado.audioblackbox.CrashLogFileHolder
 import cc.machado.audioblackbox.ErrorLogFileHolder
 import cc.machado.audioblackbox.R
+import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.audio.QualityPreset
 import java.io.File
 import java.text.SimpleDateFormat
@@ -106,6 +107,9 @@ internal fun buildFullDiagnosticReport(
     exportLogOldRead: LogGenerationRead,
     crashLogRead: LogGenerationRead,
     crashLogOldRead: LogGenerationRead,
+    measurementLogRead: LogGenerationRead = LogGenerationRead.Absent,
+    measurementLongLogRead: LogGenerationRead = LogGenerationRead.Absent,
+    includeTestFeatures: Boolean = false,
     timestampMillis: Long = System.currentTimeMillis(),
 ): String {
     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(timestampMillis))
@@ -125,6 +129,10 @@ internal fun buildFullDiagnosticReport(
         appendDiagnosticSection("export_errors.log.old", exportLogOldRead)
         appendDiagnosticSection("crash_log.log", crashLogRead)
         appendDiagnosticSection("crash_log.log.old", crashLogOldRead)
+        if (includeTestFeatures) {
+            appendDiagnosticSection("memory_measurement.log", measurementLogRead)
+            appendDiagnosticSection("memory_measurement_long.log", measurementLongLogRead)
+        }
     }
 }
 
@@ -217,8 +225,14 @@ private fun buildDiagnosticExportOutcome(
     val exportOldRead = readRedacted(oldGenerationOf(errorLogFile), redact)
     val crashRead = readRedacted(crashLogFile, redact)
     val crashOldRead = readRedacted(oldGenerationOf(crashLogFile), redact)
+    val measurementRead = if (BuildConfig.IS_TEST_VERSION) {
+        readRedacted(cc.machado.audioblackbox.measurement.MemoryMeasurementLog.file(context), redact)
+    } else LogGenerationRead.Absent
+    val measurementLongRead = if (BuildConfig.IS_TEST_VERSION) {
+        readRedacted(cc.machado.audioblackbox.measurement.MemoryMeasurementLog.longFile(context), redact)
+    } else LogGenerationRead.Absent
 
-    if (isDiagnosticReportEmpty(exportRead, exportOldRead, crashRead, crashOldRead)) {
+    if (isDiagnosticReportEmpty(exportRead, exportOldRead, crashRead, crashOldRead, measurementRead, measurementLongRead)) {
         return DiagnosticExportOutcome.Empty
     }
 
@@ -241,6 +255,9 @@ private fun buildDiagnosticExportOutcome(
             exportLogOldRead = exportOldRead,
             crashLogRead = crashRead,
             crashLogOldRead = crashOldRead,
+            measurementLogRead = measurementRead,
+            measurementLongLogRead = measurementLongRead,
+            includeTestFeatures = BuildConfig.IS_TEST_VERSION,
         )
 
         val diagnosticsCacheDir = File(context.cacheDir, DIAGNOSTICS_CACHE_SUBDIR).apply { mkdirs() }

@@ -12,6 +12,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.CrashLogFileHolder
 import cc.machado.audioblackbox.ErrorLogFileHolder
 import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.BuildConfig
+import cc.machado.audioblackbox.measurement.MemoryMeasurementLog
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -25,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 
 /**
@@ -71,6 +74,7 @@ class DiagnosticLogExporterInstrumentedTest {
         File(errorLogFile.parent, errorLogFile.name + ".old").delete()
         crashLogFile.delete()
         File(crashLogFile.parent, crashLogFile.name + ".old").delete()
+        MemoryMeasurementLog.file(context).delete()
 
         val diagnosticsCacheDir = File(context.cacheDir, "diagnostics")
         // Cleanup from a previous run of the write-failure test, which deliberately leaves a
@@ -89,6 +93,7 @@ class DiagnosticLogExporterInstrumentedTest {
         File(errorLogFile.parent, errorLogFile.name + ".old").delete()
         crashLogFile.delete()
         File(crashLogFile.parent, crashLogFile.name + ".old").delete()
+        MemoryMeasurementLog.file(context).delete()
 
         val diagnosticsCacheDir = File(context.cacheDir, "diagnostics")
         if (diagnosticsCacheDir.exists() && diagnosticsCacheDir.isFile) {
@@ -160,6 +165,26 @@ class DiagnosticLogExporterInstrumentedTest {
                 it.action == Intent.ACTION_CHOOSER || it.action == Intent.ACTION_SEND
             },
         )
+    }
+
+    @Test
+    fun exportFullDiagnosticLog_withMeasurementOnlyLog_firesShareIntent() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        ErrorLogFileHolder.file = errorLogFile
+        CrashLogFileHolder.file = crashLogFile
+        MemoryMeasurementLog.append(context, "test sample=1")
+
+        runExportBlocking()
+
+        Intents.intended(hasAction(Intent.ACTION_CHOOSER))
+        @Suppress("DEPRECATION")
+        val sendIntent = Intents.getIntents().last().getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        @Suppress("DEPRECATION")
+        val uri = sendIntent?.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+        assertTrue(uri?.scheme == "content")
+        val sharedText = context.contentResolver.openInputStream(uri!!)!!.bufferedReader().readText()
+        assertTrue(sharedText.contains("--- memory_measurement.log ---"))
+        assertTrue(sharedText.contains("ABMEM test sample=1"))
     }
 
     @Test
