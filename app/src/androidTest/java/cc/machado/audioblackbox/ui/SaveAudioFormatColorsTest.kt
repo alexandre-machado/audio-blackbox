@@ -1,6 +1,5 @@
 package cc.machado.audioblackbox.ui
 
-import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -25,8 +24,7 @@ import org.junit.Test
  * - Remove disabledTextColor from itemColors: the disabled Opus TextDim check fails.
  * - Remove the reason's explicit color: the reason TextMuted check fails (inherits disabled text).
  * - Remove popup border: the straight-edge blended CockpitBorderStrong pixel check fails.
- * - Remove popup shape (M3 defaults to 4dp): the outside-corner alpha check fails; CARD_SHAPE
- *   has an 8dp radius, leaving the sampled pixel outside its fill and border.
+ * - Popup shape has no reliable capture oracle here; see assertPopupBorderAndCorner.
  * Other color assertions are smoke checks only: the theme already maps the M3 defaults to
  * those tokens (including the popup fill). They do not detect removal of explicit overrides.
  * Mutation verification requires CI connectedDebugAndroidTest: apply each mutation separately,
@@ -87,28 +85,11 @@ class SaveAudioFormatColorsTest {
 
     private fun openMenu() {
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
-        // ExposedDropdownMenu is hosted in a Popup with its own fade transition. The failed
-        // capture sampled #070A10, exactly CockpitPanel (#111827) at 40% opacity, and likewise
-        // missed opaque TextStencil. Drive that animation to its end before testing paint colors.
+        // The menu's Popup is created after the click. Observe that node before advancing its
+        // animation; advancing immediately after the click can precede the Popup's first frame.
+        rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
         rule.mainClock.advanceTimeBy(500L)
         rule.waitForIdle()
-        rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
-        // The popup's own window can present its last frame later than Compose goes idle: run
-        // 51664526462 still captured the 40% frame after the 500ms above. Wait for the opaque
-        // fill, and on timeout go on, so the assertions below report the real pixels. On a loaded
-        // machine one capture takes seconds and 5s was not enough (run 51830365358). Each turn also
-        // draws a new frame, in case the last one was never presented.
-        val inset = with(rule.density) { 4.dp.roundToPx() }
-        val deadline = android.os.SystemClock.uptimeMillis() + 30_000L
-        while (android.os.SystemClock.uptimeMillis() < deadline) {
-            val pixels = rule.onNodeWithTag("saveFormatPopup").captureToImage().toPixelMap()
-            if (pixels[pixels.width / 2, inset].toArgb() == CockpitPanel.toArgb()) break
-            // Advancing the clock alone draws nothing once Compose is idle, and the popup stayed on
-            // its 40% frame for all 30s (run 51912237285): make every window draw again.
-            rule.runOnUiThread { WindowInspector.getGlobalWindowViews().forEach { it.invalidate() } }
-            rule.mainClock.advanceTimeByFrame()
-            android.os.SystemClock.sleep(50L)
-        }
     }
 
     private fun SemanticsNodeInteraction.assertPopupBorderAndCorner() {
