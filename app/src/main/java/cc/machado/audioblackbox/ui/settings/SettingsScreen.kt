@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -271,7 +272,8 @@ fun SettingsScreen(
             presets = uiState.qualityPresets,
             onSelectQualityPreset = onSelectQualityPreset,
         )
-        RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit, onDecrement, onIncrement)
+        RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit,
+            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement)
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
@@ -332,12 +334,15 @@ private fun SettingsHeader() {
 private fun RetentionStepperSection(
     stepper: RetentionStepperUiState,
     limit: ClampNotice?,
+    automaticEnabled: Boolean,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
 ) {
     val decrementCd = stringResource(R.string.settings_retention_decrement_cd)
     val incrementCd = stringResource(R.string.settings_retention_increment_cd)
-    val stateAnnouncement = if (stepper.isDirty) {
+    val stateAnnouncement = if (automaticEnabled) {
+        stringResource(R.string.automatic_memory_fixed_inactive)
+    } else if (stepper.isDirty) {
         stringResource(R.string.settings_retention_value_pending_cd, stepper.pendingMinutes, stepper.approxPendingRamMb)
     } else {
         stringResource(R.string.settings_retention_value_active_cd, stepper.pendingMinutes, stepper.approxPendingRamMb)
@@ -349,9 +354,9 @@ private fun RetentionStepperSection(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_retention_label),
-                tag = {
+                tag = if (automaticEnabled) null else {{
                     AvionicsTag(text = "~${stepper.approxPendingRamMb} MB")
-                },
+                }},
             )
             // Small, always-present live region (REV-12/14/19): the ceiling line is never empty, so
             // the node keeps non-zero bounds in the accessibility tree, and it holds only the
@@ -362,14 +367,15 @@ private fun RetentionStepperSection(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.settings_retention_ceiling, stepper.maxSelectableMinutes),
+                    text = if (automaticEnabled) stringResource(R.string.automatic_memory_fixed_inactive)
+                        else stringResource(R.string.settings_retention_ceiling, stepper.maxSelectableMinutes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                RetentionLimitNotice(limit)
+                RetentionLimitNotice(if (automaticEnabled) null else limit)
             }
             // No empty line or spacedBy gap when there is nothing to announce.
-            if (stepper.isDirty) {
+            if (stepper.isDirty && !automaticEnabled) {
                 Text(
                     text = stringResource(R.string.settings_retention_pending, stepper.committedMinutes),
                     style = MaterialTheme.typography.bodySmall,
@@ -400,13 +406,13 @@ private fun RetentionStepperSection(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onDecrement, enabled = stepper.canDecrement,
+                        onClick = onDecrement, enabled = !automaticEnabled && stepper.canDecrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = decrementCd },
                     ) { Text("−") }
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onIncrement, enabled = stepper.canIncrement,
+                        onClick = onIncrement, enabled = !automaticEnabled && stepper.canIncrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = incrementCd },
                     ) { Text("+") }
@@ -674,8 +680,8 @@ private fun AutomaticMemorySection(
                     modifier = Modifier.testTag("automatic_memory_switch"))
             }
             if (enabled && !editable) {
-                Text(stringResource(R.string.automatic_memory_active),
-                    color = AvionicsGreen, style = MaterialTheme.typography.labelLarge,
+                Text(stringResource(R.string.automatic_memory_locked),
+                    color = TextMuted, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             Text(stringResource(R.string.automatic_memory_explanation), style = MaterialTheme.typography.bodySmall)
@@ -683,11 +689,11 @@ private fun AutomaticMemorySection(
                 Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            if (cutWarning) {
-                Text(stringResource(R.string.automatic_memory_cut_warning), color = CautionAmber,
-                    modifier = Modifier.testTag("automatic_memory_warning")
-                        .semantics { liveRegion = LiveRegionMode.Polite })
-            }
+            Text(stringResource(R.string.automatic_memory_cut_warning),
+                color = if (cutWarning) CautionAmber else Color.Transparent,
+                modifier = Modifier.testTag("automatic_memory_warning")
+                    .then(if (cutWarning) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        else Modifier.clearAndSetSemantics { }))
         }
     }
 }
@@ -948,7 +954,9 @@ private fun ClampNoticeDialog(notice: ClampNotice, onAcknowledge: () -> Unit) {
  */
 @Composable
 private fun ResizeErrorDialog(errorInfo: ResizeErrorInfo, onAcknowledge: () -> Unit) {
-    val message = errorInfo.requestedMb?.let { requestedMb ->
+    val message = if (errorInfo.automaticQualityChange) {
+        stringResource(R.string.automatic_memory_quality_refused)
+    } else errorInfo.requestedMb?.let { requestedMb ->
         stringResource(R.string.settings_resize_error_body, errorInfo.requestedMinutes, requestedMb)
     } ?: stringResource(R.string.settings_resize_error_body_no_mb, errorInfo.requestedMinutes)
     AvionicsConfirmation(

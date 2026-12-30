@@ -10,6 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,41 +97,83 @@ class ScreenshotCaptureTest {
     }
 
     @Test
-    fun capturesAutomaticMemoryNormalAndPressureInBothLocalesAndSystemModes() {
+    fun capturesAutomaticSettingsStatesInEnglishAndPortuguese() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         var localeTag by mutableStateOf(LOCALE_EN)
-        var darkSystem by mutableStateOf(false)
+        var enabled by mutableStateOf(false)
         var cut by mutableStateOf(false)
         composeRule.setContent {
-            val localized = remember(localeTag, darkSystem) { localizedContext(localeTag, darkSystem) }
+            val localized = remember(localeTag) { localizedContext(localeTag) }
             CompositionLocalProvider(
                 LocalContext provides localized,
                 LocalConfiguration provides localized.resources.configuration,
             ) {
                 cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
-                    SettingsScreen(settingsFixture(), {}, {}, {}, {},
-                        showAutomaticMemory = true,
-                        automaticMemoryEnabled = true,
-                        automaticMemoryEditable = false,
-                        automaticCapacityMinutes = if (cut) 5 else 20,
-                        automaticCutWarning = cut)
+                    key(localeTag) {
+                        SettingsScreen(settingsFixture(), {}, {}, {}, {},
+                            showAutomaticMemory = true,
+                            automaticMemoryEnabled = enabled,
+                            automaticMemoryEditable = !enabled,
+                            automaticCapacityMinutes = if (cut) 5 else 20,
+                            automaticCutWarning = cut)
+                    }
                 }
             }
         }
         for (tag in listOf(LOCALE_EN, "pt-BR")) {
-            for (dark in listOf(false, true)) {
-                for (underPressure in listOf(false, true)) {
-                    composeRule.runOnIdle {
-                        localeTag = tag
-                        darkSystem = dark
-                        cut = underPressure
+            var normalHeight = 0.dp
+            for ((state, on, underPressure) in listOf(
+                Triple("off", false, false), Triple("recording", true, false), Triple("cut", true, true))) {
+                composeRule.runOnIdle { localeTag = tag; enabled = on; cut = underPressure }
+                composeRule.onNodeWithTag("automatic_memory_section").performScrollTo().assertIsDisplayed()
+                val bounds = composeRule.onNodeWithTag("automatic_memory_section").getUnclippedBoundsInRoot()
+                val height = bounds.bottom - bounds.top
+                if (state == "recording") normalHeight = height
+                if (state == "cut") assertTrue("$tag: warning changed Settings card height", height == normalHeight)
+                if (underPressure) composeRule.onNodeWithTag("automatic_memory_warning")
+                    .performScrollTo().assertIsDisplayed()
+                capture("09-automatic-settings-$tag-$state")
+            }
+        }
+    }
+
+    @Test
+    fun capturesAutomaticDashboardNormalAndCutInBothLocales() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        enableCockpitEdgeToEdge()
+        composeRule.mainClock.autoAdvance = false
+        var localeTag by mutableStateOf(LOCALE_EN)
+        var cut by mutableStateOf(false)
+        composeRule.setContent {
+            val localized = remember(localeTag) { localizedContext(localeTag) }
+            CompositionLocalProvider(LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    key(localeTag) {
+                        cc.machado.audioblackbox.ui.dashboard.DashboardScreen(
+                            uiState = showcaseDashboardFixture(),
+                            onToggleEngine = {}, onSaveRecent = {}, onDismissSaveNotice = {},
+                            onStartForwardRecording = {}, onStopForwardRecording = {},
+                            onDismissForwardNotice = {}, automaticCutWarning = cut,
+                        )
                     }
-                    composeRule.onNodeWithTag("automatic_memory_section").performScrollTo().assertIsDisplayed()
-                    if (underPressure) {
-                        composeRule.onNodeWithTag("automatic_memory_warning").performScrollTo().assertIsDisplayed()
-                    }
-                    capture("09-automatic-${tag}-${if (dark) "dark" else "light"}-${if (underPressure) "cut" else "normal"}")
                 }
+            }
+        }
+        for (tag in listOf(LOCALE_EN, "pt-BR")) {
+            var normalSaveTop = 0.dp
+            for (underPressure in listOf(false, true)) {
+                composeRule.runOnIdle { localeTag = tag; cut = underPressure }
+                composeRule.mainClock.advanceTimeByFrame()
+                val saveTop = composeRule.onNodeWithTag(
+                    cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG,
+                    useUnmergedTree = true).getUnclippedBoundsInRoot().top
+                if (underPressure) {
+                    assertTrue("$tag: warning moved Save", saveTop == normalSaveTop)
+                    composeRule.onNodeWithTag("automatic_memory_dashboard_warning")
+                        .performScrollTo().assertIsDisplayed()
+                } else normalSaveTop = saveTop
+                capture("10-automatic-dashboard-$tag-${if (underPressure) "cut" else "normal"}")
             }
         }
     }

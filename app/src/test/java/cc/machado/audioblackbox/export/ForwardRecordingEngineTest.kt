@@ -31,7 +31,7 @@ class ForwardRecordingEngineTest {
         val buffer = RingBuffer(capacityBytes = 8, initialConfig = config,
             chunkSizeBytes = 4, blockQueueMode = true)
         buffer.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), buffer.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
         val sink = FakeStreamingSink().apply { shouldFail = true }
         val engine = ForwardRecordingEngine(
             config = config,
@@ -45,7 +45,7 @@ class ForwardRecordingEngineTest {
         )
 
         assertTrue(engine.start() is ForwardRecordingState.Error)
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 3), buffer.dropOldestBlock())
     }
 
     @Test fun livePastKeepsUnreadBlockWhenPressureCutArrivesDuringSinkOpen() {
@@ -53,7 +53,7 @@ class ForwardRecordingEngineTest {
         val buffer = RingBuffer(capacityBytes = 8, initialConfig = config,
             chunkSizeBytes = 4, blockQueueMode = true)
         buffer.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), buffer.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
         var cutDuringOpen: cc.machado.audioblackbox.audio.BlockDropResult? = null
         val sink = object : StreamingExportSink {
             override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
@@ -82,7 +82,7 @@ class ForwardRecordingEngineTest {
                 }
             }
             // Once the past has reached the file, the pressure cut may run during Live.
-            assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
+            assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 3), buffer.dropOldestBlock())
             assertTrue(engine.stop() is ForwardRecordingState.Success)
             assertEquals(cc.machado.audioblackbox.audio.BlockDropResult.NONE, cutDuringOpen)
             org.junit.Assert.assertArrayEquals(byteArrayOf(5, 6, 7, 8),

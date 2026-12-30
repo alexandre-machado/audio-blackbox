@@ -275,8 +275,11 @@ class AudioCaptureEngine(
      */
     fun switchConfig(newConfig: AudioConfig, memoryBudget: MemoryBudget = MemoryBudget.REAL): SwitchConfigResult {
         synchronized(lock) {
-            val newCapacityBytes = newConfig.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
             val buffer = ringBuffer
+            val newCapacityBytes = if (automaticMemorySession && buffer != null) {
+                maxOf(buffer.capacityBytes,
+                    AutomaticMemoryPolicy.minimumBlocks(newConfig.bytesPerSecond) * AutomaticMemoryPolicy.BLOCK_BYTES)
+            } else newConfig.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
             if (buffer == null) {
                 DeviceMemoryBudget.idleAllocationRefusal(newCapacityBytes, memoryBudget)?.let {
                     return SwitchConfigResult.BufferResizeRefused(it)

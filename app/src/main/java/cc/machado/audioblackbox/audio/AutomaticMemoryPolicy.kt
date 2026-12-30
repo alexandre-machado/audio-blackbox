@@ -8,10 +8,21 @@ data class AutomaticBufferSnapshot(
 
 /** Test-version automatic PCM retention limits. All adjustable safety numbers live here. */
 internal object AutomaticMemoryPolicy {
+    enum class MeasurementAction { PROCEED, HOLD_CAPACITY, CANCEL_AND_PROCEED }
+
+    fun measurementAction(running: Boolean, systemPressure: Boolean): MeasurementAction = when {
+        !running -> MeasurementAction.PROCEED
+        systemPressure -> MeasurementAction.CANCEL_AND_PROCEED
+        else -> MeasurementAction.HOLD_CAPACITY
+    }
+
     const val BLOCK_BYTES = RingBuffer.DEFAULT_CHUNK_SIZE_BYTES
     const val MIN_MINUTES = 5
     const val POLL_MS = 5_000L
     const val GROWTH_STABLE_MS = 30_000L
+    const val GC_MIN_INTERVAL_MS = 60_000L
+    const val CUT_HYSTERESIS_BLOCKS = 4
+    const val WARNING_STABLE_MS = 30_000L
     const val AVAILABLE_FRACTION = 0.50
     const val PLAY_FRACTION = 0.50
 
@@ -33,13 +44,17 @@ internal object AutomaticMemoryPolicy {
     }
 
     /** Existing backing is credited exactly once because it is already counted in used heap. */
-    fun ceilingBlocks(
+    data class Ceilings(val heap: Int, val system: Int, val play: Int) {
+        val binding: Int get() = minOf(heap, system, play)
+    }
+
+    fun ceilingBreakdown(
         maxHeapBytes: Long,
         usedHeapBytes: Long,
         existingBufferBytes: Long,
         availableSystemBytes: Long,
         totalRamBytes: Long,
-    ): Int {
+    ): Ceilings {
         // The queued ring keeps one physical rollover block beyond its logical capacity.
         // Count it here as well as the two allocation guard blocks.
         val boundary = 3L * BLOCK_BYTES
@@ -49,12 +64,27 @@ internal object AutomaticMemoryPolicy {
             existingBufferBytes - boundary
         val play = (playBackgroundLimitBytes(totalRamBytes) * PLAY_FRACTION).toLong() -
             usedHeapBytes + existingBufferBytes
-        val backing = minOf(heap, system, play).coerceAtLeast(0L) /
-            DeviceMemoryBudget.PEAK_TO_BACKING_RATIO
-        return (backing.toLong().coerceAtMost(Int.MAX_VALUE.toLong()) / BLOCK_BYTES).toInt()
+        fun blocks(bytes: Long): Int {
+            val backing = bytes.coerceAtLeast(0L) / DeviceMemoryBudget.PEAK_TO_BACKING_RATIO
+            return (backing.toLong().coerceAtMost(Int.MAX_VALUE.toLong()) / BLOCK_BYTES).toInt()
+        }
+        return Ceilings(blocks(heap), blocks(system), blocks(play))
     }
+
+    fun ceilingBlocks(maxHeapBytes: Long, usedHeapBytes: Long, existingBufferBytes: Long,
+        availableSystemBytes: Long, totalRamBytes: Long): Int =
+        ceilingBreakdown(maxHeapBytes, usedHeapBytes, existingBufferBytes,
+            availableSystemBytes, totalRamBytes).binding
 
     /** A five-minute floor is mandatory; if it cannot fit, automatic mode must not start. */
     fun admissibleCeilingBlocks(bytesPerSecond: Int, calculatedBlocks: Int): Int? =
         calculatedBlocks.takeIf { it >= minimumBlocks(bytesPerSecond) }
+
+    /** A just-stopped buffer can remain in the heap sample until collection runs. */
+    fun admissionCeilingBlocks(bytesPerSecond: Int, sample: () -> Int, reclaim: () -> Unit): Int {
+        val first = sample()
+        if (first >= minimumBlocks(bytesPerSecond)) return first
+        reclaim()
+        return sample()
+    }
 }

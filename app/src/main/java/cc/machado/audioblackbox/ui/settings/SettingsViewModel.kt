@@ -102,6 +102,7 @@ class SettingsViewModel(
         cc.machado.audioblackbox.telemetry.BatteryStatus(percent = 100, isCharging = false, isIgnoringOptimizations = true)
     },
     forwardRecordingState: StateFlow<ForwardRecordingState> = RecorderService.forwardRecordingState,
+    private val automaticMemoryEnabledFlow: StateFlow<Boolean> = RecorderService.automaticMemoryEnabled,
 ) : ViewModel() {
 
     /** Actual session snapshot; preferences only affect the next start. */
@@ -214,7 +215,9 @@ class SettingsViewModel(
         _pendingPreset.value = preset
         val maxForPreset = maxRetentionForPreset(preset)
         val mins = currentPendingMinutes()
-        if (mins > maxForPreset) {
+        val automaticRecording = automaticMemoryEnabledFlow.value &&
+            (captureState.value is CaptureState.Recording || captureState.value is CaptureState.Paused)
+        if (mins > maxForPreset && !automaticRecording) {
             _pendingMinutes.value = maxForPreset
         }
         scheduleDebouncedCommit()
@@ -354,7 +357,8 @@ class SettingsViewModel(
             pendingWasRefused = generation == editGeneration
             val refusal = RecorderService.resizeRefusalFlow.value
             RecorderService.acknowledgeResizeRefusal()
-            val info = describeRefusal(refusal, minutes)
+            val info = describeRefusal(refusal, minutes).copy(
+                automaticQualityChange = automaticMemoryEnabledFlow.value && preset != qualityPresetFlow.value)
             _resizeError.value = info
             if ((afterClear || cleared) && generation == editGeneration) {
                 // `@rev` finding on PR #304 (round 2): nobody is mounted to read `_resizeError`

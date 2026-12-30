@@ -354,6 +354,7 @@ class RingBuffer(
         maxOf(baseStreamOffset, totalWritten - _capacityBytes.toLong(), blockQueue?.oldestCursor ?: 0L)
 
     /** Pressure cut: release an empty block first, with audio loss reported separately. */
+    /** Frees one physical block; [BlockDropResult.lostAudioBytes] counts newly unreadable audio. */
     fun dropOldestBlock(): BlockDropResult = synchronized(queueResizeLock) {
         synchronized(lock) inner@ {
             val queue = blockQueue ?: return@inner BlockDropResult.NONE
@@ -370,7 +371,10 @@ class RingBuffer(
                 baseStreamOffset = maxOf(baseStreamOffset, readableBeforeCut, queue.oldestCursor)
                 pruneExpiredSegmentsLocked()
             }
-            dropped
+            if (dropped.freedBytes > 0) {
+                // Report logical audio loss, including a spare-block cut that reduced capacity.
+                dropped.copy(lostAudioBytes = (oldestAvailableLocked() - readableBeforeCut).toInt())
+            } else dropped
         }
     }
 

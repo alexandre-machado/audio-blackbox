@@ -44,9 +44,11 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -275,14 +277,14 @@ fun DashboardScreen(
                             onOpenTelemetry = onOpenTelemetry,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
                         )
-                        if (automaticCutWarning) {
-                            Text(
-                                text = stringResource(R.string.automatic_memory_cut_warning),
-                                color = cc.machado.audioblackbox.ui.theme.CautionAmber,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.automatic_memory_cut_warning),
+                            color = if (automaticCutWarning) cc.machado.audioblackbox.ui.theme.CautionAmber else androidx.compose.ui.graphics.Color.Transparent,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth().testTag("automatic_memory_dashboard_warning").then(if (automaticCutWarning)
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            else Modifier.clearAndSetSemantics { }),
+                        )
                         if (pinLive) errorLogCard()
                     }
                     // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).

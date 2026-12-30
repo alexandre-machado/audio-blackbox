@@ -71,6 +71,7 @@ data class PowerTelemetryUiState(
 data class ResizeErrorInfo(
     val requestedMinutes: Int,
     val requestedMb: Int?,
+    val automaticQualityChange: Boolean = false,
 )
 
 /** Everything [SettingsScreen] needs to render one frame. */

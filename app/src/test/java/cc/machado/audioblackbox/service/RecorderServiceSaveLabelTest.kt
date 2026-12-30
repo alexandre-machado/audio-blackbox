@@ -20,6 +20,12 @@ import org.junit.Test
  * issue closes -- fails this test.
  */
 class RecorderServiceSaveLabelTest {
+    @Test fun automaticSaveRequestsEveryRetainedMillisecondIncludingPauseGaps() {
+        assertEquals(5 * 60_000L + 37_123L + 8_000L,
+            RecorderService.requestedSaveDurationMillis(true, 5, 5 * 60_000L + 37_123L, 8_000L))
+        assertEquals(5 * 60_000L,
+            RecorderService.requestedSaveDurationMillis(false, 5, 5 * 60_000L + 37_123L, 8_000L))
+    }
 
     @Test
     fun `an empty buffer resolves to 0 saved minutes, never the configured capacity`() {
