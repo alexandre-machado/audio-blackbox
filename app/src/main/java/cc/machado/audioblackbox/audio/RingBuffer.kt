@@ -223,6 +223,9 @@ class RingBuffer(
      * that are otherwise far too small to span more than one [DEFAULT_CHUNK_SIZE_BYTES] chunk.
      */
     private val chunkSizeBytes: Int = DEFAULT_CHUNK_SIZE_BYTES,
+    /** Off by default. PR A prepares the block queue; PR B enables it for automatic retention. */
+    private val blockQueueMode: Boolean = false,
+    private val queueMaximumBytes: Int = capacityBytes,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     constructor(
@@ -241,6 +244,10 @@ class RingBuffer(
             "initialConfig.bytesPerSecond must be positive, was ${initialConfig.bytesPerSecond}"
         }
         require(chunkSizeBytes > 0) { "chunkSizeBytes must be positive, was $chunkSizeBytes" }
+        if (blockQueueMode) {
+            require(capacityBytes % chunkSizeBytes == 0 && queueMaximumBytes % chunkSizeBytes == 0)
+            require(queueMaximumBytes >= capacityBytes)
+        }
     }
 
     private val lock = Any()
@@ -265,7 +272,13 @@ class RingBuffer(
     // class doc). Addressed the same way the old flat array was -- `pos % _capacityBytes` still
     // picks the logical position -- just resolved to (chunk index, offset-in-chunk) instead of a
     // single array index.
-    private var chunks: MutableList<ByteArray> = allocateChunksLocked(capacityBytes)
+    private val blockQueue: AudioBlockQueue? = if (blockQueueMode) AudioBlockQueue(
+        blockSize = chunkSizeBytes,
+        maxBlocks = queueMaximumBytes / chunkSizeBytes,
+        initialBlocks = capacityBytes / chunkSizeBytes,
+    ) else null
+    private var chunks: MutableList<ByteArray> =
+        if (blockQueueMode) mutableListOf() else allocateChunksLocked(capacityBytes)
 
     /**
      * Copies [length] bytes starting at logical position [startPos] (`< _capacityBytes`) from
@@ -317,7 +330,19 @@ class RingBuffer(
     private var baseStreamOffset: Long = 0L
 
     private fun oldestAvailableLocked(): Long =
-        maxOf(baseStreamOffset, totalWritten - _capacityBytes.toLong())
+        maxOf(baseStreamOffset, totalWritten - _capacityBytes.toLong(), blockQueue?.oldestCursor ?: 0L)
+
+    /** Whole-block pressure cut for the optional queue mode; no payload is copied. */
+    fun dropOldestBlock(): Int = synchronized(lock) {
+        val queue = blockQueue ?: return@synchronized 0
+        val dropped = queue.dropOldestBlock()
+        if (dropped > 0) {
+            _capacityBytes -= chunkSizeBytes
+            baseStreamOffset = queue.oldestCursor
+            pruneExpiredSegmentsLocked()
+        }
+        dropped
+    }
 
     // Export floor (issue #410): stream offset where the next "save the past" starts, i.e. the end
     // of the window the last *successful* save persisted. A logical cursor only -- nothing is
@@ -566,6 +591,19 @@ class RingBuffer(
 
             DeviceMemoryBudget.allocationRefusal(newCapacityBytes, oldCapacity, memoryBudget, chunkSizeBytes)
                 ?.let { return it }
+
+            blockQueue?.let { queue ->
+                require(newCapacityBytes % chunkSizeBytes == 0 && newCapacityBytes <= queueMaximumBytes)
+                if (!queue.resizeBlocks(newCapacityBytes / chunkSizeBytes)) {
+                    val sample = memoryBudget.sample()
+                    return ResizeOutcome.Refused(newCapacityBytes, sample.usedHeapBytes +
+                        (newCapacityBytes - oldCapacity).coerceAtLeast(0), sample.maxHeapBytes)
+                }
+                _capacityBytes = newCapacityBytes
+                baseStreamOffset = queue.oldestCursor
+                pruneExpiredSegmentsLocked()
+                return ResizeOutcome.Applied
+            }
 
             val oldOldest = oldestAvailableLocked()
             val availableBytes = totalWritten - oldOldest
@@ -830,7 +868,7 @@ class RingBuffer(
      */
     fun clear() {
         synchronized(lock) {
-            for (chunk in chunks) java.util.Arrays.fill(chunk, 0)
+            blockQueue?.clear() ?: run { for (chunk in chunks) java.util.Arrays.fill(chunk, 0) }
             java.util.Arrays.fill(markerOffsets, 0)
             java.util.Arrays.fill(markerTimestamps, 0)
             val lastConfig = segments.last().config
@@ -867,8 +905,11 @@ class RingBuffer(
             }
 
             val streamOffset = totalWritten
-            val pos = (streamOffset % _capacityBytes).toInt()
-            writeIntoChunksLocked(pos, source, srcPos, writeLen)
+            if (blockQueue != null) blockQueue.append(source, srcPos, writeLen)
+            else {
+                val pos = (streamOffset % _capacityBytes).toInt()
+                writeIntoChunksLocked(pos, source, srcPos, writeLen)
+            }
 
             markerOffsets[markerNextSlot] = streamOffset
             markerTimestamps[markerNextSlot] = timestamp
@@ -925,8 +966,8 @@ class RingBuffer(
             if (length == 0) return AudioSnapshot(ByteArray(0), estimateTimestampLocked(startOffset))
 
             val result = ByteArray(length)
-            val startPos = (startOffset % _capacityBytes).toInt()
-            readFromChunksLocked(startPos, result, 0, length)
+            if (blockQueue != null) blockQueue.read(startOffset, result, 0, length)
+            else readFromChunksLocked((startOffset % _capacityBytes).toInt(), result, 0, length)
 
             return AudioSnapshot(result, estimateTimestampLocked(startOffset))
         }
@@ -987,8 +1028,8 @@ class RingBuffer(
 
             // Allocation + copy are both under the lock, bounded by `length` (<= maxBytes)
             val result = ByteArray(length)
-            val startPos = (cursor % _capacityBytes).toInt()
-            readFromChunksLocked(startPos, result, 0, length)
+            if (blockQueue != null) blockQueue.read(cursor, result, 0, length)
+            else readFromChunksLocked((cursor % _capacityBytes).toInt(), result, 0, length)
 
             val nextCursor = cursor + length
             return ReadSinceResult.Data(
