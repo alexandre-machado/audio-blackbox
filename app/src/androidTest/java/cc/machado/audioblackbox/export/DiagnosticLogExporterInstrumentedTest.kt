@@ -23,9 +23,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
@@ -53,6 +55,24 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DiagnosticLogExporterInstrumentedTest {
 
+    companion object {
+        // Simulate a long measurement left by an earlier test/process. Without the per-test
+        // cleanup below, the empty-log test exports this file and fails its intent assertion.
+        @JvmStatic
+        @BeforeClass
+        fun leaveLongMeasurementFromPreviousRun() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            MemoryMeasurementLog.longFile(context).writeText("ABMEM stale long run\n")
+        }
+
+        @JvmStatic
+        @AfterClass
+        fun removeLongMeasurementFixture() {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            MemoryMeasurementLog.longFile(context).delete()
+        }
+    }
+
     private val context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -75,6 +95,7 @@ class DiagnosticLogExporterInstrumentedTest {
         crashLogFile.delete()
         File(crashLogFile.parent, crashLogFile.name + ".old").delete()
         MemoryMeasurementLog.file(context).delete()
+        MemoryMeasurementLog.longFile(context).delete()
 
         val diagnosticsCacheDir = File(context.cacheDir, "diagnostics")
         // Cleanup from a previous run of the write-failure test, which deliberately leaves a
@@ -94,6 +115,7 @@ class DiagnosticLogExporterInstrumentedTest {
         crashLogFile.delete()
         File(crashLogFile.parent, crashLogFile.name + ".old").delete()
         MemoryMeasurementLog.file(context).delete()
+        MemoryMeasurementLog.longFile(context).delete()
 
         val diagnosticsCacheDir = File(context.cacheDir, "diagnostics")
         if (diagnosticsCacheDir.exists() && diagnosticsCacheDir.isFile) {
@@ -172,6 +194,7 @@ class DiagnosticLogExporterInstrumentedTest {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         ErrorLogFileHolder.file = errorLogFile
         CrashLogFileHolder.file = crashLogFile
+        MemoryMeasurementLog.beginRun(context, longRun = false)
         MemoryMeasurementLog.append(context, "test sample=1")
 
         runExportBlocking()
@@ -185,6 +208,26 @@ class DiagnosticLogExporterInstrumentedTest {
         val sharedText = context.contentResolver.openInputStream(uri!!)!!.bufferedReader().readText()
         assertTrue(sharedText.contains("--- memory_measurement.log ---"))
         assertTrue(sharedText.contains("ABMEM test sample=1"))
+    }
+
+    @Test
+    fun exportFullDiagnosticLog_withLongMeasurementOnlyLog_firesShareIntent() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        ErrorLogFileHolder.file = errorLogFile
+        CrashLogFileHolder.file = crashLogFile
+        MemoryMeasurementLog.longFile(context).writeText("ABMEM test long sample=1\n")
+
+        runExportBlocking()
+
+        Intents.intended(hasAction(Intent.ACTION_CHOOSER))
+        @Suppress("DEPRECATION")
+        val sendIntent = Intents.getIntents().last().getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        @Suppress("DEPRECATION")
+        val uri = sendIntent?.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+        assertTrue(uri?.scheme == "content")
+        val sharedText = context.contentResolver.openInputStream(uri!!)!!.bufferedReader().readText()
+        assertTrue(sharedText.contains("--- memory_measurement_long.log ---"))
+        assertTrue(sharedText.contains("ABMEM test long sample=1"))
     }
 
     @Test
