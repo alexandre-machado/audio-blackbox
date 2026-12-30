@@ -71,6 +71,7 @@ internal fun SaveAudioFormatSection(
                 ) {
                     val itemColors = MenuDefaults.itemColors(
                         textColor = TextStencil,
+                        disabledTextColor = TextDim,
                     )
                     DropdownMenuItem(text = { Text(stringResource(R.string.settings_format_aac)) },
                         modifier = Modifier.testTag("saveFormatAac"),
@@ -80,7 +81,6 @@ internal fun SaveAudioFormatSection(
                         Column {
                             Text(stringResource(R.string.settings_format_opus))
                             if (opusAvailable == false) Text(stringResource(R.string.settings_format_opus_unavailable),
-                                color = TextMuted,
                                 modifier = Modifier.testTag("saveFormatReason"),
                                 style = MaterialTheme.typography.bodySmall)
                         }
