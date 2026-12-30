@@ -1,7 +1,14 @@
 package cc.machado.audioblackbox.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -17,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.roundToInt
 
 /**
  * Regression oracles and their targeted production mutations:
@@ -58,20 +66,20 @@ class SaveAudioFormatColorsTest {
         render(opusAvailable = false)
         openMenu()
         // Smoke checks: default surfaceContainer/onSurface already match these colors.
-        rule.onNodeWithTag("saveFormatPopup").assertFillColor(CockpitPanel)
-        rule.onNodeWithTag("saveFormatAac").assertIsEnabled().assertContainsColor(TextStencil)
+        rule.onNodeWithTag("saveFormatPopup").assertFillColor(CockpitPanel, popup = true)
+        rule.onNodeWithTag("saveFormatAac").assertIsEnabled().assertContainsColor(TextStencil, popup = true)
         // Regression oracle: stock M3 menus have no explicit border.
         rule.onNodeWithTag("saveFormatPopup").assertPopupBorder()
         // Regression oracles: default disabled text is onSurface at 38%, not these opaque tokens.
-        rule.onNodeWithTag("saveFormatOpus").assertIsNotEnabled().assertContainsColor(TextDim)
-        rule.onNodeWithTag("saveFormatReason", useUnmergedTree = true).assertContainsColor(TextMuted)
+        rule.onNodeWithTag("saveFormatOpus").assertIsNotEnabled().assertContainsColor(TextDim, popup = true)
+        rule.onNodeWithTag("saveFormatReason", useUnmergedTree = true).assertContainsColor(TextMuted, popup = true)
     }
 
     @Test fun availableOpusUsesEnabledTextToken() {
         render(opusAvailable = true)
         openMenu()
         // Color smoke check only; the enabled/reason semantics still guard availability behavior.
-        rule.onNodeWithTag("saveFormatOpus").assertIsEnabled().assertContainsColor(TextStencil)
+        rule.onNodeWithTag("saveFormatOpus").assertIsEnabled().assertContainsColor(TextStencil, popup = true)
         rule.onNodeWithTag("saveFormatReason", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -85,15 +93,15 @@ class SaveAudioFormatColorsTest {
 
     private fun openMenu() {
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
-        // The #577 cause is unconfirmed: the popup's final frame may not have been presented
-        // when captured. Observe its node before advancing the test clock.
+        // The #577 cause is unconfirmed. The last frame may not have been presented by the
+        // popup window even if Compose advanced. Observe its node before advancing the clock.
         rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
         rule.mainClock.advanceTimeBy(500L)
         rule.waitForIdle()
     }
 
     private fun SemanticsNodeInteraction.assertPopupBorder() {
-        val pixels = captureToImage().toPixelMap()
+        val pixels = drawPopupNode().toPixelMap()
         // The tagged Column includes menu padding and shares the Surface's outer bounds.
         // Sample the center of the 1dp stroke on a straight edge, clear of text and corners.
         val edgeX = with(rule.density) { 0.5.dp.toPx().toInt() }
@@ -124,17 +132,29 @@ class SaveAudioFormatColorsTest {
 
     // Sample the middle of empty padding, away from text, borders and rounded corners.
     // Searching the entire popup for a fill could accidentally match the card behind a corner.
-    private fun SemanticsNodeInteraction.assertFillColor(expected: Color, atBottom: Boolean = false) {
-        val pixels = captureToImage().toPixelMap()
+    private fun SemanticsNodeInteraction.assertFillColor(
+        expected: Color,
+        atBottom: Boolean = false,
+        popup: Boolean = false,
+    ) {
+        val pixels = if (popup) drawPopupNode().toPixelMap() else captureToImage().toPixelMap()
         val inset = with(rule.density) { 4.dp.roundToPx() }
         val y = if (atBottom) pixels.height - inset else inset
-        assertEquals("Resolved surface fill", expected.toArgb(), pixels[pixels.width / 2, y].toArgb())
+        val direct = pixels[pixels.width / 2, y].toArgb()
+        if (popup && direct != expected.toArgb()) {
+            val presented = captureToImage().toPixelMap()
+            val presentedArgb = presented[presented.width / 2, inset].toArgb()
+            assertEquals(
+                "Resolved popup fill: direct=${argb(direct)}, captureToImage=${argb(presentedArgb)}",
+                expected.toArgb(), direct,
+            )
+        } else assertEquals("Resolved surface fill", expected.toArgb(), direct)
     }
 
     // Interior glyph/fill pixels are exact; edge antialiasing is deliberately not an oracle.
     // Comparing ARGB accounts for the screenshot's 8-bit color quantization.
-    private fun SemanticsNodeInteraction.assertContainsColor(expected: Color) {
-        val pixels = captureToImage().toPixelMap()
+    private fun SemanticsNodeInteraction.assertContainsColor(expected: Color, popup: Boolean = false) {
+        val pixels = if (popup) drawPopupNode().toPixelMap() else captureToImage().toPixelMap()
         val argb = expected.toArgb()
         var found = false
         for (y in 0 until pixels.height) {
@@ -143,5 +163,40 @@ class SaveAudioFormatColorsTest {
             }
         }
         assertTrue("Rendered node must contain cockpit color $expected", found)
+    }
+
+    private fun argb(color: Int): String = "#%08X".format(color)
+
+    /** Draw the actual Popup window tree, bypassing its last presented SurfaceFlinger frame. */
+    private fun SemanticsNodeInteraction.drawPopupNode(): ImageBitmap {
+        val node = fetchSemanticsNode()
+        val semanticsRoot = node.root ?: error("Popup semantics node has no root")
+        return rule.runOnUiThread {
+            val composeRoot = semanticsRoot as? View
+                ?: error("Popup semantics root is not an Android View: ${semanticsRoot.javaClass.name}")
+            val expectedWindowRoot = composeRoot.rootView
+            check(expectedWindowRoot !== rule.activity.window.decorView.rootView) {
+                "Popup node resolved to the Activity window, not a Popup window"
+            }
+            val candidates = WindowInspector.getGlobalWindowViews().filter { it === expectedWindowRoot }
+            check(candidates.size == 1) {
+                "Expected exactly one Popup window root for the node; found ${candidates.size}. " +
+                    "Root=${expectedWindowRoot.javaClass.name}, global=" +
+                    WindowInspector.getGlobalWindowViews().map { it.javaClass.name }
+            }
+            val window = candidates.single()
+            val bounds = node.boundsInWindow
+            val left = bounds.left.roundToInt()
+            val top = bounds.top.roundToInt()
+            val right = bounds.right.roundToInt()
+            val bottom = bounds.bottom.roundToInt()
+            check(left >= 0 && top >= 0 && right <= window.width && bottom <= window.height &&
+                right > left && bottom > top) {
+                "Popup node bounds $bounds outside window ${window.width}x${window.height}"
+            }
+            val full = Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888)
+            window.draw(Canvas(full))
+            Bitmap.createBitmap(full, left, top, right - left, bottom - top).asImageBitmap()
+        }
     }
 }
