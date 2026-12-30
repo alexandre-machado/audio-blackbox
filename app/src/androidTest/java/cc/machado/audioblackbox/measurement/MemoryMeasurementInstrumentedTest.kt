@@ -21,7 +21,7 @@ class MemoryMeasurementInstrumentedTest {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val file = MemoryMeasurementLog.file(context)
-        file.delete()
+        MemoryMeasurementLog.beginRun(context, longRun = false)
         repeat(150) { index -> MemoryMeasurementLog.append(context, "sample=$index " + "x".repeat(480)) }
         val text = file.readText()
         assertTrue("log exceeded 64 KiB: ${file.length()}", file.length() <= 64 * 1024)
@@ -32,16 +32,19 @@ class MemoryMeasurementInstrumentedTest {
     @Test fun longRunHeaderSurvivesFiveMinuteSamples() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        MemoryMeasurementLog.beginRun(context, longRun = false)
         MemoryMeasurementLog.append(context, "older short run")
-        MemoryMeasurementLog.resetForLongRun(context)
+        MemoryMeasurementLog.beginRun(context, longRun = true)
         MemoryMeasurementLog.append(context, "long header")
         repeat(97) { minute ->
             MemoryMeasurementLog.append(context, "minute=${minute * 5} " + "x".repeat(140))
         }
-        val text = MemoryMeasurementLog.file(context).readText()
+        val text = MemoryMeasurementLog.longFile(context).readText()
         assertTrue(text.contains("ABMEM long header"))
         assertTrue(text.contains("ABMEM minute=480"))
         assertTrue(!text.contains("older short run"))
+        assertTrue(MemoryMeasurementLog.file(context).readText().contains("older short run"))
+        assertTrue(MemoryMeasurementLog.file(context).length() + MemoryMeasurementLog.longFile(context).length() <= 64 * 1024)
     }
 
     @Test fun shortMeasurementOnEmulatorDoesNotChangeRecordingConfig() {
