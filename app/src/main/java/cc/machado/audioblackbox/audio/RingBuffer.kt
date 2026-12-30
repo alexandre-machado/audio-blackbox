@@ -366,7 +366,9 @@ class RingBuffer(
                 baseStreamOffset = maxOf(baseStreamOffset, readableBeforeCut, queue.oldestCursor)
                 pruneExpiredSegmentsLocked()
             }
-            dropped
+            if (dropped.freedBytes > 0) {
+                dropped.copy(lostAudioBytes = (oldestAvailableLocked() - readableBeforeCut).toInt())
+            } else dropped
         }
     }
 

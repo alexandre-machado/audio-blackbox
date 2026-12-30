@@ -105,7 +105,7 @@ class ExportEngineTest {
         val ring = RingBuffer(capacityBytes = 8, initialConfig = config,
             chunkSizeBytes = 4, blockQueueMode = true)
         ring.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), ring.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
         val target = FakeTarget()
         val sink = object : ExportSink {
             override fun open(displayName: String, mimeType: String): ExportTarget {
@@ -120,7 +120,7 @@ class ExportEngineTest {
         assertArrayEquals(byteArrayOf(5, 6, 7, 8),
             target.buffer.toByteArray().copyOfRange(WavWriter.HEADER_SIZE_BYTES,
                 WavWriter.HEADER_SIZE_BYTES + 4))
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 3), ring.dropOldestBlock())
     }
 
     @Test
@@ -128,12 +128,12 @@ class ExportEngineTest {
         val ring = RingBuffer(capacityBytes = 8, initialConfig = config,
             chunkSizeBytes = 4, blockQueueMode = true)
         ring.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), ring.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
         val engine = engineFor(ring, FakeSink(FakeTarget(), failOpen = true),
             capacityBytesProvider = { null })
 
         assertTrue(engine.export(durationMillis = 4, minutesLabel = 1) is ExportState.Error)
-        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 3), ring.dropOldestBlock())
     }
 
     // `@rev` review on PR #386 (issue #385): defaulting this to `capacityBytes = byteCount` would

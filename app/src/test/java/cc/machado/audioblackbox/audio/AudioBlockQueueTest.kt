@@ -123,7 +123,7 @@ class AudioBlockQueueTest {
         } finally {
             pin.close()
         }
-        assertEquals(BlockDropResult(4, 0), buffer.dropOldestBlock())
+        assertEquals(BlockDropResult(4, 4), buffer.dropOldestBlock())
         assertEquals(4L, buffer.oldestCursor())
         assertArrayEquals(byteArrayOf(5, 6, 7, 8),
             (buffer.readSince(4, 8) as ReadSinceResult.Data).bytes)
@@ -223,7 +223,7 @@ class AudioBlockQueueTest {
             initialConfig = AudioConfig(sampleRateHz = 16_000, channelCount = 1),
             chunkSizeBytes = 4, blockQueueMode = true)
         buffer.write(byteArrayOf(0, 1, 2, 3, 4, 5, 6, 7))
-        buffer.dropOldestBlock()
+        assertEquals(BlockDropResult(4, 4), buffer.dropOldestBlock())
         assertEquals(4, buffer.capacityBytes)
         val before = buffer.oldestCursor()
         buffer.write(byteArrayOf(8))
