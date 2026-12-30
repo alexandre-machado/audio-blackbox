@@ -375,7 +375,7 @@ const bodies = {
         </div>
         `).join('')}
       </div>
-      ${(ctx.page.lang === 'en' || ctx.page.lang === 'pt-BR') ? `<p class="note"><a class="text-link" href="${url(ctx.page, 'comparison')}">${ctx.page.lang === 'en' ? 'Compare retroactive Android recorders' : 'Compare gravadores retroativos no Android'}</a></p>` : ''}
+      <p class="note"><a class="text-link" href="${url(ctx.page, 'comparison')}">${escape(t.comparison_link)}</a></p>
     </div>
   </section>
   ${cta(t)}`; },

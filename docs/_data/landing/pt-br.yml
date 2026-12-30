@@ -277,3 +277,4 @@ mus_faq:
     a: "Sim. O preset Alta fidelidade grava em 44,1 kHz estéreo. Ele usa mais memória por minuto, então o mesmo celular comporta uma janela menor."
   - q: "Funciona com a tela apagada e sem internet?"
     a: "Sim. Gravar e salvar funcionam sem internet, e a gravação continua com a tela apagada. Uma notificação fica visível o tempo todo."
+comparison_link: Compare gravadores retroativos no Android

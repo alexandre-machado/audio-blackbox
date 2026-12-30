@@ -277,3 +277,4 @@ mus_faq:
     a: "Oui. Le préréglage Haute fidélité enregistre à 44,1 kHz en stéréo. Il utilise plus de mémoire par minute : le même téléphone garde donc une fenêtre plus courte."
   - q: "Fonctionne-t-il écran éteint et sans internet ?"
     a: "Oui. L'enregistrement et la sauvegarde fonctionnent hors ligne, et l'enregistrement continue écran éteint. Une notification reste visible en permanence."
+comparison_link: Comparez les enregistreurs rétroactifs pour Android
