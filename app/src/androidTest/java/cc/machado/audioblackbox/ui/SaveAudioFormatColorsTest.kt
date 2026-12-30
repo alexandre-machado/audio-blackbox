@@ -1,15 +1,11 @@
 package cc.machado.audioblackbox.ui
 
-import android.view.inspector.WindowInspector
-import android.provider.Settings
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -37,8 +33,11 @@ import org.junit.Test
  * verify the named failure, then restore production and run clean. Not verified by compilation.
  */
 class SaveAudioFormatColorsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
-    private var composeDurationScale = Float.NaN
+    // This class tests the settled paint, not the intermediate opacity of the popup's fade.
+    // Supply the animation scale through Compose's effect context so the Popup uses it too.
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(
+        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
+    )
 
     @Test fun fieldUsesCockpitColorsBeforeAndAfterFocus() {
         render(opusAvailable = true)
@@ -84,9 +83,6 @@ class SaveAudioFormatColorsTest {
 
     private fun render(opusAvailable: Boolean) {
         rule.setContent {
-            LaunchedEffect(Unit) {
-                composeDurationScale = coroutineContext[MotionDurationScale]?.scaleFactor ?: Float.NaN
-            }
             AudioBlackboxTheme {
                 SaveAudioFormatSection(SaveAudioFormat.AAC, opusAvailable, false) {}
             }
@@ -94,35 +90,9 @@ class SaveAudioFormatColorsTest {
     }
 
     private fun openMenu() {
-        Log.i("PopupColorProof", "before click: systemAnimatorScale=" +
-            Settings.Global.getFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, Float.NaN) +
-            " composeDurationScale=$composeDurationScale autoAdvance=${rule.mainClock.autoAdvance}")
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
-        // ExposedDropdownMenu is hosted in a Popup with its own fade transition. The failed
-        // capture sampled #070A10, exactly CockpitPanel (#111827) at 40% opacity, and likewise
-        // missed opaque TextStencil. Drive that animation to its end before testing paint colors.
-        rule.mainClock.advanceTimeBy(500L)
         rule.waitForIdle()
         rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
-        // The popup's own window can present its last frame later than Compose goes idle: run
-        // 51664526462 still captured the 40% frame after the 500ms above. Wait for the opaque
-        // fill, and on timeout go on, so the assertions below report the real pixels. On a loaded
-        // machine one capture takes seconds and 5s was not enough (run 51830365358). Each turn also
-        // draws a new frame, in case the last one was never presented.
-        val inset = with(rule.density) { 4.dp.roundToPx() }
-        val deadline = android.os.SystemClock.uptimeMillis() + 30_000L
-        while (android.os.SystemClock.uptimeMillis() < deadline) {
-            val pixels = rule.onNodeWithTag("saveFormatPopup").captureToImage().toPixelMap()
-            if (pixels[pixels.width / 2, inset].toArgb() == CockpitPanel.toArgb()) break
-            // Advancing the clock alone draws nothing once Compose is idle, and the popup stayed on
-            // its 40% frame for all 30s (run 51912237285): make every window draw again.
-            rule.runOnUiThread { WindowInspector.getGlobalWindowViews().forEach { it.invalidate() } }
-            rule.mainClock.advanceTimeByFrame()
-            android.os.SystemClock.sleep(50L)
-        }
-        val finalPixels = rule.onNodeWithTag("saveFormatPopup").captureToImage().toPixelMap()
-        Log.i("PopupColorProof", "after wait: fill=" +
-            Integer.toHexString(finalPixels[finalPixels.width / 2, inset].toArgb()))
     }
 
     private fun SemanticsNodeInteraction.assertPopupBorderAndCorner() {
