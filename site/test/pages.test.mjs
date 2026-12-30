@@ -87,10 +87,10 @@ test('analytics loaders (GTM and Clarity) appear exactly once on all 60 pages', 
   }
 });
 
-test('sitemap lists the 60 localized pages, two comparison pages, and 7 pages without translation', () => {
+test('sitemap lists the 60 localized pages, six comparison pages, and 7 pages without translation', () => {
   // Oracle: a page left out of the sitemap, an alternate missing from one entry or a stale hreflang fails.
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
-  const expectedUrls = everyPage.map(p => p.url).concat(['comparison/', 'pt-br/comparison/', 'design/', 'features/01-capture-and-memory-core.html', 'features/02-android-integration.html', 'features/03-export-engine.html', 'features/04-user-interface.html', 'release/privacy-policy', 'release/terms'].map(x => `${origin}/${x}`)).sort();
+  const expectedUrls = everyPage.map(p => p.url).concat([...locales.map(([, prefix]) => `${prefix}comparison/`), 'design/', 'features/01-capture-and-memory-core.html', 'features/02-android-integration.html', 'features/03-export-engine.html', 'features/04-user-interface.html', 'release/privacy-policy', 'release/terms'].map(x => `${origin}/${x}`)).sort();
   assert.deepEqual(entries.map(e => e.url), expectedUrls);
   for (const p of everyPage) {
     const entry = entries.find(e => e.url === p.url);
@@ -98,17 +98,21 @@ test('sitemap lists the 60 localized pages, two comparison pages, and 7 pages wi
   }
 });
 
-test('seven-app comparison exists only in English and pt-BR with reciprocal metadata, consistent fields, official sources and a Play link', () => {
-  // Oracle: a third-language placeholder, a dropped app/field/source/action, or a broken route/alternate fails.
-  const alternates = [['en', `${origin}/comparison/`], ['pt-BR', `${origin}/pt-br/comparison/`], ['x-default', `${origin}/comparison/`]].sort((a, b) => a[0].localeCompare(b[0]));
+test('seven-app comparison exists in all six languages with reciprocal metadata, identical links and facts', () => {
+  // Oracle: a missing translation, app, source, number, language route or corrected fact fails.
+  const alternates = locales.map(([lang, prefix]) => [lang, `${origin}/${prefix}comparison/`]).concat([['x-default', `${origin}/comparison/`]]).sort((a, b) => a[0].localeCompare(b[0]));
+  const labelsByLanguage = {
+    en: ['Recent audio', 'History window', 'Saved files', 'Ads', 'License', 'Price and purchases', 'Minimum Android', 'Install', 'Version and date'],
+    'pt-BR': ['Áudio recente', 'Janela de histórico', 'Arquivos salvos', 'Anúncios', 'Licença', 'Preço e compras', 'Android mínimo', 'Onde instalar', 'Versão e data'],
+    es: ['Audio reciente', 'Ventana de historial', 'Archivos guardados', 'Anuncios', 'Licencia', 'Precio y compras', 'Android mínimo', 'Instalación', 'Versión y fecha'],
+    fr: ['Audio récent', "Durée d'historique", 'Fichiers sauvegardés', 'Publicités', 'Licence', 'Prix et achats', 'Android minimum', 'Installation', 'Version et date'],
+    de: ['Jüngstes Audio', 'Verlaufsdauer', 'Gespeicherte Dateien', 'Werbung', 'Lizenz', 'Preis und Käufe', 'Android-Mindestversion', 'Installation', 'Version und Datum'],
+    it: ['Audio recente', 'Durata della cronologia', 'File salvati', 'Pubblicità', 'Licenza', 'Prezzo e acquisti', 'Android minimo', 'Installazione', 'Versione e data']
+  };
   const entries = sitemap(readFileSync(join(dist, 'sitemap.xml'), 'utf8'));
+  let sourceLinks, contentLinks, numericFacts;
   for (const [lang, prefix] of locales) {
     const comparisonPath = `${prefix}comparison/`;
-    if (lang !== 'en' && lang !== 'pt-BR') {
-      assert.ok(!existsSync(join(dist, comparisonPath, 'index.html')), comparisonPath);
-      assert.doesNotMatch(read(`${prefix}faq/`), /href="[^"]*comparison\//, lang);
-      continue;
-    }
     const html = read(comparisonPath);
     const pageUrl = `${origin}/${comparisonPath}`;
     const meta = metadata(html);
@@ -118,6 +122,7 @@ test('seven-app comparison exists only in English and pt-BR with reciprocal meta
     assert.deepEqual(entries.find(e => e.url === pageUrl).alternates.map(a => [a.hreflang, a.href]), alternates);
     assert.match(read(`${prefix}faq/`), new RegExp(`href="/${comparisonPath}"`));
     assert.doesNotMatch(read(prefix), /href="[^"]*comparison\//);
+    for (const [otherLang, otherPrefix] of locales) assert.match(html, new RegExp(`href="/${otherPrefix}comparison/" lang="${otherLang}"`), `${lang}: ${otherLang} language switch`);
     const table = html.match(/<table>[\s\S]*?<\/table>/)[0];
     const rows = [...table.matchAll(/<tr>[\s\S]*?<\/tr>/g)].slice(1);
     assert.equal(rows.length, 7);
@@ -128,29 +133,44 @@ test('seven-app comparison exists only in English and pt-BR with reciprocal meta
     const blocks = [...html.matchAll(/<section class="comparison-app" id="[^"]+">([\s\S]*?)<\/section>/g)].map(m => m[1]);
     assert.equal(blocks.length, names.length, `${lang}: one block per app`);
     for (const id of ids) assert.ok(html.includes(`<section class="comparison-app" id="${id}">`), `${lang}: #${id} target`);
-    const labels = lang === 'en' ? ['Recent audio', 'History window', 'Saved files', 'Ads', 'License', 'Price and purchases', 'Minimum Android', 'Install', 'Version and date'] : ['Áudio recente', 'Janela de histórico', 'Arquivos salvos', 'Anúncios', 'Licença', 'Preço e compras', 'Android mínimo', 'Onde instalar', 'Versão e data'];
+    const comparisonContent = html.match(/<main class="container markdown-body comparison-body">([\s\S]*?)<\/main>/)[1];
+    const allLinks = [...comparisonContent.matchAll(/href="([^"]+)"/g)].map(m => m[1]).sort();
+    if (contentLinks) assert.deepEqual(allLinks, contentLinks, `${lang}: same destinations throughout the page`);
+    else contentLinks = allLinks;
+    const numbers = [...rows.map(row => row[0]), ...blocks].map(part => {
+      const plain = part.replace(/<[^>]*>/g, ' ').replace(/&#39;|&#x27;/gi, "'").replace(/\b(December|November|September|July)\b/g, month => ({December:'12',November:'11',September:'09',July:'07'})[month]);
+      return [...plain.matchAll(/\d+/g)].map(m => Number(m[0])).sort((a, b) => a - b);
+    });
+    if (numericFacts) assert.deepEqual(numbers, numericFacts, `${lang}: same numeric facts in table and blocks`);
+    else numericFacts = numbers;
+    const labels = labelsByLanguage[lang];
     for (const [i, block] of blocks.entries()) {
       assert.match(block, new RegExp(`<h3>${names[i]}</h3>`));
       const fields = [...block.matchAll(/<dt>(.*?)<\/dt>/g)].map(m => m[1]);
       assert.deepEqual(fields, labels, `${lang}: ${names[i]} fields`);
     }
-    const sources = html.match(lang === 'en' ? /<h2>Sources<\/h2>([\s\S]*?)<\/main>/ : /<h2>Fontes<\/h2>([\s\S]*?)<\/main>/)[1];
+    const sourceHeading = {en:'Sources','pt-BR':'Fontes',es:'Fuentes',fr:'Sources',de:'Quellen',it:'Fonti'}[lang];
+    const sources = html.match(new RegExp(`<h2>${sourceHeading}</h2>([\\s\\S]*?)</main>`))[1];
+    const links = [...sources.matchAll(/href="([^"]+)"/g)].map(m => m[1]).sort();
+    if (sourceLinks) assert.deepEqual(links, sourceLinks, `${lang}: same source links`);
+    else sourceLinks = links;
     for (const url of ['app.smallthingz.reverb', 'eu.mrogalski.saidit', 'com.anant.gecko', 'com.goodecho.app', 'app.myzel394.alibi', 'com.record.liferecorder', 'cc.machado.audioblackbox']) assert.ok(sources.includes(url), `${lang}: ${url} source`);
-    assert.match(sources, lang === 'en' ? /December 29, 2026/ : /29\/12\/2026/);
+    assert.match(sources, lang === 'en' ? /December 29, 2026/ : lang === 'de' ? /29\.12\.2026/ : /29\/12\/2026/);
     assert.match(sources, /actions\/runs\/51996817523/);
-    assert.match(blocks[0], lang === 'en' ? /2222; sent to Google Play on December 26, 2026/ : /2222; enviada ao Google Play em 26\/12\/2026/);
+    assert.match(blocks[0], /2222/);
+    assert.match(blocks[0], lang === 'en' ? /December 26, 2026/ : lang === 'de' ? /26\.12\.2026/ : /26\/12\/2026/);
     assert.doesNotMatch(blocks[0], /December 10, 2026|10\/12\/2026|Version not reported|Versão não informada/);
-    // Oracle: the corrected comparison must expose the published limits and formats in both views.
+    // Oracle: the corrected comparison must expose the published limits and formats in every view.
     assert.match(rows[2][0], /WAV/);
     assert.match(blocks[2], /WAV/);
-    assert.match(blocks[2], lang === 'en' ? /2 or 6 hours/ : /2 ou 6 horas/);
+    assert.match(blocks[2], /2 (?:or|ou|oder|o) 6 (?:hours|horas|heures|Stunden|ore)/);
     assert.match(rows[5][0], /AAC/);
-    assert.match(blocks[5], /23 hours 59 minutes|23 horas e 59 minutos/);
+    assert.match(blocks[5], /23 (?:hours|horas|heures|Stunden|ore) (?:and |e |et |und |y )?59 (?:minutes|minutos|Minuten|minuti)/);
     assert.match(blocks[5], /MP4/);
     assert.match(blocks[6], /2\.1\.21/);
     assert.match(blocks[6], /Android 8\.0/);
     assert.match(blocks[6], /liferecorderapp\.com\/terms\.html/);
-    assert.match(blocks[0], lang === 'en' ? /limited to 2 hours/ : /limitado a 2 horas/);
+    assert.match(blocks[0], /2 (?:hours|horas|heures|Stunden|ore)/);
     assert.match(html, /class="comparison-play" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=cc\.machado\.audioblackbox"/);
   }
 });

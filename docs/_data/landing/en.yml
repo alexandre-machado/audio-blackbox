@@ -277,3 +277,4 @@ mus_faq:
     a: "Yes. The High fidelity preset records at 44.1 kHz in stereo. It uses more memory per minute, so the same phone holds a shorter window."
   - q: "Does it work with the screen off and without internet?"
     a: "Yes. Recording and saving work offline, and recording continues with the screen off. A notification stays visible the whole time."
+comparison_link: Compare retroactive Android recorders

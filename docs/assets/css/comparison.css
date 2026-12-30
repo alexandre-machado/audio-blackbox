@@ -64,7 +64,11 @@
 
 @media (max-width: 700px) {
   .comparison-body { padding-top: 28px; padding-bottom: 64px; }
-  :lang(pt-BR) .comparison-body h1 { font-size: 1.75rem; }
+  :lang(pt-BR) .comparison-body h1,
+  :lang(es) .comparison-body h1,
+  :lang(fr) .comparison-body h1,
+  :lang(de) .comparison-body h1,
+  :lang(it) .comparison-body h1 { font-size: 1.75rem; }
   .comparison-body > h2 { margin-top: 52px; }
   .comparison-table { margin-bottom: 48px; }
   .markdown-body.comparison-body .comparison-table table { display: block; width: 100%; min-width: 0; }
@@ -82,8 +86,23 @@
   :lang(pt-BR) .comparison-table td:nth-child(2)::before { content: "Áudio recente"; }
   :lang(pt-BR) .comparison-table td:nth-child(3)::before { content: "Janela de histórico"; }
   :lang(pt-BR) .comparison-table td:nth-child(4)::before { content: "Arquivos salvos"; }
+  :lang(es) .comparison-table td:nth-child(2)::before { content: "Audio reciente"; }
+  :lang(es) .comparison-table td:nth-child(3)::before { content: "Ventana de historial"; }
+  :lang(es) .comparison-table td:nth-child(4)::before { content: "Archivos guardados"; }
+  :lang(fr) .comparison-table td:nth-child(2)::before { content: "Audio récent"; }
+  :lang(fr) .comparison-table td:nth-child(3)::before { content: "Durée d'historique"; }
+  :lang(fr) .comparison-table td:nth-child(4)::before { content: "Fichiers sauvegardés"; }
+  :lang(de) .comparison-table td:nth-child(2)::before { content: "Jüngstes Audio"; }
+  :lang(de) .comparison-table td:nth-child(3)::before { content: "Verlaufsdauer"; }
+  :lang(de) .comparison-table td:nth-child(4)::before { content: "Gespeicherte Dateien"; }
+  :lang(it) .comparison-table td:nth-child(2)::before { content: "Audio recente"; }
+  :lang(it) .comparison-table td:nth-child(3)::before { content: "Durata della cronologia"; }
+  :lang(it) .comparison-table td:nth-child(4)::before { content: "File salvati"; }
   .comparison-app { padding: 20px 16px; }
   .comparison-app dl > div { display: block; padding: 12px; }
   .comparison-app dt { margin-bottom: 4px; }
   .comparison-body a.comparison-play { display: flex; width: 100%; }
 }
+.comparison-languages { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 24px; }
+.comparison-languages a { min-height: 44px; display: inline-flex; align-items: center; }
+.comparison-languages a[aria-current="page"] { color: var(--color-text-stencil, #f8fafc); text-decoration: none; }
