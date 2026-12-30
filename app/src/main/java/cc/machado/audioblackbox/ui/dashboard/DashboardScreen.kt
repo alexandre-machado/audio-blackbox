@@ -112,6 +112,8 @@ fun DashboardRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val automaticCutWarning by cc.machado.audioblackbox.service.RecorderService.automaticCutWarning
         .collectAsStateWithLifecycle()
+    val automaticMemoryEnabled by cc.machado.audioblackbox.service.RecorderService.automaticMemoryEnabled
+        .collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val errorLogUiState by viewModel.errorLogUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -122,6 +124,7 @@ fun DashboardRoute(
     DashboardScreen(
         uiState = uiState,
         automaticCutWarning = automaticCutWarning,
+        automaticMemoryEnabled = cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION && automaticMemoryEnabled,
         gauges = gauges,
         saveFormat = saveFormat,
         onOpenTelemetry = onOpenTelemetry,
@@ -177,6 +180,7 @@ fun DashboardScreen(
     saveFormat: SaveAudioFormat? = null,
     onOpenTelemetry: () -> Unit = {},
     automaticCutWarning: Boolean = false,
+    automaticMemoryEnabled: Boolean = false,
 ) {
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
@@ -277,7 +281,7 @@ fun DashboardScreen(
                             onOpenTelemetry = onOpenTelemetry,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
                         )
-                        Text(
+                        if (automaticMemoryEnabled) Text(
                             text = stringResource(R.string.automatic_memory_cut_warning),
                             color = if (automaticCutWarning) cc.machado.audioblackbox.ui.theme.CautionAmber else androidx.compose.ui.graphics.Color.Transparent,
                             style = MaterialTheme.typography.bodySmall,

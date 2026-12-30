@@ -155,6 +155,7 @@ class ScreenshotCaptureTest {
                             onToggleEngine = {}, onSaveRecent = {}, onDismissSaveNotice = {},
                             onStartForwardRecording = {}, onStopForwardRecording = {},
                             onDismissForwardNotice = {}, automaticCutWarning = cut,
+                            automaticMemoryEnabled = true,
                         )
                     }
                 }
