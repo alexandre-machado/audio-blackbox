@@ -24,7 +24,7 @@ import org.junit.Test
  * - Remove disabledTextColor from itemColors: the disabled Opus TextDim check fails.
  * - Remove the reason's explicit color: the reason TextMuted check fails (inherits disabled text).
  * - Remove popup border: the straight-edge blended CockpitBorderStrong pixel check fails.
- * - Popup shape has no reliable capture oracle here; see assertPopupBorderAndCorner.
+ * - Popup shape has no reliable capture oracle here; see assertPopupBorder.
  * Other color assertions are smoke checks only: the theme already maps the M3 defaults to
  * those tokens (including the popup fill). They do not detect removal of explicit overrides.
  * Mutation verification requires CI connectedDebugAndroidTest: apply each mutation separately,
@@ -60,8 +60,8 @@ class SaveAudioFormatColorsTest {
         // Smoke checks: default surfaceContainer/onSurface already match these colors.
         rule.onNodeWithTag("saveFormatPopup").assertFillColor(CockpitPanel)
         rule.onNodeWithTag("saveFormatAac").assertIsEnabled().assertContainsColor(TextStencil)
-        // Regression oracles: M3 has no border and uses a smaller popup corner radius.
-        rule.onNodeWithTag("saveFormatPopup").assertPopupBorderAndCorner()
+        // Regression oracle: stock M3 menus have no explicit border.
+        rule.onNodeWithTag("saveFormatPopup").assertPopupBorder()
         // Regression oracles: default disabled text is onSurface at 38%, not these opaque tokens.
         rule.onNodeWithTag("saveFormatOpus").assertIsNotEnabled().assertContainsColor(TextDim)
         rule.onNodeWithTag("saveFormatReason", useUnmergedTree = true).assertContainsColor(TextMuted)
@@ -85,14 +85,14 @@ class SaveAudioFormatColorsTest {
 
     private fun openMenu() {
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
-        // The menu's Popup is created after the click. Observe that node before advancing its
-        // animation; advancing immediately after the click can precede the Popup's first frame.
+        // The #577 cause is unconfirmed: the popup's final frame may not have been presented
+        // when captured. Observe its node before advancing the test clock.
         rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
         rule.mainClock.advanceTimeBy(500L)
         rule.waitForIdle()
     }
 
-    private fun SemanticsNodeInteraction.assertPopupBorderAndCorner() {
+    private fun SemanticsNodeInteraction.assertPopupBorder() {
         val pixels = captureToImage().toPixelMap()
         // The tagged Column includes menu padding and shares the Surface's outer bounds.
         // Sample the center of the 1dp stroke on a straight edge, clear of text and corners.
