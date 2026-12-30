@@ -65,7 +65,6 @@ internal fun SaveAudioFormatSection(
                     modifier = Modifier.testTag("saveFormatPopup"),
                     containerColor = CockpitPanel,
                     shape = CARD_SHAPE,
-                    border = BorderStroke(1.dp, CockpitBorderStrong),
                     // Keep the specified panel color instead of applying a tonal surface overlay.
                     tonalElevation = 0.dp,
                 ) {
