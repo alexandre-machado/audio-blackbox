@@ -90,6 +90,30 @@ class AudioBlockQueueTest {
         }
     }
 
+    @Test fun partialWritesRetainTheExactSuffixAndReportARealSaveLapping() {
+        // Oracle: a whole-block cut changes the oldest cursor, but every surviving byte still
+        // matches the fixed ring and a save cursor into the dropped block reports Lapped.
+        val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
+        val fixed = RingBuffer(capacityBytes = 12, initialConfig = config, chunkSizeBytes = 4)
+        val queued = RingBuffer(capacityBytes = 12, initialConfig = config, chunkSizeBytes = 4,
+            blockQueueMode = true)
+        val parts = listOf(byteArrayOf(0, 1, 2), byteArrayOf(3, 4, 5, 6, 7),
+            byteArrayOf(8, 9), byteArrayOf(10, 11, 12, 13, 14))
+        for (part in parts) {
+            fixed.write(part)
+            queued.write(part)
+            val oldest = queued.oldestCursor()
+            val expected = fixed.readSince(oldest, 12) as ReadSinceResult.Data
+            val actual = queued.readSince(oldest, 12) as ReadSinceResult.Data
+            assertArrayEquals(expected.bytes, actual.bytes)
+        }
+        val droppedCursor = 3L
+        assertTrue(queued.readSince(droppedCursor, 12) is ReadSinceResult.Lapped)
+        assertEquals(4L, queued.oldestCursor())
+        queued.advanceExportFloor(8L)
+        assertArrayEquals((8..14).map(Int::toByte).toByteArray(), queued.snapshot(1_000).data)
+    }
+
     @Test fun concurrentSaveAndReadDuringWholeBlockCutNeverReturnTornPayload() {
         val buffer = RingBuffer(capacityBytes = 8,
             initialConfig = AudioConfig(sampleRateHz = 16_000, channelCount = 1),
