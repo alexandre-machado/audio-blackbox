@@ -26,6 +26,70 @@ import kotlinx.coroutines.flow.first
  */
 class ForwardRecordingEngineTest {
 
+    @Test fun failedLiveOpenReleasesItsPastWindowPin() {
+        val config = AudioConfig(sampleRateHz = 1_000, channelCount = 1)
+        val buffer = RingBuffer(capacityBytes = 8, initialConfig = config,
+            chunkSizeBytes = 4, blockQueueMode = true)
+        buffer.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), buffer.dropOldestBlock())
+        val sink = FakeStreamingSink().apply { shouldFail = true }
+        val engine = ForwardRecordingEngine(
+            config = config,
+            readSinceProvider = { cursor, max -> buffer.readSince(cursor, max) },
+            writeCursorProvider = { buffer.writeCursor() },
+            oldestCursorProvider = { buffer.oldestCursor() },
+            exportFloorAdvancerProvider = { null },
+            saveWindowPinProvider = { buffer.pinSaveWindow() },
+            gapsProvider = { emptyList() }, sink = sink,
+            writerFactory = { target, cfg -> FakeStreamingAudioWriter(target, cfg) },
+        )
+
+        assertTrue(engine.start() is ForwardRecordingState.Error)
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
+    }
+
+    @Test fun livePastKeepsUnreadBlockWhenPressureCutArrivesDuringSinkOpen() {
+        val config = AudioConfig(sampleRateHz = 1_000, channelCount = 1)
+        val buffer = RingBuffer(capacityBytes = 8, initialConfig = config,
+            chunkSizeBytes = 4, blockQueueMode = true)
+        buffer.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), buffer.dropOldestBlock())
+        var cutDuringOpen: cc.machado.audioblackbox.audio.BlockDropResult? = null
+        val sink = object : StreamingExportSink {
+            override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
+                cutDuringOpen = buffer.dropOldestBlock()
+                return FakeStreamingTarget()
+            }
+        }
+        lateinit var writer: FakeStreamingAudioWriter
+        val engine = ForwardRecordingEngine(
+            config = config,
+            readSinceProvider = { cursor, max -> buffer.readSince(cursor, max) },
+            writeCursorProvider = { buffer.writeCursor() },
+            oldestCursorProvider = { buffer.oldestCursor() },
+            exportFloorAdvancerProvider = { null },
+            saveWindowPinProvider = { buffer.pinSaveWindow() },
+            gapsProvider = { emptyList() }, sink = sink,
+            writerFactory = { target, cfg -> FakeStreamingAudioWriter(target, cfg).also { writer = it } },
+        )
+        try {
+            assertTrue(engine.start() is ForwardRecordingState.Recording)
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeout(5_000) {
+                    engine.state.first {
+                        it is ForwardRecordingState.Recording && it.bytesWritten >= 8
+                    }
+                }
+            }
+            // Once the past has reached the file, the pressure cut may run during Live.
+            assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
+            assertTrue(engine.stop() is ForwardRecordingState.Success)
+            assertEquals(cc.machado.audioblackbox.audio.BlockDropResult.NONE, cutDuringOpen)
+            org.junit.Assert.assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8),
+                writer.out.toByteArray())
+        } finally { engine.stop() }
+    }
+
     // Issue #443. Oracle: with Entitlement.Free, the live loop's cap check must let a session at
     // cap-1 ms keep recording (a Recording state carrying the 1 s rounded-up countdown can only be
     // published from inside the live loop after that check passed, and the writer is unfinished),

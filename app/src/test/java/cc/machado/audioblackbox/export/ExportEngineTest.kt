@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,6 +85,7 @@ class ExportEngineTest {
         // so tests exercise the same saturated-vs-not distinction production wiring does.
         capacityBytesProvider: () -> Int? = { ring.capacityBytes },
         estimateTimestampProvider: (Long) -> Long? = { offset -> ring.estimateTimestamp(offset) },
+        saveWindowPinProvider: () -> AutoCloseable? = { ring.pinSaveWindow() },
     ): ExportEngine = ExportEngine(
         config = config,
         readSinceProvider = { cursor, maxBytes -> ring.readSince(cursor, maxBytes) },
@@ -91,11 +93,48 @@ class ExportEngineTest {
         oldestCursorProvider = { ring.oldestCursor() },
         capacityBytesProvider = capacityBytesProvider,
         exportFloorAdvancerProvider = { null },
+        saveWindowPinProvider = saveWindowPinProvider,
         estimateTimestampProvider = estimateTimestampProvider,
         gapsProvider = gapsProvider,
         sink = sink,
         payloadEncoder = payloadEncoder,
     )
+
+    @Test
+    fun `save keeps its unread block while a pressure cut arrives during sink open`() {
+        val ring = RingBuffer(capacityBytes = 8, initialConfig = config,
+            chunkSizeBytes = 4, blockQueueMode = true)
+        ring.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), ring.dropOldestBlock())
+        val target = FakeTarget()
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget {
+                assertEquals(cc.machado.audioblackbox.audio.BlockDropResult.NONE, ring.dropOldestBlock())
+                return target
+            }
+        }
+        val engine = engineFor(ring, sink, capacityBytesProvider = { null })
+
+        assertTrue(engine.export(durationMillis = 4, minutesLabel = 1) is ExportState.Success)
+        assertTrue(target.committed)
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8),
+            target.buffer.toByteArray().copyOfRange(WavWriter.HEADER_SIZE_BYTES,
+                WavWriter.HEADER_SIZE_BYTES + 8))
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
+    }
+
+    @Test
+    fun `failed save releases its pressure cut guard`() {
+        val ring = RingBuffer(capacityBytes = 8, initialConfig = config,
+            chunkSizeBytes = 4, blockQueueMode = true)
+        ring.write(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 0), ring.dropOldestBlock())
+        val engine = engineFor(ring, FakeSink(FakeTarget(), failOpen = true),
+            capacityBytesProvider = { null })
+
+        assertTrue(engine.export(durationMillis = 4, minutesLabel = 1) is ExportState.Error)
+        assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
+    }
 
     // `@rev` review on PR #386 (issue #385): defaulting this to `capacityBytes = byteCount` would
     // silently saturate every call site that doesn't override it -- through `engineFor`'s real

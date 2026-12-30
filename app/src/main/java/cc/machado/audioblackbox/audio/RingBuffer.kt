@@ -226,6 +226,7 @@ class RingBuffer(
     /** Off by default. PR A prepares the block queue; PR B enables it for automatic retention. */
     private val blockQueueMode: Boolean = false,
     private val queueMaximumBytes: Int = capacityBytes,
+    private val queueBlockAllocator: (Int) -> ByteArray = { ByteArray(it) },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     constructor(
@@ -244,13 +245,28 @@ class RingBuffer(
             "initialConfig.bytesPerSecond must be positive, was ${initialConfig.bytesPerSecond}"
         }
         require(chunkSizeBytes > 0) { "chunkSizeBytes must be positive, was $chunkSizeBytes" }
-        if (blockQueueMode) {
-            require(capacityBytes % chunkSizeBytes == 0 && queueMaximumBytes % chunkSizeBytes == 0)
-            require(queueMaximumBytes >= capacityBytes)
-        }
+        if (blockQueueMode) require(queueMaximumBytes >= capacityBytes)
     }
 
     private val lock = Any()
+    private val queueResizeLock = Any()
+    private val savePins = ArrayList<SaveWindowPin>()
+
+    private inner class SaveWindowPin(val cursor: Long) : AutoCloseable {
+        private var closed = false
+
+        override fun close() = synchronized(lock) {
+            if (!closed) {
+                closed = true
+                savePins.remove(this)
+            }
+        }
+    }
+
+    /** Keep a queued save's starting cursor safe from pressure cuts until its reader finishes. */
+    fun pinSaveWindow(): AutoCloseable? = synchronized(lock) {
+        if (blockQueue == null) null else SaveWindowPin(saveableOldestLocked()).also(savePins::add)
+    }
 
     private var _capacityBytes: Int = capacityBytes
 
@@ -274,8 +290,9 @@ class RingBuffer(
     // single array index.
     private val blockQueue: AudioBlockQueue? = if (blockQueueMode) AudioBlockQueue(
         blockSize = chunkSizeBytes,
-        maxBlocks = queueMaximumBytes / chunkSizeBytes,
-        initialBlocks = capacityBytes / chunkSizeBytes,
+        maxBlocks = (queueMaximumBytes.toLong() + chunkSizeBytes - 1).div(chunkSizeBytes).toInt() + 1,
+        initialBlocks = (capacityBytes.toLong() + chunkSizeBytes - 1).div(chunkSizeBytes).toInt() + 1,
+        allocateBlock = queueBlockAllocator,
     ) else null
     private var chunks: MutableList<ByteArray> =
         if (blockQueueMode) mutableListOf() else allocateChunksLocked(capacityBytes)
@@ -332,17 +349,70 @@ class RingBuffer(
     private fun oldestAvailableLocked(): Long =
         maxOf(baseStreamOffset, totalWritten - _capacityBytes.toLong(), blockQueue?.oldestCursor ?: 0L)
 
-    /** Whole-block pressure cut for the optional queue mode; no payload is copied. */
-    fun dropOldestBlock(): Int = synchronized(lock) {
-        val queue = blockQueue ?: return@synchronized 0
-        val dropped = queue.dropOldestBlock()
-        if (dropped > 0) {
-            _capacityBytes -= chunkSizeBytes
-            baseStreamOffset = queue.oldestCursor
-            pruneExpiredSegmentsLocked()
+    /** Pressure cut: release an empty block first, with audio loss reported separately. */
+    fun dropOldestBlock(): BlockDropResult = synchronized(queueResizeLock) {
+        synchronized(lock) inner@ {
+            val queue = blockQueue ?: return@inner BlockDropResult.NONE
+            // A cut could remove the block containing a save's unread cursor, or the spare
+            // needed to keep the next whole-block rollover from reaching it.
+            if (savePins.any { it.cursor < totalWritten }) return@inner BlockDropResult.NONE
+            val dropped = queue.dropOldestBlock()
+            if (dropped.freedBytes > 0) {
+                val physicalBuffered = totalWritten - queue.oldestCursor
+                val guaranteedCapacity = (queue.allocatedBlockCount - 1).toLong() * chunkSizeBytes
+                _capacityBytes = maxOf(minOf(_capacityBytes.toLong(), guaranteedCapacity),
+                    physicalBuffered, 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                baseStreamOffset = maxOf(baseStreamOffset, queue.oldestCursor)
+                pruneExpiredSegmentsLocked()
+            }
+            dropped
         }
-        dropped
     }
+
+    private fun queueBlocksFor(capacity: Int): Int =
+        ((capacity.toLong() + chunkSizeBytes - 1) / chunkSizeBytes).toInt() + 1
+
+    /** Preparation may take time, but only the pointer installation holds the capture lock. */
+    private fun resizeQueued(newCapacityBytes: Int, memoryBudget: MemoryBudget): ResizeOutcome =
+        synchronized(queueResizeLock) {
+            require(newCapacityBytes <= queueMaximumBytes)
+            val queue = checkNotNull(blockQueue)
+            val oldCapacity = synchronized(lock) { _capacityBytes }
+            if (newCapacityBytes == oldCapacity) return@synchronized ResizeOutcome.Applied
+            val retainedStart = synchronized(lock) {
+                val oldOldest = oldestAvailableLocked()
+                totalWritten - minOf(totalWritten - oldOldest, newCapacityBytes.toLong())
+            }
+            val targetBlocks = queueBlocksFor(newCapacityBytes)
+            val currentBlocks = synchronized(lock) { queue.allocatedBlockCount }
+            if (targetBlocks > currentBlocks) {
+                val requestedPhysical = targetBlocks.toLong() * chunkSizeBytes
+                val existingPhysical = currentBlocks.toLong() * chunkSizeBytes
+                if (requestedPhysical > Int.MAX_VALUE) {
+                    val sample = memoryBudget.sample()
+                    return@synchronized ResizeOutcome.Refused(newCapacityBytes, requestedPhysical, sample.maxHeapBytes)
+                }
+                DeviceMemoryBudget.allocationRefusal(requestedPhysical.toInt(), existingPhysical.toInt(),
+                    memoryBudget, chunkSizeBytes)?.let { return@synchronized it }
+                val prepared = queue.prepareBlocks(targetBlocks - currentBlocks) ?: run {
+                    val sample = memoryBudget.sample()
+                    return@synchronized ResizeOutcome.Refused(newCapacityBytes, Long.MAX_VALUE, sample.maxHeapBytes)
+                }
+                // Each allocation is prepared outside the capture lock. Install one already-made
+                // block per short lock hold, so a large growth never holds up AudioRecord writes.
+                for (block in prepared) {
+                    val oneBlock = listOf(block)
+                    synchronized(lock) { queue.attachPrepared(oneBlock) }
+                }
+            }
+            synchronized(lock) {
+                if (targetBlocks < currentBlocks) check(queue.resizeBlocks(targetBlocks))
+                _capacityBytes = newCapacityBytes
+                baseStreamOffset = maxOf(baseStreamOffset, retainedStart, queue.oldestCursor)
+                pruneExpiredSegmentsLocked()
+            }
+            ResizeOutcome.Applied
+        }
 
     // Export floor (issue #410): stream offset where the next "save the past" starts, i.e. the end
     // of the window the last *successful* save persisted. A logical cursor only -- nothing is
@@ -585,25 +655,13 @@ class RingBuffer(
         residencyProbeForTesting: ((Long) -> Unit)? = null,
     ): ResizeOutcome {
         require(newCapacityBytes > 0) { "newCapacityBytes must be positive, was $newCapacityBytes" }
+        if (blockQueue != null) return resizeQueued(newCapacityBytes, memoryBudget)
         synchronized(lock) {
             val oldCapacity = _capacityBytes
             if (newCapacityBytes == oldCapacity) return ResizeOutcome.Applied
 
             DeviceMemoryBudget.allocationRefusal(newCapacityBytes, oldCapacity, memoryBudget, chunkSizeBytes)
                 ?.let { return it }
-
-            blockQueue?.let { queue ->
-                require(newCapacityBytes % chunkSizeBytes == 0 && newCapacityBytes <= queueMaximumBytes)
-                if (!queue.resizeBlocks(newCapacityBytes / chunkSizeBytes)) {
-                    val sample = memoryBudget.sample()
-                    return ResizeOutcome.Refused(newCapacityBytes, sample.usedHeapBytes +
-                        (newCapacityBytes - oldCapacity).coerceAtLeast(0), sample.maxHeapBytes)
-                }
-                _capacityBytes = newCapacityBytes
-                baseStreamOffset = queue.oldestCursor
-                pruneExpiredSegmentsLocked()
-                return ResizeOutcome.Applied
-            }
 
             val oldOldest = oldestAvailableLocked()
             val availableBytes = totalWritten - oldOldest

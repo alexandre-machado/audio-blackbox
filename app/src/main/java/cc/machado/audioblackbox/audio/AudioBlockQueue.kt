@@ -11,12 +11,13 @@ internal class AudioBlockQueue(
     private val blockSize: Int,
     maxBlocks: Int,
     initialBlocks: Int,
+    private val allocateBlock: (Int) -> ByteArray = { ByteArray(it) },
 ) {
     init {
         require(blockSize > 0 && maxBlocks > 0 && initialBlocks in 1..maxBlocks)
     }
 
-    private class Block(val bytes: ByteArray, var start: Long = 0L, var used: Int = 0)
+    internal class Block(val bytes: ByteArray, var start: Long = 0L, var used: Int = 0)
     private val active = ArrayDeque<Block>(maxBlocks + 1)
     private val spare = ArrayDeque<Block>(maxBlocks + 1)
     private val blockLimit = maxBlocks
@@ -24,12 +25,29 @@ internal class AudioBlockQueue(
     private var nextCursor = 0L
     private var firstCursor = 0L
 
-    init { repeat(initialBlocks) { spare.addLast(Block(ByteArray(blockSize))) } }
+    init { repeat(initialBlocks) { spare.addLast(Block(allocateBlock(blockSize))) } }
 
     val writeCursor: Long get() = nextCursor
     val oldestCursor: Long get() = firstCursor
     val allocatedBytes: Int get() = allocatedBlocks * blockSize
     val activeBlockCount: Int get() = active.size
+    val allocatedBlockCount: Int get() = allocatedBlocks
+
+    /** A prepared allocation is never created while the RingBuffer capture lock is held. */
+    fun prepareBlocks(count: Int): List<Block>? = try {
+        require(count >= 0)
+        ArrayList<Block>(count).also { prepared ->
+            repeat(count) { prepared.add(Block(allocateBlock(blockSize))) }
+        }
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    fun attachPrepared(blocks: List<Block>) {
+        require(allocatedBlocks + blocks.size <= blockLimit)
+        for (block in blocks) spare.addLast(block)
+        allocatedBlocks += blocks.size
+    }
 
     /** Allocate on a management thread, never on the capture thread. */
     fun reserveBlock(): Boolean {
@@ -40,18 +58,12 @@ internal class AudioBlockQueue(
     fun resizeBlocks(target: Int): Boolean {
         if (target !in 1..blockLimit) return false
         if (target > allocatedBlocks) {
-            val additions: ArrayList<Block>
-            try {
-                additions = ArrayList(target - allocatedBlocks)
-                repeat(target - allocatedBlocks) { additions.add(Block(ByteArray(blockSize))) }
-            } catch (_: OutOfMemoryError) {
-                return false
-            }
-            for (block in additions) spare.addLast(block)
+            attachPrepared(prepareBlocks(target - allocatedBlocks) ?: return false)
         } else {
             while (allocatedBlocks > target) {
                 if (spare.isNotEmpty()) spare.removeLast()
                 else {
+                    if (active.size <= 1) return false
                     val removed = active.removeFirst()
                     firstCursor = removed.start + removed.used
                 }
@@ -62,13 +74,19 @@ internal class AudioBlockQueue(
         return true
     }
 
-    /** Remove a whole oldest block in O(1). The remaining payload is not copied. */
-    fun dropOldestBlock(): Int {
-        if (active.size == 1 && spare.isEmpty()) return 0
-        val block = active.pollFirst() ?: return 0
+    /** Release an empty block first; never drop the only active writer block. */
+    fun dropOldestBlock(): BlockDropResult {
+        if (allocatedBlocks <= 1) return BlockDropResult.NONE
+        if (spare.isNotEmpty()) {
+            spare.removeLast()
+            allocatedBlocks--
+            return BlockDropResult(freedBytes = blockSize, lostAudioBytes = 0)
+        }
+        if (active.size <= 1) return BlockDropResult.NONE
+        val block = active.removeFirst()
         firstCursor = block.start + block.used
         allocatedBlocks--
-        return block.used
+        return BlockDropResult(freedBytes = blockSize, lostAudioBytes = block.used)
     }
 
     fun append(source: ByteArray, offset: Int, length: Int) {
@@ -126,4 +144,8 @@ internal class AudioBlockQueue(
         firstCursor = 0
         nextCursor = 0
     }
+}
+
+data class BlockDropResult(val freedBytes: Int, val lostAudioBytes: Int) {
+    companion object { val NONE = BlockDropResult(0, 0) }
 }
