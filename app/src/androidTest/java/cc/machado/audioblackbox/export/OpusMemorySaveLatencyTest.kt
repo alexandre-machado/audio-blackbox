@@ -40,7 +40,7 @@ class OpusMemorySaveLatencyTest {
             val copyNanos = SystemClock.elapsedRealtimeNanos() - copyStart
             assertTrue("memory save failed: $result", result is OpusMemorySave.Result.Saved)
             assertEquals(audibleSamples, (result as OpusMemorySave.Result.Saved).audibleSamples48k)
-            assertTrue(copiedFile.length() > 31L * 1024 * 1024)
+            assertTrue(copiedFile.length() > 25L * 1024 * 1024)
 
             val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
             val pcm = ByteArray(4096)

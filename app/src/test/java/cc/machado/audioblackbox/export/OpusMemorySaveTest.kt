@@ -67,6 +67,23 @@ class OpusMemorySaveTest {
         assertEquals(1920L, parsed.pages.last().granule)
     }
 
+    /** Oracle: the store's audible start already includes encoder delay, so header skip is 312. */
+    @Test fun initialEncoderDelayIsNotCountedTwice() {
+        val store = OpusPacketBlockStore(blockSizeBytes = 128, maxBytes = 4096,
+            encoderDelaySamples48k = 312, saveReserveBytes = 0,
+            allocationPageBytes = 1, nanoTime = System::nanoTime)
+        store.append(packet, 960, segmentId = 1)
+        store.append(packet, 960, segmentId = 1)
+        val sink = FakeSink()
+        assertEquals(OpusMemorySave.Result.Saved(2, 1608),
+            OpusMemorySave(store, { listOf(segment(1, end = 1920)) }, sink)
+                .save("blackbox_delay.ogg") { it })
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        val head = parsed.packets.first()
+        assertEquals(312, (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8))
+        assertEquals(1920L, parsed.pages.last().granule)
+    }
+
     /** Oracle: a short gap never becomes negative when the next segment adds pre-roll. */
     @Test fun restartPreRollCannotMakeSilenceNegative() {
         val store = store()
@@ -99,6 +116,24 @@ class OpusMemorySaveTest {
             }
 
         assertEquals(OpusMemorySave.Result.Saved(2, 1608), result)
+        assertEquals(4, OggTestParser.parse(sink.bytes.toByteArray()).packets.size)
+    }
+
+    /** Oracle: sealing capture cannot publish before packets emitted by the final drain arrive. */
+    @Test fun freezeCopiesLateEosPacketBeforePublishing() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink()
+        var drained = false
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 1608)) }, sink)
+            .save("blackbox_eos.ogg", sourceDrained = { drained }) { boundary ->
+                assertEquals(648L, boundary)
+                store.append(packet, 960, segmentId = 1, captureEndSample48k = 1608)
+                drained = true
+                648L
+            }
+
+        assertEquals(OpusMemorySave.Result.Saved(2, 648), result)
         assertEquals(4, OggTestParser.parse(sink.bytes.toByteArray()).packets.size)
     }
 

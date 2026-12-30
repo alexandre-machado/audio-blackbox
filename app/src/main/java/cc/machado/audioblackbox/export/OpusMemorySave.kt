@@ -32,8 +32,10 @@ internal class OpusMemorySave(
      * return its final 48 kHz boundary, or return null while capture is still ahead. It must not
      * publish a preference or perform I/O. The pin for a newer window is acquired before the
      * final item of the current window is consumed, so a live writer cannot lose its cursor.
+     * Live callers pass [sourceDrained] so the EOS packets are copied before publication.
      */
-    fun save(displayName: String, freezeWhenCaughtUp: (Long) -> Long?): Result {
+    fun save(displayName: String, sourceDrained: () -> Boolean = { true },
+        freezeWhenCaughtUp: (Long) -> Long?): Result {
         require(displayName.startsWith("blackbox_") && displayName.endsWith(".ogg"))
         var pin: OpusPacketBlockStore.Pin? = store.pinWindow()
             ?: return Result.Failed(FailureReason.EMPTY)
@@ -66,9 +68,10 @@ internal class OpusMemorySave(
                     if (cursor == window.nextSequence - 1) {
                         // Keep this last item unread until either the boundary is fixed or the
                         // next window is pinned. This closes the lapping race at every rollover.
-                        while (boundary == null || boundary > window.endSample48k) {
+                        while (true) {
                             if (boundary == null) boundary = freezeWhenCaughtUp(window.endSample48k)
-                            if (boundary != null && boundary <= window.endSample48k) break
+                            if (boundary != null && boundary <= window.endSample48k &&
+                                sourceDrained() && store.nextPacketSequence == window.nextSequence) break
                             nextPin = store.pinWindow(window.nextSequence, generation)
                             if (nextPin != null) break
                             if (System.nanoTime() - startedNanos >= catchUpTimeoutNanos)
@@ -91,7 +94,10 @@ internal class OpusMemorySave(
                                     ?: throw MissingSegment()
                                 if (writer == null) {
                                     val cut = (initialAudible - item.startSample48k).coerceAtLeast(0)
-                                    val skip = segment.preSkipSamples48k.toLong() + cut
+                                    // The store's audible start already includes the segment's
+                                    // initial encoder delay. A later cut replaces that skip; it
+                                    // must not add the same priming samples a second time.
+                                    val skip = maxOf(segment.preSkipSamples48k.toLong(), cut)
                                     check(skip in 0..65_535) { "Opus cut pre-roll exceeds header" }
                                     writer = OggOpusWriter(checkNotNull(target).outputStream, segment.channels,
                                         48_000, skip.toInt())
@@ -112,7 +118,8 @@ internal class OpusMemorySave(
                 }
                 check(store.sessionGeneration == generation) { "Opus save session reset" }
                 current.close()
-                if (boundary != null && boundary <= window.endSample48k) break
+                if (nextPin == null && boundary != null && boundary <= window.endSample48k &&
+                    sourceDrained() && store.nextPacketSequence == window.nextSequence) break
                 pin = checkNotNull(nextPin)
                 activePins.set(listOf(checkNotNull(pin)))
             }
