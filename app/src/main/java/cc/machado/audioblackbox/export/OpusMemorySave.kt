@@ -94,10 +94,11 @@ internal class OpusMemorySave(
                                     ?: throw MissingSegment()
                                 if (writer == null) {
                                     val cut = (initialAudible - item.startSample48k).coerceAtLeast(0)
-                                    // The store's audible start already includes the segment's
-                                    // initial encoder delay. A later cut replaces that skip; it
-                                    // must not add the same priming samples a second time.
-                                    val skip = maxOf(segment.preSkipSamples48k.toLong(), cut)
+                                    // Encoder priming belongs to the segment's original first
+                                    // packet. After a cut, those packets are gone: only the
+                                    // retained pre-roll before the audible start is skipped.
+                                    val skip = if (item.sequence == segment.firstSequence)
+                                        maxOf(segment.preSkipSamples48k.toLong(), cut) else cut
                                     check(skip in 0..65_535) { "Opus cut pre-roll exceeds header" }
                                     writer = OggOpusWriter(checkNotNull(target).outputStream, segment.channels,
                                         48_000, skip.toInt())
