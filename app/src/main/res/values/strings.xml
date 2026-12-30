@@ -374,6 +374,10 @@
     <string name="memory_long_summary">Long run, minute %1$d: app memory %2$s, battery %3$d%%.</string>
     <string name="memory_short_summary">Short run: no-GC median %1$s; with-GC median %2$s; audio gaps %3$s.</string>
     <string name="memory_invalid_summary">Measurement invalid: physical memory load could not be verified.</string>
+    <string name="memory_insufficient_valid_summary">Measurement invalid: %1$d of 3 no-GC and %2$d of 3 with-GC trials were valid; at least 2 in each group are required.</string>
+    <string name="memory_valid_count">%1$d of 3 valid</string>
+    <string name="memory_total_valid_count">%1$d of 6 valid</string>
+    <string name="memory_no_safe_room">No safe memory room to run the load.</string>
     <string name="memory_audio_gap_summary">about %1$d ms missing; longest write stall %2$d ms</string>
     <string name="memory_audio_not_measured">not measured (recording inactive)</string>
     <string name="memory_long_stopped_summary">Long run stopped. Details are in the diagnostic log.</string>

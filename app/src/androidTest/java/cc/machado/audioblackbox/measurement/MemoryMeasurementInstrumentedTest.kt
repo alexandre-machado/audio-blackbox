@@ -29,6 +29,21 @@ class MemoryMeasurementInstrumentedTest {
         assertTrue("old samples should rotate out", !text.contains("ABMEM sample=0 "))
     }
 
+    @Test fun longRunHeaderSurvivesFiveMinuteSamples() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        MemoryMeasurementLog.append(context, "older short run")
+        MemoryMeasurementLog.resetForLongRun(context)
+        MemoryMeasurementLog.append(context, "long header")
+        repeat(97) { minute ->
+            MemoryMeasurementLog.append(context, "minute=${minute * 5} " + "x".repeat(140))
+        }
+        val text = MemoryMeasurementLog.file(context).readText()
+        assertTrue(text.contains("ABMEM long header"))
+        assertTrue(text.contains("ABMEM minute=480"))
+        assertTrue(!text.contains("older short run"))
+    }
+
     @Test fun shortMeasurementOnEmulatorDoesNotChangeRecordingConfig() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -45,16 +60,17 @@ class MemoryMeasurementInstrumentedTest {
         val runner = MemoryMeasurementRunner(context, maxChunks = 8, includeOpus = false)
         try {
             assertTrue(runner.start(false, progress = {}, done = { report = it; latch.countDown() }))
-            assertTrue("Short emulator measurement timed out", latch.await(180, TimeUnit.SECONDS))
+            assertTrue("Short emulator measurement timed out", latch.await(
+                MemoryMeasurementPolicy.SHORT_LIMIT_MS / 1_000 + 30, TimeUnit.SECONDS))
             assertTrue(report, report.contains("RSS anonymous+swap before="))
-            assertTrue(report, report.contains("Run 1: allocated="))
+            assertTrue(report, report.contains("Run 1 attempt 1: allocated="))
             // A valid >=90% rise proves physical occupancy; first/last-byte writes fail it.
             assertTrue("No trial occupied physical RAM: $report", report.lines().any {
                 it.contains("allocated=") && it.contains("load=VALID")
             })
             assertEquals(config, RecorderService.captureConfig)
             assertEquals(state, RecorderService.captureState.value)
-            assertTrue(MemoryMeasurementLog.file(context).readText().contains("ABMEM Run 1:"))
+            assertTrue(MemoryMeasurementLog.file(context).readText().contains("ABMEM Run 1 attempt 1:"))
             InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
                 putString("stream", "EMULATOR MEMORY MEASUREMENT (8 MiB cap, 64 MiB pinned calibration, Opus excluded):\n$report")
             })

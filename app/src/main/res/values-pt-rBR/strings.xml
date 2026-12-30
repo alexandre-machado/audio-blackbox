@@ -346,6 +346,10 @@
     <string name="memory_long_summary">Medição longa, minuto %1$d: memória do app %2$s, bateria %3$d%%.</string>
     <string name="memory_short_summary">Medição curta: mediana sem limpeza %1$s; com limpeza %2$s; falhas de áudio %3$s.</string>
     <string name="memory_invalid_summary">Medição inválida: não foi possível verificar a carga física de memória.</string>
+    <string name="memory_insufficient_valid_summary">Medição inválida: %1$d de 3 sem limpeza e %2$d de 3 com limpeza foram válidas; são necessárias pelo menos 2 em cada grupo.</string>
+    <string name="memory_valid_count">%1$d de 3 válidas</string>
+    <string name="memory_total_valid_count">%1$d de 6 válidas</string>
+    <string name="memory_no_safe_room">Não há espaço seguro de memória para a carga.</string>
     <string name="memory_audio_gap_summary">cerca de %1$d ms ausentes; maior pausa de gravação %2$d ms</string>
     <string name="memory_audio_not_measured">não medidas (gravação inativa)</string>
     <string name="memory_long_stopped_summary">Medição longa encerrada. Os detalhes estão no log de diagnóstico.</string>

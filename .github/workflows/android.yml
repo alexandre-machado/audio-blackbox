@@ -210,7 +210,9 @@ jobs:
           AB_TEST_VERSION: "false"
         run: |
           ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest minifyReleaseWithR8 --no-daemon
-          grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner:' app/build/outputs/mapping/release/usage.txt
+          # A Class: entry alone means only members were pruned. The bare class
+          # entry below proves the runner itself was removed in the final pass.
+          grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
           grep -Eqx '[[:space:]]*.*MemoryMeasurementSection\(.*\)' app/build/outputs/mapping/release/usage.txt
 
       - name: Upload lint report

@@ -14,6 +14,14 @@ internal object MemoryMeasurementLog {
 
     fun file(context: Context): File = File(context.filesDir, FILE_NAME)
 
+    /** Start a long run with its own bounded log so its header survives all eight hours. */
+    fun resetForLongRun(context: Context) {
+        if (!BuildConfig.IS_TEST_VERSION) return
+        synchronized(lock) {
+            FileOutputStream(file(context), false).use { it.fd.sync() }
+        }
+    }
+
     fun append(context: Context, detail: String) {
         if (!BuildConfig.IS_TEST_VERSION) return
         val safe = detail.replace('\n', ' ').replace('\r', ' ').take(500)

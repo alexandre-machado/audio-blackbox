@@ -27,6 +27,22 @@ class MemoryMeasurementPolicyTest {
             MemoryMeasurementPolicy.loadValidity(10 * mib, null, 50 * mib))
     }
 
+    @Test fun longFillLeavesGapBelowHeapStopAndBaselineRequiresReturn() {
+        val mib = MemoryMeasurementPolicy.CHUNK_BYTES.toLong()
+        val target = MemoryMeasurementPolicy.additionalChunks(
+            192 * mib, 20 * mib, 1000 * mib, 200 * mib,
+            MemoryMeasurementPolicy.LONG_FILL_PERCENT)
+        assertEquals(122, target)
+        assertFalse(MemoryMeasurementPolicy.heapStop((20 + target) * mib, 192 * mib))
+        assertTrue(MemoryMeasurementPolicy.heapStop(162 * mib, 192 * mib))
+        assertTrue(MemoryMeasurementPolicy.nearBaseline(40 * mib, 42 * mib))
+        assertFalse(MemoryMeasurementPolicy.nearBaseline(40 * mib, 43 * mib))
+        assertTrue(MemoryMeasurementPolicy.hasEnoughValidTrials(2, 2))
+        assertTrue(MemoryMeasurementPolicy.hasEnoughValidTrials(3, 2))
+        assertFalse(MemoryMeasurementPolicy.hasEnoughValidTrials(1, 3))
+        assertFalse(MemoryMeasurementPolicy.hasEnoughValidTrials(3, 1))
+    }
+
     @Test fun cancellationAndBatteryStopLongRun() {
         assertTrue(MemoryMeasurementPolicy.shouldStop(0, 100, 100, true))
         assertTrue(MemoryMeasurementPolicy.shouldStop(100, 100, 100, false))
