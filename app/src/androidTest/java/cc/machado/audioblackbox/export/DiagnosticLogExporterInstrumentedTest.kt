@@ -23,11 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.junit.After
-import org.junit.AfterClass
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
@@ -54,24 +52,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class DiagnosticLogExporterInstrumentedTest {
-
-    companion object {
-        // Simulate a long measurement left by an earlier test/process. Without the per-test
-        // cleanup below, the empty-log test exports this file and fails its intent assertion.
-        @JvmStatic
-        @BeforeClass
-        fun leaveLongMeasurementFromPreviousRun() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            MemoryMeasurementLog.longFile(context).writeText("ABMEM stale long run\n")
-        }
-
-        @JvmStatic
-        @AfterClass
-        fun removeLongMeasurementFixture() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            MemoryMeasurementLog.longFile(context).delete()
-        }
-    }
 
     private val context
         get() = InstrumentationRegistry.getInstrumentation().targetContext

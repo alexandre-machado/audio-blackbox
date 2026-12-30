@@ -176,6 +176,7 @@ class RecorderService : Service() {
             // Issue #410: a successfully finished forward recording advances the export floor to
             // the last byte it persisted, same rule as a "save the past".
             exportFloorAdvancerProvider = { engine.exportFloorAdvancer() },
+            saveWindowPinProvider = { engine.pinSaveWindow() },
             gapsProvider = { engine.gaps.value },
             sink = MediaStoreSink(applicationContext),
             writerFactory = { target, cfg -> StreamingAdtsWriter(target, cfg) },
@@ -1111,6 +1112,7 @@ internal fun buildExportEngine(
     // Issue #410: a successful save advances the live buffer's export floor, so the next save
     // (and the buffered duration the UI/notification show) starts where this one ended.
     exportFloorAdvancerProvider = { engineProvider().exportFloorAdvancer() },
+    saveWindowPinProvider = { engineProvider().pinSaveWindow() },
     estimateTimestampProvider = { offset -> engineProvider().estimateTimestamp(offset) },
     gapsProvider = { engineProvider().gaps.value },
     sink = sink,

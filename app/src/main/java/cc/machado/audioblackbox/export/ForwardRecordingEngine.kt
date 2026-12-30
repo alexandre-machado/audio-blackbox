@@ -105,6 +105,7 @@ class ForwardRecordingEngine(
     // contains. Cancel/error paths never invoke it. No default value, so a call site that forgets
     // to wire it is a compile error rather than a silent no-op (the issue #385 lesson).
     private val exportFloorAdvancerProvider: () -> ((Long) -> Unit)?,
+    private val saveWindowPinProvider: () -> AutoCloseable? = { null },
     private val gapsProvider: () -> List<PauseGap>,
     private val sink: StreamingExportSink,
     private val writerFactory: (StreamingExportTarget, AudioConfig) -> StreamingAudioWriter = { target, cfg ->
@@ -161,6 +162,7 @@ class ForwardRecordingEngine(
         writeCursorProvider = { engine.writeCursor() },
         oldestCursorProvider = { engine.oldestCursor() },
         exportFloorAdvancerProvider = { engine.exportFloorAdvancer() },
+        saveWindowPinProvider = { engine.pinSaveWindow() },
         gapsProvider = { engine.gaps.value },
         sink = sink,
         writerFactory = writerFactory,
@@ -225,10 +227,12 @@ class ForwardRecordingEngine(
             }
 
             // Bound before the start cursor is read so both refer to the same buffer (issue #410).
+            val savePin = saveWindowPinProvider()
             val floorAdvancer = exportFloorAdvancerProvider()
             val startCursor = oldestCursorProvider() ?: writeCursorProvider()
 
             if (startCursor == null) {
+                savePin?.close()
                 val err = ForwardRecordingState.Error(
                     ForwardRecordingFailureReason.CAPTURE_NOT_ACTIVE,
                     "Audio capture is not running",
@@ -236,10 +240,12 @@ class ForwardRecordingEngine(
                 stateValue = err
                 return err
             }
+            val pastEndCursor = writeCursorProvider() ?: startCursor
 
             val encoding = try {
                 liveEncodingProvider()
             } catch (e: Exception) {
+                savePin?.close()
                 val err = ForwardRecordingState.Error(ForwardRecordingFailureReason.SINK_OPEN_FAILED,
                     "Failed to read recording format: ${e.message}", e)
                 stateValue = err
@@ -251,6 +257,7 @@ class ForwardRecordingEngine(
                     sink.openStreaming(displayName, encoding.mimeType)
                 }
             } catch (e: Exception) {
+                savePin?.close()
                 val err = ForwardRecordingState.Error(
                     ForwardRecordingFailureReason.SINK_OPEN_FAILED,
                     "Failed to open streaming sink: ${e.message}",
@@ -281,6 +288,7 @@ class ForwardRecordingEngine(
                     val writer = try {
                         encoding.createWriter(target, currentConfig)
                     } catch (e: Exception) {
+                        savePin?.close()
                         try { target.abortUnstarted() } catch (_: Exception) {}
                         synchronized(lock) {
                             activeDrainThread = null
@@ -298,7 +306,9 @@ class ForwardRecordingEngine(
                     // `currentConfig` is the format the writer above was configured with, i.e. the
                     // format this file declares -- so it is also the format every drained chunk must
                     // be converted into (issue #322).
-                    drainLoop(displayName, startCursor, target, writer, sessionStartMillis, initialGaps, currentConfig, floorAdvancer, sessionStartElapsed, encoding.format)
+                    drainLoop(displayName, startCursor, pastEndCursor, savePin, target, writer,
+                        sessionStartMillis, initialGaps, currentConfig, floorAdvancer,
+                        sessionStartElapsed, encoding.format)
                 }, "ForwardRecordingDrain")
                 drainThread.isDaemon = true
                 activeDrainThread = drainThread
@@ -481,6 +491,8 @@ class ForwardRecordingEngine(
     private fun drainLoop(
         displayName: String,
         initialCursor: Long,
+        pastEndCursor: Long,
+        savePin: AutoCloseable?,
         target: StreamingExportTarget,
         writer: StreamingAudioWriter,
         sessionStartMillis: Long,
@@ -491,6 +503,13 @@ class ForwardRecordingEngine(
         sessionFormat: SaveAudioFormat,
     ) {
         var cursor = initialCursor
+        var pastPinActive = true
+        fun releasePastPin() {
+            if (pastPinActive) {
+                pastPinActive = false
+                savePin?.close()
+            }
+        }
         var totalBytesDrained = 0L
         var freeLimitReached = false
         // Issue #443: raw time left before the free cap, or null when this session is uncapped.
@@ -552,6 +571,7 @@ class ForwardRecordingEngine(
         }
 
         try {
+            if (cursor >= pastEndCursor) releasePastPin()
             while (!stopRequested.get() && !cancelRequested.get()) {
                 // Issue #443: the free cap. Elapsed >= cap (remaining <= 0) ends the live loop and
                 // falls through to the exact clean-stop path stop() uses: final drain to the write
@@ -642,6 +662,7 @@ class ForwardRecordingEngine(
                             }
                             emit(reconciled)
                             cursor = result.nextCursor
+                            if (cursor >= pastEndCursor) releasePastPin()
                             synchronized(lock) {
                                 if (_state.value is ForwardRecordingState.Recording) {
                                     stateValue = ForwardRecordingState.Recording(displayName, totalBytesDrained, remaining(), sessionFormat)
@@ -769,6 +790,7 @@ class ForwardRecordingEngine(
                 )
             }
         } finally {
+            releasePastPin()
             // Authoritative final settle (issue #140): runs on every exit path -- clean stop,
             // cancel, and error/exception alike -- so the row is never left at a stale mid-session
             // value once the drain thread is actually done writing to it, whichever way it ended.
