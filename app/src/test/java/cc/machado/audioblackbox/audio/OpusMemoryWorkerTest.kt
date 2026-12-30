@@ -9,15 +9,15 @@ import org.junit.Test
 class OpusMemoryWorkerTest {
     private val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
     private fun store() = OpusPacketBlockStore(blockSizeBytes = 8, maxBytes = 2048,
-        saveReserveBytes = 0, allocationPageBytes = 1)
+        saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
     private fun queue() = OpusPcmQueue(config, slotBytes = 640, capacityBytes = 1280)
     private fun pcm(value: Byte = 1) = ByteArray(640) { value }
     private class FakeCodec(
         private val failAtFeed: Int = Int.MAX_VALUE,
         private val emitDuringFeed: Boolean = true,
         private val onFeed: (() -> Unit)? = null,
+        override val preSkipSamples48k: Int = 0,
     ) : OpusCodecSession {
-        override val preSkipSamples48k = 0
         override val outputChannels = 1
         private var feeds = 0
         private var heldPackets = 0
@@ -44,8 +44,8 @@ class OpusMemoryWorkerTest {
                 OpusMemoryWorker.Failure.CODEC_CREATE_FAILED,
         )) {
             val queue = queue()
-            val worker = OpusMemoryWorker(config, store(), queue, factory)
-            assertTrue(worker.offerPcm(pcm(), 0, 640, 100))
+            val worker = OpusMemoryWorker(config, store(), queue, factory, System::nanoTime)
+            assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(), 0, 640, 100))
             worker.pumpOnce()
             assertEquals(expected, worker.status.failure)
             assertEquals(640, worker.status.pendingPcmBytes)
@@ -55,9 +55,9 @@ class OpusMemoryWorkerTest {
 
     @Test fun codecFailureKeepsReadyPacketsAndUnacknowledgedPcm() {
         val queue = queue()
-        val worker = OpusMemoryWorker(config, store(), queue, { FakeCodec(failAtFeed = 2) })
-        assertTrue(worker.offerPcm(pcm(1), 0, 640, 100))
-        assertTrue(worker.offerPcm(pcm(2), 0, 640, 200))
+        val worker = OpusMemoryWorker(config, store(), queue, { FakeCodec(failAtFeed = 2) }, System::nanoTime)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(1), 0, 640, 100))
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(2), 0, 640, 200))
         worker.pumpOnce()
         assertEquals(640, worker.status.pendingPcmBytes)
         worker.pumpOnce()
@@ -73,15 +73,15 @@ class OpusMemoryWorkerTest {
 
     @Test fun queueFullIsVisibleAndBecomesExplicitGapBeforeNextSegment() {
         val queue = queue()
-        val worker = OpusMemoryWorker(config, store(), queue, { FakeCodec() })
-        assertTrue(worker.offerPcm(pcm(1), 0, 640, 100))
-        assertTrue(worker.offerPcm(pcm(2), 0, 640, 200))
-        assertFalse(worker.offerPcm(pcm(3), 0, 640, 300))
+        val worker = OpusMemoryWorker(config, store(), queue, { FakeCodec() }, System::nanoTime)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(1), 0, 640, 100))
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(2), 0, 640, 200))
+        assertEquals(OpusPcmQueue.OfferResult.FULL, worker.offerPcm(pcm(3), 0, 640, 300))
         assertEquals(OpusMemoryWorker.Failure.QUEUE_FULL, worker.status.failure)
         worker.pumpOnce()
         worker.pumpOnce()
         assertEquals(0, worker.status.pendingPcmBytes)
-        assertTrue(worker.offerPcm(pcm(4), 0, 640, 400))
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(4), 0, 640, 400))
         worker.pumpOnce()
         worker.requestFinish()
         worker.pumpOnce()
@@ -124,14 +124,14 @@ class OpusMemoryWorkerTest {
     @Test fun rejectedTailDrainsLookaheadWithoutWaitingForAnotherAcceptedSlot() {
         val queue = OpusPcmQueue(config, slotBytes = 640, capacityBytes = 640)
         val worker = OpusMemoryWorker(config, store(), queue,
-            { FakeCodec(emitDuringFeed = false) })
-        assertTrue(worker.offerPcm(pcm(1), 0, 640, 1))
-        assertFalse(worker.offerPcm(pcm(2), 0, 640, 2))
+            { FakeCodec(emitDuringFeed = false) }, System::nanoTime)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(1), 0, 640, 1))
+        assertEquals(OpusPcmQueue.OfferResult.FULL, worker.offerPcm(pcm(2), 0, 640, 2))
         worker.pumpOnce() // The codec still owns the only PCM slot.
         assertEquals(640, worker.status.pendingPcmBytes)
         worker.pumpOnce() // Drain EOS and make the rejected duration explicit.
         assertEquals(0, worker.status.pendingPcmBytes)
-        assertTrue(worker.offerPcm(pcm(3), 0, 640, 3))
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(3), 0, 640, 3))
         worker.pumpOnce()
         worker.requestFinish()
         worker.pumpOnce()
@@ -144,16 +144,195 @@ class OpusMemoryWorkerTest {
         }
     }
 
-    @Test fun stalledCodecTimesOutButLeavesSubmittedPcmForRecovery() {
+    @Test fun silentCodecTimesOutOnlyWhileNewInputKeepsArriving() {
         var now = 0L
-        val worker = OpusMemoryWorker(config, store(), queue(),
+        val worker = OpusMemoryWorker(config, store(), OpusPcmQueue(config, 640, 6400),
             { FakeCodec(emitDuringFeed = false) }, { now }, codecIdleLimitNanos = 5)
         worker.offerPcm(pcm(), 0, 640, 0)
         worker.pumpOnce()
-        now = 5
+        now = 60_000_000_000L
+        worker.pumpOnce()
+        assertNull("a pause without input is healthy", worker.status.failure)
+        worker.offerPcm(pcm(), 0, 640, now)
+        worker.pumpOnce()
+        assertNull("new input restarts the progress deadline", worker.status.failure)
+        now += 4
+        worker.offerPcm(pcm(), 0, 640, now)
+        worker.pumpOnce()
+        assertNull(worker.status.failure)
+        now += 4
+        worker.offerPcm(pcm(), 0, 640, now)
         worker.pumpOnce()
         assertEquals(OpusMemoryWorker.Failure.CODEC_TIMEOUT, worker.status.failure)
-        assertEquals(640, worker.status.pendingPcmBytes)
+        assertEquals(2560, worker.status.pendingPcmBytes)
+    }
+
+    @Test fun eosWithoutExtraDelayPacketsSucceedsAtGapAndFinalEnd() {
+        val queue = OpusPcmQueue(config, 640, 640)
+        val worker = OpusMemoryWorker(config, store(), queue,
+            { FakeCodec(preSkipSamples48k = 312) }, System::nanoTime)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(), 0, 640, 1))
+        assertEquals(OpusPcmQueue.OfferResult.FULL, worker.offerPcm(pcm(), 0, 640, 2))
+        worker.pumpOnce()
+        worker.pumpOnce() // EOS supplied no extra packet for the encoder delay.
+        assertEquals(OpusMemoryWorker.Failure.QUEUE_FULL, worker.status.failure)
+        assertEquals(1920L, worker.store.endSample48k)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(), 0, 640, 3))
+        worker.pumpOnce()
+        worker.requestFinish()
+        worker.pumpOnce()
+        assertTrue(worker.status.finished)
+        assertEquals(OpusMemoryWorker.Failure.QUEUE_FULL, worker.status.failure)
+        assertEquals(2880L, worker.store.endSample48k)
+    }
+
+    @Test fun temporarySaveLagRetriesPacketAndContinuesAfterPinRelease() {
+        val constrained = OpusPacketBlockStore(blockSizeBytes = 2, maxBytes = 372,
+            saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
+        val worker = OpusMemoryWorker(config, constrained,
+            OpusPcmQueue(config, 640, 2560), { FakeCodec() }, System::nanoTime)
+        worker.offerPcm(pcm(1), 0, 640, 1)
+        worker.pumpOnce()
+        val pin = constrained.pinWindow()!!
+        try {
+            worker.offerPcm(pcm(2), 0, 640, 2)
+            worker.offerPcm(pcm(3), 0, 640, 3)
+            worker.pumpOnce()
+            worker.pumpOnce()
+            assertNull("reader lag must not kill recording", worker.status.failure)
+            assertNotNull(worker.pendingPacket)
+            assertTrue(worker.status.waitingForReader)
+            assertEquals(OpusPacketBlockStore.AppendResult.SAVE_READER_LAG,
+                worker.status.lastStoreRefusal)
+            assertEquals(640, worker.status.pendingPcmBytes)
+        } finally { pin.close() }
+        worker.pumpOnce()
+        assertNull(worker.status.failure)
+        assertFalse(worker.status.waitingForReader)
+        assertEquals(0, worker.status.pendingPcmBytes)
+        worker.offerPcm(pcm(4), 0, 640, 4)
+        worker.pumpOnce()
+        assertNull(worker.status.failure)
+        worker.requestFinish()
+        worker.pumpOnce()
+        assertTrue(worker.status.finished)
+    }
+
+    @Test fun finishSealsAdmissionAtExactFrameAndTerminalOffersHaveReasons() {
+        val worker = OpusMemoryWorker(config, store(), queue(), { FakeCodec() }, System::nanoTime)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(), 0, 640, 1))
+        val boundary = worker.requestFinish()
+        assertEquals(960L, boundary.captureEndSample48k)
+        repeat(1000) {
+            assertEquals(OpusPcmQueue.OfferResult.FINISHING, worker.offerPcm(pcm(), 0, 640, 2))
+        }
+        worker.pumpOnce()
+        worker.pumpOnce()
+        assertTrue(worker.status.finished)
+        assertEquals(OpusPcmQueue.OfferResult.FINISHED, worker.offerPcm(pcm(), 0, 640, 3))
+        worker.close()
+        assertEquals(OpusPcmQueue.OfferResult.CLOSED, worker.offerPcm(pcm(), 0, 640, 4))
+        assertEquals(960L, worker.store.endSample48k)
+    }
+
+    @Test fun fiveHundredGapsInTwoHoursStayOnCaptureClock() {
+        val store = OpusPacketBlockStore(nanoTime = { 0L })
+        val queue = OpusPcmQueue(config, 640, 640)
+        val worker = OpusMemoryWorker(config, store, queue,
+            { FakeCodec(preSkipSamples48k = 312) }, { 0L })
+        val rejected = ByteArray(460_160) // 14.38 s at 16 kHz mono.
+        repeat(500) {
+            assertEquals(OpusPcmQueue.OfferResult.ADDED, worker.offerPcm(pcm(), 0, 640, 0))
+            worker.pumpOnce()
+            assertEquals(OpusPcmQueue.OfferResult.FULL,
+                worker.offerPcm(rejected, 0, rejected.size, 0))
+            worker.pumpOnce()
+            assertEquals("interval $it", OpusMemoryWorker.Failure.QUEUE_FULL, worker.status.failure)
+        }
+        worker.requestFinish()
+        worker.pumpOnce()
+        assertTrue(worker.status.finished)
+        assertEquals(2L * 60 * 60 * 48_000, worker.store.endSample48k)
+        assertEquals(500, worker.segments.size)
+    }
+
+    @Test fun closeThenDiscardWipesPcmAndRejectsLaterCapture() {
+        val queue = queue()
+        val store = store()
+        val worker = OpusMemoryWorker(config, store, queue,
+            { FakeCodec(emitDuringFeed = false) }, System::nanoTime)
+        val original = pcm(9)
+        worker.offerPcm(original, 0, original.size, 1)
+        worker.pumpOnce()
+        worker.close()
+        assertArrayEquals(original, worker.snapshotPendingPcm().single().bytes)
+        assertEquals(OpusPcmQueue.OfferResult.CLOSED, worker.offerPcm(pcm(), 0, 640, 2))
+        assertTrue(worker.discard(1, TimeUnit.SECONDS))
+        assertEquals(0, worker.status.pendingPcmBytes)
+        assertEquals(0L, store.budgetedBytes)
+        assertNull(worker.pendingPacket)
+        assertEquals(OpusPcmQueue.OfferResult.DISCARDED, worker.offerPcm(pcm(), 0, 640, 3))
+        val slots = queue.javaClass.getDeclaredField("slots").apply { isAccessible = true }
+            .get(queue) as Array<*>
+        assertTrue(slots.all { (it as OpusPcmQueue.Slot).bytes.all { byte -> byte == 0.toByte() } })
+    }
+
+    @Test fun lateCodecPacketAfterStoreClearIsRejectedAndOldSegmentsDisappear() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val store = store()
+        val worker = OpusMemoryWorker(config, store, queue(), {
+            FakeCodec(onFeed = { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) })
+        }, System::nanoTime)
+        worker.offerPcm(pcm(), 0, 640, 1)
+        worker.start()
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        store.clear(newElapsedRealtimeAnchorNanos = 100)
+        release.countDown()
+        assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS))
+        assertEquals(OpusMemoryWorker.Failure.SESSION_RESET, worker.status.failure)
+        assertEquals(0L, store.budgetedBytes)
+        assertNull(store.pinWindow())
+        assertTrue(worker.segments.isEmpty())
+        assertEquals(OpusPcmQueue.OfferResult.FAILED, worker.offerPcm(pcm(), 0, 640, 2))
+    }
+
+    @Test fun oldWorkerDiscardCannotEraseNewSessionAfterStoreReset() {
+        val store = store()
+        val worker = OpusMemoryWorker(config, store, queue(), { FakeCodec() }, System::nanoTime)
+        val oldGeneration = store.sessionGeneration
+        store.clear(newElapsedRealtimeAnchorNanos = 100)
+        assertTrue(store.sessionGeneration > oldGeneration)
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(byteArrayOf(1, 2), 960, expectedGeneration = store.sessionGeneration))
+        val newSessionBytes = store.budgetedBytes
+
+        assertTrue(worker.discard(1, TimeUnit.SECONDS))
+
+        assertEquals(newSessionBytes, store.budgetedBytes)
+        assertEquals(1L, store.pinWindow()!!.use { it.window.nextSequence - it.window.firstSequence })
+    }
+
+    @Test fun discardAlsoZeroesPacketHeldDuringSaveReaderLag() {
+        val store = OpusPacketBlockStore(blockSizeBytes = 2, maxBytes = 372,
+            saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
+        val worker = OpusMemoryWorker(config, store, OpusPcmQueue(config, 640, 2560),
+            { FakeCodec() }, System::nanoTime)
+        worker.offerPcm(pcm(), 0, 640, 1)
+        worker.pumpOnce()
+        val pin = store.pinWindow()!!
+        worker.offerPcm(pcm(), 0, 640, 2)
+        worker.offerPcm(pcm(), 0, 640, 3)
+        worker.pumpOnce()
+        worker.pumpOnce()
+        val held = worker.pendingPacket!!
+        assertTrue(held.any { it != 0.toByte() })
+        worker.close()
+        assertTrue(worker.discard(1, TimeUnit.SECONDS))
+        assertTrue(held.all { it == 0.toByte() })
+        assertNull(worker.pendingPacket)
+        assertEquals(0L, store.budgetedBytes)
+        pin.close()
     }
 
     @Test fun captureOfferAndStopDoNotWaitForBlockedCodec() {
@@ -161,17 +340,18 @@ class OpusMemoryWorkerTest {
         val release = CountDownLatch(1)
         val worker = OpusMemoryWorker(config, store(), queue(), {
             FakeCodec(onFeed = { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) })
-        })
+        }, System::nanoTime)
         worker.offerPcm(pcm(), 0, 640, 0)
         worker.start()
         assertTrue(entered.await(5, TimeUnit.SECONDS))
         val finishedOffer = CountDownLatch(1)
-        var accepted = false
+        var accepted = OpusPcmQueue.OfferResult.FULL
         Thread { accepted = worker.offerPcm(pcm(), 0, 640, 1); finishedOffer.countDown() }.start()
         assertTrue("capture waited for MediaCodec", finishedOffer.await(1, TimeUnit.SECONDS))
-        assertTrue(accepted)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, accepted)
         worker.close()
         release.countDown()
         assertTrue("service stop waited for MediaCodec", worker.awaitTermination(5, TimeUnit.SECONDS))
+        assertNull("normal close was misreported as codec failure", worker.status.failure)
     }
 }

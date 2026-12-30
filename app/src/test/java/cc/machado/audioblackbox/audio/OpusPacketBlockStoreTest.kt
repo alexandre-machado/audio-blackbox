@@ -71,13 +71,13 @@ class OpusPacketBlockStoreTest {
                 assertEquals(960L + index * 480L, gap.startSample48k)
                 assertEquals(1_440L + index * 480L, gap.endSample48k)
             }
-            assertEquals(2_880L, later.startSample48k)
-            assertEquals(3_840L, later.endSample48k)
+            assertEquals(960L + reasons.size * 480L, later.startSample48k)
+            assertEquals(1_920L + reasons.size * 480L, later.endSample48k)
         }
         assertTrue(store.dropOldestBlock())
         store.pinWindow()!!.use { pin ->
-            assertEquals(5L, pin.window.firstSequence)
-            assertEquals(2_880L,
+            assertEquals(reasons.size + 1L, pin.window.firstSequence)
+            assertEquals(960L + reasons.size * 480L,
                 (pin.readNext() as OpusPacketBlockStore.Item.Packet).startSample48k)
             assertNull(pin.readNext())
         }
@@ -117,7 +117,7 @@ class OpusPacketBlockStoreTest {
                 assertTrue(store.budgetedBytes <= 960L)
                 if (copied == pin.window.nextSequence) {
                     pin.close()
-                    pin = store.pinWindow(copied)!!
+                    pin = store.pinWindow(copied, pin.window.sessionGeneration)!!
                 }
             }
         } finally { pin.close() }
@@ -177,7 +177,7 @@ class OpusPacketBlockStoreTest {
         pin.close()
         store.append(byteArrayOf(3), 960)
         store.pinWindow()!!.use { fresh ->
-            assertEquals(0L, fresh.window.firstSequence)
+            assertEquals(2L, fresh.window.firstSequence)
             assertArrayEquals(byteArrayOf(3),
                 (fresh.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
         }
@@ -293,7 +293,74 @@ class OpusPacketBlockStoreTest {
             store.append(ByteArray(8) { 3 }, 960))
         try { abandoned.readNext(); fail("expired pin remained readable") }
         catch (expected: IllegalStateException) {
-            assertTrue(expected.message!!.contains("expired"))
+            assertTrue(expected.message!!.contains("reclaimed"))
+        }
+    }
+
+    @Test fun pinSurvivesLongPauseWithoutPressureAndKeepAliveDefersReclaim() {
+        var now = 100L
+        val store = smallStore(maxBytes = 384, reserveBytes = 0,
+            clock = { now }, pinIdleTimeoutNanos = 10)
+        store.append(ByteArray(8) { 1 }, 960)
+        val pin = store.pinWindow()!!
+        now += 60
+        assertEquals(0L, (pin.readNext() as OpusPacketBlockStore.Item.Packet).sequence)
+        assertNull(pin.readNext()) // A fully read pin stays at EOS, even after a pause.
+        pin.close()
+        val waiting = store.pinWindow()!!
+        store.append(ByteArray(8) { 2 }, 960)
+        now += 9
+        waiting.keepAlive()
+        now += 9
+        assertEquals(OpusPacketBlockStore.AppendResult.SAVE_READER_LAG,
+            store.append(ByteArray(8) { 3 }, 960))
+        now += 10
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(ByteArray(8) { 3 }, 960))
+        try { waiting.readNext(); fail("reclaimed reader could still read") }
+        catch (expected: IllegalStateException) {
+            assertTrue(expected.message!!.contains("reclaimed"))
+        }
+    }
+
+    @Test fun oldCatchUpCursorAndLatePacketCannotEnterNewSession() {
+        val store = smallStore()
+        store.append(byteArrayOf(1), 960)
+        val oldGeneration = store.pinWindow()!!.use { it.window.sessionGeneration }
+        val oldCursor = store.nextPacketSequence
+        store.clear(newElapsedRealtimeAnchorNanos = 456)
+        assertEquals(1L, store.sessionGeneration)
+        assertEquals(OpusPacketBlockStore.AppendResult.SESSION_RESET,
+            store.append(byteArrayOf(9), 960, expectedGeneration = oldGeneration))
+        store.append(byteArrayOf(2), 960)
+        try {
+            store.pinWindow(fromSequence = oldCursor, expectedGeneration = oldGeneration)
+            fail("old save crossed the session boundary")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message!!.contains("session reset"))
+        }
+        store.pinWindow()!!.use { newPin ->
+            assertEquals(1L, newPin.window.firstSequence)
+            assertArrayEquals(byteArrayOf(2),
+                (newPin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
+        }
+    }
+
+    @Test fun eosAlignmentAfterSaveReadAppearsAtCatchUpCursor() {
+        val store = smallStore()
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(byteArrayOf(8), 960, captureEndSample48k = 648))
+        store.pinWindow()!!.use { pin ->
+            val packet = pin.readNext() as OpusPacketBlockStore.Item.Packet
+            assertEquals(648L, packet.endSample48k)
+            assertNull(pin.readNext())
+        }
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.alignLastPacketEnd(960, expectedGeneration = 0))
+        store.pinWindow(fromSequence = 1, expectedGeneration = 0)!!.use { catchUp ->
+            val tail = catchUp.readNext() as OpusPacketBlockStore.Item.Gap
+            assertEquals(OpusPacketBlockStore.GapReason.ENCODER_PADDING, tail.reason)
+            assertEquals(312L, tail.endSample48k - tail.startSample48k)
         }
     }
 
@@ -309,7 +376,7 @@ class OpusPacketBlockStoreTest {
         }
         assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
             store.appendGap(480, OpusPacketBlockStore.GapReason.PACKET_REFUSED))
-        store.pinWindow(fromSequence = 2)!!.use { catchUp ->
+        store.pinWindow(fromSequence = 2, expectedGeneration = 0)!!.use { catchUp ->
             val laterGap = catchUp.readNext() as OpusPacketBlockStore.Item.Gap
             assertEquals(2L, laterGap.sequence)
             assertEquals(1_440L, laterGap.startSample48k)
@@ -342,7 +409,7 @@ class OpusPacketBlockStoreTest {
         store.append(byteArrayOf(3), 960)
         store.pinWindow()!!.use { fresh ->
             assertEquals(987_654_321L, fresh.window.elapsedRealtimeAnchorNanos)
-            assertEquals(0L, fresh.window.firstSequence)
+            assertEquals(2L, fresh.window.firstSequence)
         }
     }
 }

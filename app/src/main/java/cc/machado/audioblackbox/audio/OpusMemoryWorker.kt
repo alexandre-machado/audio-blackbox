@@ -1,5 +1,6 @@
 package cc.machado.audioblackbox.audio
 
+import android.os.SystemClock
 import cc.machado.audioblackbox.export.OpusPacket
 import cc.machado.audioblackbox.export.OpusUnavailableException
 import java.io.IOException
@@ -25,20 +26,23 @@ internal class OpusMemoryWorker(
     val store: OpusPacketBlockStore,
     private val queue: OpusPcmQueue = OpusPcmQueue(config),
     private val codecFactory: (AudioConfig) -> OpusCodecSession = ::AndroidOpusCodecSession,
-    private val nanoTime: () -> Long = System::nanoTime,
+    private val nanoTime: () -> Long = SystemClock::elapsedRealtimeNanos,
     private val codecIdleLimitNanos: Long = TimeUnit.SECONDS.toNanos(5),
 ) : AutoCloseable {
     enum class Failure { QUEUE_FULL, CODEC_UNAVAILABLE, CODEC_CREATE_FAILED, CODEC_FAILED,
-        CODEC_TIMEOUT, STORE_REFUSED }
+        CODEC_TIMEOUT, STORE_REFUSED, SESSION_RESET }
     data class Status(
         val failure: Failure?,
         val pendingPcmBytes: Int,
         val latestCaptureToPacketNanos: Long?,
         val maximumCaptureToPacketNanos: Long?,
         val finished: Boolean,
+        val lastOfferResult: OpusPcmQueue.OfferResult,
+        val waitingForReader: Boolean,
+        val lastStoreRefusal: OpusPacketBlockStore.AppendResult?,
     )
     data class Segment(val id: Long, val firstSequence: Long, val preSkipSamples48k: Int,
-        val channels: Int)
+        val channels: Int, val captureStartSample48k: Long, val captureEndSample48k: Long)
 
     private class StoreRefused(val result: OpusPacketBlockStore.AppendResult) : IOException(result.name)
     private val terminated = CountDownLatch(1)
@@ -49,9 +53,19 @@ internal class OpusMemoryWorker(
     private var segmentId = 0L
     private var segmentAudioStart48k = 0L
     private var segmentOutputSamples48k = 0L
+    private var segmentCaptureStart48k = 0L
+    private var currentFeedCaptureEnd48k = 0L
+    private var feedingSlot: OpusPcmQueue.Slot? = null
+    private var deferredSlot: OpusPcmQueue.Slot? = null
+    private var pressureSlot: OpusPcmQueue.Slot? = null
+    private var pendingPacketDuration48k = 0
+    private var pendingPacketCaptureEnd48k = 0L
+    private var pendingGapEnd48k: Long? = null
     private var lastProcessedCaptureEnd48k = 0L
     private var lastProcessedAudioEnd48k = 0L
     private var lastCodecProgressNanos = nanoTime()
+    private var lastFeedNanos = nanoTime()
+    private val sessionGeneration = store.sessionGeneration
     @Volatile private var fatalFailure: Failure? = null
     @Volatile private var overflowed = false
     @Volatile private var finishRequested = false
@@ -59,22 +73,31 @@ internal class OpusMemoryWorker(
     @Volatile private var done = false
     @Volatile private var latestLatency: Long? = null
     @Volatile private var maximumLatency: Long? = null
+    @Volatile private var lastOfferResult = OpusPcmQueue.OfferResult.ADDED
+    @Volatile private var lastStoreRefusal: OpusPacketBlockStore.AppendResult? = null
     @Volatile var pendingPacket: ByteArray? = null
         private set
 
-    val segments: List<Segment> get() = synchronized(segmentRecords) { segmentRecords.toList() }
+    val segments: List<Segment> get() = synchronized(segmentRecords) {
+        if (store.sessionGeneration != sessionGeneration) emptyList() else segmentRecords.toList()
+    }
     fun snapshotPendingPcm(): List<OpusPcmQueue.PendingPcm> {
-        check(fatalFailure != null || done) { "Pending PCM is still owned by the codec worker" }
+        check(fatalFailure != null || done || (thread != null && terminated.count == 0L) || stopRequested && thread == null) {
+            "Pending PCM is still owned by the codec worker"
+        }
         return queue.snapshotPending()
     }
     val status: Status get() = Status(fatalFailure ?: if (overflowed) Failure.QUEUE_FULL else null,
-        queue.pendingPcmBytes, latestLatency, maximumLatency, done)
+        queue.pendingPcmBytes, latestLatency, maximumLatency, done, lastOfferResult,
+        pendingPacket != null || pendingGapEnd48k != null, lastStoreRefusal)
 
     /** Capture calls this only. No allocation, codec call, wait for space, disk or IPC. */
-    fun offerPcm(pcm: ByteArray, offset: Int, length: Int, captureEndNanos: Long): Boolean {
-        val accepted = queue.offer(pcm, offset, length, captureEndNanos)
-        if (!accepted) overflowed = true
-        return accepted
+    fun offerPcm(pcm: ByteArray, offset: Int, length: Int,
+        captureEndNanos: Long): OpusPcmQueue.OfferResult {
+        val result = queue.offer(pcm, offset, length, captureEndNanos)
+        if (result == OpusPcmQueue.OfferResult.FULL) overflowed = true
+        lastOfferResult = result
+        return result
     }
 
     fun start() {
@@ -93,28 +116,49 @@ internal class OpusMemoryWorker(
     }
 
     /** Nonblocking: the service can request stop even if a codec is slow or broken. */
-    fun requestFinish() { finishRequested = true; queue.wake() }
+    fun requestFinish(): OpusPcmQueue.Boundary {
+        val boundary = queue.sealForFinish()
+        finishRequested = true
+        queue.wake()
+        return boundary
+    }
     fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = terminated.await(timeout, unit)
 
     /** One deterministic worker step; tests can drive it without a scheduler race. */
     fun pumpOnce(): Boolean {
         if (done || fatalFailure != null || stopRequested) return false
         try {
-            val slot = queue.nextUnsubmitted()
+            check(store.sessionGeneration == sessionGeneration) { "Opus store session reset while worker active" }
+            if (pendingPacket != null && !retryPendingPacket()) return false
+            if (pressureSlot != null) return recoverPressureSlot()
+            pendingGapEnd48k?.let {
+                appendGapUntil(it)
+                segmentAudioStart48k = lastProcessedAudioEnd48k
+                return true
+            }
+            val slot = deferredSlot ?: queue.nextUnsubmitted()?.also { deferredSlot = it }
             if (slot != null) {
                 val gap = slot.startSample48k - lastProcessedCaptureEnd48k
                 if (gap > 0) {
                     finishSegment()
-                    appendGap(gap)
+                    appendGapUntil(slot.startSample48k)
                     segmentAudioStart48k = lastProcessedAudioEnd48k
                 }
-                openSegmentIfNeeded()
+                openSegmentIfNeeded(slot.startSample48k)
                 val length = slot.length
                 val end = slot.endSample48k
                 val audioEnd = slot.audioEndSample48k
+                currentFeedCaptureEnd48k = end
+                val now = nanoTime()
+                if (now - lastFeedNanos >= codecIdleLimitNanos) lastCodecProgressNanos = now
+                lastFeedNanos = now
+                feedingSlot = slot
+                deferredSlot = null
                 checkNotNull(codec).feed(slot.bytes, 0, length, ::acceptPacket)
+                feedingSlot = null
                 lastProcessedCaptureEnd48k = end
                 lastProcessedAudioEnd48k = audioEnd
+                updateCaptureEnd(end)
                 releaseConfirmedPcm()
                 checkIdle()
                 return true
@@ -124,54 +168,79 @@ internal class OpusMemoryWorker(
             val rejectedEnd = queue.unacceptedTailEnd(lastProcessedCaptureEnd48k)
             if (rejectedEnd != null) {
                 finishSegment()
-                appendGap(rejectedEnd - lastProcessedCaptureEnd48k)
-                lastProcessedCaptureEnd48k = rejectedEnd
+                appendGapUntil(rejectedEnd)
                 segmentAudioStart48k = lastProcessedAudioEnd48k
                 return true
             }
             if (finishRequested) {
                 finishSegment()
                 done = true
+                queue.stopAdmission(OpusPcmQueue.OfferResult.FINISHED)
                 return true
             }
             codec?.poll(::acceptPacket)
-            checkIdle()
             return false
         } catch (t: Throwable) {
+            if (stopRequested) return false
+            if (t is StoreRefused && t.result == OpusPacketBlockStore.AppendResult.SAVE_READER_LAG) {
+                feedingSlot?.let { slot ->
+                    pressureSlot = slot
+                    runCatching { codec?.close() }
+                    codec = null
+                    feedingSlot = null
+                }
+                return false
+            }
             fatalFailure = when (t) {
                 is OpusUnavailableException -> Failure.CODEC_UNAVAILABLE
-                is StoreRefused -> Failure.STORE_REFUSED
+                is StoreRefused -> if (t.result == OpusPacketBlockStore.AppendResult.SESSION_RESET)
+                    Failure.SESSION_RESET else Failure.STORE_REFUSED
                 is CodecDeadlineExceeded -> Failure.CODEC_TIMEOUT
-                else -> if (codec == null) Failure.CODEC_CREATE_FAILED else Failure.CODEC_FAILED
+                else -> if (store.sessionGeneration != sessionGeneration) Failure.SESSION_RESET
+                    else if (codec == null) Failure.CODEC_CREATE_FAILED else Failure.CODEC_FAILED
             }
             runCatching { codec?.close() }
             codec = null
+            queue.stopAdmission(OpusPcmQueue.OfferResult.FAILED)
+            if (store.sessionGeneration != sessionGeneration)
+                synchronized(segmentRecords) { segmentRecords.clear() }
             return false
         }
     }
 
-    private fun openSegmentIfNeeded() {
+    private fun openSegmentIfNeeded(captureStart48k: Long) {
         if (codec != null) return
         val created = codecFactory(config)
         codec = created
         segmentId++
         segmentOutputSamples48k = 0
+        segmentCaptureStart48k = captureStart48k
+        currentFeedCaptureEnd48k = captureStart48k
         lastCodecProgressNanos = nanoTime()
+        lastFeedNanos = nanoTime()
         currentSegment = Segment(segmentId, store.nextPacketSequence,
-            created.preSkipSamples48k, created.outputChannels)
+            created.preSkipSamples48k, created.outputChannels, captureStart48k, captureStart48k)
         synchronized(segmentRecords) { segmentRecords.add(checkNotNull(currentSegment)) }
     }
 
     private fun acceptPacket(bytes: ByteArray) {
         val duration = OpusPacket.samples(bytes)
-        val result = store.append(bytes, duration, segmentId)
+        val active = checkNotNull(codec)
+        val nextOutputSamples = segmentOutputSamples48k + duration
+        val captureEnd = (segmentCaptureStart48k +
+            (nextOutputSamples - active.preSkipSamples48k).coerceAtLeast(0))
+            .coerceIn(store.endSample48k, currentFeedCaptureEnd48k)
+        val result = store.append(bytes, duration, segmentId,
+            expectedGeneration = sessionGeneration, captureEndSample48k = captureEnd)
         if (result != OpusPacketBlockStore.AppendResult.ADDED) {
+            lastStoreRefusal = result
             pendingPacket = bytes
+            pendingPacketDuration48k = duration
+            pendingPacketCaptureEnd48k = captureEnd
             throw StoreRefused(result)
         }
         lastCodecProgressNanos = nanoTime()
         segmentOutputSamples48k += duration
-        val active = checkNotNull(codec)
         updateSegmentMetadata(active)
         queue.oldestSubmittedCaptureEndNanos()?.let { captured ->
             val latency = (nanoTime() - captured).coerceAtLeast(0)
@@ -180,6 +249,36 @@ internal class OpusMemoryWorker(
         }
         // The codec may still be reading the current slot after emitting an earlier packet.
         releaseConfirmedPcm()
+    }
+
+    private fun retryPendingPacket(): Boolean {
+        val packet = pendingPacket ?: return true
+        val result = store.append(packet, pendingPacketDuration48k, segmentId,
+            expectedGeneration = sessionGeneration, captureEndSample48k = pendingPacketCaptureEnd48k)
+        if (result == OpusPacketBlockStore.AppendResult.SAVE_READER_LAG) return false
+        if (result != OpusPacketBlockStore.AppendResult.ADDED) {
+            lastStoreRefusal = result
+            throw StoreRefused(result)
+        }
+        segmentOutputSamples48k += pendingPacketDuration48k
+        lastCodecProgressNanos = nanoTime()
+        codec?.let(::updateSegmentMetadata)
+        packet.fill(0)
+        pendingPacket = null
+        releaseConfirmedPcm()
+        return true
+    }
+
+    private fun recoverPressureSlot(): Boolean {
+        val slot = pressureSlot ?: return true
+        appendGapUntil(slot.endSample48k)
+        lastProcessedAudioEnd48k = slot.audioEndSample48k
+        queue.releaseThrough(lastProcessedAudioEnd48k)
+        updateCaptureEnd(slot.endSample48k)
+        currentSegment = null
+        segmentAudioStart48k = lastProcessedAudioEnd48k
+        pressureSlot = null
+        return true
     }
 
     private fun releaseConfirmedPcm() {
@@ -195,7 +294,14 @@ internal class OpusMemoryWorker(
         updateSegmentMetadata(active)
         val confirmed = segmentAudioStart48k +
             (segmentOutputSamples48k - active.preSkipSamples48k).coerceAtLeast(0)
-        check(confirmed + 1 >= lastProcessedAudioEnd48k) { "Opus EOS omitted pending PCM" }
+        check(confirmed + active.preSkipSamples48k >= lastProcessedAudioEnd48k) {
+            "Opus EOS omitted more than encoder delay"
+        }
+        val alignment = store.alignLastPacketEnd(lastProcessedCaptureEnd48k, sessionGeneration)
+        if (alignment != OpusPacketBlockStore.AppendResult.ADDED) {
+            lastStoreRefusal = alignment
+            throw StoreRefused(alignment)
+        }
         queue.releaseThrough(lastProcessedAudioEnd48k)
         active.close()
         codec = null
@@ -210,22 +316,60 @@ internal class OpusMemoryWorker(
         synchronized(segmentRecords) { segmentRecords[segmentRecords.lastIndex] = updated }
     }
 
-    private fun appendGap(samples48k: Long) {
-        val result = store.appendGap(samples48k, OpusPacketBlockStore.GapReason.PACKET_REFUSED)
-        if (result != OpusPacketBlockStore.AppendResult.ADDED) throw StoreRefused(result)
+    private fun updateCaptureEnd(endSample48k: Long) {
+        currentSegment?.let { original ->
+            val updated = original.copy(captureEndSample48k = endSample48k)
+            currentSegment = updated
+            synchronized(segmentRecords) { segmentRecords[segmentRecords.lastIndex] = updated }
+        }
+    }
+
+    private fun appendGapUntil(captureEndSample48k: Long) {
+        val samples48k = captureEndSample48k - store.endSample48k
+        check(samples48k >= 0) { "Opus packet clock passed capture" }
+        if (samples48k == 0L) {
+            lastProcessedCaptureEnd48k = captureEndSample48k
+            pendingGapEnd48k = null
+            return
+        }
+        pendingGapEnd48k = captureEndSample48k
+        val result = store.appendGap(samples48k, OpusPacketBlockStore.GapReason.PACKET_REFUSED,
+            expectedGeneration = sessionGeneration)
+        if (result != OpusPacketBlockStore.AppendResult.ADDED) {
+            lastStoreRefusal = result
+            throw StoreRefused(result)
+        }
+        lastProcessedCaptureEnd48k = captureEndSample48k
+        pendingGapEnd48k = null
     }
 
     private fun checkIdle() {
-        if (!queue.isEmpty() && nanoTime() - lastCodecProgressNanos >= codecIdleLimitNanos) {
+        if (nanoTime() - lastCodecProgressNanos >= codecIdleLimitNanos &&
+            nanoTime() - lastFeedNanos < codecIdleLimitNanos) {
             throw CodecDeadlineExceeded()
         }
     }
 
     override fun close() {
+        queue.stopAdmission(OpusPcmQueue.OfferResult.CLOSED)
         stopRequested = true
         thread?.interrupt()
         queue.wake()
         // A failed or stuck codec never makes service teardown wait or erase recoverable PCM.
+    }
+
+    /** Erase all retained audio only once no worker can publish another packet. */
+    fun discard(timeout: Long, unit: TimeUnit): Boolean {
+        close()
+        if (thread != null && !terminated.await(timeout, unit)) return false
+        if (thread == null) runCatching { codec?.close() }
+        codec = null
+        queue.clear()
+        pendingPacket?.fill(0)
+        pendingPacket = null
+        store.clearIfGeneration(sessionGeneration)
+        synchronized(segmentRecords) { segmentRecords.clear() }
+        return true
     }
 }
 

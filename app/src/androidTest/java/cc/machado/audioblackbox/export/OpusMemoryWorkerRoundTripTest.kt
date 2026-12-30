@@ -1,6 +1,7 @@
 package cc.machado.audioblackbox.export
 
 import android.media.MediaFormat
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.audio.AudioConfig
@@ -28,8 +29,8 @@ class OpusMemoryWorkerRoundTripTest {
             var offset = 0
             while (offset < source.size) {
                 val size = minOf(4096, source.size - offset)
-                assertTrue("PCM queue refused $offset", worker.offerPcm(source, offset, size,
-                    System.nanoTime()))
+                assertEquals("PCM queue refused $offset", OpusPcmQueue.OfferResult.ADDED,
+                    worker.offerPcm(source, offset, size, SystemClock.elapsedRealtimeNanos()))
                 offset += size
             }
             worker.start()
@@ -40,6 +41,8 @@ class OpusMemoryWorkerRoundTripTest {
             assertEquals(0, worker.status.pendingPcmBytes)
             val segment = worker.segments.single()
             assertTrue(segment.preSkipSamples48k > 0)
+            assertEquals(0L, segment.captureStartSample48k)
+            assertEquals(96_000L, segment.captureEndSample48k)
             var packets = 0
             file.outputStream().use { output ->
                 val ogg = OggOpusWriter(output, segment.channels, 16_000, segment.preSkipSamples48k)
@@ -92,11 +95,14 @@ class OpusMemoryWorkerRoundTripTest {
         val resumed = ToneGenerator.tone(880.0, 16_000, 128)
         val file = File(context.cacheDir, "opus_resumed_segment_${System.nanoTime()}.ogg")
         try {
-            assertTrue(worker.offerPcm(first, 0, first.size, System.nanoTime()))
-            assertFalse(worker.offerPcm(lost, 0, lost.size, System.nanoTime()))
+            assertEquals(OpusPcmQueue.OfferResult.ADDED,
+                worker.offerPcm(first, 0, first.size, SystemClock.elapsedRealtimeNanos()))
+            assertEquals(OpusPcmQueue.OfferResult.FULL,
+                worker.offerPcm(lost, 0, lost.size, SystemClock.elapsedRealtimeNanos()))
             worker.pumpOnce()
             worker.pumpOnce() // Drain EOS and record the refused interval despite the full slot.
-            assertTrue(worker.offerPcm(resumed, 0, resumed.size, System.nanoTime()))
+            assertEquals(OpusPcmQueue.OfferResult.ADDED,
+                worker.offerPcm(resumed, 0, resumed.size, SystemClock.elapsedRealtimeNanos()))
             worker.pumpOnce()
             worker.requestFinish()
             worker.pumpOnce()
@@ -104,6 +110,8 @@ class OpusMemoryWorkerRoundTripTest {
             val segment = worker.segments.last()
             assertEquals(2L, segment.id)
             assertTrue(segment.preSkipSamples48k > 0)
+            assertEquals(12_288L, segment.captureStartSample48k)
+            assertEquals(18_432L, segment.captureEndSample48k)
             var foundGap = false
             var resumedPackets = 0
             file.outputStream().use { output ->

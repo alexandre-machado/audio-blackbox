@@ -8,6 +8,9 @@ internal class OpusPcmQueue(
     private val slotBytes: Int = 4096,
     capacityBytes: Int = DEFAULT_CAPACITY_BYTES,
 ) {
+    enum class OfferResult { ADDED, FULL, FINISHING, CLOSED, FAILED, FINISHED, DISCARDED }
+    private enum class Admission { OPEN, FINISHING, CLOSED, FAILED, FINISHED, DISCARDED }
+    data class Boundary(val captureEndSample48k: Long, val acceptedEndSample48k: Long)
     init {
         require(slotBytes > 0 && slotBytes % config.bytesPerFrame == 0)
         require(capacityBytes >= slotBytes && capacityBytes % slotBytes == 0)
@@ -33,7 +36,7 @@ internal class OpusPcmQueue(
     private var capturedFrames = 0L
     private var acceptedFrames = 0L
     private var lastAcceptedEnd48k = 0L
-    private var closed = false
+    private var admission = Admission.OPEN
 
     val maxPcmBytes: Int = capacityBytes
     val pendingPcmBytes: Int get() = synchronized(lock) {
@@ -43,6 +46,7 @@ internal class OpusPcmQueue(
         (0 until count).sumOf { slots[(head + it) % slots.size].length / config.bytesPerFrame.toLong() }
     }
     val lastCaptureSample48k: Long get() = synchronized(lock) { to48k(capturedFrames) }
+    val acceptedCaptureEndSample48k: Long get() = synchronized(lock) { lastAcceptedEnd48k }
     val trailingGapSamples48k: Long get() = synchronized(lock) {
         to48k(capturedFrames) - lastAcceptedEnd48k
     }
@@ -62,30 +66,81 @@ internal class OpusPcmQueue(
         }
     }
 
-    /** False means that this exact capture interval was refused; the next accepted slot carries its gap. */
-    fun offer(source: ByteArray, offset: Int, length: Int, captureEndNanos: Long): Boolean {
-        require(length > 0 && length <= slotBytes && length % config.bytesPerFrame == 0)
+    /** Atomic admission: a large read is split; a full queue refuses the entire capture interval. */
+    fun offer(source: ByteArray, offset: Int, length: Int, captureEndNanos: Long): OfferResult {
+        require(length > 0 && length % config.bytesPerFrame == 0)
         require(offset >= 0 && offset <= source.size - length)
         synchronized(lock) {
-            val start = to48k(capturedFrames)
-            capturedFrames += length / config.bytesPerFrame
-            if (closed || count == slots.size) {
-                lock.notifyAll()
-                return false
+            if (admission != Admission.OPEN) return when (admission) {
+                Admission.FINISHING -> OfferResult.FINISHING
+                Admission.CLOSED -> OfferResult.CLOSED
+                Admission.FAILED -> OfferResult.FAILED
+                Admission.FINISHED -> OfferResult.FINISHED
+                Admission.DISCARDED -> OfferResult.DISCARDED
+                Admission.OPEN -> error("unreachable")
             }
-            val slot = slots[(head + count) % slots.size]
-            System.arraycopy(source, offset, slot.bytes, 0, length)
-            slot.length = length
-            slot.startSample48k = start
-            slot.endSample48k = to48k(capturedFrames)
-            acceptedFrames += length / config.bytesPerFrame
-            slot.audioEndSample48k = to48k(acceptedFrames)
-            slot.captureEndNanos = captureEndNanos
-            lastAcceptedEnd48k = slot.endSample48k
-            count++
+            val startFrame = capturedFrames
+            val start = to48k(startFrame)
+            val coalescingTail = if (count > submitted) slots[(head + count - 1) % slots.size]
+                .takeIf { it.endSample48k == start && it.length < slotBytes }
+                else null
+            val tailSpace = coalescingTail?.let { slotBytes - it.length } ?: 0
+            val remainingAfterTail = (length - tailSpace).coerceAtLeast(0)
+            val newSlots = (remainingAfterTail.toLong() + slotBytes - 1) / slotBytes
+            capturedFrames += length / config.bytesPerFrame
+            if (newSlots > slots.size - count) {
+                lock.notifyAll()
+                return OfferResult.FULL
+            }
+            var copied = 0
+            if (coalescingTail != null) {
+                val size = minOf(length, tailSpace)
+                System.arraycopy(source, offset, coalescingTail.bytes, coalescingTail.length, size)
+                coalescingTail.length += size
+                copied += size
+                acceptedFrames += size / config.bytesPerFrame
+                coalescingTail.endSample48k = to48k(startFrame + copied / config.bytesPerFrame)
+                coalescingTail.audioEndSample48k = to48k(acceptedFrames)
+                coalescingTail.captureEndNanos = captureEndNanos -
+                    (length - copied).toLong() / config.bytesPerFrame * 1_000_000_000L / config.sampleRateHz
+            }
+            while (copied < length) {
+                val slot = slots[(head + count) % slots.size]
+                val size = minOf(slotBytes, length - copied)
+                System.arraycopy(source, offset + copied, slot.bytes, 0, size)
+                slot.length = size
+                slot.startSample48k = to48k(startFrame + copied / config.bytesPerFrame)
+                copied += size
+                slot.endSample48k = to48k(startFrame + copied / config.bytesPerFrame)
+                acceptedFrames += size / config.bytesPerFrame
+                slot.audioEndSample48k = to48k(acceptedFrames)
+                slot.captureEndNanos = captureEndNanos -
+                    (length - copied).toLong() / config.bytesPerFrame * 1_000_000_000L / config.sampleRateHz
+                count++
+            }
+            lastAcceptedEnd48k = to48k(capturedFrames)
             lock.notifyAll()
-            return true
+            return OfferResult.ADDED
         }
+    }
+
+    /** The same lock as offer fixes the last frame admitted to this encoder session. */
+    fun sealForFinish(): Boundary = synchronized(lock) {
+        if (admission == Admission.OPEN) admission = Admission.FINISHING
+        lock.notifyAll()
+        Boundary(to48k(capturedFrames), lastAcceptedEnd48k)
+    }
+
+    fun stopAdmission(reason: OfferResult): Boundary = synchronized(lock) {
+        if (admission != Admission.DISCARDED) admission = when (reason) {
+            OfferResult.CLOSED -> Admission.CLOSED
+            OfferResult.FAILED -> Admission.FAILED
+            OfferResult.FINISHED -> Admission.FINISHED
+            OfferResult.DISCARDED -> Admission.DISCARDED
+            else -> error("invalid terminal admission state")
+        }
+        lock.notifyAll()
+        Boundary(to48k(capturedFrames), lastAcceptedEnd48k)
     }
 
     /** The slot stays occupied until matching encoded packets have reached the store. */
@@ -110,9 +165,10 @@ internal class OpusPcmQueue(
 
     fun allSubmitted(): Boolean = synchronized(lock) { submitted == count }
     fun isEmpty(): Boolean = synchronized(lock) { count == 0 }
+    fun hasUnsubmitted(): Boolean = synchronized(lock) { submitted < count }
 
     fun awaitWork(timeoutMillis: Long) = synchronized(lock) {
-        if (submitted == count && !closed) lock.wait(timeoutMillis)
+        if (submitted == count && admission == Admission.OPEN) lock.wait(timeoutMillis)
     }
 
     /** Only after worker termination. A failed codec deliberately leaves PCM inspectable. */
@@ -120,7 +176,7 @@ internal class OpusPcmQueue(
         slots.forEach { Arrays.fill(it.bytes, 0); it.length = 0 }
         head = 0; count = 0; submitted = 0
         capturedFrames = 0; acceptedFrames = 0; lastAcceptedEnd48k = 0
-        closed = true
+        admission = Admission.DISCARDED
         lock.notifyAll()
     }
 

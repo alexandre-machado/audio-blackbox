@@ -18,6 +18,8 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
     private var delay: ByteBuffer? = null
     private var fedBytes = 0L
     private var closed = false
+    private var eosQueued = false
+    private var eosSeen = false
     private var packetSink: (ByteArray) -> Unit = {}
     private val resampler = if (outputRate != config.sampleRateHz)
         OpusResampler(config.sampleRateHz, config.channelCount) { bytes, count -> feedRaw(bytes, 0, count) }
@@ -79,15 +81,19 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
     override fun finish(packet: (ByteArray) -> Unit) {
         check(!closed)
         packetSink = packet
-        resampler?.finish()
+        if (eosSeen) return
         val deadline = System.nanoTime() + EOS_DEADLINE_NANOS
-        while (true) {
-            checkDeadline(deadline)
-            drain(false, deadline)
-            val index = codec.dequeueInputBuffer(10_000)
-            if (index >= 0) {
-                codec.queueInputBuffer(index, 0, 0, timestamp(), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                break
+        if (!eosQueued) {
+            resampler?.finish()
+            while (true) {
+                checkDeadline(deadline)
+                drain(false, deadline)
+                val index = codec.dequeueInputBuffer(10_000)
+                if (index >= 0) {
+                    codec.queueInputBuffer(index, 0, 0, timestamp(), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    eosQueued = true
+                    break
+                }
             }
         }
         drain(true, deadline)
@@ -101,6 +107,7 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
                 MediaCodec.INFO_TRY_AGAIN_LATER -> if (!untilEos) return
                 else -> if (index >= 0) {
                     val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    if (eos) eosSeen = true
                     try {
                         if (info.size > 0) {
                             val buffer = checkNotNull(codec.getOutputBuffer(index)).duplicate()

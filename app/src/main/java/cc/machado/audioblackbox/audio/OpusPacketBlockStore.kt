@@ -1,5 +1,6 @@
 package cc.machado.audioblackbox.audio
 
+import android.os.SystemClock
 import java.util.ArrayDeque
 import java.util.Arrays
 
@@ -17,7 +18,7 @@ internal class OpusPacketBlockStore(
     private val allocationPageBytes: Int = DEFAULT_PAGE_BYTES,
     elapsedRealtimeAnchorNanos: Long = 0L,
     private val allocateBlock: (Int) -> ByteArray = { ByteArray(it) },
-    private val nanoTime: () -> Long = System::nanoTime,
+    private val nanoTime: () -> Long = SystemClock::elapsedRealtimeNanos,
     private val pinIdleTimeoutNanos: Long = DEFAULT_PIN_IDLE_TIMEOUT_NANOS,
 ) {
     var elapsedRealtimeAnchorNanos: Long = elapsedRealtimeAnchorNanos
@@ -48,12 +49,14 @@ internal class OpusPacketBlockStore(
         ) : Item()
     }
 
-    enum class GapReason { PAUSE, INTERRUPTION, PACKET_REFUSED, MICROPHONE_RECREATED }
+    enum class GapReason { PAUSE, INTERRUPTION, PACKET_REFUSED, MICROPHONE_RECREATED,
+        ENCODER_PADDING }
     enum class AppendResult {
-        ADDED, SAVE_READER_LAG, CAPACITY_EXHAUSTED, ALLOCATION_FAILED, PACKET_TOO_LARGE,
+        ADDED, SAVE_READER_LAG, CAPACITY_EXHAUSTED, ALLOCATION_FAILED, PACKET_TOO_LARGE, SESSION_RESET,
     }
 
     data class Window(
+        val sessionGeneration: Long,
         val firstSequence: Long,
         val nextSequence: Long,
         val decodeStartSample48k: Long,
@@ -108,6 +111,7 @@ internal class OpusPacketBlockStore(
     private val pins = HashMap<Long, PinState>()
     private var nextPinId = 0L
     private var nextSequence = 0L
+    private var generation = 0L
     private var lastExposedSequence = -1L
     private var nextSample48k = 0L
     private var audibleStart48k = encoderDelaySamples48k.toLong()
@@ -118,17 +122,28 @@ internal class OpusPacketBlockStore(
     val oldestAudibleSample48k: Long get() = synchronized(lock) { audibleStart48k }
     val endSample48k: Long get() = synchronized(lock) { nextSample48k }
     val nextPacketSequence: Long get() = synchronized(lock) { nextSequence }
+    val sessionGeneration: Long get() = synchronized(lock) { generation }
 
     /** The caller must run on the codec worker and report every refusal; no silent time shift. */
-    fun append(packet: ByteArray, durationSamples48k: Int, segmentId: Long = 0L): AppendResult = synchronized(lock) {
+    fun append(packet: ByteArray, durationSamples48k: Int, segmentId: Long = 0L,
+        expectedGeneration: Long? = null, captureEndSample48k: Long? = null): AppendResult = synchronized(lock) {
         require(packet.isNotEmpty() && durationSamples48k in 1..5_760)
+        if (expectedGeneration != null && expectedGeneration != generation)
+            return@synchronized AppendResult.SESSION_RESET
         if (packet.size > blockSizeBytes) return@synchronized AppendResult.PACKET_TOO_LARGE
-        appendLocked(packet, durationSamples48k.toLong(), null, segmentId)
+        val duration = captureEndSample48k?.let {
+            require(it >= nextSample48k)
+            it - nextSample48k
+        } ?: durationSamples48k.toLong()
+        appendLocked(packet, duration, null, segmentId)
     }
 
     /** Insert missing time before appending later audio. A refused gap must be retried first. */
-    fun appendGap(durationSamples48k: Long, reason: GapReason): AppendResult = synchronized(lock) {
+    fun appendGap(durationSamples48k: Long, reason: GapReason,
+        expectedGeneration: Long? = null): AppendResult = synchronized(lock) {
         require(durationSamples48k > 0)
+        if (expectedGeneration != null && expectedGeneration != generation)
+            return@synchronized AppendResult.SESSION_RESET
         val tail = blocks.peekLast()?.entries?.lastOrNull()
         // A save that already copied this gap must see later time as a new sequence when it
         // catches up. Never extend an item after any pin window has exposed its sequence.
@@ -140,6 +155,25 @@ internal class OpusPacketBlockStore(
             return@synchronized AppendResult.ADDED
         }
         appendLocked(null, durationSamples48k, reason, 0L)
+    }
+
+    /** EOS may leave at most encoder lookahead unreported; keep the index on capture time. */
+    fun alignLastPacketEnd(captureEndSample48k: Long, expectedGeneration: Long): AppendResult = synchronized(lock) {
+        if (expectedGeneration != generation) return@synchronized AppendResult.SESSION_RESET
+        require(captureEndSample48k >= nextSample48k)
+        if (captureEndSample48k == nextSample48k) return@synchronized AppendResult.ADDED
+        val tail = blocks.peekLast() ?: error("Opus encoder produced no packet")
+        val last = tail.entries.lastOrNull() ?: error("Opus encoder produced no packet")
+        check(last.gapReason == null) { "Cannot align an Opus gap as a packet" }
+        if (last.sequence <= lastExposedSequence) {
+            // A save already copied that packet. Its catch-up cursor must see the small EOS
+            // shortfall as a separate, explicit silence entry instead of losing the extension.
+            return@synchronized appendLocked(null, captureEndSample48k - nextSample48k,
+                GapReason.ENCODER_PADDING, 0L)
+        }
+        tail.entries[tail.entries.lastIndex] = last.copy(endSample48k = captureEndSample48k)
+        nextSample48k = captureEndSample48k
+        AppendResult.ADDED
     }
 
     private fun appendLocked(packet: ByteArray?, duration: Long, reason: GapReason?, segmentId: Long): AppendResult {
@@ -155,7 +189,7 @@ internal class OpusPacketBlockStore(
         for (block in blocks) {
             if (projected <= limit) break
             if (!needsBlock && block === blocks.peekLast()) break
-            if (isPinnedLocked(block)) { pinBlocked = true; break }
+            if (isPinnedLocked(block) && !evictStalePinBlockingLocked(block)) { pinBlocked = true; break }
             projected -= blockCostBytes + block.entries.size.toLong() * ENTRY_COST_BYTES
             drops++
         }
@@ -198,13 +232,20 @@ internal class OpusPacketBlockStore(
     /** Explicit pressure cut. The detailed cut result and adjustable ceiling belong to PR 3. */
     fun dropOldestBlock(): Boolean = synchronized(lock) {
         val first = blocks.peekFirst() ?: return@synchronized false
-        if (blocks.size <= 1 || isPinnedLocked(first)) return@synchronized false
+        if (blocks.size <= 1 || (isPinnedLocked(first) && !evictStalePinBlockingLocked(first)))
+            return@synchronized false
         removeOldestBlockLocked()
         true
     }
 
     /** A save may open successive windows from its last copied sequence to catch up with capture. */
-    fun pinWindow(fromSequence: Long? = null): Pin? = synchronized(lock) {
+    fun pinWindow(fromSequence: Long? = null, expectedGeneration: Long? = null): Pin? = synchronized(lock) {
+        if (fromSequence != null) require(expectedGeneration != null) {
+            "Catch-up save requires its original Opus session generation"
+        }
+        check(expectedGeneration == null || expectedGeneration == generation) {
+            "Opus packet session reset before save catch-up"
+        }
         val first = blocks.peekFirst() ?: return@synchronized null
         val start = fromSequence ?: first.firstSequence
         check(start >= first.firstSequence) { "Opus packet sequence lapped before save" }
@@ -215,7 +256,7 @@ internal class OpusPacketBlockStore(
         check(entryIndex >= 0)
         val firstEntry = block.entries[entryIndex]
         val id = ++nextPinId
-        val window = Window(start, nextSequence, firstEntry.startSample48k,
+        val window = Window(generation, start, nextSequence, firstEntry.startSample48k,
             maxOf(audibleStart48k, firstEntry.startSample48k), nextSample48k,
             elapsedRealtimeAnchorNanos)
         val pin = Pin(this, id, window)
@@ -231,14 +272,24 @@ internal class OpusPacketBlockStore(
         val window: Window,
     ) : AutoCloseable {
         private var invalidationReason: String? = null
+        @Volatile private var completed = false
 
         /** O(1) amortized per entry; the copied entry is released before returning it. */
         fun readNext(): Item? {
+            if (completed) return null
             val store = owner ?: error(invalidationReason ?: "Opus packet pin is closed")
             return store.readNext(id)
         }
 
         internal fun invalidate(reason: String) { invalidationReason = reason; owner = null }
+        internal fun complete() { completed = true; owner = null }
+
+        /** Save writers call this while waiting on a slow destination under memory pressure. */
+        fun keepAlive() {
+            if (completed) return
+            val store = owner ?: error(invalidationReason ?: "Opus packet pin is closed")
+            store.keepAlivePin(id)
+        }
 
         override fun close() {
             val store = owner ?: return
@@ -249,11 +300,6 @@ internal class OpusPacketBlockStore(
 
     private fun readNext(id: Long): Item? = synchronized(lock) {
         val state = pins[id] ?: error("Opus packet pin is closed")
-        if (nanoTime() - state.lastReadNanos >= pinIdleTimeoutNanos) {
-            pins.remove(id)
-            state.pin.invalidate("Opus packet pin expired after reader inactivity")
-            error("Opus packet pin expired after reader inactivity")
-        }
         if (state.nextUnread >= state.pin.window.nextSequence) return@synchronized null
         val block = state.block
         val entry = block.entries[state.entryIndex]
@@ -269,41 +315,62 @@ internal class OpusPacketBlockStore(
             state.block = block.next ?: block
             state.entryIndex = if (block.next == null) block.entries.size else 0
         }
+        if (state.nextUnread >= state.pin.window.nextSequence) {
+            pins.remove(id)
+            state.pin.complete()
+        }
         item
     }
 
     private fun closePin(id: Long) { synchronized(lock) { pins.remove(id) } }
+    private fun keepAlivePin(id: Long) { synchronized(lock) {
+        val state = pins[id] ?: error("Opus packet pin is closed or reclaimed")
+        state.lastReadNanos = nanoTime()
+    } }
 
     /** Stop/session reset: zero all audio, invalidate readers, and release all blocks. */
     fun clear(newElapsedRealtimeAnchorNanos: Long = nanoTime()) = synchronized(lock) {
+        clearLocked(newElapsedRealtimeAnchorNanos)
+    }
+
+    /** An old worker may erase only the session it created. */
+    fun clearIfGeneration(
+        expectedGeneration: Long,
+        newElapsedRealtimeAnchorNanos: Long = nanoTime(),
+    ): Boolean = synchronized(lock) {
+        if (generation != expectedGeneration) return@synchronized false
+        clearLocked(newElapsedRealtimeAnchorNanos)
+        true
+    }
+
+    private fun clearLocked(newElapsedRealtimeAnchorNanos: Long) {
         pins.values.forEach { it.pin.invalidate("Opus packet pin invalidated by clear") }
         pins.clear()
         while (blocks.isNotEmpty()) zeroAndDetach(blocks.removeFirst())
-        nextSequence = 0
-        lastExposedSequence = -1
+        generation++
         nextSample48k = 0
         audibleStart48k = encoderDelaySamples48k.toLong()
         entryCount = 0
         elapsedRealtimeAnchorNanos = newElapsedRealtimeAnchorNanos
     }
 
-    private fun isPinnedLocked(block: Block): Boolean {
-        expireIdlePinsLocked()
-        return pins.values.any { state ->
+    private fun isPinnedLocked(block: Block): Boolean = pins.values.any { state ->
             state.nextUnread <= block.lastSequence && state.pin.window.nextSequence > block.firstSequence
         }
-    }
 
-    private fun expireIdlePinsLocked() {
+    private fun evictStalePinBlockingLocked(block: Block): Boolean {
         val now = nanoTime()
         val iterator = pins.values.iterator()
         while (iterator.hasNext()) {
             val state = iterator.next()
-            if (now - state.lastReadNanos >= pinIdleTimeoutNanos) {
-                state.pin.invalidate("Opus packet pin expired after reader inactivity")
+            if (state.nextUnread <= block.lastSequence &&
+                state.pin.window.nextSequence > block.firstSequence &&
+                now - state.lastReadNanos >= pinIdleTimeoutNanos) {
+                state.pin.invalidate("Opus packet pin reclaimed to keep capture running")
                 iterator.remove()
             }
         }
+        return !isPinnedLocked(block)
     }
 
     private fun removeOldestBlockLocked(): Block {
