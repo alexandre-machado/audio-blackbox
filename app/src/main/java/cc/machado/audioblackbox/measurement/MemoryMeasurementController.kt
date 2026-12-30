@@ -44,4 +44,7 @@ object MemoryMeasurementController {
     }
 
     fun cancel() { runner?.cancel() }
+
+    /** The manager must remeasure only after the worker has released its load. */
+    fun cancelAndAwaitRelease(): Boolean = runner?.cancelAndAwaitRelease() ?: true
 }

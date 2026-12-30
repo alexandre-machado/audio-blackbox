@@ -6,14 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AutomaticMemoryPolicyTest {
-    @Test fun measurementFreezesCapacityUnlessAndroidReportsActualPressure() {
-        assertEquals(AutomaticMemoryPolicy.MeasurementAction.HOLD_CAPACITY,
-            AutomaticMemoryPolicy.measurementAction(running = true, systemPressure = false))
-        assertEquals(AutomaticMemoryPolicy.MeasurementAction.CANCEL_AND_PROCEED,
-            AutomaticMemoryPolicy.measurementAction(running = true, systemPressure = true))
-        assertEquals(AutomaticMemoryPolicy.MeasurementAction.PROCEED,
-            AutomaticMemoryPolicy.measurementAction(running = false, systemPressure = false))
-    }
     private val mib = 1024L * 1024L
     private val gib = 1024L * mib
 

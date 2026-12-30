@@ -307,6 +307,9 @@
     <string name="automatic_memory_active">Activa durante la grabación</string>
     <string name="automatic_memory_explanation">Guarda tanto audio como permita la memoria, nunca menos de 5 minutos. Si el teléfono necesita memoria, se borra el audio más antiguo.</string>
     <string name="automatic_memory_capacity">Caben ahora: %1$d min</string>
+    <string name="automatic_memory_history_range">En los últimos 7 días: de %1$d a %2$d min</string>
+    <string name="automatic_memory_history_same">En los últimos 7 días: %d min</string>
+    <string name="automatic_memory_history_empty">En los últimos 7 días: aún no hay datos</string>
     <string name="automatic_memory_cut_warning">El teléfono necesitó memoria y se borró el audio más antiguo.</string>
     <string name="automatic_memory_locked">Para cambiarlo, detén la grabación. Guarda primero: detenerla borra el audio en memoria.</string>
     <string name="automatic_memory_fixed_inactive">Los minutos fijos no se aplican mientras el tiempo automático está activado.</string>

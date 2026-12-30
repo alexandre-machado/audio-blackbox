@@ -328,6 +328,9 @@
     <string name="automatic_memory_active">Ativa durante a gravação</string>
     <string name="automatic_memory_explanation">Guarda o máximo de áudio que a memória permite, nunca menos de 5 minutos. Se o celular precisar de memória, o áudio mais antigo é apagado.</string>
     <string name="automatic_memory_capacity">Cabem agora: %1$d min</string>
+    <string name="automatic_memory_history_range">Nos últimos 7 dias: de %1$d a %2$d min</string>
+    <string name="automatic_memory_history_same">Nos últimos 7 dias: %d min</string>
+    <string name="automatic_memory_history_empty">Nos últimos 7 dias: ainda sem dados</string>
     <string name="automatic_memory_cut_warning">O celular precisou de memória e o áudio mais antigo foi apagado.</string>
     <string name="automatic_memory_locked">Para mudar, desligue a gravação. Salve antes: desligar apaga o áudio na memória.</string>
     <string name="automatic_memory_fixed_inactive">Os minutos fixos não valem enquanto o tempo de gravação automático está ligado.</string>

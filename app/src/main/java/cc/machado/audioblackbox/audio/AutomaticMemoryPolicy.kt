@@ -8,14 +8,6 @@ data class AutomaticBufferSnapshot(
 
 /** Test-version automatic PCM retention limits. All adjustable safety numbers live here. */
 internal object AutomaticMemoryPolicy {
-    enum class MeasurementAction { PROCEED, HOLD_CAPACITY, CANCEL_AND_PROCEED }
-
-    fun measurementAction(running: Boolean, systemPressure: Boolean): MeasurementAction = when {
-        !running -> MeasurementAction.PROCEED
-        systemPressure -> MeasurementAction.CANCEL_AND_PROCEED
-        else -> MeasurementAction.HOLD_CAPACITY
-    }
-
     const val BLOCK_BYTES = RingBuffer.DEFAULT_CHUNK_SIZE_BYTES
     const val MIN_MINUTES = 5
     const val POLL_MS = 5_000L

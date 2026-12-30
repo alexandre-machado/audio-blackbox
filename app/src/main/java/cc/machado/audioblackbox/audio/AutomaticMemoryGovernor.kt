@@ -12,7 +12,9 @@ internal class AutomaticMemoryGovernor(private val minimumBlocks: Int) {
     private var stableSinceMs: Long? = null
 
     fun tick(nowMs: Long, currentBlocks: Int, ceilingBlocks: Int, bufferedBytes: Long): Decision {
-        require(currentBlocks >= minimumBlocks)
+        // A quality switch can finish between the service's capacity and format reads.
+        // The next poll sees the new buffer; this interim sample must not crash the service.
+        if (currentBlocks < minimumBlocks) return Decision.Hold
         if (ceilingBlocks < minimumBlocks) {
             stableSinceMs = null
             return Decision.FloorUnsafe

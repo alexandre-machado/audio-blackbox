@@ -11,7 +11,6 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.content.ContextCompat
 import cc.machado.audioblackbox.audio.AudioCaptureEngine
-import cc.machado.audioblackbox.audio.AutomaticMemoryGovernor
 import cc.machado.audioblackbox.audio.AutomaticMemoryPolicy
 import cc.machado.audioblackbox.audio.MemoryBudget
 import cc.machado.audioblackbox.BuildConfig
@@ -76,10 +75,20 @@ import kotlinx.coroutines.isActive
  */
 class RecorderService : Service() {
     private val automaticMemoryLock = Any()
-    private var automaticGovernor: AutomaticMemoryGovernor? = null
-    private var automaticPressure = cc.machado.audioblackbox.audio.AutomaticMemoryPressure()
-    private var automaticWarningTracker = cc.machado.audioblackbox.audio.AutomaticCutWarning()
-    private var governorMinimumBlocks = 0
+    private val automaticManager = AutomaticMemoryManager(object : AutomaticMemoryManager.Port {
+        override fun snapshot() = engine.automaticMemorySnapshot()
+        override fun bytesPerSecond() = captureConfig.bytesPerSecond
+        override fun ceilings(existingBytes: Long) = automaticCeilings(existingBytes)
+        override fun reclaim() = MemoryBudget.REAL.reclaim()
+        override fun measurementRunning() =
+            cc.machado.audioblackbox.measurement.MemoryMeasurementController.state.value.running
+        override fun cancelMeasurementAndAwaitRelease() =
+            cc.machado.audioblackbox.measurement.MemoryMeasurementController.cancelAndAwaitRelease()
+        override fun grow(blocks: Int) = engine.growAutomaticMemory(blocks)
+        override fun cut() = engine.cutAutomaticMemoryBlock()
+        override fun publishWarning(visible: Boolean) { _automaticCutWarning.value = visible }
+        override fun publishCapacity(minutes: Int) { _effectiveCapacityMinutesFlow.value = minutes }
+    })
 
     private lateinit var audioManager: AudioManager
 
@@ -435,7 +444,7 @@ class RecorderService : Service() {
         // It cannot stop a newer instance's session or erase a graceful stop's terminal error.
         lifecycle.destroy()
         serviceScope.cancel()
-        synchronized(automaticMemoryLock) { automaticGovernor = null }
+        synchronized(automaticMemoryLock) { automaticManager.reset() }
         _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value) {
             AutomaticMemoryPolicy.MIN_MINUTES
         } else _captureConfig.bufferDurationMinutes
@@ -480,64 +489,23 @@ class RecorderService : Service() {
     private fun resetAutomaticSessionIfNeeded() = synchronized(automaticMemoryLock) {
         if (engine.automaticMemorySnapshot() == null) {
             _automaticCutWarning.value = false
-            automaticGovernor = null
-            automaticPressure = cc.machado.audioblackbox.audio.AutomaticMemoryPressure()
-            automaticWarningTracker = cc.machado.audioblackbox.audio.AutomaticCutWarning()
+            automaticManager.reset()
         }
     }
 
-    private fun manageAutomaticMemory(forcePressure: Boolean) = synchronized(automaticMemoryLock) {
-        val snapshot = engine.automaticMemorySnapshot() ?: run {
-            automaticGovernor = null
-            automaticPressure = cc.machado.audioblackbox.audio.AutomaticMemoryPressure()
-            return@synchronized
+    private fun manageAutomaticMemory(forcePressure: Boolean) {
+        val observation = synchronized(automaticMemoryLock) {
+            automaticManager.manageAutomaticMemory(forcePressure, android.os.SystemClock.elapsedRealtime())
         }
-        val now = android.os.SystemClock.elapsedRealtime()
-        val measuring = cc.machado.audioblackbox.measurement.MemoryMeasurementController.state.value.running
-        when (AutomaticMemoryPolicy.measurementAction(measuring, forcePressure)) {
-            AutomaticMemoryPolicy.MeasurementAction.HOLD_CAPACITY -> return@synchronized
-            AutomaticMemoryPolicy.MeasurementAction.CANCEL_AND_PROCEED ->
-                cc.machado.audioblackbox.measurement.MemoryMeasurementController.cancel()
-            AutomaticMemoryPolicy.MeasurementAction.PROCEED -> Unit
-        }
-        val block = AutomaticMemoryPolicy.BLOCK_BYTES
-        val minimum = AutomaticMemoryPolicy.minimumBlocks(captureConfig.bytesPerSecond)
-        val current = (snapshot.capacityBytes.toLong() + block - 1L).div(block).toInt()
-        val assessment = automaticPressure.assess(now, current, automaticCeilings(snapshot.allocatedBytes)) {
-            MemoryBudget.REAL.reclaim()
-            automaticCeilings(snapshot.allocatedBytes)
-        }
-        val cutCeiling = assessment.cutCeiling
-        val growthCeiling = assessment.growthCeiling
-        val governor = if (automaticGovernor == null || governorMinimumBlocks != minimum) {
-            governorMinimumBlocks = minimum
-            AutomaticMemoryGovernor(minimum).also { automaticGovernor = it }
-        } else checkNotNull(automaticGovernor)
-        val pressureCeiling = if (forcePressure && current > minimum) minOf(cutCeiling, current - 1) else cutCeiling
-        val decision = governor.tick(now, current,
-            if (pressureCeiling < current) pressureCeiling else maxOf(current, growthCeiling), snapshot.bufferedBytes)
-        when (decision) {
-            is AutomaticMemoryGovernor.Decision.Grow -> {
-                if (engine.growAutomaticMemory(decision.blocks) !is ResizeOutcome.Applied) governor.allocationRefused()
-            }
-            is AutomaticMemoryGovernor.Decision.Trim, AutomaticMemoryGovernor.Decision.FloorUnsafe -> {
-                val target = if (decision is AutomaticMemoryGovernor.Decision.Trim) decision.blocks else minimum
-                while (true) {
-                    val live = engine.automaticMemorySnapshot() ?: break
-                    val blocks = (live.capacityBytes.toLong() + block - 1L).div(block).toInt()
-                    if (blocks <= target) break
-                    val dropped = engine.cutAutomaticMemoryBlock() ?: break
-                    if (dropped.freedBytes == 0) break // A Save owns this window until its reader finishes.
-                    automaticWarningTracker.recordCut(dropped.lostAudioBytes)
+        if (BuildConfig.IS_TEST_VERSION && observation != null) {
+            // SharedPreferences work is on this management dispatcher, after the manager lock.
+            synchronized(automaticCapacityHistoryLock) {
+                val today = java.time.LocalDate.now()
+                val history = capacityHistoryStore(applicationContext)
+                if (history.record(today, observation.minutes)) {
+                    _automaticCapacityHistory.value = history.range(today)
                 }
             }
-            AutomaticMemoryGovernor.Decision.Hold -> Unit
-        }
-        _automaticCutWarning.value = automaticWarningTracker.update(
-            now, assessment.headroomCeiling, current, forcePressure)
-        engine.automaticMemorySnapshot()?.let { live ->
-            _effectiveCapacityMinutesFlow.value = maxOf(AutomaticMemoryPolicy.MIN_MINUTES,
-                live.capacityBytes.toLong().div(captureConfig.bytesPerSecond.toLong() * 60L).toInt())
         }
     }
 
@@ -558,10 +526,11 @@ class RecorderService : Service() {
         }
         lifecycle.start {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
+            val alreadyAutomatic = engine.automaticMemorySnapshot() != null
             if (automatic) resetAutomaticSessionIfNeeded()
             engine.start(automaticMemory = automatic,
                 automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
-            if (automatic && engine.automaticMemorySnapshot() != null) {
+            if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null) {
                 _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
             }
         }
@@ -631,10 +600,11 @@ class RecorderService : Service() {
         }
         lifecycle.start {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
+            val alreadyAutomatic = engine.automaticMemorySnapshot() != null
             if (automatic) resetAutomaticSessionIfNeeded()
             engine.start(automaticMemory = automatic,
                 automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
-            if (automatic && engine.automaticMemorySnapshot() != null) {
+            if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null) {
                 _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
             }
             if (engine.isRunning()) forwardRecordingEngine.start()
@@ -947,6 +917,29 @@ class RecorderService : Service() {
         val automaticMemoryEnabled: StateFlow<Boolean> = _automaticMemoryEnabled.asStateFlow()
         private val _automaticCutWarning = MutableStateFlow(false)
         val automaticCutWarning: StateFlow<Boolean> = _automaticCutWarning.asStateFlow()
+        private val automaticCapacityHistoryLock = Any()
+        private val _automaticCapacityHistory = MutableStateFlow<Pair<Int, Int>?>(null)
+        val automaticCapacityHistory: StateFlow<Pair<Int, Int>?> = _automaticCapacityHistory.asStateFlow()
+
+        private fun capacityHistoryStore(context: Context): AutomaticCapacityHistory {
+            val prefs = context.getSharedPreferences("automatic_memory", Context.MODE_PRIVATE)
+            return AutomaticCapacityHistory(object : AutomaticCapacityHistory.Storage {
+                override fun read(): String? = prefs.getString("daily_capacity", null)
+                override fun write(value: String) { prefs.edit().putString("daily_capacity", value).apply() }
+            })
+        }
+
+        fun automaticCapacityHistoryDiagnostic(context: Context): String =
+            capacityHistoryStore(context).diagnosticLine(java.time.LocalDate.now())
+
+        fun hasAutomaticCapacityHistory(context: Context): Boolean =
+            capacityHistoryStore(context).hasData(java.time.LocalDate.now())
+
+        fun refreshAutomaticCapacityHistory(context: Context) {
+            if (BuildConfig.IS_TEST_VERSION) {
+                _automaticCapacityHistory.value = capacityHistoryStore(context).range(java.time.LocalDate.now())
+            }
+        }
 
         fun loadAutomaticMemoryPreference(context: Context) {
             _automaticMemoryEnabled.value = AutomaticMemoryPolicy.enabledForBuild(
@@ -958,6 +951,8 @@ class RecorderService : Service() {
                     AutomaticMemoryPolicy.MIN_MINUTES
                 } else _captureConfig.bufferDurationMinutes
             }
+            if (BuildConfig.IS_TEST_VERSION) refreshAutomaticCapacityHistory(context)
+            else _automaticCapacityHistory.value = null
         }
 
         fun setAutomaticMemoryEnabled(context: Context, enabled: Boolean): Boolean {
@@ -1172,7 +1167,9 @@ class RecorderService : Service() {
                             _effectiveCapacityMinutesFlow.value = maxOf(AutomaticMemoryPolicy.MIN_MINUTES,
                                 bytes.toLong().div(newConfig.bytesPerSecond.toLong() * 60L).toInt())
                         }
-                    } else _effectiveCapacityMinutesFlow.value = newBufferDurationMinutes
+                    } else _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value) {
+                        AutomaticMemoryPolicy.MIN_MINUTES
+                    } else newBufferDurationMinutes
                     _qualityPresetFlow.value = newPreset
                     true
                 }

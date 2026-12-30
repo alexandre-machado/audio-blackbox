@@ -22,6 +22,10 @@ val CautionAmber = Color(0xFFF59E0B) // Korry Master Caution Amber
 val CautionAmberGlow = Color(0x66F59E0B) // index.html --color-caution-amber-glow (rgba(245,158,11,0.4))
 val CautionAmberDim = Color(0xFF78350F)
 
+/** Dashboard warning sits on a light canvas in light system mode, outside the cockpit card. */
+fun automaticMemoryDashboardWarningColor(darkSystem: Boolean): Color =
+    if (darkSystem) CautionAmber else CautionAmberDim
+
 val WarningRed = Color(0xFFEF4444) // Master Warning / Safety Red
 val WarningRedGlow = Color(0x66EF4444) // index.html --color-warning-red-glow (rgba(239,68,68,0.4))
 val SafetyRedTag = Color(0xFFB91C1C) // "REMOVE BEFORE FLIGHT" red

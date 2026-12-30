@@ -312,6 +312,9 @@
     <string name="automatic_memory_active">Active pendant l’enregistrement</string>
     <string name="automatic_memory_explanation">Garde autant d’audio que la mémoire le permet, jamais moins de 5 minutes. Si le téléphone a besoin de mémoire, l’audio le plus ancien est effacé.</string>
     <string name="automatic_memory_capacity">Disponible maintenant : %1$d min</string>
+    <string name="automatic_memory_history_range">Sur les 7 derniers jours : de %1$d à %2$d min</string>
+    <string name="automatic_memory_history_same">Sur les 7 derniers jours : %d min</string>
+    <string name="automatic_memory_history_empty">Sur les 7 derniers jours : pas encore de données</string>
     <string name="automatic_memory_cut_warning">Le téléphone avait besoin de mémoire et l’audio le plus ancien a été effacé.</string>
     <string name="automatic_memory_locked">Pour changer cela, arrêtez l’enregistrement. Sauvegardez d’abord : l’arrêt efface l’audio en mémoire.</string>
     <string name="automatic_memory_fixed_inactive">Les minutes fixes sont inactives quand la durée automatique est activée.</string>

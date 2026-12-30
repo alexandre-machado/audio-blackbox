@@ -1,6 +1,7 @@
 package cc.machado.audioblackbox.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -111,6 +112,7 @@ fun SettingsRoute(
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
     val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
     val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
+    val automaticHistory by RecorderService.automaticCapacityHistory.collectAsStateWithLifecycle()
     val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
     LaunchedEffect(context) {
         if (BuildConfig.IS_TEST_VERSION) RecorderService.loadAutomaticMemoryPreference(context)
@@ -125,6 +127,7 @@ fun SettingsRoute(
                 MemoryMeasurementController.refresh(context)
                 while (true) {
                     measurementSnapshot = withContext(Dispatchers.IO) { MemoryMeasurementController.snapshot(context) }
+                    withContext(Dispatchers.IO) { RecorderService.refreshAutomaticCapacityHistory(context) }
                     delay(5_000)
                 }
             }
@@ -199,6 +202,7 @@ fun SettingsRoute(
         automaticMemoryEnabled = automaticEnabled,
         automaticMemoryEditable = captureState !is CaptureState.Recording && captureState !is CaptureState.Paused,
         automaticCapacityMinutes = effectiveCapacity,
+        automaticHistory = automaticHistory,
         automaticCutWarning = automaticCutWarning,
         onAutomaticMemoryChange = { RecorderService.setAutomaticMemoryEnabled(context, it) },
         measurementSnapshot = measurementSnapshot,
@@ -249,6 +253,7 @@ fun SettingsScreen(
     automaticMemoryEnabled: Boolean = false,
     automaticMemoryEditable: Boolean = true,
     automaticCapacityMinutes: Int = 5,
+    automaticHistory: Pair<Int, Int>? = null,
     automaticCutWarning: Boolean = false,
     onAutomaticMemoryChange: (Boolean) -> Unit = {},
     measurementSnapshot: MemoryMeasurementRunner.Snapshot? = null,
@@ -281,6 +286,7 @@ fun SettingsScreen(
             enabled = automaticMemoryEnabled,
             editable = automaticMemoryEditable,
             capacityMinutes = automaticCapacityMinutes,
+            history = automaticHistory,
             cutWarning = automaticCutWarning,
             onChange = onAutomaticMemoryChange,
         )
@@ -668,6 +674,7 @@ private fun AutomaticMemorySection(
     enabled: Boolean,
     editable: Boolean,
     capacityMinutes: Int,
+    history: Pair<Int, Int>?,
     cutWarning: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
@@ -688,6 +695,19 @@ private fun AutomaticMemorySection(
             if (enabled && !editable) {
                 Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                val historyText = when {
+                    history == null -> stringResource(R.string.automatic_memory_history_empty)
+                    history.first == history.second -> stringResource(R.string.automatic_memory_history_same, history.first)
+                    else -> stringResource(R.string.automatic_memory_history_range, history.first, history.second)
+                }
+                Box(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_history")) {
+                    // Measure the longest variant so loading data never changes the card height.
+                    Text(stringResource(R.string.automatic_memory_history_range, 9999, 9999),
+                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(historyText, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
             }
             if (enabled && !editable) {
                 Text(stringResource(R.string.automatic_memory_cut_warning),
