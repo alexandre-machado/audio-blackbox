@@ -701,8 +701,15 @@ private fun AutomaticMemorySection(
                     else -> stringResource(R.string.automatic_memory_history_range, history.first, history.second)
                 }
                 Box(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_history")) {
-                    // Measure the longest variant so loading data never changes the card height.
+                    // The empty sentence is longer than the numeric range in some locales.
+                    // Reserve every variant so a new daily value never moves the controls.
                     Text(stringResource(R.string.automatic_memory_history_range, 9999, 9999),
+                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(stringResource(R.string.automatic_memory_history_same, 9999),
+                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(stringResource(R.string.automatic_memory_history_empty),
                         color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.clearAndSetSemantics { })
                     Text(historyText, style = MaterialTheme.typography.bodySmall,

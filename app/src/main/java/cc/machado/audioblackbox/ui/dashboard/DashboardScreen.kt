@@ -1,7 +1,6 @@
 package cc.machado.audioblackbox.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +81,7 @@ import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.AvionicsModal
 import cc.machado.audioblackbox.ui.theme.AvionicsTag
-import cc.machado.audioblackbox.ui.theme.automaticMemoryDashboardWarningColor
+import cc.machado.audioblackbox.ui.theme.CautionAmber
 import cc.machado.audioblackbox.ui.theme.CockpitBorder
 import cc.machado.audioblackbox.ui.theme.CockpitSlate
 import cc.machado.audioblackbox.ui.theme.FlightOrange
@@ -285,7 +284,7 @@ fun DashboardScreen(
                         )
                         if (automaticMemoryEnabled) Text(
                             text = stringResource(R.string.automatic_memory_cut_warning),
-                            color = if (automaticCutWarning) automaticMemoryDashboardWarningColor(isSystemInDarkTheme()) else androidx.compose.ui.graphics.Color.Transparent,
+                            color = if (automaticCutWarning) CautionAmber else androidx.compose.ui.graphics.Color.Transparent,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.fillMaxWidth().testTag("automatic_memory_dashboard_warning").then(if (automaticCutWarning)
                                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }

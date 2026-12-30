@@ -74,9 +74,9 @@ import kotlinx.coroutines.isActive
  * since it was never actually promoted to foreground and has nothing else useful to do.
  */
 class RecorderService : Service() {
-    private val automaticMemoryLock = Any()
+    private val automaticMemoryLifetime = AutomaticMemoryLifetime()
     private val automaticManager = AutomaticMemoryManager(object : AutomaticMemoryManager.Port {
-        override fun snapshot() = engine.automaticMemorySnapshot()
+        override fun snapshot() = if (automaticMemoryLifetime.closed) null else engine.automaticMemorySnapshot()
         override fun bytesPerSecond() = captureConfig.bytesPerSecond
         override fun ceilings(existingBytes: Long) = automaticCeilings(existingBytes)
         override fun reclaim() = MemoryBudget.REAL.reclaim()
@@ -84,10 +84,14 @@ class RecorderService : Service() {
             cc.machado.audioblackbox.measurement.MemoryMeasurementController.state.value.running
         override fun cancelMeasurementAndAwaitRelease() =
             cc.machado.audioblackbox.measurement.MemoryMeasurementController.cancelAndAwaitRelease()
-        override fun grow(blocks: Int) = engine.growAutomaticMemory(blocks)
-        override fun cut() = engine.cutAutomaticMemoryBlock()
-        override fun publishWarning(visible: Boolean) { _automaticCutWarning.value = visible }
-        override fun publishCapacity(minutes: Int) { _effectiveCapacityMinutesFlow.value = minutes }
+        override fun grow(blocks: Int) = if (automaticMemoryLifetime.closed) null else engine.growAutomaticMemory(blocks)
+        override fun cut() = if (automaticMemoryLifetime.closed) null else engine.cutAutomaticMemoryBlock()
+        override fun publishWarning(visible: Boolean) {
+            if (!automaticMemoryLifetime.closed) _automaticCutWarning.value = visible
+        }
+        override fun publishCapacity(minutes: Int) {
+            if (!automaticMemoryLifetime.closed) _effectiveCapacityMinutesFlow.value = minutes
+        }
     })
 
     private lateinit var audioManager: AudioManager
@@ -440,11 +444,14 @@ class RecorderService : Service() {
 
     override fun onDestroy() {
         audioManager.unregisterAudioRecordingCallback(recordingCallback)
+        automaticMemoryLifetime.close()
         // Cleanup joins admission through the process queue and checks session ownership there.
         // It cannot stop a newer instance's session or erase a graceful stop's terminal error.
         lifecycle.destroy()
         serviceScope.cancel()
-        synchronized(automaticMemoryLock) { automaticManager.reset() }
+        // The manager belongs to this service instance and is discarded with it. Waiting for
+        // its lock here would freeze the main thread while a measurement releases its load.
+        _automaticCutWarning.value = false
         _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value) {
             AutomaticMemoryPolicy.MIN_MINUTES
         } else _captureConfig.bufferDurationMinutes
@@ -486,20 +493,21 @@ class RecorderService : Service() {
             sample = { automaticCeilings(0L).binding }, reclaim = { MemoryBudget.REAL.reclaim() })
     }
 
-    private fun resetAutomaticSessionIfNeeded() = synchronized(automaticMemoryLock) {
-        if (engine.automaticMemorySnapshot() == null) {
+    private fun prepareAutomaticSessionStart() = automaticMemoryLifetime.withManagerLock {
+        prepareAutomaticSessionStart(engine) {
             _automaticCutWarning.value = false
             automaticManager.reset()
         }
     }
 
     private fun manageAutomaticMemory(forcePressure: Boolean) {
-        val observation = synchronized(automaticMemoryLock) {
+        val observation = automaticMemoryLifetime.withManagerLock {
             automaticManager.manageAutomaticMemory(forcePressure, android.os.SystemClock.elapsedRealtime())
         }
-        if (BuildConfig.IS_TEST_VERSION && observation != null) {
+        if (BuildConfig.IS_TEST_VERSION && observation != null && !automaticMemoryLifetime.closed) {
             // SharedPreferences work is on this management dispatcher, after the manager lock.
             synchronized(automaticCapacityHistoryLock) {
+                if (automaticMemoryLifetime.closed) return@synchronized
                 val today = java.time.LocalDate.now()
                 val history = capacityHistoryStore(applicationContext)
                 if (history.record(today, observation.minutes)) {
@@ -526,8 +534,7 @@ class RecorderService : Service() {
         }
         lifecycle.start {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
-            val alreadyAutomatic = engine.automaticMemorySnapshot() != null
-            if (automatic) resetAutomaticSessionIfNeeded()
+            val alreadyAutomatic = if (automatic) prepareAutomaticSessionStart() else false
             engine.start(automaticMemory = automatic,
                 automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
             if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null) {
@@ -600,8 +607,7 @@ class RecorderService : Service() {
         }
         lifecycle.start {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
-            val alreadyAutomatic = engine.automaticMemorySnapshot() != null
-            if (automatic) resetAutomaticSessionIfNeeded()
+            val alreadyAutomatic = if (automatic) prepareAutomaticSessionStart() else false
             engine.start(automaticMemory = automatic,
                 automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
             if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null) {
@@ -1256,6 +1262,13 @@ class RecorderService : Service() {
             return true
         }
     }
+}
+
+/** A read error can leave a buffer attached while teardown finishes; only a live session counts. */
+internal fun prepareAutomaticSessionStart(engine: AudioCaptureEngine, onNewSession: () -> Unit): Boolean {
+    val running = engine.isRunning()
+    if (!running) onNewSession()
+    return running && engine.automaticMemorySnapshot() != null
 }
 
 /**
