@@ -673,6 +673,11 @@ private fun AutomaticMemorySection(
                 Switch(checked = enabled, onCheckedChange = onChange, enabled = editable,
                     modifier = Modifier.testTag("automatic_memory_switch"))
             }
+            if (enabled && !editable) {
+                Text(stringResource(R.string.automatic_memory_active),
+                    color = AvionicsGreen, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
             Text(stringResource(R.string.automatic_memory_explanation), style = MaterialTheme.typography.bodySmall)
             if (enabled && !editable) {
                 Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
@@ -680,7 +685,8 @@ private fun AutomaticMemorySection(
             }
             if (cutWarning) {
                 Text(stringResource(R.string.automatic_memory_cut_warning), color = CautionAmber,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    modifier = Modifier.testTag("automatic_memory_warning")
+                        .semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
     }

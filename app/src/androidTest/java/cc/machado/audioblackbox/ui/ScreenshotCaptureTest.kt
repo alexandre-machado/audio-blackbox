@@ -126,6 +126,9 @@ class ScreenshotCaptureTest {
                         cut = underPressure
                     }
                     composeRule.onNodeWithTag("automatic_memory_section").performScrollTo().assertIsDisplayed()
+                    if (underPressure) {
+                        composeRule.onNodeWithTag("automatic_memory_warning").performScrollTo().assertIsDisplayed()
+                    }
                     capture("09-automatic-${tag}-${if (dark) "dark" else "light"}-${if (underPressure) "cut" else "normal"}")
                 }
             }

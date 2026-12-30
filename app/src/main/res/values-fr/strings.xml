@@ -309,6 +309,7 @@
     <string name="memory_card_label">MEMORY MEASUREMENT · TEST VERSION</string>
     <string name="automatic_memory_label">MÉMOIRE AUTOMATIQUE · VERSION DE TEST</string>
     <string name="automatic_memory_option">Conservation automatique</string>
+    <string name="automatic_memory_active">Active pendant l’enregistrement</string>
     <string name="automatic_memory_explanation">Conserve au moins cinq minutes. La capacité augmente quand la mémoire est stable et peut diminuer sous pression.</string>
     <string name="automatic_memory_capacity">Capacité actuelle : %1$d min</string>
     <string name="automatic_memory_cut_warning">La pression mémoire a limité la conservation. Le prochain fichier peut être plus court.</string>

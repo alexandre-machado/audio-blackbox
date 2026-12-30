@@ -304,6 +304,7 @@
     <string name="memory_card_label">MEMORY MEASUREMENT · TEST VERSION</string>
     <string name="automatic_memory_label">AUTOMATISCHER SPEICHER · TESTVERSION</string>
     <string name="automatic_memory_option">Automatische Aufbewahrung</string>
+    <string name="automatic_memory_active">Während der Aufnahme aktiv</string>
     <string name="automatic_memory_explanation">Behält mindestens fünf Minuten. Bei stabilem Speicher wächst die Kapazität, bei Speicherdruck kann sie schrumpfen.</string>
     <string name="automatic_memory_capacity">Aktuelle Kapazität: %1$d Min.</string>
     <string name="automatic_memory_cut_warning">Speicherdruck hat die Aufbewahrung begrenzt. Die nächste gespeicherte Datei kann kürzer sein.</string>
