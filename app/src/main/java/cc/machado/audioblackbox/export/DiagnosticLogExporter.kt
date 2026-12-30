@@ -11,6 +11,7 @@ import cc.machado.audioblackbox.ErrorLogFileHolder
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.audio.QualityPreset
+import cc.machado.audioblackbox.service.RecorderService
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -110,6 +111,7 @@ internal fun buildFullDiagnosticReport(
     measurementLogRead: LogGenerationRead = LogGenerationRead.Absent,
     measurementLongLogRead: LogGenerationRead = LogGenerationRead.Absent,
     includeTestFeatures: Boolean = false,
+    automaticHistoryLine: String? = null,
     timestampMillis: Long = System.currentTimeMillis(),
 ): String {
     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(timestampMillis))
@@ -124,6 +126,7 @@ internal fun buildFullDiagnosticReport(
                 "${if (preset.channelCount == 1) "Mono" else "Stereo"})",
         )
         appendLine("Retention Window: $retentionMinutes min")
+        if (includeTestFeatures && automaticHistoryLine != null) appendLine(automaticHistoryLine)
         appendLine("===========================================")
         appendDiagnosticSection("export_errors.log", exportLogRead)
         appendDiagnosticSection("export_errors.log.old", exportLogOldRead)
@@ -159,6 +162,9 @@ private fun StringBuilder.appendDiagnosticSection(name: String, read: LogGenerat
  */
 internal fun isDiagnosticReportEmpty(vararg reads: LogGenerationRead): Boolean =
     reads.all { it !is LogGenerationRead.Content || it.text.isBlank() }
+
+internal fun hasDiagnosticContent(hasAutomaticHistory: Boolean, vararg reads: LogGenerationRead): Boolean =
+    hasAutomaticHistory || !isDiagnosticReportEmpty(*reads)
 
 /** Reads [file] (and its `.old` rotation sibling), redacting each through [redact] --
  * distinguishes "file does not exist" ([LogGenerationRead.Absent]) from "file exists but could not
@@ -232,7 +238,8 @@ private fun buildDiagnosticExportOutcome(
         readRedacted(cc.machado.audioblackbox.measurement.MemoryMeasurementLog.longFile(context), redact)
     } else LogGenerationRead.Absent
 
-    if (isDiagnosticReportEmpty(exportRead, exportOldRead, crashRead, crashOldRead, measurementRead, measurementLongRead)) {
+    if (!hasDiagnosticContent(BuildConfig.IS_TEST_VERSION && RecorderService.hasAutomaticCapacityHistory(context),
+            exportRead, exportOldRead, crashRead, crashOldRead, measurementRead, measurementLongRead)) {
         return DiagnosticExportOutcome.Empty
     }
 
@@ -258,6 +265,8 @@ private fun buildDiagnosticExportOutcome(
             measurementLogRead = measurementRead,
             measurementLongLogRead = measurementLongRead,
             includeTestFeatures = BuildConfig.IS_TEST_VERSION,
+            automaticHistoryLine = if (BuildConfig.IS_TEST_VERSION)
+                RecorderService.automaticCapacityHistoryDiagnostic(context) else null,
         )
 
         val diagnosticsCacheDir = File(context.cacheDir, DIAGNOSTICS_CACHE_SUBDIR).apply { mkdirs() }

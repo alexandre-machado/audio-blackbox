@@ -81,6 +81,20 @@ class MemoryMeasurementRunner(
 
     fun cancel() { cancelled.set(true); worker?.interrupt() }
 
+    /** Waits off the capture thread until the worker has released every temporary load. */
+    fun cancelAndAwaitRelease(timeoutMillis: Long = 5_000L): Boolean {
+        val active = worker ?: return true
+        cancel()
+        if (active === Thread.currentThread()) return false
+        return try {
+            active.join(timeoutMillis)
+            !active.isAlive
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+    }
+
     @Synchronized fun start(longRun: Boolean, progress: (String) -> Unit, done: (String) -> Unit): Boolean {
         if (!BuildConfig.IS_TEST_VERSION || worker?.isAlive == true) return false
         cancelled.set(false)

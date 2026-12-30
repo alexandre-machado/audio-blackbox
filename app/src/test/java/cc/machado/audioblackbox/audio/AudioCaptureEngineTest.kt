@@ -30,6 +30,17 @@ import org.mockito.kotlin.whenever
  */
 class AudioCaptureEngineTest {
 
+    @Test fun `automatic mode refuses a ceiling below five minutes before creating AudioRecord`() {
+        val factory = mock<(AudioConfig, Int) -> AudioRecord>()
+        val engine = AudioCaptureEngine(config = AudioConfig(bufferDurationMinutes = 5), audioRecordFactory = factory)
+        engine.start(automaticMemory = true, automaticCeilingBlocks =
+            AutomaticMemoryPolicy.minimumBlocks(AudioConfig().bytesPerSecond) - 1)
+        val state = engine.state.value
+        assertTrue(state is CaptureState.Error)
+        assertEquals(CaptureErrorReason.BUFFER_ALLOCATION_FAILED, (state as CaptureState.Error).reason)
+        verify(factory, never()).invoke(any(), any())
+    }
+
     /** Config sized so its ring buffer's `clear()` takes measurable wall time (~150 MB of
      * `Arrays.fill`), used only by the two generation/teardown race tests below to widen an
      * otherwise sub-microsecond window. Every other test uses the tiny default-shaped config. */

@@ -58,6 +58,34 @@ class CaptureFormatLabelTest {
     private val voice = AudioConfig(sampleRateHz = 16_000, channelCount = 1, bufferDurationMinutes = 1)
     private val hiFi = AudioConfig(sampleRateHz = 44_100, channelCount = 2, bufferDurationMinutes = 1)
 
+    @Test
+    fun `automatic quality switch keeps a full five-minute capacity and live audio`() {
+        val engine = engineWith(constructedWith = voice, maxBytes = 400_000)
+        val floorVoice = AutomaticMemoryPolicy.minimumBlocks(voice.bytesPerSecond)
+        engine.start(automaticMemory = true, automaticCeilingBlocks = floorVoice)
+        awaitBuffered(engine, 200)
+        assertEquals(ResizeOutcome.Applied, engine.growAutomaticMemory(floorVoice + 1))
+        assertEquals((floorVoice + 1) * AutomaticMemoryPolicy.BLOCK_BYTES, engine.capacityBytes())
+        val cut = engine.cutAutomaticMemoryBlock()!!
+        assertEquals(AutomaticMemoryPolicy.BLOCK_BYTES, cut.freedBytes)
+        assertEquals(0, cut.lostAudioBytes) // only an unused reserve was released
+        val before = engine.writeCursor()!!
+        val result = engine.switchConfig(hiFi)
+        assertEquals(SwitchConfigResult.Applied, result)
+        val floorHiFi = AutomaticMemoryPolicy.minimumBlocks(hiFi.bytesPerSecond)
+        assertTrue(engine.capacityBytes()!!.toLong() >= hiFi.bytesPerSecond.toLong() * 300L)
+        assertTrue(engine.automaticMemorySnapshot()!!.capacityBytes >= floorHiFi * AutomaticMemoryPolicy.BLOCK_BYTES)
+        awaitSegments(engine, 2)
+        assertTrue(engine.writeCursor()!! > before)
+        assertTrue(engine.state.value is CaptureState.Recording)
+        engine.stop()
+        engine.start(automaticMemory = true, automaticCeilingBlocks = floorHiFi)
+        awaitBuffered(engine, 200)
+        assertTrue(engine.capacityBytes()!!.toLong() >= hiFi.bytesPerSecond.toLong() * 300L)
+        assertTrue(engine.state.value is CaptureState.Recording)
+        engine.stop()
+    }
+
     /** Records every format `AudioRecord` was actually opened in, in order. */
     private val openedFormats = mutableListOf<AudioConfig>()
 

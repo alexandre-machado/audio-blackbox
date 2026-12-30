@@ -78,7 +78,7 @@ data class ForwardErrorSnapshot(
 class DashboardViewModel(
     private val captureState: StateFlow<CaptureState> = RecorderService.captureState,
     private val bufferedDurationMillisProvider: () -> Long? = { RecorderService.engine.bufferedDurationMillis() },
-    private val capacityMinutesFlow: StateFlow<Int> = RecorderService.bufferDurationMinutesFlow,
+    private val capacityMinutesFlow: StateFlow<Int> = RecorderService.effectiveCapacityMinutesFlow,
     private val exportState: StateFlow<ExportState> = RecorderService.exportState,
     private val exportProgress: StateFlow<Int?> = RecorderService.exportProgress,
     private val forwardRecordingState: StateFlow<ForwardRecordingState> = RecorderService.forwardRecordingState,

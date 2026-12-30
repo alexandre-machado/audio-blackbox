@@ -302,6 +302,18 @@
     <!-- Full Diagnostic Log export (issue #388) -->
     <string name="settings_card_diagnostics_label">REGISTRO DE DIAGNÓSTICO</string>
     <string name="memory_card_label">MEMORY MEASUREMENT · TEST VERSION</string>
+    <string name="automatic_memory_label">MEMORIA AUTOMÁTICA · VERSIÓN DE PRUEBA</string>
+    <string name="automatic_memory_option">Tiempo de grabación automático</string>
+    <string name="automatic_memory_active">Activa durante la grabación</string>
+    <string name="automatic_memory_explanation">Guarda tanto audio como permita la memoria, nunca menos de 5 minutos. Si el teléfono necesita memoria, se borra el audio más antiguo.</string>
+    <string name="automatic_memory_capacity">Caben ahora: %1$d min</string>
+    <string name="automatic_memory_history_range">En los últimos 7 días: de %1$d a %2$d min</string>
+    <string name="automatic_memory_history_same">En los últimos 7 días: %d min</string>
+    <string name="automatic_memory_history_empty">En los últimos 7 días: aún no hay datos</string>
+    <string name="automatic_memory_cut_warning">El teléfono necesitó memoria y se borró el audio más antiguo.</string>
+    <string name="automatic_memory_locked">Para cambiarlo, detén la grabación. Guarda primero: detenerla borra el audio en memoria.</string>
+    <string name="automatic_memory_fixed_inactive">Los minutos fijos no se aplican mientras el tiempo automático está activado.</string>
+    <string name="automatic_memory_quality_refused">No se pudo cambiar la calidad: falta memoria para guardar 5 minutos completos con la nueva calidad. La calidad anterior sigue activa. Libera memoria e inténtalo de nuevo.</string>
     <string name="memory_heap_max">Active app heap limit</string>
     <string name="memory_class">Normal app limit</string>
     <string name="memory_large_class">Expanded app limit</string>

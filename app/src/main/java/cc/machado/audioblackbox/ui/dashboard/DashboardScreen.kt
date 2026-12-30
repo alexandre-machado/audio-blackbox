@@ -44,9 +44,11 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -79,6 +81,7 @@ import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.AvionicsModal
 import cc.machado.audioblackbox.ui.theme.AvionicsTag
+import cc.machado.audioblackbox.ui.theme.CautionAmber
 import cc.machado.audioblackbox.ui.theme.CockpitBorder
 import cc.machado.audioblackbox.ui.theme.CockpitSlate
 import cc.machado.audioblackbox.ui.theme.FlightOrange
@@ -108,6 +111,10 @@ fun DashboardRoute(
     onOpenTelemetry: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val automaticCutWarning by cc.machado.audioblackbox.service.RecorderService.automaticCutWarning
+        .collectAsStateWithLifecycle()
+    val automaticMemoryEnabled by cc.machado.audioblackbox.service.RecorderService.automaticMemoryEnabled
+        .collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val errorLogUiState by viewModel.errorLogUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -117,6 +124,8 @@ fun DashboardRoute(
         .collectAsStateWithLifecycle(initialValue = null)
     DashboardScreen(
         uiState = uiState,
+        automaticCutWarning = automaticCutWarning,
+        automaticMemoryEnabled = cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION && automaticMemoryEnabled,
         gauges = gauges,
         saveFormat = saveFormat,
         onOpenTelemetry = onOpenTelemetry,
@@ -171,6 +180,8 @@ fun DashboardScreen(
     /** What Save writes. Null until the preference is read; the codec is then left out. */
     saveFormat: SaveAudioFormat? = null,
     onOpenTelemetry: () -> Unit = {},
+    automaticCutWarning: Boolean = false,
+    automaticMemoryEnabled: Boolean = false,
 ) {
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
@@ -270,6 +281,14 @@ fun DashboardScreen(
                             saveFormat = saveFormat,
                             onOpenTelemetry = onOpenTelemetry,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
+                        )
+                        if (automaticMemoryEnabled) Text(
+                            text = stringResource(R.string.automatic_memory_cut_warning),
+                            color = if (automaticCutWarning) CautionAmber else androidx.compose.ui.graphics.Color.Transparent,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth().testTag("automatic_memory_dashboard_warning").then(if (automaticCutWarning)
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            else Modifier.clearAndSetSemantics { }),
                         )
                         if (pinLive) errorLogCard()
                     }

@@ -302,6 +302,18 @@
     <!-- Full Diagnostic Log export (issue #388) -->
     <string name="settings_card_diagnostics_label">DIAGNOSEPROTOKOLL</string>
     <string name="memory_card_label">MEMORY MEASUREMENT · TEST VERSION</string>
+    <string name="automatic_memory_label">AUTOMATISCHER SPEICHER · TESTVERSION</string>
+    <string name="automatic_memory_option">Automatische Aufnahmedauer</string>
+    <string name="automatic_memory_active">Während der Aufnahme aktiv</string>
+    <string name="automatic_memory_explanation">Speichert so viel Audio, wie der Speicher erlaubt, mindestens 5 Minuten. Benötigt das Telefon Speicher, wird das älteste Audio gelöscht.</string>
+    <string name="automatic_memory_capacity">Jetzt verfügbar: %1$d Min.</string>
+    <string name="automatic_memory_history_range">In den letzten 7 Tagen: %1$d bis %2$d Min.</string>
+    <string name="automatic_memory_history_same">In den letzten 7 Tagen: %d Min.</string>
+    <string name="automatic_memory_history_empty">In den letzten 7 Tagen: noch keine Daten</string>
+    <string name="automatic_memory_cut_warning">Das Telefon benötigte Speicher und das älteste Audio wurde gelöscht.</string>
+    <string name="automatic_memory_locked">Zum Ändern Aufnahme stoppen. Vorher speichern: Beim Stoppen wird das Audio im Speicher gelöscht.</string>
+    <string name="automatic_memory_fixed_inactive">Feste Minuten gelten nicht, solange die automatische Aufnahmedauer aktiv ist.</string>
+    <string name="automatic_memory_quality_refused">Audioqualität konnte nicht geändert werden: Der Speicher reicht für 5 volle Minuten in der neuen Qualität nicht aus. Die bisherige Qualität bleibt aktiv. Speicher freigeben und erneut versuchen.</string>
     <string name="memory_heap_max">Active app heap limit</string>
     <string name="memory_class">Normal app limit</string>
     <string name="memory_large_class">Expanded app limit</string>

@@ -188,10 +188,13 @@ internal fun galleryFixture() = cc.machado.audioblackbox.ui.gallery.GalleryUiSta
 // microphone is being used by a call."
 
 /** Recording normally, roughly two thirds of the way through a 30-minute buffer, nothing to dismiss. */
-internal fun showcaseDashboardFixture() = DashboardViewModel.mapUiState(
+internal fun showcaseDashboardFixture(
+    bufferedMillis: Long = 18L * 60_000L,
+    capacityMinutes: Int = 30,
+) = DashboardViewModel.mapUiState(
     captureState = CaptureState.Recording,
-    bufferedMillis = 18L * 60_000L,
-    capacityMinutes = 30,
+    bufferedMillis = bufferedMillis,
+    capacityMinutes = capacityMinutes,
     saveState = SaveUiState.Idle,
     // A mid-scale level, so the meter renders as it does when the app is actually hearing
     // something. Needed because the CI emulator has no host audio device behind its virtual

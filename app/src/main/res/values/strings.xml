@@ -351,6 +351,18 @@
     <!-- Full Diagnostic Log export (issue #388) -->
     <string name="settings_card_diagnostics_label">DIAGNOSTIC LOG</string>
     <string name="memory_card_label">MEMORY MEASUREMENT · TEST VERSION</string>
+    <string name="automatic_memory_label">AUTOMATIC MEMORY · TEST VERSION</string>
+    <string name="automatic_memory_option">Automatic recording time</string>
+    <string name="automatic_memory_active">Active while recording</string>
+    <string name="automatic_memory_explanation">Keeps as much audio as memory allows, never less than 5 minutes. If the phone needs memory, the oldest audio is deleted.</string>
+    <string name="automatic_memory_capacity">Fits now: %1$d min</string>
+    <string name="automatic_memory_history_range">In the last 7 days: from %1$d to %2$d min</string>
+    <string name="automatic_memory_history_same">In the last 7 days: %d min</string>
+    <string name="automatic_memory_history_empty">In the last 7 days: no data yet</string>
+    <string name="automatic_memory_cut_warning">The phone needed memory, so the oldest audio was deleted.</string>
+    <string name="automatic_memory_locked">To change this, stop recording. Save first: stopping deletes the audio in memory.</string>
+    <string name="automatic_memory_fixed_inactive">Fixed minutes are inactive while automatic recording time is on.</string>
+    <string name="automatic_memory_quality_refused">Could not change audio quality: there is not enough memory to keep 5 full minutes at the new quality. The previous quality is still active. Free up memory and try again.</string>
     <string name="memory_heap_max">Active app heap limit</string>
     <string name="memory_class">Normal app limit</string>
     <string name="memory_large_class">Expanded app limit</string>

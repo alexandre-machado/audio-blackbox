@@ -37,6 +37,32 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
+    @Test
+    fun `automatic quality change keeps fixed minutes untouched while recording`() = runTest(testDispatcher) {
+        val committed = MutableStateFlow(30)
+        var switched = false
+        val vm = SettingsViewModel(
+            captureState = MutableStateFlow(CaptureState.Recording),
+            capacityMinutesFlow = committed,
+            qualityPresetFlow = MutableStateFlow(cc.machado.audioblackbox.audio.QualityPreset.VOICE),
+            automaticMemoryEnabledFlow = MutableStateFlow(true),
+            maxMemoryBytesProvider = { 128_000_000L },
+            usedMemoryBytesProvider = { 40_000_000L },
+            admissionDispatcher = StandardTestDispatcher(),
+            onSwitchSettings = { minutes, preset ->
+                switched = true
+                assertEquals(30, minutes)
+                assertEquals(cc.machado.audioblackbox.audio.QualityPreset.HIGH_FIDELITY, preset)
+                true
+            },
+        )
+        vm.selectQualityPreset(cc.machado.audioblackbox.audio.QualityPreset.HIGH_FIDELITY)
+        assertEquals(30, vm.uiState.value.retentionStepper.pendingMinutes)
+        advanceTimeBy(SettingsViewModel.DEBOUNCE_MILLIS + 1)
+        runCurrent()
+        assertTrue(switched)
+    }
+
     private val testDispatcher = StandardTestDispatcher()
 
     @Before

@@ -157,6 +157,7 @@ class AudioCaptureEngine(
     // (its own intrinsic lock guards `write`/`snapshot`), so there is no multi-field invariant
     // between `ringBuffer` and other fields that a reader needs a consistent view of.
     @Volatile private var ringBuffer: RingBuffer? = null
+    @Volatile private var automaticMemorySession = false
 
     @Volatile private var stopRequested = false
     @Volatile private var paused = false
@@ -224,6 +225,19 @@ class AudioCaptureEngine(
      * race is possible) -- issue #385. */
     fun capacityBytes(): Int? = ringBuffer?.capacityBytes
 
+    /** Automatic retention is managed off the capture thread by RecorderService. */
+    fun automaticMemorySnapshot(): AutomaticBufferSnapshot? = ringBuffer?.takeIf { automaticMemorySession }?.let {
+        AutomaticBufferSnapshot(it.capacityBytes, it.bufferedBytes(), it.queuedAllocationBytes() ?: return null)
+    }
+
+    fun growAutomaticMemory(logicalBlocks: Int): ResizeOutcome? =
+        ringBuffer?.takeIf { automaticMemorySession }?.resize(
+            logicalBlocks * AutomaticMemoryPolicy.BLOCK_BYTES,
+        )
+
+    fun cutAutomaticMemoryBlock(): BlockDropResult? =
+        ringBuffer?.takeIf { automaticMemorySession }?.dropOldestBlock()
+
     /**
      * Incremental drain read from the live buffer, or `null` before the first [start] or after [stop].
      */
@@ -261,8 +275,11 @@ class AudioCaptureEngine(
      */
     fun switchConfig(newConfig: AudioConfig, memoryBudget: MemoryBudget = MemoryBudget.REAL): SwitchConfigResult {
         synchronized(lock) {
-            val newCapacityBytes = newConfig.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
             val buffer = ringBuffer
+            val newCapacityBytes = if (automaticMemorySession && buffer != null) {
+                maxOf(buffer.capacityBytes,
+                    AutomaticMemoryPolicy.minimumBlocks(newConfig.bytesPerSecond) * AutomaticMemoryPolicy.BLOCK_BYTES)
+            } else newConfig.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
             if (buffer == null) {
                 DeviceMemoryBudget.idleAllocationRefusal(newCapacityBytes, memoryBudget)?.let {
                     return SwitchConfigResult.BufferResizeRefused(it)
@@ -313,7 +330,11 @@ class AudioCaptureEngine(
      * [state] as [CaptureState.Error] instead of throwing.
      */
     @SuppressLint("MissingPermission")
-    fun start(memoryBudget: MemoryBudget = MemoryBudget.REAL) {
+    fun start(
+        memoryBudget: MemoryBudget = MemoryBudget.REAL,
+        automaticMemory: Boolean = false,
+        automaticCeilingBlocks: Int = Int.MAX_VALUE,
+    ) {
         // Wait out any teardown still in flight from a previous stop()/read-error before
         // deciding whether to start a new session -- otherwise this call could race a stale
         // cleanup (finding 2) or be silently dropped because it still observes the old
@@ -327,8 +348,18 @@ class AudioCaptureEngine(
             }
 
             val currentCfg = activeConfig
-            val capacityBytes = currentCfg.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
-            DeviceMemoryBudget.idleAllocationRefusal(capacityBytes, memoryBudget)?.let {
+            if (automaticMemory && automaticCeilingBlocks < AutomaticMemoryPolicy.minimumBlocks(currentCfg.bytesPerSecond)) {
+                _state.value = CaptureState.Error(
+                    CaptureErrorReason.BUFFER_ALLOCATION_FAILED,
+                    "Automatic retention cannot safely hold five minutes",
+                )
+                return
+            }
+            val capacityBytes = if (automaticMemory) {
+                AutomaticMemoryPolicy.minimumBlocks(currentCfg.bytesPerSecond) * AutomaticMemoryPolicy.BLOCK_BYTES
+            } else currentCfg.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+            val physicalBytes = capacityBytes + if (automaticMemory) AutomaticMemoryPolicy.BLOCK_BYTES else 0
+            DeviceMemoryBudget.idleAllocationRefusal(physicalBytes, memoryBudget)?.let {
                 _state.value = CaptureState.Error(
                     CaptureErrorReason.BUFFER_ALLOCATION_FAILED,
                     "Insufficient memory for $capacityBytes-byte ring buffer",
@@ -336,7 +367,9 @@ class AudioCaptureEngine(
                 return
             }
             val buffer = try {
-                RingBuffer(capacityBytes = capacityBytes, initialConfig = currentCfg, clock = clock)
+                RingBuffer(capacityBytes = capacityBytes, initialConfig = currentCfg, clock = clock,
+                    blockQueueMode = automaticMemory,
+                    queueMaximumBytes = if (automaticMemory) Int.MAX_VALUE else capacityBytes)
             } catch (oom: OutOfMemoryError) {
                 _state.value = CaptureState.Error(
                     CaptureErrorReason.BUFFER_ALLOCATION_FAILED,
@@ -393,6 +426,7 @@ class AudioCaptureEngine(
             }
 
             ringBuffer = buffer
+            automaticMemorySession = automaticMemory
             audioRecord = record
             stopRequested = false
             paused = false
@@ -550,7 +584,9 @@ class AudioCaptureEngine(
         // gap while its surrounding audio is still buffered. For each gap, only the *audio* time
         // recorded since it ended -- wall-clock elapsed minus any later gaps' duration, which wrote
         // no bytes either -- can be compared against retentionMillis.
-        val retentionMillis = activeConfig.bufferDurationMinutes.toLong() * MILLIS_PER_MINUTE
+        val retentionMillis = if (automaticMemorySession) {
+            (ringBuffer?.capacityBytes?.toLong() ?: 0L) * 1_000L / activeConfig.bytesPerSecond
+        } else activeConfig.bufferDurationMinutes.toLong() * MILLIS_PER_MINUTE
         return gaps.filter { gap ->
             val laterGapMillis = gaps
                 .filter { later -> later.startTimestampMillis >= gap.endTimestampMillis }
@@ -685,6 +721,7 @@ class AudioCaptureEngine(
                     audioRecord = null
                     captureThread = null
                     ringBuffer = null
+                    automaticMemorySession = false
                     if (_state.value !is CaptureState.Error) {
                         _state.value = CaptureState.Idle
                     }

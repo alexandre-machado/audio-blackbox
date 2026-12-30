@@ -20,6 +20,26 @@ import org.junit.Test
  * would have to regress for the test to fail.
  */
 class DiagnosticLogExporterTest {
+    @Test
+    fun `daily automatic capacity is one diagnostic line only in test versions`() {
+        fun report(testVersion: Boolean) = buildFullDiagnosticReport(
+            versionName = "test", versionCode = 1L, deviceModel = "Device",
+            androidVersion = "16", preset = QualityPreset.VOICE, retentionMinutes = 5,
+            exportLogRead = LogGenerationRead.Absent,
+            exportLogOldRead = LogGenerationRead.Absent,
+            crashLogRead = LogGenerationRead.Absent,
+            crashLogOldRead = LogGenerationRead.Absent,
+            includeTestFeatures = testVersion,
+            automaticHistoryLine = "Automatic memory daily capacity (last 7 days): 2026-12-30=5..20 min",
+        )
+        assertEquals(1, report(true).lineSequence().count {
+            it.startsWith("Automatic memory daily capacity (last 7 days):")
+        })
+        assertFalse(report(false).contains("Automatic memory daily capacity"))
+        assertTrue(hasDiagnosticContent(true, LogGenerationRead.Absent, LogGenerationRead.Absent))
+        assertFalse(hasDiagnosticContent(false, LogGenerationRead.Absent, LogGenerationRead.Absent))
+    }
+
 
     @Test
     fun `buildFullDiagnosticReport joins all four generations in order`() {

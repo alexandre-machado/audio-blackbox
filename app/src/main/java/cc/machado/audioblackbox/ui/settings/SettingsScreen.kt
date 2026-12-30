@@ -1,6 +1,7 @@
 package cc.machado.audioblackbox.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -107,6 +110,13 @@ fun SettingsRoute(
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val context = androidx.compose.ui.platform.LocalContext.current
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
+    val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
+    val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
+    val automaticHistory by RecorderService.automaticCapacityHistory.collectAsStateWithLifecycle()
+    val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(context) {
+        if (BuildConfig.IS_TEST_VERSION) RecorderService.loadAutomaticMemoryPreference(context)
+    }
     val measurementState by MemoryMeasurementController.state.collectAsStateWithLifecycle()
     var measurementSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<MemoryMeasurementRunner.Snapshot?>(null) }
     var requestedLongRun by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
@@ -117,6 +127,7 @@ fun SettingsRoute(
                 MemoryMeasurementController.refresh(context)
                 while (true) {
                     measurementSnapshot = withContext(Dispatchers.IO) { MemoryMeasurementController.snapshot(context) }
+                    withContext(Dispatchers.IO) { RecorderService.refreshAutomaticCapacityHistory(context) }
                     delay(5_000)
                 }
             }
@@ -187,6 +198,13 @@ fun SettingsRoute(
         // Issue #444: the Route owns the Intent; the Screen only reports the tap.
         onSupportClick = { launchSupportLink(context) },
         showMeasurement = BuildConfig.IS_TEST_VERSION,
+        showAutomaticMemory = BuildConfig.IS_TEST_VERSION,
+        automaticMemoryEnabled = automaticEnabled,
+        automaticMemoryEditable = captureState !is CaptureState.Recording && captureState !is CaptureState.Paused,
+        automaticCapacityMinutes = effectiveCapacity,
+        automaticHistory = automaticHistory,
+        automaticCutWarning = automaticCutWarning,
+        onAutomaticMemoryChange = { RecorderService.setAutomaticMemoryEnabled(context, it) },
         measurementSnapshot = measurementSnapshot,
         measurementState = measurementState,
         isRecordingForMeasurement = captureState is CaptureState.Recording,
@@ -231,6 +249,13 @@ fun SettingsScreen(
     onPurchase: () -> Unit = {},
     onSupportClick: () -> Unit = {},
     showMeasurement: Boolean = false,
+    showAutomaticMemory: Boolean = false,
+    automaticMemoryEnabled: Boolean = false,
+    automaticMemoryEditable: Boolean = true,
+    automaticCapacityMinutes: Int = 5,
+    automaticHistory: Pair<Int, Int>? = null,
+    automaticCutWarning: Boolean = false,
+    onAutomaticMemoryChange: (Boolean) -> Unit = {},
     measurementSnapshot: MemoryMeasurementRunner.Snapshot? = null,
     measurementState: MemoryMeasurementController.State = MemoryMeasurementController.State(),
     isRecordingForMeasurement: Boolean = false,
@@ -252,10 +277,19 @@ fun SettingsScreen(
             presets = uiState.qualityPresets,
             onSelectQualityPreset = onSelectQualityPreset,
         )
-        RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit, onDecrement, onIncrement)
+        RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit,
+            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement)
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
+        if (showAutomaticMemory) AutomaticMemorySection(
+            enabled = automaticMemoryEnabled,
+            editable = automaticMemoryEditable,
+            capacityMinutes = automaticCapacityMinutes,
+            history = automaticHistory,
+            cutWarning = automaticCutWarning,
+            onChange = onAutomaticMemoryChange,
+        )
         if (showMeasurement) MemoryMeasurementSection(
             snapshot = measurementSnapshot,
             state = measurementState,
@@ -306,12 +340,15 @@ private fun SettingsHeader() {
 private fun RetentionStepperSection(
     stepper: RetentionStepperUiState,
     limit: ClampNotice?,
+    automaticEnabled: Boolean,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
 ) {
     val decrementCd = stringResource(R.string.settings_retention_decrement_cd)
     val incrementCd = stringResource(R.string.settings_retention_increment_cd)
-    val stateAnnouncement = if (stepper.isDirty) {
+    val stateAnnouncement = if (automaticEnabled) {
+        stringResource(R.string.automatic_memory_fixed_inactive)
+    } else if (stepper.isDirty) {
         stringResource(R.string.settings_retention_value_pending_cd, stepper.pendingMinutes, stepper.approxPendingRamMb)
     } else {
         stringResource(R.string.settings_retention_value_active_cd, stepper.pendingMinutes, stepper.approxPendingRamMb)
@@ -323,9 +360,9 @@ private fun RetentionStepperSection(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_retention_label),
-                tag = {
+                tag = if (automaticEnabled) null else {{
                     AvionicsTag(text = "~${stepper.approxPendingRamMb} MB")
-                },
+                }},
             )
             // Small, always-present live region (REV-12/14/19): the ceiling line is never empty, so
             // the node keeps non-zero bounds in the accessibility tree, and it holds only the
@@ -336,14 +373,15 @@ private fun RetentionStepperSection(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.settings_retention_ceiling, stepper.maxSelectableMinutes),
+                    text = if (automaticEnabled) stringResource(R.string.automatic_memory_fixed_inactive)
+                        else stringResource(R.string.settings_retention_ceiling, stepper.maxSelectableMinutes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                RetentionLimitNotice(limit)
+                RetentionLimitNotice(if (automaticEnabled) null else limit)
             }
             // No empty line or spacedBy gap when there is nothing to announce.
-            if (stepper.isDirty) {
+            if (stepper.isDirty && !automaticEnabled) {
                 Text(
                     text = stringResource(R.string.settings_retention_pending, stepper.committedMinutes),
                     style = MaterialTheme.typography.bodySmall,
@@ -374,13 +412,13 @@ private fun RetentionStepperSection(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onDecrement, enabled = stepper.canDecrement,
+                        onClick = onDecrement, enabled = !automaticEnabled && stepper.canDecrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = decrementCd },
                     ) { Text("−") }
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onIncrement, enabled = stepper.canIncrement,
+                        onClick = onIncrement, enabled = !automaticEnabled && stepper.canIncrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = incrementCd },
                     ) { Text("+") }
@@ -626,6 +664,64 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutomaticMemorySection(
+    enabled: Boolean,
+    editable: Boolean,
+    capacityMinutes: Int,
+    history: Pair<Int, Int>?,
+    cutWarning: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    AvionicsCard(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_section")) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AvionicsCardHeaderBar(label = stringResource(R.string.automatic_memory_label))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.automatic_memory_option), modifier = Modifier.weight(1f))
+                Switch(checked = enabled, onCheckedChange = onChange, enabled = editable,
+                    modifier = Modifier.testTag("automatic_memory_switch"))
+            }
+            if (enabled && !editable) {
+                Text(stringResource(R.string.automatic_memory_locked),
+                    color = TextMuted, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            Text(stringResource(R.string.automatic_memory_explanation), style = MaterialTheme.typography.bodySmall)
+            if (enabled && !editable) {
+                Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                val historyText = when {
+                    history == null -> stringResource(R.string.automatic_memory_history_empty)
+                    history.first == history.second -> stringResource(R.string.automatic_memory_history_same, history.first)
+                    else -> stringResource(R.string.automatic_memory_history_range, history.first, history.second)
+                }
+                Box(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_history")) {
+                    // The empty sentence is longer than the numeric range in some locales.
+                    // Reserve every variant so a new daily value never moves the controls.
+                    Text(stringResource(R.string.automatic_memory_history_range, 9999, 9999),
+                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(stringResource(R.string.automatic_memory_history_same, 9999),
+                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(stringResource(R.string.automatic_memory_history_empty),
+                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(historyText, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+            }
+            if (enabled && !editable) {
+                Text(stringResource(R.string.automatic_memory_cut_warning),
+                    color = if (cutWarning) CautionAmber else Color.Transparent,
+                    modifier = Modifier.testTag("automatic_memory_warning")
+                        .then(if (cutWarning) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            else Modifier.clearAndSetSemantics { }))
             }
         }
     }
@@ -887,7 +983,9 @@ private fun ClampNoticeDialog(notice: ClampNotice, onAcknowledge: () -> Unit) {
  */
 @Composable
 private fun ResizeErrorDialog(errorInfo: ResizeErrorInfo, onAcknowledge: () -> Unit) {
-    val message = errorInfo.requestedMb?.let { requestedMb ->
+    val message = if (errorInfo.automaticQualityChange) {
+        stringResource(R.string.automatic_memory_quality_refused)
+    } else errorInfo.requestedMb?.let { requestedMb ->
         stringResource(R.string.settings_resize_error_body, errorInfo.requestedMinutes, requestedMb)
     } ?: stringResource(R.string.settings_resize_error_body_no_mb, errorInfo.requestedMinutes)
     AvionicsConfirmation(
