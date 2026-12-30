@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -33,11 +32,7 @@ import org.junit.Test
  * verify the named failure, then restore production and run clean. Not verified by compilation.
  */
 class SaveAudioFormatColorsTest {
-    // This class tests the settled paint, not the intermediate opacity of the popup's fade.
-    // Supply the animation scale through Compose's effect context so the Popup uses it too.
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(
-        effectContext = object : MotionDurationScale { override val scaleFactor = 0f },
-    )
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun fieldUsesCockpitColorsBeforeAndAfterFocus() {
         render(opusAvailable = true)
@@ -91,8 +86,11 @@ class SaveAudioFormatColorsTest {
 
     private fun openMenu() {
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
-        rule.waitForIdle()
+        // The menu's Popup is created after the click. Observe that node before advancing its
+        // animation; advancing immediately after the click can precede the Popup's first frame.
         rule.onNodeWithTag("saveFormatPopup").assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(500L)
+        rule.waitForIdle()
     }
 
     private fun SemanticsNodeInteraction.assertPopupBorderAndCorner() {
