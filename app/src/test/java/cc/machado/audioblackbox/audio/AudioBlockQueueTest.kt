@@ -223,7 +223,7 @@ class AudioBlockQueueTest {
             initialConfig = AudioConfig(sampleRateHz = 16_000, channelCount = 1),
             chunkSizeBytes = 4, blockQueueMode = true)
         buffer.write(byteArrayOf(0, 1, 2, 3, 4, 5, 6, 7))
-        buffer.dropOldestBlock()
+        assertEquals(BlockDropResult(4, 4), buffer.dropOldestBlock())
         assertEquals(4, buffer.capacityBytes)
         val before = buffer.oldestCursor()
         buffer.write(byteArrayOf(8))
