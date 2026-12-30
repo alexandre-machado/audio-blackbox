@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.Random
 
 @RunWith(AndroidJUnit4::class)
 class MemoryMeasurementInstrumentedTest {
@@ -35,24 +36,32 @@ class MemoryMeasurementInstrumentedTest {
         val state = RecorderService.captureState.value
         val latch = CountDownLatch(1)
         var report = ""
+        // Pin a fully touched 64 MiB calibration load. Other instrumented tests can
+        // leave reusable resident heap pages behind; the small 8 MiB probe alone
+        // then has no reliable RSS delta even though every page is written.
+        val guard = ArrayList<ByteArray>(64)
+        val random = Random(2912)
+        repeat(64) { guard.add(MemoryMeasurementLoad.filledChunk(random)) }
         val runner = MemoryMeasurementRunner(context, maxChunks = 8, includeOpus = false)
-        runner.start(false, progress = {}, done = { report = it; latch.countDown() })
         try {
+            assertTrue(runner.start(false, progress = {}, done = { report = it; latch.countDown() }))
             assertTrue("Short emulator measurement timed out", latch.await(180, TimeUnit.SECONDS))
-        } finally { runner.cancel() }
-        assertTrue(report, report.contains("RSS anonymous+swap before="))
-        assertTrue(report, report.contains("Run 1: allocated="))
-        // A warmed JVM can reuse resident pages for some 8 MiB trials. At least one
-        // verified >=90% rise proves that the load touches physical pages; the old
-        // first/last-byte load never produced a valid trial on this emulator.
-        assertTrue("No trial occupied physical RAM: $report", report.lines().any {
-            it.contains("allocated=") && it.contains("load=VALID")
-        })
-        assertEquals(config, RecorderService.captureConfig)
-        assertEquals(state, RecorderService.captureState.value)
-        assertTrue(MemoryMeasurementLog.file(context).readText().contains("ABMEM Run 1:"))
-        InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
-            putString("stream", "EMULATOR MEMORY MEASUREMENT (8 MiB cap, Opus excluded):\n$report")
-        })
+            assertTrue(report, report.contains("RSS anonymous+swap before="))
+            assertTrue(report, report.contains("Run 1: allocated="))
+            // A valid >=90% rise proves physical occupancy; first/last-byte writes fail it.
+            assertTrue("No trial occupied physical RAM: $report", report.lines().any {
+                it.contains("allocated=") && it.contains("load=VALID")
+            })
+            assertEquals(config, RecorderService.captureConfig)
+            assertEquals(state, RecorderService.captureState.value)
+            assertTrue(MemoryMeasurementLog.file(context).readText().contains("ABMEM Run 1:"))
+            InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+                putString("stream", "EMULATOR MEMORY MEASUREMENT (8 MiB cap, 64 MiB pinned calibration, Opus excluded):\n$report")
+            })
+        } finally {
+            runner.cancel()
+            guard.clear()
+            System.gc()
+        }
     }
 }
