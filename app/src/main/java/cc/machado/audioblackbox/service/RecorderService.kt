@@ -444,7 +444,7 @@ class RecorderService : Service() {
 
     override fun onDestroy() {
         audioManager.unregisterAudioRecordingCallback(recordingCallback)
-        automaticMemoryLifetime.close()
+        automaticMemoryLifetime.withManagerLock { automaticMemoryLifetime.close() }
         // Cleanup joins admission through the process queue and checks session ownership there.
         // It cannot stop a newer instance's session or erase a graceful stop's terminal error.
         lifecycle.destroy()
