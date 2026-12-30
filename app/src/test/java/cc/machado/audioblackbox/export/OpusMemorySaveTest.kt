@@ -84,6 +84,25 @@ class OpusMemorySaveTest {
         assertEquals(1920L, parsed.pages.last().granule)
     }
 
+    /** Oracle: a cut discards encoder priming, so only retained pre-roll is skipped. */
+    @Test fun cutStartUsesRetainedPreRollInsteadOfOriginalEncoderDelay() {
+        val store = OpusPacketBlockStore(blockSizeBytes = packet.size, maxBytes = 4096,
+            encoderDelaySamples48k = 312, cutPreRollSamples48k = 3840,
+            saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
+        repeat(6) { store.append(packet, 960, segmentId = 1) }
+        assertTrue(store.dropOldestBlock())
+        assertEquals(4800L, store.oldestAudibleSample48k)
+        val sink = FakeSink()
+        val original = segment(1, end = 5760).copy(preSkipSamples48k = 12_000)
+        assertEquals(OpusMemorySave.Result.Saved(5, 960),
+            OpusMemorySave(store, { listOf(original) }, sink)
+                .save("blackbox_cut_delay.ogg") { it })
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        val head = parsed.packets.first()
+        assertEquals(3840, (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8))
+        assertEquals(4800L, parsed.pages.last().granule)
+    }
+
     /** Oracle: a short gap never becomes negative when the next segment adds pre-roll. */
     @Test fun restartPreRollCannotMakeSilenceNegative() {
         val store = store()

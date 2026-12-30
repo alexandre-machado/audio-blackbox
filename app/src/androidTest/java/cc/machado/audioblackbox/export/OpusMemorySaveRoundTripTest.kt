@@ -98,6 +98,7 @@ class OpusMemorySaveRoundTripTest {
             assertTrue(worker.awaitTermination(30, TimeUnit.SECONDS))
             assertNull("worker failure: ${worker.status}", worker.status.failure)
             assertTrue("store never cut", store.oldestAudibleSample48k > 48_000L)
+            val retained = store.pinWindow()!!.use { it.window }
             val result = OpusMemorySave(store, { worker.segments }, fileSink(file))
                 .save("blackbox_memory_cut.ogg") { it }
             assertTrue("save failed: $result", result is OpusMemorySave.Result.Saved)
@@ -108,7 +109,8 @@ class OpusMemorySaveRoundTripTest {
             }
             val frames = decoded.size / 2
             val expected = (store.endSample48k - store.oldestAudibleSample48k) * rate / 48_000
-            assertTrue("decoded $frames frames, expected $expected",
+            assertTrue("decoded $frames frames, expected $expected; retained=$retained, " +
+                "segment=${worker.segments.single()}, result=$result",
                 kotlin.math.abs(frames - expected) <= rate / 50)
             assertTrue("too little audio after cut: $frames", frames > rate / 5)
             val early = decoded.copyOfRange(rate / 20 * 2, rate / 5 * 2)
