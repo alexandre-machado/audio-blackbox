@@ -85,6 +85,10 @@ class MemoryMeasurementRunner(
         if (!BuildConfig.IS_TEST_VERSION || worker?.isAlive == true) return false
         cancelled.set(false)
         loggedLines = 0
+        runCatching { MemoryMeasurementLog.beginRun(context, longRun) }.getOrElse {
+            saveSummary("Memory measurement log unavailable: ${it.javaClass.simpleName}")
+            return false
+        }
         worker = Thread({
             val lines = mutableListOf<String>()
             val captureFaults = AtomicInteger(0)
@@ -113,7 +117,6 @@ class MemoryMeasurementRunner(
                 }
             }
             try {
-                if (longRun) MemoryMeasurementLog.resetForLongRun(context)
                 lines += "Audio Blackbox internal memory measurement; test version only"
                 lines += "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}); model ${Build.MODEL}"
                 lines += "Heap max=${mib(runtime.maxMemory())} MiB; memoryClass=${activityManager.memoryClass} MiB; largeMemoryClass=${activityManager.largeMemoryClass} MiB"
@@ -151,6 +154,7 @@ class MemoryMeasurementRunner(
         val captureAtStart = RecorderService.captureState.value
         lines += "Capture at start: ${captureAtStart.javaClass.simpleName}"
         val before = settledFootprint()
+        val captureGrowth = captureGrowth()
         lines += "RSS anonymous+swap before=${footprintText(before)}"
         val noGc = mutableListOf<Long>()
         val withGc = mutableListOf<Long>()
@@ -160,7 +164,7 @@ class MemoryMeasurementRunner(
             if (noSafeRoom || cancelled.get() || SystemClock.elapsedRealtime() - started >= MemoryMeasurementPolicy.SHORT_LIMIT_MS) return@repeat
             for (attempt in 1..(MemoryMeasurementPolicy.MAX_LOAD_RETRIES + 1)) {
                 if (cancelled.get() || SystemClock.elapsedRealtime() - started >= MemoryMeasurementPolicy.SHORT_LIMIT_MS) break
-                val result = shortAttempt(lines, progress, started, before, repetition, attempt)
+                val result = shortAttempt(lines, progress, started, before, captureGrowth, repetition, attempt)
                 if (result.noSafeRoom) { noSafeRoom = true; break }
                 if (result.latencyMs != null) {
                     if (repetition % 2 == 1) withGc += result.latencyMs else noGc += result.latencyMs
@@ -203,14 +207,16 @@ class MemoryMeasurementRunner(
     private data class ShortAttempt(val latencyMs: Long?, val noSafeRoom: Boolean = false)
 
     private fun shortAttempt(lines: MutableList<String>, progress: (String) -> Unit,
-                             started: Long, reference: Long?, repetition: Int, attempt: Int): ShortAttempt {
+                             started: Long, reference: Long?, captureGrowth: CaptureMemoryGrowth,
+                             repetition: Int, attempt: Int): ShortAttempt {
         val label = "Run ${repetition + 1} attempt $attempt"
-        val baseline = waitForBaseline(reference)
+        val baseline = waitForBaseline(reference, captureGrowth)
         if (baseline == null) {
-            lines += "$label: baseline did not return near the initial RSS within 20 s, or RSS unavailable"
+            lines += "$label: baseline did not return near initial RSS plus capture growth within 20 s, or RSS unavailable"
             logNew(lines)
             return ShortAttempt(null)
         }
+        val attemptGrowth = captureGrowth()
         val systemAtStart = memoryInfo()
         val target = minOf(maxChunks, MemoryMeasurementPolicy.additionalChunks(
             runtime.maxMemory(), usedHeap(), systemAtStart.availMem, systemAtStart.threshold))
@@ -251,18 +257,18 @@ class MemoryMeasurementRunner(
         val requestGc = repetition % 2 == 1
         val releaseAt = SystemClock.elapsedRealtime()
         if (requestGc) System.gc()
-        val targetFootprint = if (!allocationFailed && validity == MemoryMeasurementPolicy.LoadValidity.VALID)
-            baseline + (peak!! - baseline) / 10 else null
+        val measurable = !allocationFailed && validity == MemoryMeasurementPolicy.LoadValidity.VALID
         var returnedMs: Long? = null
         var unavailable = false
-        while (targetFootprint != null && !cancelled.get() && SystemClock.elapsedRealtime() - releaseAt < 15_000) {
+        while (measurable && !cancelled.get() && SystemClock.elapsedRealtime() - releaseAt < 15_000) {
             val current = footprint()
             if (current == null) { unavailable = true; break }
+            val targetFootprint = attemptGrowth.returnTarget(baseline, peak!!, RecorderService.engine.writeCursor())
             if (current <= targetFootprint) { returnedMs = SystemClock.elapsedRealtime() - releaseAt; break }
             Thread.sleep(MemoryMeasurementPolicy.RETURN_POLL_MS)
         }
-        lines += "$label: GC requested=$requestGc; return to 10% above baseline=" + when {
-            targetFootprint == null -> "not measurable (load $validity)"
+        lines += "$label: GC requested=$requestGc; return to baseline plus capture growth and 10% of load=" + when {
+            !measurable -> "not measurable (load $validity)"
             unavailable -> "not measurable (RSS unavailable)"
             cancelled.get() -> "cancelled"
             returnedMs != null -> "$returnedMs ms"
@@ -271,7 +277,7 @@ class MemoryMeasurementRunner(
         logNew(lines)
         // Reset after observation, including failed loads, before the next baseline wait.
         if (!requestGc) System.gc()
-        return if (targetFootprint != null && !unavailable && !cancelled.get())
+        return if (measurable && !unavailable && !cancelled.get())
             ShortAttempt(returnedMs ?: 15_001L) else ShortAttempt(null)
     }
 
@@ -279,6 +285,7 @@ class MemoryMeasurementRunner(
         val start = SystemClock.elapsedRealtime()
         val initialCapture = RecorderService.captureState.value
         val reference = settledFootprint()
+        val captureGrowth = captureGrowth()
         val guard = MemoryMeasurementLongGuard(
             startMs = start,
             nowMs = SystemClock::elapsedRealtime,
@@ -300,9 +307,9 @@ class MemoryMeasurementRunner(
         var noSafeRoom = false
         try {
             for (attempt in 1..(MemoryMeasurementPolicy.MAX_LOAD_RETRIES + 1)) {
-                val baseline = waitForBaseline(reference)
+                val baseline = waitForBaseline(reference, captureGrowth)
                 if (baseline == null) {
-                    lines += "Long attempt $attempt: baseline did not return near initial RSS within 20 s, or RSS unavailable"
+                    lines += "Long attempt $attempt: baseline did not return near initial RSS plus capture growth within 20 s, or RSS unavailable"
                     logNew(lines)
                     continue
                 }
@@ -439,7 +446,11 @@ class MemoryMeasurementRunner(
         }
     }.getOrNull()
     private fun footprintText(bytes: Long?): String = bytes?.let { "${mib(it)} MiB" } ?: "unavailable"
-    private fun waitForBaseline(reference: Long?): Long? {
+    private fun captureGrowth(): CaptureMemoryGrowth = if (RecorderService.captureState.value is CaptureState.Recording)
+        CaptureMemoryGrowth(RecorderService.engine.writeCursor(), RecorderService.engine.capacityBytes())
+    else CaptureMemoryGrowth(null, null)
+
+    private fun waitForBaseline(reference: Long?, captureGrowth: CaptureMemoryGrowth): Long? {
         if (reference == null) return null
         System.gc()
         val started = SystemClock.elapsedRealtime()
@@ -447,7 +458,8 @@ class MemoryMeasurementRunner(
         var stableReadings = 0
         while (!cancelled.get() && SystemClock.elapsedRealtime() - started < MemoryMeasurementPolicy.BASELINE_WAIT_MS) {
             val current = footprint() ?: return null
-            stableReadings = if (MemoryMeasurementPolicy.nearBaseline(reference, current) &&
+            val adjustedReference = reference + captureGrowth.bytesAt(RecorderService.engine.writeCursor())
+            stableReadings = if (MemoryMeasurementPolicy.nearBaseline(adjustedReference, current) &&
                 previous != null && kotlin.math.abs(current - previous) <= MemoryMeasurementPolicy.CHUNK_BYTES)
                 stableReadings + 1 else 0
             if (stableReadings >= 2) return current

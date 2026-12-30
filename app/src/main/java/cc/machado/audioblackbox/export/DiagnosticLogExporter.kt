@@ -108,6 +108,7 @@ internal fun buildFullDiagnosticReport(
     crashLogRead: LogGenerationRead,
     crashLogOldRead: LogGenerationRead,
     measurementLogRead: LogGenerationRead = LogGenerationRead.Absent,
+    measurementLongLogRead: LogGenerationRead = LogGenerationRead.Absent,
     includeTestFeatures: Boolean = false,
     timestampMillis: Long = System.currentTimeMillis(),
 ): String {
@@ -128,7 +129,10 @@ internal fun buildFullDiagnosticReport(
         appendDiagnosticSection("export_errors.log.old", exportLogOldRead)
         appendDiagnosticSection("crash_log.log", crashLogRead)
         appendDiagnosticSection("crash_log.log.old", crashLogOldRead)
-        if (includeTestFeatures) appendDiagnosticSection("memory_measurement.log", measurementLogRead)
+        if (includeTestFeatures) {
+            appendDiagnosticSection("memory_measurement.log", measurementLogRead)
+            appendDiagnosticSection("memory_measurement_long.log", measurementLongLogRead)
+        }
     }
 }
 
@@ -224,8 +228,11 @@ private fun buildDiagnosticExportOutcome(
     val measurementRead = if (BuildConfig.IS_TEST_VERSION) {
         readRedacted(cc.machado.audioblackbox.measurement.MemoryMeasurementLog.file(context), redact)
     } else LogGenerationRead.Absent
+    val measurementLongRead = if (BuildConfig.IS_TEST_VERSION) {
+        readRedacted(cc.machado.audioblackbox.measurement.MemoryMeasurementLog.longFile(context), redact)
+    } else LogGenerationRead.Absent
 
-    if (isDiagnosticReportEmpty(exportRead, exportOldRead, crashRead, crashOldRead, measurementRead)) {
+    if (isDiagnosticReportEmpty(exportRead, exportOldRead, crashRead, crashOldRead, measurementRead, measurementLongRead)) {
         return DiagnosticExportOutcome.Empty
     }
 
@@ -249,6 +256,7 @@ private fun buildDiagnosticExportOutcome(
             crashLogRead = crashRead,
             crashLogOldRead = crashOldRead,
             measurementLogRead = measurementRead,
+            measurementLongLogRead = measurementLongRead,
             includeTestFeatures = BuildConfig.IS_TEST_VERSION,
         )
 

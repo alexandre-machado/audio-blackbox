@@ -16,6 +16,7 @@ class MemoryMeasurementReportTest {
         crashLogRead = LogGenerationRead.Absent,
         crashLogOldRead = LogGenerationRead.Absent,
         measurementLogRead = LogGenerationRead.Content("ABMEM sample=42\n"),
+        measurementLongLogRead = LogGenerationRead.Content("ABMEM long minute=8\n"),
         includeTestFeatures = testVersion,
         timestampMillis = 0,
     )
@@ -24,11 +25,14 @@ class MemoryMeasurementReportTest {
         val text = report(true)
         assertTrue(text.contains("--- memory_measurement.log ---"))
         assertTrue(text.contains("ABMEM sample=42"))
+        assertTrue(text.contains("--- memory_measurement_long.log ---"))
+        assertTrue(text.contains("ABMEM long minute=8"))
     }
 
     @Test fun finalVersionExcludesMeasurementEvenIfOldFileExists() {
         val text = report(false)
         assertFalse(text.contains("memory_measurement.log"))
+        assertFalse(text.contains("memory_measurement_long.log"))
         assertFalse(text.contains("ABMEM"))
     }
 }
