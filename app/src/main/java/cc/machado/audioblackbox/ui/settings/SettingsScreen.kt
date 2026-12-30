@@ -689,11 +689,13 @@ private fun AutomaticMemorySection(
                 Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Text(stringResource(R.string.automatic_memory_cut_warning),
-                color = if (cutWarning) CautionAmber else Color.Transparent,
-                modifier = Modifier.testTag("automatic_memory_warning")
-                    .then(if (cutWarning) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        else Modifier.clearAndSetSemantics { }))
+            if (enabled && !editable) {
+                Text(stringResource(R.string.automatic_memory_cut_warning),
+                    color = if (cutWarning) CautionAmber else Color.Transparent,
+                    modifier = Modifier.testTag("automatic_memory_warning")
+                        .then(if (cutWarning) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            else Modifier.clearAndSetSemantics { }))
+            }
         }
     }
 }
