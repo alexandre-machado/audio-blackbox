@@ -360,13 +360,14 @@ class RingBuffer(
             // A cut could remove the block containing a save's unread cursor, or the spare
             // needed to keep the next whole-block rollover from reaching it.
             if (savePins.any { it.cursor < totalWritten }) return@inner BlockDropResult.NONE
+            val readableBeforeCut = oldestAvailableLocked()
             val dropped = queue.dropOldestBlock()
             if (dropped.freedBytes > 0) {
-                val physicalBuffered = totalWritten - queue.oldestCursor
                 val guaranteedCapacity = (queue.allocatedBlockCount - 1).toLong() * chunkSizeBytes
-                _capacityBytes = maxOf(minOf(_capacityBytes.toLong(), guaranteedCapacity),
-                    physicalBuffered, 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-                baseStreamOffset = maxOf(baseStreamOffset, queue.oldestCursor)
+                _capacityBytes = minOf(_capacityBytes.toLong(), guaranteedCapacity)
+                    .coerceAtLeast(1L).toInt()
+                // Expired bytes must never reappear, including after a non-aligned resize.
+                baseStreamOffset = maxOf(baseStreamOffset, readableBeforeCut, queue.oldestCursor)
                 pruneExpiredSegmentsLocked()
             }
             dropped

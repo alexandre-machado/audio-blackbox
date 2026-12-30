@@ -117,9 +117,9 @@ class ExportEngineTest {
 
         assertTrue(engine.export(durationMillis = 4, minutesLabel = 1) is ExportState.Success)
         assertTrue(target.committed)
-        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8),
+        assertArrayEquals(byteArrayOf(5, 6, 7, 8),
             target.buffer.toByteArray().copyOfRange(WavWriter.HEADER_SIZE_BYTES,
-                WavWriter.HEADER_SIZE_BYTES + 8))
+                WavWriter.HEADER_SIZE_BYTES + 4))
         assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), ring.dropOldestBlock())
     }
 
