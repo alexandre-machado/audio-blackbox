@@ -7,18 +7,23 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class OpusPacketBlockStoreTest {
     private fun smallStore(
-        maxBytes: Long = 900,
-        reserveBytes: Long = 184,
+        maxBytes: Long = 960,
+        reserveBytes: Long = 192,
         delay: Int = 0,
         cutPreRoll: Int = 0,
         allocate: (Int) -> ByteArray = { ByteArray(it) },
+        clock: () -> Long = System::nanoTime,
+        pinIdleTimeoutNanos: Long = OpusPacketBlockStore.DEFAULT_PIN_IDLE_TIMEOUT_NANOS,
     ) = OpusPacketBlockStore(blockSizeBytes = 8, maxBytes = maxBytes,
         encoderDelaySamples48k = delay, cutPreRollSamples48k = cutPreRoll,
         saveReserveBytes = reserveBytes, allocationPageBytes = 1,
-        elapsedRealtimeAnchorNanos = 123_456_789, allocateBlock = allocate)
+        elapsedRealtimeAnchorNanos = 123_456_789, allocateBlock = allocate,
+        nanoTime = clock, pinIdleTimeoutNanos = pinIdleTimeoutNanos)
 
     @Test fun variablePacketsKeepExactBytesAndTimelineWithoutLoggingPayload() {
         val store = smallStore()
@@ -97,10 +102,10 @@ class OpusPacketBlockStoreTest {
     @Test fun fullStoreSlowSequentialSaveAndRealtimeArrivalNeverRefuse() {
         // Four 20 ms packets fill the retention allowance. A fifth uses the counted reserve.
         // Copying one packet per newly arriving packet releases each old block in time.
-        val store = smallStore(maxBytes = 920, reserveBytes = 184)
+        val store = smallStore(maxBytes = 960, reserveBytes = 192)
         repeat(4) { assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
             store.append(ByteArray(8) { it.toByte() }, 960)) }
-        assertEquals(736L, store.budgetedBytes)
+        assertEquals(768L, store.budgetedBytes)
         var pin = store.pinWindow()!!
         var copied = 0L
         try {
@@ -109,7 +114,7 @@ class OpusPacketBlockStoreTest {
                     store.append(ByteArray(8) { (arrival + 4).toByte() }, 960))
                 val item = pin.readNext() as OpusPacketBlockStore.Item.Packet
                 assertEquals(copied++, item.sequence)
-                assertTrue(store.budgetedBytes <= 920L)
+                assertTrue(store.budgetedBytes <= 960L)
                 if (copied == pin.window.nextSequence) {
                     pin.close()
                     pin = store.pinWindow(copied)!!
@@ -119,7 +124,7 @@ class OpusPacketBlockStoreTest {
     }
 
     @Test fun stoppedReaderGetsExactFirstRefusalTimeAndReason() {
-        val store = smallStore(maxBytes = 920, reserveBytes = 184)
+        val store = smallStore(maxBytes = 960, reserveBytes = 192)
         repeat(4) { store.append(ByteArray(8) { it.toByte() }, 960) }
         store.pinWindow()!!.use { pin ->
             var arrivals = 0L
@@ -131,16 +136,19 @@ class OpusPacketBlockStoreTest {
             assertEquals(OpusPacketBlockStore.AppendResult.SAVE_READER_LAG, result)
             assertEquals(40L, arrivals * 960L / 48L) // 48 samples per ms.
             assertEquals(4_800L, store.endSample48k) // Refusal did not move the timeline.
-            assertEquals(920L, store.budgetedBytes)
+            assertEquals(960L, store.budgetedBytes)
             assertEquals(0L, (pin.readNext() as OpusPacketBlockStore.Item.Packet).sequence)
         }
     }
 
     @Test fun capacityRefusalWithoutPinHasItsOwnReasonAndDoesNotShiftTime() {
-        val store = smallStore(maxBytes = 368, reserveBytes = 0)
+        val store = smallStore(maxBytes = 384, reserveBytes = 0)
         store.append(byteArrayOf(1), 960)
-        repeat(3) { assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
-            store.appendGap(960, OpusPacketBlockStore.GapReason.PAUSE)) }
+        listOf(OpusPacketBlockStore.GapReason.PAUSE,
+            OpusPacketBlockStore.GapReason.INTERRUPTION,
+            OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED).forEach { reason ->
+            assertEquals(OpusPacketBlockStore.AppendResult.ADDED, store.appendGap(960, reason))
+        }
         assertEquals(OpusPacketBlockStore.AppendResult.CAPACITY_EXHAUSTED,
             store.appendGap(960, OpusPacketBlockStore.GapReason.PACKET_REFUSED))
         assertEquals(3_840L, store.endSample48k)
@@ -197,22 +205,39 @@ class OpusPacketBlockStoreTest {
         assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
             store.append(byteArrayOf(1), 960))
         // A 16 KiB payload plus array header needs two 16 KiB pages.
-        assertEquals(2L * 16 * 1024 + 64 + 48, store.budgetedBytes)
+        assertEquals(2L * 16 * 1024 + 64 + 56, store.budgetedBytes)
         assertEquals(16 * 1024 - 64, OpusPacketBlockStore.DEFAULT_BLOCK_BYTES)
     }
 
-    @Test fun allocationFailureDoesNotDropAudioOrMoveTheClock() {
+    @Test fun allocationFailureRecyclesOldestUnpinnedBlock() {
         var allocations = 0
         val store = smallStore(allocate = { size ->
             if (++allocations == 2) throw OutOfMemoryError("injected")
             ByteArray(size)
         })
         store.append(ByteArray(8) { 1 }, 960)
-        assertEquals(OpusPacketBlockStore.AppendResult.ALLOCATION_FAILED,
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
             store.append(ByteArray(8) { 2 }, 960))
-        assertEquals(960L, store.endSample48k)
+        assertEquals(1_920L, store.endSample48k)
         store.pinWindow()!!.use { pin ->
-            assertEquals(1L, pin.window.nextSequence)
+            assertEquals(1L, pin.window.firstSequence)
+            assertEquals(2L, pin.window.nextSequence)
+            assertArrayEquals(ByteArray(8) { 2 },
+                (pin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
+        }
+    }
+
+    @Test fun allocationFailureWithPinnedOldestPreservesAudio() {
+        var allocations = 0
+        val store = smallStore(allocate = { size ->
+            if (++allocations == 2) throw OutOfMemoryError("injected")
+            ByteArray(size)
+        })
+        store.append(ByteArray(8) { 1 }, 960)
+        store.pinWindow()!!.use { pin ->
+            assertEquals(OpusPacketBlockStore.AppendResult.ALLOCATION_FAILED,
+                store.append(ByteArray(8) { 2 }, 960))
+            assertEquals(960L, store.endSample48k)
             assertArrayEquals(ByteArray(8) { 1 },
                 (pin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
         }
@@ -220,7 +245,7 @@ class OpusPacketBlockStoreTest {
 
     @Test fun steadyFullStoreRecyclesReleasedBlockWithoutAllocatingAgain() {
         var allocations = 0
-        val store = smallStore(maxBytes = 368, reserveBytes = 0, allocate = { size ->
+        val store = smallStore(maxBytes = 384, reserveBytes = 0, allocate = { size ->
             if (++allocations > 2) throw OutOfMemoryError("no room for third block")
             ByteArray(size)
         })
@@ -235,6 +260,89 @@ class OpusPacketBlockStoreTest {
                 (pin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
             assertArrayEquals(ByteArray(8) { 3 },
                 (pin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
+        }
+    }
+
+    @Test fun consecutiveGapsMergeIntoOneAccountedEntry() {
+        val store = smallStore(maxBytes = 384, reserveBytes = 0)
+        store.append(byteArrayOf(1), 960)
+        repeat(20) { assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.appendGap(480, OpusPacketBlockStore.GapReason.PACKET_REFUSED)) }
+        assertEquals(248L, store.budgetedBytes)
+        store.pinWindow()!!.use { pin ->
+            assertEquals(2L, pin.window.nextSequence)
+            pin.readNext()
+            val gap = pin.readNext() as OpusPacketBlockStore.Item.Gap
+            assertEquals(960L, gap.startSample48k)
+            assertEquals(10_560L, gap.endSample48k)
+            assertNull(pin.readNext())
+        }
+    }
+
+    @Test fun abandonedPinExpiresAndStopsBlockingCapture() {
+        var now = 100L
+        val store = smallStore(maxBytes = 384, reserveBytes = 0,
+            clock = { now }, pinIdleTimeoutNanos = 10)
+        store.append(ByteArray(8) { 1 }, 960)
+        val abandoned = store.pinWindow()!!
+        store.append(ByteArray(8) { 2 }, 960)
+        assertEquals(OpusPacketBlockStore.AppendResult.SAVE_READER_LAG,
+            store.append(ByteArray(8) { 3 }, 960))
+        now += 10
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(ByteArray(8) { 3 }, 960))
+        try { abandoned.readNext(); fail("expired pin remained readable") }
+        catch (expected: IllegalStateException) {
+            assertTrue(expected.message!!.contains("expired"))
+        }
+    }
+
+    @Test fun exposedGapCannotGrowBehindSaveReadersCursor() {
+        val store = smallStore()
+        store.append(byteArrayOf(1), 960)
+        store.appendGap(480, OpusPacketBlockStore.GapReason.PACKET_REFUSED)
+        store.pinWindow()!!.use { pin ->
+            pin.readNext()
+            val firstGap = pin.readNext() as OpusPacketBlockStore.Item.Gap
+            assertEquals(1_440L, firstGap.endSample48k)
+            assertNull(pin.readNext())
+        }
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.appendGap(480, OpusPacketBlockStore.GapReason.PACKET_REFUSED))
+        store.pinWindow(fromSequence = 2)!!.use { catchUp ->
+            val laterGap = catchUp.readNext() as OpusPacketBlockStore.Item.Gap
+            assertEquals(2L, laterGap.sequence)
+            assertEquals(1_440L, laterGap.startSample48k)
+            assertEquals(1_920L, laterGap.endSample48k)
+            assertNull(catchUp.readNext())
+        }
+    }
+
+    @Test fun clearWhileReaderSessionIsOpenInvalidatesNextReadAndRenewsAnchor() {
+        val store = smallStore()
+        store.append(byteArrayOf(1), 960)
+        store.append(byteArrayOf(2), 960)
+        val pin = store.pinWindow()!!
+        val firstCopied = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+        var nextReadFailure: Throwable? = null
+        val reader = Thread {
+            assertArrayEquals(byteArrayOf(1), (pin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
+            firstCopied.countDown()
+            check(resume.await(5, TimeUnit.SECONDS))
+            nextReadFailure = runCatching { pin.readNext() }.exceptionOrNull()
+        }
+        reader.start()
+        assertTrue(firstCopied.await(5, TimeUnit.SECONDS))
+        store.clear(newElapsedRealtimeAnchorNanos = 987_654_321)
+        resume.countDown()
+        reader.join(5_000)
+        assertFalse(reader.isAlive)
+        assertTrue(nextReadFailure is IllegalStateException)
+        store.append(byteArrayOf(3), 960)
+        store.pinWindow()!!.use { fresh ->
+            assertEquals(987_654_321L, fresh.window.elapsedRealtimeAnchorNanos)
+            assertEquals(0L, fresh.window.firstSequence)
         }
     }
 }

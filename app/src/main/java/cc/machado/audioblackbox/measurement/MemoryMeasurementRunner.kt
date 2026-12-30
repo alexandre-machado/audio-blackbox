@@ -508,7 +508,9 @@ class MemoryMeasurementRunner(
                     ApplicationExitInfo.REASON_ANR -> localized("app not responding", "app sem resposta", displayContext)
                     ApplicationExitInfo.REASON_USER_REQUESTED -> localized("user requested", "pedido do usuário", displayContext)
                     ApplicationExitInfo.REASON_USER_STOPPED -> localized("user stopped", "parado pelo usuário", displayContext)
-                    else -> localized("other", "outro", displayContext)
+                    else -> MemoryExitReasonLabel.label(it.reason,
+                        displayContext.resources.configuration.locales[0].language == "pt")
+                        ?: localized("other", "outro", displayContext)
                 }
                 val whenText = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(it.timestamp))
                 "${localized("Reason", "Motivo", displayContext)}: $reason (${it.reason}) · $whenText"
