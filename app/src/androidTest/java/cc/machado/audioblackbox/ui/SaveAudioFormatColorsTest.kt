@@ -24,8 +24,7 @@ import org.junit.Test
  * - Remove disabledTextColor from itemColors: the disabled Opus TextDim check fails.
  * - Remove the reason's explicit color: the reason TextMuted check fails (inherits disabled text).
  * - Remove popup border: the straight-edge blended CockpitBorderStrong pixel check fails.
- * - Remove popup shape (M3 defaults to 4dp): the outside-corner alpha check fails; CARD_SHAPE
- *   has an 8dp radius, leaving the sampled pixel outside its fill and border.
+ * - Popup shape has no reliable capture oracle here; see assertPopupBorderAndCorner.
  * Other color assertions are smoke checks only: the theme already maps the M3 defaults to
  * those tokens (including the popup fill). They do not detect removal of explicit overrides.
  * Mutation verification requires CI connectedDebugAndroidTest: apply each mutation separately,
