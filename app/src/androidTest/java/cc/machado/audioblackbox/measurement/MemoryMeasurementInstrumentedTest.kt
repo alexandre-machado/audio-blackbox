@@ -8,7 +8,9 @@ import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.service.RecorderService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -17,6 +19,20 @@ import java.util.Random
 
 @RunWith(AndroidJUnit4::class)
 class MemoryMeasurementInstrumentedTest {
+    private val context
+        get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Before fun setUp() {
+        MemoryMeasurementLog.file(context).delete()
+        MemoryMeasurementLog.longFile(context).delete()
+    }
+
+    @After fun tearDown() {
+        MemoryMeasurementLog.beginRun(context, longRun = false)
+        MemoryMeasurementLog.file(context).delete()
+        MemoryMeasurementLog.longFile(context).delete()
+    }
+
     @Test fun privateMeasurementLogIsBoundedAndKeepsNewestSample() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -24,7 +40,7 @@ class MemoryMeasurementInstrumentedTest {
         MemoryMeasurementLog.beginRun(context, longRun = false)
         repeat(150) { index -> MemoryMeasurementLog.append(context, "sample=$index " + "x".repeat(480)) }
         val text = file.readText()
-        assertTrue("log exceeded 64 KiB: ${file.length()}", file.length() <= 64 * 1024)
+        assertTrue("short log exceeded 24 KiB: ${file.length()}", file.length() <= 24 * 1024)
         assertTrue(text.contains("ABMEM sample=149"))
         assertTrue("old samples should rotate out", !text.contains("ABMEM sample=0 "))
     }
