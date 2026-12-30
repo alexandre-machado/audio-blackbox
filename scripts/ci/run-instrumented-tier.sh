@@ -224,6 +224,33 @@ log "Installing app + test APKs..."
 "${ADB[@]}" install -r -d -t "$APP_APK" >/dev/null
 "${ADB[@]}" install -r -d -t "$TEST_APK" >/dev/null
 
+# Temporary #577 diagnostic: every invocation counts, and any failure fails the job. This is
+# repeated observation in one emulator session, never a retry that can turn failure into success.
+if [[ "${GITHUB_HEAD_REF:-}" == fix/popup-color-577 ]]; then
+  popup_passes=0
+  for iteration in 1 2 3 4 5; do
+    phase="popup-proof-$iteration"
+    JUNIT_PHASES+=("$phase")
+    log "Popup color proof $iteration/5 on $SERIAL"
+    set +e
+    "${ADB[@]}" shell am instrument -r -w -e class \
+      cc.machado.audioblackbox.ui.SaveAudioFormatColorsTest "$RUNNER" \
+      > "/tmp/instrumented-$phase.log" 2>&1
+    popup_status=$?
+    set -e
+    if [[ $popup_status -eq 0 ]] && grep -q '^OK (3 tests)' "/tmp/instrumented-$phase.log"; then
+      popup_passes=$((popup_passes + 1))
+      log "Popup color proof $iteration/5: PASS"
+    else
+      log "Popup color proof $iteration/5: FAIL"
+      grep -E 'FAILURES!!!|Tests run:|Error in |Resolved surface fill|Rendered node must contain' \
+        "/tmp/instrumented-$phase.log" || true
+    fi
+  done
+  log "Popup color proof: $popup_passes/5 passed in the same emulator session."
+  [[ $popup_passes -eq 5 ]] || fail "Popup color proof failed; all five runs are required."
+fi
+
 # `install -r` keeps the app's data dir, so captures from an earlier run on the same emulator
 # would otherwise be pulled and uploaded as if this run had produced them -- and would make the
 # "no captures were written" check below pass on the previous run's images. Ephemeral on CI, but

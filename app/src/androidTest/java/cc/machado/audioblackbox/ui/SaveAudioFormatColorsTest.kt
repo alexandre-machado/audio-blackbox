@@ -1,11 +1,15 @@
 package cc.machado.audioblackbox.ui
 
 import android.view.inspector.WindowInspector
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -34,6 +38,7 @@ import org.junit.Test
  */
 class SaveAudioFormatColorsTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private var composeDurationScale = Float.NaN
 
     @Test fun fieldUsesCockpitColorsBeforeAndAfterFocus() {
         render(opusAvailable = true)
@@ -79,6 +84,9 @@ class SaveAudioFormatColorsTest {
 
     private fun render(opusAvailable: Boolean) {
         rule.setContent {
+            LaunchedEffect(Unit) {
+                composeDurationScale = coroutineContext[MotionDurationScale]?.scaleFactor ?: Float.NaN
+            }
             AudioBlackboxTheme {
                 SaveAudioFormatSection(SaveAudioFormat.AAC, opusAvailable, false) {}
             }
@@ -86,6 +94,9 @@ class SaveAudioFormatColorsTest {
     }
 
     private fun openMenu() {
+        Log.i("PopupColorProof", "before click: systemAnimatorScale=" +
+            Settings.Global.getFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, Float.NaN) +
+            " composeDurationScale=$composeDurationScale autoAdvance=${rule.mainClock.autoAdvance}")
         rule.onNodeWithText(rule.activity.getString(R.string.settings_save_audio_format)).performClick()
         // ExposedDropdownMenu is hosted in a Popup with its own fade transition. The failed
         // capture sampled #070A10, exactly CockpitPanel (#111827) at 40% opacity, and likewise
@@ -109,6 +120,9 @@ class SaveAudioFormatColorsTest {
             rule.mainClock.advanceTimeByFrame()
             android.os.SystemClock.sleep(50L)
         }
+        val finalPixels = rule.onNodeWithTag("saveFormatPopup").captureToImage().toPixelMap()
+        Log.i("PopupColorProof", "after wait: fill=" +
+            Integer.toHexString(finalPixels[finalPixels.width / 2, inset].toArgb()))
     }
 
     private fun SemanticsNodeInteraction.assertPopupBorderAndCorner() {
