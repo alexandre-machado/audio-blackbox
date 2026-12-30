@@ -124,9 +124,9 @@ class AudioBlockQueueTest {
             pin.close()
         }
         assertEquals(BlockDropResult(4, 0), buffer.dropOldestBlock())
-        assertEquals(0L, buffer.oldestCursor())
-        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8),
-            (buffer.readSince(0, 8) as ReadSinceResult.Data).bytes)
+        assertEquals(4L, buffer.oldestCursor())
+        assertArrayEquals(byteArrayOf(5, 6, 7, 8),
+            (buffer.readSince(4, 8) as ReadSinceResult.Data).bytes)
     }
 
     @Test fun shrinkSkipsHeapAdmissionAndNonAlignedCapacityKeepsExactAudio() {
@@ -201,9 +201,35 @@ class AudioBlockQueueTest {
         val droppedCursor = 3L
         assertEquals(BlockDropResult(4, 4), queued.dropOldestBlock())
         assertTrue(queued.readSince(droppedCursor, 12) is ReadSinceResult.Lapped)
-        assertEquals(4L, queued.oldestCursor())
+        assertEquals(7L, queued.oldestCursor())
         queued.advanceExportFloor(8L)
         assertArrayEquals((8..14).map(Int::toByte).toByteArray(), queued.snapshot(1_000).data)
+    }
+
+    @Test fun cutNeverRevivesExpiredAudioAfterNonAlignedResize() {
+        val buffer = RingBuffer(capacityBytes = 5,
+            initialConfig = AudioConfig(sampleRateHz = 16_000, channelCount = 1),
+            chunkSizeBytes = 4, blockQueueMode = true)
+        buffer.write(byteArrayOf(0, 1, 2, 3))
+        buffer.write(byteArrayOf(4, 5, 6))
+        assertEquals(2L, buffer.oldestCursor())
+        buffer.dropOldestBlock()
+        assertTrue(buffer.oldestCursor() >= 2L)
+        assertTrue(buffer.readSince(1, 7) is ReadSinceResult.Lapped)
+    }
+
+    @Test fun fullBufferCutKeepsRolloverReserveAndEvictsOnlyNewBytes() {
+        val buffer = RingBuffer(capacityBytes = 8,
+            initialConfig = AudioConfig(sampleRateHz = 16_000, channelCount = 1),
+            chunkSizeBytes = 4, blockQueueMode = true)
+        buffer.write(byteArrayOf(0, 1, 2, 3, 4, 5, 6, 7))
+        buffer.dropOldestBlock()
+        assertEquals(4, buffer.capacityBytes)
+        val before = buffer.oldestCursor()
+        buffer.write(byteArrayOf(8))
+        assertEquals(before + 1, buffer.oldestCursor())
+        assertArrayEquals(byteArrayOf(5, 6, 7, 8),
+            (buffer.readSince(buffer.oldestCursor(), 4) as ReadSinceResult.Data).bytes)
     }
 
     @Test fun concurrentSaveAndReadDuringWholeBlockCutNeverReturnTornPayload() {

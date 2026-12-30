@@ -77,7 +77,7 @@ class ForwardRecordingEngineTest {
             kotlinx.coroutines.runBlocking {
                 kotlinx.coroutines.withTimeout(5_000) {
                     engine.state.first {
-                        it is ForwardRecordingState.Recording && it.bytesWritten >= 8
+                        it is ForwardRecordingState.Recording && it.bytesWritten >= 4
                     }
                 }
             }
@@ -85,7 +85,7 @@ class ForwardRecordingEngineTest {
             assertEquals(cc.machado.audioblackbox.audio.BlockDropResult(4, 4), buffer.dropOldestBlock())
             assertTrue(engine.stop() is ForwardRecordingState.Success)
             assertEquals(cc.machado.audioblackbox.audio.BlockDropResult.NONE, cutDuringOpen)
-            org.junit.Assert.assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8),
+            org.junit.Assert.assertArrayEquals(byteArrayOf(5, 6, 7, 8),
                 writer.out.toByteArray())
         } finally { engine.stop() }
     }
