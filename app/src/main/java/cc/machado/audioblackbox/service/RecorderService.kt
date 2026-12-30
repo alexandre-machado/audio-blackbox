@@ -433,7 +433,9 @@ class RecorderService : Service() {
         lifecycle.destroy()
         serviceScope.cancel()
         synchronized(automaticMemoryLock) { automaticGovernor = null }
-        _effectiveCapacityMinutesFlow.value = _captureConfig.bufferDurationMinutes
+        _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value) {
+            AutomaticMemoryPolicy.MIN_MINUTES
+        } else _captureConfig.bufferDurationMinutes
         _exportProgress.value = null
         _isServiceRunning.value = false
         super.onDestroy()
@@ -903,6 +905,11 @@ class RecorderService : Service() {
                 context.getSharedPreferences("automatic_memory", Context.MODE_PRIVATE).getBoolean("enabled", false),
                 BuildConfig.IS_TEST_VERSION,
             )
+            if (_engine.automaticMemorySnapshot() == null) {
+                _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value) {
+                    AutomaticMemoryPolicy.MIN_MINUTES
+                } else _captureConfig.bufferDurationMinutes
+            }
         }
 
         fun setAutomaticMemoryEnabled(context: Context, enabled: Boolean): Boolean {
@@ -912,7 +919,9 @@ class RecorderService : Service() {
                 .putBoolean("enabled", enabled).apply()
             _automaticMemoryEnabled.value = enabled
             _automaticCutWarning.value = false
-            _effectiveCapacityMinutesFlow.value = _captureConfig.bufferDurationMinutes
+            _effectiveCapacityMinutesFlow.value = if (enabled) {
+                AutomaticMemoryPolicy.MIN_MINUTES
+            } else _captureConfig.bufferDurationMinutes
             return true
         }
 
