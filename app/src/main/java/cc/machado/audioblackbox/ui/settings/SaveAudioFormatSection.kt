@@ -65,12 +65,12 @@ internal fun SaveAudioFormatSection(
                     modifier = Modifier.testTag("saveFormatPopup"),
                     containerColor = CockpitPanel,
                     shape = CARD_SHAPE,
+                    border = BorderStroke(1.dp, CockpitBorderStrong),
                     // Keep the specified panel color instead of applying a tonal surface overlay.
                     tonalElevation = 0.dp,
                 ) {
                     val itemColors = MenuDefaults.itemColors(
                         textColor = TextStencil,
-                        disabledTextColor = TextDim,
                     )
                     DropdownMenuItem(text = { Text(stringResource(R.string.settings_format_aac)) },
                         modifier = Modifier.testTag("saveFormatAac"),
