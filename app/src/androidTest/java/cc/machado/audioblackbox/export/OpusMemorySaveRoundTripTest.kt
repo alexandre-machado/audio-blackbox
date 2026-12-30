@@ -109,9 +109,14 @@ class OpusMemorySaveRoundTripTest {
             }
             val frames = decoded.size / 2
             val expected = (store.endSample48k - store.oldestAudibleSample48k) * rate / 48_000
-            assertTrue("decoded $frames frames, expected $expected; retained=$retained, " +
-                "segment=${worker.segments.single()}, result=$result",
-                kotlin.math.abs(frames - expected) <= rate / 50)
+            // MediaExtractor + MediaCodec applies Opus pre-skip again and does not expose the
+            // final sub-packet granule trim in its returned PCM. Check the container's exact
+            // audible timeline here; decoded PCM below proves both retained ends are usable.
+            val (preSkip, eosGranule) = oggTimeline(file)
+            assertEquals((retained.audibleStartSample48k - retained.decodeStartSample48k).toInt(),
+                preSkip)
+            assertEquals("retained=$retained, segment=${worker.segments.single()}, result=$result",
+                expected, (eosGranule - preSkip) * rate / 48_000)
             assertTrue("too little audio after cut: $frames", frames > rate / 5)
             val early = decoded.copyOfRange(rate / 20 * 2, rate / 5 * 2)
             val late = decoded.copyOfRange((frames - rate / 5) * 2, (frames - rate / 20) * 2)
@@ -123,6 +128,36 @@ class OpusMemorySaveRoundTripTest {
             worker.close()
             file.delete()
         }
+    }
+
+    private fun oggTimeline(file: File): Pair<Int, Long> {
+        val bytes = file.readBytes()
+        var offset = 0
+        var preSkip: Int? = null
+        var eosGranule: Long? = null
+        while (offset < bytes.size) {
+            check(offset + 27 <= bytes.size &&
+                String(bytes, offset, 4, Charsets.US_ASCII) == "OggS")
+            val segments = bytes[offset + 26].toInt() and 255
+            check(offset + 27 + segments <= bytes.size)
+            var bodyBytes = 0
+            repeat(segments) { bodyBytes += bytes[offset + 27 + it].toInt() and 255 }
+            val bodyStart = offset + 27 + segments
+            check(bodyStart + bodyBytes <= bytes.size)
+            if (preSkip == null) {
+                check(bodyBytes >= 19 &&
+                    String(bytes, bodyStart, 8, Charsets.US_ASCII) == "OpusHead")
+                preSkip = (bytes[bodyStart + 10].toInt() and 255) or
+                    ((bytes[bodyStart + 11].toInt() and 255) shl 8)
+            }
+            if ((bytes[offset + 5].toInt() and 4) != 0) {
+                eosGranule = (0 until 8).fold(0L) { value, index ->
+                    value or ((bytes[offset + 6 + index].toLong() and 255L) shl (8 * index))
+                }
+            }
+            offset = bodyStart + bodyBytes
+        }
+        return checkNotNull(preSkip) to checkNotNull(eosGranule)
     }
 
     private fun fileSink(file: File) = object : StreamingExportSink {
