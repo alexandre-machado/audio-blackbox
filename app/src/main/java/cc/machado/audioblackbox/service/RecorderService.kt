@@ -11,6 +11,10 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.content.ContextCompat
 import cc.machado.audioblackbox.audio.AudioCaptureEngine
+import cc.machado.audioblackbox.audio.AutomaticMemoryGovernor
+import cc.machado.audioblackbox.audio.AutomaticMemoryPolicy
+import cc.machado.audioblackbox.audio.MemoryBudget
+import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.audio.AudioConfig
 import cc.machado.audioblackbox.audio.CaptureErrorReason
 import cc.machado.audioblackbox.audio.CaptureState
@@ -45,6 +49,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 
 /**
  * Foreground microphone service (issue #3). Owns the single [AudioCaptureEngine] instance for
@@ -70,6 +75,8 @@ import kotlinx.coroutines.launch
  * since it was never actually promoted to foreground and has nothing else useful to do.
  */
 class RecorderService : Service() {
+    private val automaticMemoryLock = Any()
+    private var automaticGovernor: AutomaticMemoryGovernor? = null
 
     private lateinit var audioManager: AudioManager
 
@@ -222,6 +229,15 @@ class RecorderService : Service() {
         // service start": a release whose own resident footprint has grown re-derives the ceiling
         // here even if the user never reopens Settings.
         availableSystemBytesProvider = { PowerTelemetry.getAvailableSystemBytes(applicationContext) }
+        loadAutomaticMemoryPreference(applicationContext)
+        if (BuildConfig.IS_TEST_VERSION) {
+            serviceScope.launch(Dispatchers.Default) {
+                while (isActive) {
+                    delay(AutomaticMemoryPolicy.POLL_MS)
+                    manageAutomaticMemory(forcePressure = false)
+                }
+            }
+        }
         reconcileRetentionCeiling()
         // Reactive notification refresh (PR #23 review, `@sec` finding 1 / `@rev` finding 2):
         // nothing about a single explicit refresh call site can catch every way engine.state
@@ -416,9 +432,78 @@ class RecorderService : Service() {
         // It cannot stop a newer instance's session or erase a graceful stop's terminal error.
         lifecycle.destroy()
         serviceScope.cancel()
+        synchronized(automaticMemoryLock) { automaticGovernor = null }
+        _effectiveCapacityMinutesFlow.value = _captureConfig.bufferDurationMinutes
         _exportProgress.value = null
         _isServiceRunning.value = false
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (BuildConfig.IS_TEST_VERSION && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW &&
+            level != android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            serviceScope.launch(Dispatchers.Default) { manageAutomaticMemory(forcePressure = true) }
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        if (BuildConfig.IS_TEST_VERSION) {
+            serviceScope.launch(Dispatchers.Default) { manageAutomaticMemory(forcePressure = true) }
+        }
+    }
+
+    private fun automaticCeilingBlocks(existingBytes: Long): Int {
+        val available = PowerTelemetry.getAvailableSystemBytes(this) ?: return 0
+        val total = PowerTelemetry.getTotalSystemBytes(this) ?: return 0
+        val heap = MemoryBudget.REAL.sample()
+        return AutomaticMemoryPolicy.ceilingBlocks(
+            maxHeapBytes = heap.maxHeapBytes,
+            usedHeapBytes = heap.usedHeapBytes,
+            existingBufferBytes = existingBytes,
+            availableSystemBytes = available,
+            totalRamBytes = total,
+        )
+    }
+
+    private fun manageAutomaticMemory(forcePressure: Boolean) = synchronized(automaticMemoryLock) {
+        val snapshot = engine.automaticMemorySnapshot() ?: run {
+            automaticGovernor = null
+            return@synchronized
+        }
+        val block = AutomaticMemoryPolicy.BLOCK_BYTES
+        val minimum = AutomaticMemoryPolicy.minimumBlocks(captureConfig.bytesPerSecond)
+        val current = (snapshot.capacityBytes.toLong() + block - 1L).div(block).toInt()
+        val ceiling = automaticCeilingBlocks(snapshot.allocatedBytes)
+        val governor = automaticGovernor ?: AutomaticMemoryGovernor(minimum).also { automaticGovernor = it }
+        val pressureCeiling = if (forcePressure && current > minimum) minOf(ceiling, current - 1) else ceiling
+        val decision = governor.tick(System.currentTimeMillis(), current, pressureCeiling, snapshot.bufferedBytes)
+        when (decision) {
+            is AutomaticMemoryGovernor.Decision.Grow -> {
+                if (engine.growAutomaticMemory(decision.blocks) !is ResizeOutcome.Applied) governor.allocationRefused()
+            }
+            is AutomaticMemoryGovernor.Decision.Trim, AutomaticMemoryGovernor.Decision.FloorUnsafe -> {
+                if (decision is AutomaticMemoryGovernor.Decision.FloorUnsafe) _automaticCutWarning.value = true
+                val target = if (decision is AutomaticMemoryGovernor.Decision.Trim) decision.blocks else minimum
+                while (true) {
+                    val live = engine.automaticMemorySnapshot() ?: break
+                    val blocks = (live.capacityBytes.toLong() + block - 1L).div(block).toInt()
+                    if (blocks <= target) break
+                    val dropped = engine.cutAutomaticMemoryBlock() ?: break
+                    if (dropped.freedBytes == 0) {
+                        _automaticCutWarning.value = true // A Save owns this window until its reader finishes.
+                        break
+                    }
+                    if (dropped.lostAudioBytes > 0) _automaticCutWarning.value = true
+                }
+            }
+            AutomaticMemoryGovernor.Decision.Hold -> Unit
+        }
+        engine.automaticMemorySnapshot()?.let { live ->
+            _effectiveCapacityMinutesFlow.value = maxOf(AutomaticMemoryPolicy.MIN_MINUTES,
+                live.capacityBytes.toLong().div(captureConfig.bytesPerSecond.toLong() * 60L).toInt())
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -436,7 +521,15 @@ class RecorderService : Service() {
             Log.w(TAG, "handleStart(): RECORD_AUDIO not granted, refusing to start capture")
             return
         }
-        lifecycle.start { engine.start() }
+        lifecycle.start {
+            val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
+            if (automatic) _automaticCutWarning.value = false
+            engine.start(automaticMemory = automatic,
+                automaticCeilingBlocks = if (automatic) automaticCeilingBlocks(0L) else Int.MAX_VALUE)
+            if (automatic && engine.automaticMemorySnapshot() != null) {
+                _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
+            }
+        }
         // No explicit refreshNotification() call here: the serviceScope collector registered in
         // onCreate() reacts to the engine.state emission engine.start() just produced. Relying on
         // that single reactive path (rather than this call site plus the collector) is the point
@@ -502,8 +595,14 @@ class RecorderService : Service() {
             return
         }
         lifecycle.start {
-            engine.start()
-            forwardRecordingEngine.start()
+            val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
+            if (automatic) _automaticCutWarning.value = false
+            engine.start(automaticMemory = automatic,
+                automaticCeilingBlocks = if (automatic) automaticCeilingBlocks(0L) else Int.MAX_VALUE)
+            if (automatic && engine.automaticMemorySnapshot() != null) {
+                _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
+            }
+            if (engine.isRunning()) forwardRecordingEngine.start()
         }
     }
 
@@ -520,7 +619,7 @@ class RecorderService : Service() {
      * the requested capacity when less was actually buffered -- see [resolveSavedMinutes]'s doc
      * for why the label is computed from what's actually buffered at dispatch time instead. */
     private fun handleSave() {
-        val requestedMinutes = captureConfig.bufferDurationMinutes
+        val requestedMinutes = effectiveCapacityMinutesFlow.value
         val bufferedMillis = engine.bufferedDurationMillis() ?: 0L
         val savedMinutes = resolveSavedMinutes(bufferedMillis, requestedMinutes)
         // Sub-minute save (issue #129 follow-up): a floored `0min` filename never overstates, but
@@ -564,7 +663,7 @@ class RecorderService : Service() {
         engine.state.value,
         engine.bufferedDurationMillis(),
         exportEngine.state.value,
-        capacityMinutes = captureConfig.bufferDurationMinutes,
+        capacityMinutes = effectiveCapacityMinutesFlow.value,
         forwardRecordingState = forwardRecordingEngine.state.value,
         bytesPerSecond = captureConfig.bytesPerSecond,
         // Read fresh (via the companion's qualityPreset getter) on every call, same reasoning as
@@ -791,6 +890,32 @@ class RecorderService : Service() {
         private val _bufferDurationMinutesFlow = MutableStateFlow(_captureConfig.bufferDurationMinutes)
         val bufferDurationMinutesFlow: StateFlow<Int> = _bufferDurationMinutesFlow.asStateFlow()
 
+        private val _effectiveCapacityMinutesFlow = MutableStateFlow(_captureConfig.bufferDurationMinutes)
+        val effectiveCapacityMinutesFlow: StateFlow<Int> = _effectiveCapacityMinutesFlow.asStateFlow()
+
+        private val _automaticMemoryEnabled = MutableStateFlow(false)
+        val automaticMemoryEnabled: StateFlow<Boolean> = _automaticMemoryEnabled.asStateFlow()
+        private val _automaticCutWarning = MutableStateFlow(false)
+        val automaticCutWarning: StateFlow<Boolean> = _automaticCutWarning.asStateFlow()
+
+        fun loadAutomaticMemoryPreference(context: Context) {
+            _automaticMemoryEnabled.value = AutomaticMemoryPolicy.enabledForBuild(
+                context.getSharedPreferences("automatic_memory", Context.MODE_PRIVATE).getBoolean("enabled", false),
+                BuildConfig.IS_TEST_VERSION,
+            )
+        }
+
+        fun setAutomaticMemoryEnabled(context: Context, enabled: Boolean): Boolean {
+            if (!BuildConfig.IS_TEST_VERSION || captureState.value is CaptureState.Recording ||
+                captureState.value is CaptureState.Paused) return false
+            context.getSharedPreferences("automatic_memory", Context.MODE_PRIVATE).edit()
+                .putBoolean("enabled", enabled).apply()
+            _automaticMemoryEnabled.value = enabled
+            _automaticCutWarning.value = false
+            _effectiveCapacityMinutesFlow.value = _captureConfig.bufferDurationMinutes
+            return true
+        }
+
         private val _qualityPresetFlow = MutableStateFlow(PreloadedRetentionWindow.preset)
         val qualityPresetFlow: StateFlow<QualityPreset> = _qualityPresetFlow.asStateFlow()
 
@@ -869,7 +994,8 @@ class RecorderService : Service() {
         // shape below.
         var availableSystemBytesProvider: () -> Long? = { DeviceMemoryBudget.availableSystemBytesProvider() }
 
-        fun currentBufferAllocationBytes(): Long = _engine.capacityBytes()?.toLong() ?: 0L
+        fun currentBufferAllocationBytes(): Long =
+            _engine.automaticMemorySnapshot()?.allocatedBytes ?: _engine.capacityBytes()?.toLong() ?: 0L
 
         init {
             DeviceMemoryBudget.currentBufferAllocationBytesProvider = ::currentBufferAllocationBytes
@@ -959,6 +1085,7 @@ class RecorderService : Service() {
             newBufferDurationMinutes: Int = _captureConfig.bufferDurationMinutes,
             newPreset: QualityPreset = _qualityPresetFlow.value,
         ): Boolean {
+            if (_automaticMemoryEnabled.value && _engine.automaticMemorySnapshot() != null) return false
             require(isOnStepAndAtLeastMinimum(newBufferDurationMinutes)) {
                 "newBufferDurationMinutes must be at least ${AudioConfig.RETENTION_WINDOW_MIN_MINUTES} " +
                     "and a multiple of ${AudioConfig.RETENTION_WINDOW_STEP_MINUTES}, was $newBufferDurationMinutes"
@@ -982,6 +1109,7 @@ class RecorderService : Service() {
                 is SwitchConfigResult.Applied -> {
                     _captureConfig = newConfig
                     _bufferDurationMinutesFlow.value = newBufferDurationMinutes
+                    if (!_automaticMemoryEnabled.value) _effectiveCapacityMinutesFlow.value = newBufferDurationMinutes
                     _qualityPresetFlow.value = newPreset
                     true
                 }
@@ -1063,6 +1191,7 @@ class RecorderService : Service() {
             _engine = AudioCaptureEngine(config = newConfig)
             attachEngineForwarding(_engine)
             _bufferDurationMinutesFlow.value = newBufferDurationMinutes
+            if (!_automaticMemoryEnabled.value) _effectiveCapacityMinutesFlow.value = newBufferDurationMinutes
             _qualityPresetFlow.value = newPreset
             return true
         }

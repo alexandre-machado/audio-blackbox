@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -107,6 +108,12 @@ fun SettingsRoute(
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val context = androidx.compose.ui.platform.LocalContext.current
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
+    val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
+    val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
+    val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(context) {
+        if (BuildConfig.IS_TEST_VERSION) RecorderService.loadAutomaticMemoryPreference(context)
+    }
     val measurementState by MemoryMeasurementController.state.collectAsStateWithLifecycle()
     var measurementSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<MemoryMeasurementRunner.Snapshot?>(null) }
     var requestedLongRun by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
@@ -187,6 +194,12 @@ fun SettingsRoute(
         // Issue #444: the Route owns the Intent; the Screen only reports the tap.
         onSupportClick = { launchSupportLink(context) },
         showMeasurement = BuildConfig.IS_TEST_VERSION,
+        showAutomaticMemory = BuildConfig.IS_TEST_VERSION,
+        automaticMemoryEnabled = automaticEnabled,
+        automaticMemoryEditable = captureState !is CaptureState.Recording && captureState !is CaptureState.Paused,
+        automaticCapacityMinutes = effectiveCapacity,
+        automaticCutWarning = automaticCutWarning,
+        onAutomaticMemoryChange = { RecorderService.setAutomaticMemoryEnabled(context, it) },
         measurementSnapshot = measurementSnapshot,
         measurementState = measurementState,
         isRecordingForMeasurement = captureState is CaptureState.Recording,
@@ -231,6 +244,12 @@ fun SettingsScreen(
     onPurchase: () -> Unit = {},
     onSupportClick: () -> Unit = {},
     showMeasurement: Boolean = false,
+    showAutomaticMemory: Boolean = false,
+    automaticMemoryEnabled: Boolean = false,
+    automaticMemoryEditable: Boolean = true,
+    automaticCapacityMinutes: Int = 5,
+    automaticCutWarning: Boolean = false,
+    onAutomaticMemoryChange: (Boolean) -> Unit = {},
     measurementSnapshot: MemoryMeasurementRunner.Snapshot? = null,
     measurementState: MemoryMeasurementController.State = MemoryMeasurementController.State(),
     isRecordingForMeasurement: Boolean = false,
@@ -256,6 +275,13 @@ fun SettingsScreen(
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
+        if (showAutomaticMemory) AutomaticMemorySection(
+            enabled = automaticMemoryEnabled,
+            editable = automaticMemoryEditable,
+            capacityMinutes = automaticCapacityMinutes,
+            cutWarning = automaticCutWarning,
+            onChange = onAutomaticMemoryChange,
+        )
         if (showMeasurement) MemoryMeasurementSection(
             snapshot = measurementSnapshot,
             state = measurementState,
@@ -626,6 +652,35 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutomaticMemorySection(
+    enabled: Boolean,
+    editable: Boolean,
+    capacityMinutes: Int,
+    cutWarning: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    AvionicsCard(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_section")) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AvionicsCardHeaderBar(label = stringResource(R.string.automatic_memory_label))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.automatic_memory_option), modifier = Modifier.weight(1f))
+                Switch(checked = enabled, onCheckedChange = onChange, enabled = editable,
+                    modifier = Modifier.testTag("automatic_memory_switch"))
+            }
+            Text(stringResource(R.string.automatic_memory_explanation), style = MaterialTheme.typography.bodySmall)
+            if (enabled && !editable) {
+                Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            if (cutWarning) {
+                Text(stringResource(R.string.automatic_memory_cut_warning), color = CautionAmber,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
     }

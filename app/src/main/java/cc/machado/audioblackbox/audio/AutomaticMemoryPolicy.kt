@@ -1,5 +1,11 @@
 package cc.machado.audioblackbox.audio
 
+data class AutomaticBufferSnapshot(
+    val capacityBytes: Int,
+    val bufferedBytes: Long,
+    val allocatedBytes: Long,
+)
+
 /** Test-version automatic PCM retention limits. All adjustable safety numbers live here. */
 internal object AutomaticMemoryPolicy {
     const val BLOCK_BYTES = RingBuffer.DEFAULT_CHUNK_SIZE_BYTES
@@ -8,6 +14,8 @@ internal object AutomaticMemoryPolicy {
     const val GROWTH_STABLE_MS = 30_000L
     const val AVAILABLE_FRACTION = 0.50
     const val PLAY_FRACTION = 0.50
+
+    fun enabledForBuild(requested: Boolean, testBuild: Boolean): Boolean = requested && testBuild
 
     private const val GIB = 1024L * 1024L * 1024L
     private const val MIB = 1024L * 1024L
@@ -32,7 +40,9 @@ internal object AutomaticMemoryPolicy {
         availableSystemBytes: Long,
         totalRamBytes: Long,
     ): Int {
-        val boundary = 2L * BLOCK_BYTES
+        // The queued ring keeps one physical rollover block beyond its logical capacity.
+        // Count it here as well as the two allocation guard blocks.
+        val boundary = 3L * BLOCK_BYTES
         val heap = ((maxHeapBytes * DeviceMemoryBudget.SAFE_HEAP_UTILISATION).toLong() -
             usedHeapBytes + existingBufferBytes - boundary).coerceAtLeast(0L)
         val system = (availableSystemBytes * AVAILABLE_FRACTION).toLong() +

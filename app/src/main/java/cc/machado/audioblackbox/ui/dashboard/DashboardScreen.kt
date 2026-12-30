@@ -108,6 +108,8 @@ fun DashboardRoute(
     onOpenTelemetry: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val automaticCutWarning by cc.machado.audioblackbox.service.RecorderService.automaticCutWarning
+        .collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val errorLogUiState by viewModel.errorLogUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -117,6 +119,7 @@ fun DashboardRoute(
         .collectAsStateWithLifecycle(initialValue = null)
     DashboardScreen(
         uiState = uiState,
+        automaticCutWarning = automaticCutWarning,
         gauges = gauges,
         saveFormat = saveFormat,
         onOpenTelemetry = onOpenTelemetry,
@@ -171,6 +174,7 @@ fun DashboardScreen(
     /** What Save writes. Null until the preference is read; the codec is then left out. */
     saveFormat: SaveAudioFormat? = null,
     onOpenTelemetry: () -> Unit = {},
+    automaticCutWarning: Boolean = false,
 ) {
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
@@ -271,6 +275,14 @@ fun DashboardScreen(
                             onOpenTelemetry = onOpenTelemetry,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
                         )
+                        if (automaticCutWarning) {
+                            Text(
+                                text = stringResource(R.string.automatic_memory_cut_warning),
+                                color = cc.machado.audioblackbox.ui.theme.CautionAmber,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
                         if (pinLive) errorLogCard()
                     }
                     // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).

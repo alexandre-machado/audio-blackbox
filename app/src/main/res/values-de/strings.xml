@@ -302,6 +302,11 @@
     <!-- Full Diagnostic Log export (issue #388) -->
     <string name="settings_card_diagnostics_label">DIAGNOSEPROTOKOLL</string>
     <string name="memory_card_label">MEMORY MEASUREMENT · TEST VERSION</string>
+    <string name="automatic_memory_label">AUTOMATISCHER SPEICHER · TESTVERSION</string>
+    <string name="automatic_memory_option">Automatische Aufbewahrung</string>
+    <string name="automatic_memory_explanation">Behält mindestens fünf Minuten. Bei stabilem Speicher wächst die Kapazität, bei Speicherdruck kann sie schrumpfen.</string>
+    <string name="automatic_memory_capacity">Aktuelle Kapazität: %1$d Min.</string>
+    <string name="automatic_memory_cut_warning">Speicherdruck hat die Aufbewahrung begrenzt. Die nächste gespeicherte Datei kann kürzer sein.</string>
     <string name="memory_heap_max">Active app heap limit</string>
     <string name="memory_class">Normal app limit</string>
     <string name="memory_large_class">Expanded app limit</string>

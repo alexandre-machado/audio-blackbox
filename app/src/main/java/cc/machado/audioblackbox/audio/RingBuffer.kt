@@ -273,6 +273,10 @@ class RingBuffer(
     /** Configured maximum capacity in bytes. */
     val capacityBytes: Int get() = synchronized(lock) { _capacityBytes }
 
+    fun queuedAllocationBytes(): Long? = synchronized(lock) {
+        blockQueue?.allocatedBlockCount?.toLong()?.times(chunkSizeBytes)
+    }
+
     private fun chunkCountForLocked(capacity: Int): Int = (capacity + chunkSizeBytes - 1) / chunkSizeBytes
 
     private fun chunkSizeForIndexLocked(index: Int, capacity: Int): Int =

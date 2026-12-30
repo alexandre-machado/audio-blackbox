@@ -68,4 +68,13 @@ object PowerTelemetry {
     } catch (_: Throwable) {
         null
     }
+
+    fun getTotalSystemBytes(context: Context): Long? = try {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        activityManager?.getMemoryInfo(info)
+        activityManager?.let { info.totalMem }
+    } catch (_: Throwable) {
+        null
+    }
 }

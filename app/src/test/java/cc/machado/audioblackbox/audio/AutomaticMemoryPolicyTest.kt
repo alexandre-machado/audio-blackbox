@@ -9,6 +9,18 @@ class AutomaticMemoryPolicyTest {
     private val mib = 1024L * 1024L
     private val gib = 1024L * mib
 
+    @Test fun productionGateIgnoresStoredOptIn() {
+        assertEquals(false, AutomaticMemoryPolicy.enabledForBuild(requested = true, testBuild = false))
+        assertEquals(false, AutomaticMemoryPolicy.enabledForBuild(requested = false, testBuild = true))
+        assertEquals(true, AutomaticMemoryPolicy.enabledForBuild(requested = true, testBuild = true))
+    }
+
+    @Test fun ceilingReservesThePhysicalRolloverBlock() {
+        // A 128 MiB heap with 32 MiB already used admits 64 logical blocks after
+        // the queue's rollover block and the two live-allocation guard blocks.
+        assertEquals(64, AutomaticMemoryPolicy.ceilingBlocks(128 * mib, 32 * mib, 0, 4 * gib, 16 * gib))
+    }
+
     @Test fun allThreeQualityFloorsCoverAtLeastFiveMinutes() {
         for (preset in QualityPreset.entries) {
             val blocks = AutomaticMemoryPolicy.minimumBlocks(preset.bytesPerSecond)

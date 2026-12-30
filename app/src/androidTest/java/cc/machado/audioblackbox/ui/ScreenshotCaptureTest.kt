@@ -95,6 +95,43 @@ class ScreenshotCaptureTest {
         }
     }
 
+    @Test
+    fun capturesAutomaticMemoryNormalAndPressureInBothLocalesAndSystemModes() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        var localeTag by mutableStateOf(LOCALE_EN)
+        var darkSystem by mutableStateOf(false)
+        var cut by mutableStateOf(false)
+        composeRule.setContent {
+            val localized = remember(localeTag, darkSystem) { localizedContext(localeTag, darkSystem) }
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration,
+            ) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    SettingsScreen(settingsFixture(), {}, {}, {}, {},
+                        showAutomaticMemory = true,
+                        automaticMemoryEnabled = true,
+                        automaticMemoryEditable = false,
+                        automaticCapacityMinutes = if (cut) 5 else 20,
+                        automaticCutWarning = cut)
+                }
+            }
+        }
+        for (tag in listOf(LOCALE_EN, "pt-BR")) {
+            for (dark in listOf(false, true)) {
+                for (underPressure in listOf(false, true)) {
+                    composeRule.runOnIdle {
+                        localeTag = tag
+                        darkSystem = dark
+                        cut = underPressure
+                    }
+                    composeRule.onNodeWithTag("automatic_memory_section").performScrollTo().assertIsDisplayed()
+                    capture("09-automatic-${tag}-${if (dark) "dark" else "light"}-${if (underPressure) "cut" else "normal"}")
+                }
+            }
+        }
+    }
+
     /**
      * Mirrors `MainActivity`'s exact `enableEdgeToEdge` call (issue #225), not the no-arg default
      * this file used before: the no-arg default auto-detects each system bar's scrim style from
@@ -247,10 +284,14 @@ class ScreenshotCaptureTest {
      * Built from the *instrumentation* target context rather than the activity, so it carries the
      * app's resources and not the test APK's.
      */
-    private fun localizedContext(tag: String): Context {
+    private fun localizedContext(tag: String, darkSystem: Boolean? = null): Context {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
         val config = Configuration(base.resources.configuration).apply {
             setLocales(LocaleList(Locale.forLanguageTag(tag)))
+            if (darkSystem != null) {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    (if (darkSystem) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
+            }
         }
         return base.createConfigurationContext(config)
     }
