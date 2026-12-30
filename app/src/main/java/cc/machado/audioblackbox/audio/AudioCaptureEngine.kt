@@ -214,6 +214,9 @@ class AudioCaptureEngine(
         return { cursor -> buffer.advanceExportFloor(cursor) }
     }
 
+    /** Bind a save's pressure-cut guard to the current buffer, even if capture later restarts. */
+    fun pinSaveWindow(): AutoCloseable? = ringBuffer?.pinSaveWindow()
+
     /** The live buffer's fixed capacity in bytes, or `null` before the first [start] or after
      * [stop]. Lets a caller (see [cc.machado.audioblackbox.export.ExportEngine]) tell a saturated
      * buffer (where the oldest byte is being evicted as new audio arrives, so a slow reader can

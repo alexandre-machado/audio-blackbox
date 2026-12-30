@@ -155,6 +155,8 @@ class ExportEngine(
     // No default value, for the same reason as `capacityBytesProvider` above: a forgotten wiring
     // at a primary-constructor call site must be a compile error, not a silent no-op (issue #385).
     private val exportFloorAdvancerProvider: () -> ((Long) -> Unit)?,
+    // Queue mode guards the unread past from memory-pressure cuts for this save's lifetime.
+    private val saveWindowPinProvider: () -> AutoCloseable? = { null },
     private val estimateTimestampProvider: (Long) -> Long?,
     private val gapsProvider: () -> List<PauseGap>,
     private val sink: ExportSink,
@@ -194,6 +196,7 @@ class ExportEngine(
         oldestCursorProvider = { engine.oldestCursor() },
         capacityBytesProvider = { engine.capacityBytes() },
         exportFloorAdvancerProvider = { engine.exportFloorAdvancer() },
+        saveWindowPinProvider = { engine.pinSaveWindow() },
         estimateTimestampProvider = { offset -> engine.estimateTimestamp(offset) },
         gapsProvider = { engine.gaps.value },
         sink = sink,
@@ -310,9 +313,12 @@ class ExportEngine(
             "export did not complete",
         )
         val startTime = clock()
+        var savePin: AutoCloseable? = null
         try {
+            savePin = saveWindowPinProvider()
             result = runExport(durationMillis, minutesLabel, secondsLabel)
         } finally {
+            savePin?.close()
             if (minExportDurationMillis > 0L) {
                 val elapsed = clock() - startTime
                 if (elapsed < minExportDurationMillis) {
