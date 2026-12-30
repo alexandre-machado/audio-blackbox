@@ -81,6 +81,7 @@ internal fun SaveAudioFormatSection(
                         Column {
                             Text(stringResource(R.string.settings_format_opus))
                             if (opusAvailable == false) Text(stringResource(R.string.settings_format_opus_unavailable),
+                                color = TextMuted,
                                 modifier = Modifier.testTag("saveFormatReason"),
                                 style = MaterialTheme.typography.bodySmall)
                         }
