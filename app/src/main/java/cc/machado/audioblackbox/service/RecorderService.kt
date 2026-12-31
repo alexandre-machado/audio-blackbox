@@ -20,6 +20,14 @@ import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.DeviceMemoryBudget
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.audio.SwitchConfigResult
+import cc.machado.audioblackbox.audio.MemoryFormatSwitchCoordinator
+import cc.machado.audioblackbox.audio.OpusForwardRecordingEngine
+import cc.machado.audioblackbox.audio.OpusMemorySession
+import cc.machado.audioblackbox.audio.PcmMemorySession
+import cc.machado.audioblackbox.audio.RingBuffer
+import cc.machado.audioblackbox.export.OpusMemorySave
+import cc.machado.audioblackbox.settings.SaveAudioFormat
+import cc.machado.audioblackbox.settings.SaveAudioFormatPreferences
 import cc.machado.audioblackbox.telemetry.PowerTelemetry
 import cc.machado.audioblackbox.export.AacPayloadEncoder
 import cc.machado.audioblackbox.export.ExportEngine
@@ -73,7 +81,171 @@ import kotlinx.coroutines.isActive
  * to every observer -- the widget, the dashboard) and this service instance then stops itself,
  * since it was never actually promoted to foreground and has nothing else useful to do.
  */
+enum class MemorySwitchNotice { NONE, SAVING, SWITCH_FAILED, ENCODER_FAILED, PARTIAL_FILE }
+
 class RecorderService : Service() {
+    private var telemetryStartedAtMs = 0L
+    private var telemetryLastAtMs = 0L
+    private var telemetryLastAppCpuMs = 0L
+    private var telemetryLastCodecCpuMs: Long? = null
+    private var telemetryStartBattery: Int? = null
+
+    private fun batteryPercentForTelemetry(): Int? = runCatching {
+        val battery = getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+        battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            .takeIf { it in 0..100 }
+    }.getOrNull()
+
+    /** Android may deny another UID's /proc entry; record unavailable rather than an estimate. */
+    private fun codecServiceCpuMillis(): Long? = runCatching {
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val processes = manager.runningAppProcesses?.filter {
+            it.processName.contains("codec", ignoreCase = true) && it.pid != android.os.Process.myPid()
+        }.orEmpty()
+        if (processes.isEmpty()) return null
+        val ticks = processes.sumOf { process ->
+            val stat = java.io.File("/proc/${process.pid}/stat").readText()
+            val fields = stat.substringAfterLast(") ").split(' ')
+            fields[11].toLong() + fields[12].toLong()
+        }
+        val hz = android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK)
+        if (hz <= 0) null else ticks * 1_000L / hz
+    }.getOrNull()
+
+    private fun logMemoryModeSample() {
+        if (!BuildConfig.IS_TEST_VERSION || !engine.isRunning()) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (telemetryStartedAtMs == 0L) {
+            telemetryStartedAtMs = now
+            telemetryLastAtMs = now
+            telemetryLastAppCpuMs = android.os.Process.getElapsedCpuTime()
+            telemetryLastCodecCpuMs = codecServiceCpuMillis()
+            telemetryStartBattery = batteryPercentForTelemetry()
+            return
+        }
+        if (now - telemetryLastAtMs < 60_000L) return
+        val delta = (now - telemetryLastAtMs).coerceAtLeast(1L)
+        val appCpu = android.os.Process.getElapsedCpuTime()
+        val codecCpu = codecServiceCpuMillis()
+        val appPct = (appCpu - telemetryLastAppCpuMs).coerceAtLeast(0L) * 100L / delta
+        val codecPct = if (codecCpu != null && telemetryLastCodecCpuMs != null)
+            ((codecCpu - checkNotNull(telemetryLastCodecCpuMs)).coerceAtLeast(0L) * 100L / delta).toString()
+        else "unavailable"
+        val batteryLossPerHour = if (telemetryStartBattery != null)
+            batteryPercentForTelemetry()?.let { start ->
+                (checkNotNull(telemetryStartBattery) - start) * 3_600_000L /
+                    (now - telemetryStartedAtMs).coerceAtLeast(1L)
+            }?.toString() ?: "unavailable" else "unavailable"
+        val opus = _opusMemorySession
+        val mode = if (opus == null) "PCM" else "Opus"
+        val lagMs = opus?.worker?.status?.maximumCaptureToPacketNanos?.div(1_000_000L)
+        val cutMs = opus?.store?.totalCutDurationSamples48k?.div(48L) ?: 0L
+        val gaps = engine.gaps.value.size
+        val gapMillis = _memoryCoordinator?.let {
+            (it.totalMicrophoneGapSamples48k + it.totalInterruptionGapSamples48k) / 48L
+        } ?: engine.gaps.value.sumOf { it.durationMillis }
+        cc.machado.audioblackbox.measurement.MemoryMeasurementLog.append(this,
+            "mode=$mode app_cpu_pct=$appPct codec_service_cpu_pct=$codecPct " +
+                "battery_loss_pct_per_hour=$batteryLossPerHour max_queue_lag_ms=${lagMs ?: "n/a"} " +
+                "cut_ms=$cutMs gaps=$gaps gap_ms=$gapMillis " +
+                "retained_ms=${engine.bufferedDurationMillis() ?: 0L}")
+        telemetryLastAtMs = now
+        telemetryLastAppCpuMs = appCpu
+        telemetryLastCodecCpuMs = codecCpu
+    }
+    private var opusLive: OpusForwardRecordingEngine? = null
+    private val opusExportState = MutableStateFlow<ExportState>(ExportState.Idle)
+    private val opusSink by lazy { MediaStoreSink(applicationContext) }
+
+    private fun memoryCoordinator(initial: MemoryFormatSwitchCoordinator.MemorySession,
+        automatic: Boolean): MemoryFormatSwitchCoordinator {
+        val preferences = SaveAudioFormatPreferences(applicationContext)
+        val coordinator = MemoryFormatSwitchCoordinator(initial,
+            sessions = { next ->
+                when (next.format) {
+                    SaveAudioFormat.OPUS -> {
+                        check(cc.machado.audioblackbox.export.OpusEncoding.available(next.config))
+                        val ceiling = if (automatic) minOf(32L * 1024 * 1024,
+                            automaticCeilings(0L).binding.toLong() * AutomaticMemoryPolicy.BLOCK_BYTES)
+                        else 32L * 1024 * 1024
+                        OpusMemorySession(next, opusSink, totalCeilingBytes = ceiling)
+                            .also { it.bridgeRing; it.start() }
+                    }
+                    SaveAudioFormat.AAC -> {
+                        val bytes = if (automatic) AutomaticMemoryPolicy.minimumBlocks(
+                            next.config.bytesPerSecond) * AutomaticMemoryPolicy.BLOCK_BYTES
+                        else next.config.totalBufferBytes.coerceIn(1L,
+                            Int.MAX_VALUE.toLong()).toInt()
+                        PcmMemorySession(next, RingBuffer(bytes, initialConfig = next.config,
+                            blockQueueMode = automatic,
+                            queueMaximumBytes = if (automatic) Int.MAX_VALUE else bytes),
+                            opusSink, automaticMemory = automatic)
+                    }
+                }
+            },
+            inputs = { old, next -> engine.prepareMemoryInputTransition(old.config, next.config) },
+            commitPreference = { profile ->
+                _opusMemorySession = coordinatorSessionAsOpus(profile)
+                kotlinx.coroutines.runBlocking { preferences.set(profile.format) }
+            })
+        _memoryCoordinator = coordinator
+        return coordinator
+    }
+
+    private fun coordinatorSessionAsOpus(profile: MemoryFormatSwitchCoordinator.MemoryProfile):
+        OpusMemorySession? = if (profile.format == SaveAudioFormat.OPUS)
+            _memoryCoordinator?.activeSession as? OpusMemorySession else null
+
+    /** Capture admission runs on the process queue, before the AudioRecord thread starts. */
+    private fun startCaptureForSelectedFormat(automatic: Boolean, alreadyAutomatic: Boolean) {
+        if (engine.isRunning()) return
+        telemetryStartedAtMs = 0L
+        val selected = if (BuildConfig.IS_TEST_VERSION)
+            kotlinx.coroutines.runBlocking { SaveAudioFormatPreferences(applicationContext).current() }
+        else SaveAudioFormat.AAC
+        val opusReady = selected == SaveAudioFormat.OPUS && !_opusFallbackNextSession &&
+            cc.machado.audioblackbox.export.OpusEncoding.available(captureConfig)
+        if (selected == SaveAudioFormat.OPUS && !opusReady) {
+            _opusFallbackNextSession = false
+            _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
+            Log.w(TAG, "Opus encoder unavailable; this recording uses PCM memory")
+        }
+        if (opusReady) {
+            val profile = MemoryFormatSwitchCoordinator.MemoryProfile(selected, captureConfig)
+            val totalCeiling = if (automatic) minOf(32L * 1024 * 1024,
+                automaticCeilings(0L).binding.toLong() * AutomaticMemoryPolicy.BLOCK_BYTES)
+            else 32L * 1024 * 1024
+            val session = try {
+                OpusMemorySession(profile, opusSink, totalCeilingBytes = totalCeiling).also { it.start() }
+            } catch (failure: Throwable) {
+                _opusFallbackNextSession = true
+                Log.e(TAG, "Opus memory could not start; retaining the PCM path", failure)
+                null
+            }
+            if (session != null) {
+                val coordinator = memoryCoordinator(session, automatic)
+                engine.installMemoryCoordinator(coordinator)
+                _opusMemorySession = session
+                engine.start(opusMemory = true)
+                if (engine.isRunning()) return
+                session.close()
+                if (!session.discard()) Log.w(TAG, "Opus worker still owns the failed session")
+                _opusMemorySession = null
+                _opusFallbackNextSession = true
+                _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
+            }
+        }
+        if (BuildConfig.IS_TEST_VERSION) engine.installMemoryCoordinator(null)
+        if (BuildConfig.IS_TEST_VERSION) engine.installPcmCoordinatorFactory { ring ->
+            memoryCoordinator(PcmMemorySession(
+                MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.AAC, captureConfig),
+                ring, opusSink, automaticMemory = automatic), automatic)
+        }
+        engine.start(automaticMemory = automatic,
+            automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
+        if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null)
+            _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
+    }
     private val automaticMemoryLifetime = AutomaticMemoryLifetime()
     private val automaticManager = AutomaticMemoryManager(object : AutomaticMemoryManager.Port {
         override fun snapshot() = if (automaticMemoryLifetime.closed) null else engine.automaticMemorySnapshot()
@@ -103,8 +275,23 @@ class RecorderService : Service() {
     private val captureCommands get() = processCaptureCommands
     private val lifecycle by lazy {
         RecorderLifecycle(captureCommands, captureOwnership,
-            stopCapture = { engine.stop() },
-            stopForward = { forwardRecordingEngine.stop() },
+            stopCapture = {
+                synchronized(memoryTransitionLock) {
+                    engine.stop()
+                    val coordinator = _memoryCoordinator
+                    if (coordinator != null && !coordinator.discardAll()) {
+                        Thread({
+                            while (!coordinator.discardAll())
+                                java.util.concurrent.locks.LockSupport.parkNanos(1_000_000_000L)
+                        }, "Opus-memory-cleanup").apply { isDaemon = true; start() }
+                    }
+                    _memoryCoordinator = null
+                    _opusMemorySession = null
+                }
+                opusLive = null
+            },
+            stopForward = { if (_opusMemorySession != null) opusLive?.stop()
+                else forwardRecordingEngine.stop() },
             reportRefusal = { engine.reportForegroundPromotionRefused(
                 CaptureErrorReason.FOREGROUND_SERVICE_PROMOTION_REFUSED, it) },
             finishService = { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() })
@@ -126,7 +313,9 @@ class RecorderService : Service() {
     private val formatSelector by lazy {
         val preferences = cc.machado.audioblackbox.settings.SaveAudioFormatPreferences(applicationContext)
         cc.machado.audioblackbox.export.RecordingFormatSelector(
-            format = { kotlinx.coroutines.runBlocking { preferences.current() } },
+            format = { if (BuildConfig.IS_TEST_VERSION && _memoryCoordinator != null)
+                checkNotNull(_memoryCoordinator).profile.format
+            else kotlinx.coroutines.runBlocking { preferences.current() } },
             tempDir = applicationContext.cacheDir,
         )
     }
@@ -248,9 +437,21 @@ class RecorderService : Service() {
         loadAutomaticMemoryPreference(applicationContext)
         if (BuildConfig.IS_TEST_VERSION) {
             serviceScope.launch(Dispatchers.Default) {
+                var warnedSession: OpusMemorySession? = null
                 while (isActive) {
                     delay(AutomaticMemoryPolicy.POLL_MS)
+                    val session = _opusMemorySession
+                    if (session != null && session !== warnedSession &&
+                        session.worker.status.failure != null) {
+                        warnedSession = session
+                        _opusFallbackNextSession = true
+                        _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
+                        opusExportState.value = ExportState.Error(
+                            cc.machado.audioblackbox.export.ExportFailureReason.WRITE_FAILED,
+                            getString(cc.machado.audioblackbox.R.string.memory_encoder_failed))
+                    }
                     manageAutomaticMemory(forcePressure = false)
+                    logMemoryModeSample()
                 }
             }
         }
@@ -330,6 +531,17 @@ class RecorderService : Service() {
                 },
                 acknowledge = { exportEngine.acknowledgeTerminalState() },
             )
+        }
+        if (BuildConfig.IS_TEST_VERSION) serviceScope.launch {
+            publishOutcomes(opusExportState, EXPORT_OUTCOME_VISIBLE_MILLIS,
+                expires = { it is ExportState.Success || it is ExportState.Error },
+                publish = { state ->
+                    if (_opusMemorySession != null || state !is ExportState.Idle) {
+                        _exportState.value = state
+                        refreshNotification()
+                    }
+                },
+                acknowledge = { opusExportState.value = ExportState.Idle })
         }
         serviceScope.launch {
             publishOutcomes(
@@ -501,6 +713,16 @@ class RecorderService : Service() {
     }
 
     private fun manageAutomaticMemory(forcePressure: Boolean) {
+        val opus = if (BuildConfig.IS_TEST_VERSION && automaticMemoryEnabled.value)
+            _opusMemorySession else null
+        if (opus != null) {
+            val requested = minOf(32L * 1024 * 1024,
+                automaticCeilings(opus.totalBudgetedBytes).binding.toLong() *
+                    AutomaticMemoryPolicy.BLOCK_BYTES)
+            val adjustment = opus.adjustTotalCeiling(requested, forcePressure)
+            if (adjustment.cut != null) _automaticCutWarning.value = true
+            return
+        }
         val observation = automaticMemoryLifetime.withManagerLock {
             automaticManager.manageAutomaticMemory(forcePressure, android.os.SystemClock.elapsedRealtime())
         }
@@ -535,11 +757,7 @@ class RecorderService : Service() {
         lifecycle.start {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
             val alreadyAutomatic = if (automatic) prepareAutomaticSessionStart() else false
-            engine.start(automaticMemory = automatic,
-                automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
-            if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null) {
-                _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
-            }
+            startCaptureForSelectedFormat(automatic, alreadyAutomatic)
         }
         // No explicit refreshNotification() call here: the serviceScope collector registered in
         // onCreate() reacts to the engine.state emission engine.start() just produced. Relying on
@@ -608,18 +826,49 @@ class RecorderService : Service() {
         lifecycle.start {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
             val alreadyAutomatic = if (automatic) prepareAutomaticSessionStart() else false
-            engine.start(automaticMemory = automatic,
-                automaticCeilingBlocks = if (automatic) automaticAdmissionCeiling() else Int.MAX_VALUE)
-            if (automatic && !alreadyAutomatic && engine.automaticMemorySnapshot() != null) {
-                _effectiveCapacityMinutesFlow.value = AutomaticMemoryPolicy.MIN_MINUTES
+            startCaptureForSelectedFormat(automatic, alreadyAutomatic)
+            if (engine.isRunning()) {
+                val session = _opusMemorySession
+                if (session != null) {
+                    val live = OpusForwardRecordingEngine(session, opusSink,
+                        monotonicNanos = android.os.SystemClock::elapsedRealtimeNanos,
+                        entitlement = {
+                            (application as? cc.machado.audioblackbox.AudioBlackboxApplication)
+                                ?.proEntitlementRepository?.entitlement?.value
+                                ?: cc.machado.audioblackbox.billing.Entitlement.Unknown
+                        }, freeCapMillis = cc.machado.audioblackbox.export.liveRecordingCapMillis())
+                    opusLive = live
+                    serviceScope.launch {
+                        publishOutcomes(live.state, EXPORT_OUTCOME_VISIBLE_MILLIS,
+                            expires = { state ->
+                                (state is ForwardRecordingState.Success && !state.freeLimitReached) ||
+                                    state is ForwardRecordingState.Error
+                            },
+                            publish = { state ->
+                                _forwardRecordingState.value = state
+                                refreshNotification()
+                            },
+                            acknowledge = { live.acknowledgeTerminalState(it) })
+                    }
+                    serviceScope.launch {
+                        val app = application as? cc.machado.audioblackbox.AudioBlackboxApplication
+                        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+                        val entitlement = app?.billingRepository
+                            ?.flatMapLatest { it?.entitlement ?:
+                                flowOf(cc.machado.audioblackbox.billing.Entitlement.Unknown) }
+                            ?: flowOf(cc.machado.audioblackbox.billing.Entitlement.Unknown)
+                        clearFreeLimitNoticeOnPro(live.state, entitlement,
+                            live::acknowledgeTerminalState)
+                    }
+                    live.start()
+                } else forwardRecordingEngine.start()
             }
-            if (engine.isRunning()) forwardRecordingEngine.start()
         }
     }
 
     private fun handleStopForward() {
         enqueueCaptureCommand {
-            forwardRecordingEngine.stop()
+            if (_opusMemorySession != null) opusLive?.stop() else forwardRecordingEngine.stop()
         }
     }
 
@@ -630,6 +879,38 @@ class RecorderService : Service() {
      * the requested capacity when less was actually buffered -- see [resolveSavedMinutes]'s doc
      * for why the label is computed from what's actually buffered at dispatch time instead. */
     private fun handleSave() {
+        val opus = if (BuildConfig.IS_TEST_VERSION) _opusMemorySession else null
+        if (opus != null) {
+            serviceScope.launch(Dispatchers.Default) {
+                if (opusExportState.value == ExportState.Exporting) return@launch
+                val saveStarted = android.os.SystemClock.elapsedRealtime()
+                opusExportState.value = ExportState.Exporting
+                val buffered = opus.bufferedDurationMillis
+                val minutes = buffered / 60_000L
+                val suffix = if (minutes > 0) "${minutes}min" else "${buffered / 1_000L}s"
+                val timestamp = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss",
+                    java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - buffered))
+                val name = "blackbox_${timestamp}_${suffix}.ogg"
+                var written = 0L
+                val result = opus.saveCurrent(name) { written = it }
+                opusExportState.value = when (result) {
+                    is OpusMemorySave.Result.Saved ->
+                        ExportState.Success(name, written.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                    is OpusMemorySave.Result.Failed -> {
+                        if (result.reason == OpusMemorySave.FailureReason.CLEANUP_FAILED)
+                            _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                        ExportState.Error(cc.machado.audioblackbox.export.ExportFailureReason.WRITE_FAILED,
+                            if (result.reason == OpusMemorySave.FailureReason.CLEANUP_FAILED)
+                                getString(cc.machado.audioblackbox.R.string.memory_partial_file)
+                            else "Opus save failed: ${result.reason}")
+                    }
+                }
+                cc.machado.audioblackbox.measurement.MemoryMeasurementLog.append(this@RecorderService,
+                    "mode=Opus save_latency_ms=${android.os.SystemClock.elapsedRealtime() - saveStarted} " +
+                        "save_result=${result.javaClass.simpleName}")
+            }
+            return
+        }
         val requestedMinutes = effectiveCapacityMinutesFlow.value
         val bufferedMillis = engine.bufferedDurationMillis() ?: 0L
         // Automatic capacity is block aligned, not minute aligned. Include pause gaps in the
@@ -660,11 +941,16 @@ class RecorderService : Service() {
         // call (double-tap on the notification's Save action, or an OS-redelivered Intent) --
         // that rejection still surfaces to the user as an Error state, it just isn't logged twice.
         serviceScope.launch(Dispatchers.Default) {
+            val saveStarted = android.os.SystemClock.elapsedRealtime()
             val result = exportEngine.export(
                 durationMillis = requestedDurationMillis,
                 minutesLabel = savedMinutes,
                 secondsLabel = savedSeconds,
             )
+            if (BuildConfig.IS_TEST_VERSION) cc.machado.audioblackbox.measurement.MemoryMeasurementLog
+                .append(this@RecorderService,
+                    "mode=PCM save_latency_ms=${android.os.SystemClock.elapsedRealtime() - saveStarted} " +
+                        "save_result=${result.javaClass.simpleName}")
             when (result) {
                 is ExportState.Success -> {
                     Log.i(TAG, "handleSave(): wrote ${result.displayName} (${result.bytesWritten} bytes)")
@@ -681,9 +967,10 @@ class RecorderService : Service() {
         this,
         engine.state.value,
         engine.bufferedDurationMillis(),
-        exportEngine.state.value,
+        if (_opusMemorySession != null) opusExportState.value else exportEngine.state.value,
         capacityMinutes = effectiveCapacityMinutesFlow.value,
-        forwardRecordingState = forwardRecordingEngine.state.value,
+        forwardRecordingState = if (_opusMemorySession != null)
+            opusLive?.state?.value ?: ForwardRecordingState.Idle else forwardRecordingEngine.state.value,
         bytesPerSecond = captureConfig.bytesPerSecond,
         // Read fresh (via the companion's qualityPreset getter) on every call, same reasoning as
         // captureConfig/engine above (issue #322/#341): a preset switch mid-session must show up
@@ -725,6 +1012,12 @@ class RecorderService : Service() {
     }
 
     companion object {
+        @Volatile private var _opusMemorySession: OpusMemorySession? = null
+        @Volatile private var _memoryCoordinator: MemoryFormatSwitchCoordinator? = null
+        private val memoryTransitionLock = Any()
+        private val _memoryNotice = MutableStateFlow(MemorySwitchNotice.NONE)
+        val memoryNotice: StateFlow<MemorySwitchNotice> = _memoryNotice.asStateFlow()
+        @Volatile private var _opusFallbackNextSession: Boolean = false
         // Process lifetime: old-instance cleanup and new-instance starts share one ordering.
         private val processCaptureCommands by lazy {
             CaptureCommandQueue(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
@@ -1000,6 +1293,57 @@ class RecorderService : Service() {
         private val _exportState = MutableStateFlow<ExportState>(ExportState.Idle)
         val exportState: StateFlow<ExportState> = _exportState.asStateFlow()
 
+        /** True while the test build owns a compressed memory session. */
+        val isOpusMemoryActive: Boolean get() = BuildConfig.IS_TEST_VERSION && _opusMemorySession != null
+
+        /** Called off the UI thread. Preference persistence belongs to the atomic turn. */
+        fun switchMemoryFormat(format: SaveAudioFormat): Boolean {
+            if (!BuildConfig.IS_TEST_VERSION) return false
+            synchronized(memoryTransitionLock) {
+                val coordinator = _memoryCoordinator ?: return false
+                if (!_engine.isRunning() || _forwardRecordingState.value is ForwardRecordingState.Recording)
+                    return false
+                if (coordinator.hasRetainedOldMemory || coordinator.pendingPreferenceProfile != null) {
+                    val retryName = ForwardRecordingEngine.generateDisplayName(java.util.Date(),
+                        if (coordinator.profile.format == SaveAudioFormat.OPUS) "aac" else "ogg")
+                        .replace("_forward.", "_switch_retry.")
+                    when (coordinator.retryRetainedOld(retryName)) {
+                        is MemoryFormatSwitchCoordinator.RetryResult.Failed,
+                        MemoryFormatSwitchCoordinator.RetryResult.PreferenceStillPending -> {
+                            _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                            return false
+                        }
+                        else -> Unit
+                    }
+                }
+                val next = MemoryFormatSwitchCoordinator.MemoryProfile(format, _captureConfig)
+                val oldExtension = if (coordinator.profile.format == SaveAudioFormat.OPUS) "ogg" else "aac"
+                val name = ForwardRecordingEngine.generateDisplayName(java.util.Date(), oldExtension)
+                    .replace("_forward.", "_switch.")
+                _memoryNotice.value = MemorySwitchNotice.SAVING
+                return when (coordinator.switchTo(next, name)) {
+                    is MemoryFormatSwitchCoordinator.SwitchResult.AlreadySelected -> {
+                        _memoryNotice.value = MemorySwitchNotice.NONE
+                        true
+                    }
+                    is MemoryFormatSwitchCoordinator.SwitchResult.Switched -> {
+                        _engine.adoptMemorySessionRing()
+                        _memoryNotice.value = MemorySwitchNotice.NONE
+                        true
+                    }
+                    is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained -> {
+                        _engine.adoptMemorySessionRing()
+                        _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                        false
+                    }
+                    is MemoryFormatSwitchCoordinator.SwitchResult.FailedBeforeTurn -> {
+                        _memoryNotice.value = MemorySwitchNotice.SWITCH_FAILED
+                        false
+                    }
+                }
+            }
+        }
+
         private val _exportProgress = MutableStateFlow<Int?>(null)
         val exportProgress: StateFlow<Int?> = _exportProgress.asStateFlow()
 
@@ -1143,7 +1487,8 @@ class RecorderService : Service() {
             newBufferDurationMinutes: Int = _captureConfig.bufferDurationMinutes,
             newPreset: QualityPreset = _qualityPresetFlow.value,
         ): Boolean {
-            val automaticActive = _automaticMemoryEnabled.value && _engine.automaticMemorySnapshot() != null
+            val automaticActive = _automaticMemoryEnabled.value &&
+                (_engine.automaticMemorySnapshot() != null || _opusMemorySession != null)
             if (automaticActive && newBufferDurationMinutes != _captureConfig.bufferDurationMinutes) return false
             require(isOnStepAndAtLeastMinimum(newBufferDurationMinutes)) {
                 "newBufferDurationMinutes must be at least ${AudioConfig.RETENTION_WINDOW_MIN_MINUTES} " +
@@ -1164,6 +1509,36 @@ class RecorderService : Service() {
                 return false
             }
             val newConfig = newPreset.config(bufferDurationMinutes = newBufferDurationMinutes)
+            if (BuildConfig.IS_TEST_VERSION && _engine.isRunning() && _memoryCoordinator != null) {
+                synchronized(memoryTransitionLock) {
+                    val coordinator = _memoryCoordinator ?: return false
+                    val next = MemoryFormatSwitchCoordinator.MemoryProfile(
+                        coordinator.profile.format, newConfig)
+                    val oldExtension = if (coordinator.profile.format == SaveAudioFormat.OPUS)
+                        "ogg" else "aac"
+                    val name = ForwardRecordingEngine.generateDisplayName(java.util.Date(), oldExtension)
+                        .replace("_forward.", "_switch.")
+                    _memoryNotice.value = MemorySwitchNotice.SAVING
+                    val result = coordinator.switchTo(next, name)
+                    _memoryNotice.value = when (result) {
+                        is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained ->
+                            MemorySwitchNotice.PARTIAL_FILE
+                        is MemoryFormatSwitchCoordinator.SwitchResult.FailedBeforeTurn ->
+                            MemorySwitchNotice.SWITCH_FAILED
+                        else -> MemorySwitchNotice.NONE
+                    }
+                    if (result !is MemoryFormatSwitchCoordinator.SwitchResult.Switched &&
+                        result !is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained &&
+                        result !is MemoryFormatSwitchCoordinator.SwitchResult.AlreadySelected) return false
+                    _engine.adoptMemorySessionRing()
+                    _captureConfig = newConfig
+                    _bufferDurationMinutesFlow.value = newBufferDurationMinutes
+                    _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value)
+                        AutomaticMemoryPolicy.MIN_MINUTES else newBufferDurationMinutes
+                    _qualityPresetFlow.value = newPreset
+                    return true
+                }
+            }
             return when (val result = _engine.switchConfig(newConfig)) {
                 is SwitchConfigResult.Applied -> {
                     _captureConfig = newConfig

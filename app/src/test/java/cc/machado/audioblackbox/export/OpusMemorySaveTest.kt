@@ -82,6 +82,25 @@ class OpusMemorySaveTest {
         assertTrue(sink.finished)
     }
 
+    /** Oracle: after a successful save, the next file begins at the new export floor. */
+    @Test fun savedFloorExcludesEarlierPacketsFromNextFile() {
+        val store = store()
+        repeat(8) { index ->
+            store.append(packet, 960, segmentId = 1,
+                captureEndSample48k = (index + 1) * 960L)
+        }
+        val sink = FakeSink()
+        var savedAt = -1L
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 7680)) }, sink)
+            .save("blackbox_after_previous_save.ogg", minimumAudibleSample48k = 5760,
+                onSavedAt = { savedAt = it }) { it }
+        assertEquals(OpusMemorySave.Result.Saved(6, 1920), result)
+        assertEquals(7680L, savedAt)
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        assertEquals(8, parsed.packets.size)
+        assertArrayEquals(packet, parsed.packets.last())
+    }
+
     /** Oracle: the store's audible start already includes encoder delay, so header skip is 312. */
     @Test fun initialEncoderDelayIsNotCountedTwice() {
         val store = OpusPacketBlockStore(blockSizeBytes = 128, maxBytes = 4096,

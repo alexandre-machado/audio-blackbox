@@ -45,9 +45,12 @@ internal class MemoryFormatSwitchCoordinator(
     class PreparedInput(
         val microphoneRecreated: Boolean,
         private val activateAction: () -> Boolean = { true },
+        private val commitTurnAction: () -> Unit = {},
         private val releaseAction: () -> Unit = {},
     ) {
         fun activate(): Boolean = activateAction()
+        /** Only an atomic handoff; no microphone call or allocation under capture's lock. */
+        fun commitTurn() = commitTurnAction()
         fun release() = releaseAction()
     }
     /** Stage the new AudioRecord off capture; failure here must leave the old route running. */
@@ -81,7 +84,9 @@ internal class MemoryFormatSwitchCoordinator(
     }
 
     private data class Active(val session: MemorySession,
-        var capturedSamples48k: Long = 0L, var capturedFrames: Long = 0L)
+        var capturedSamples48k: Long = 0L, var capturedFrames: Long = 0L) {
+        val readIdentity = ReadIdentity(session, session.profile)
+    }
     private data class Retained(val session: MemorySession, val boundarySample48k: Long,
         var needsFile: Boolean)
     private val lock = Any()
@@ -93,29 +98,45 @@ internal class MemoryFormatSwitchCoordinator(
     private var pendingMicrophoneGap = false
     private var lastOldFrameEndNanos: Long? = null
     private var lastFrameEndNanos: Long? = null
+    private var microphoneGapSamples48k = 0L
+    private var interruptionGapSamples48k = 0L
 
     val profile: MemoryProfile get() = synchronized(lock) { active.session.profile }
+    val activeSession: MemorySession get() = synchronized(lock) { active.session }
     val capturedSamples48k: Long get() = synchronized(lock) { active.capturedSamples48k }
     val hasRetainedOldMemory: Boolean get() = synchronized(lock) { retained != null }
     val pendingPreferenceProfile: MemoryProfile? get() = synchronized(lock) { pendingPreference }
     val savingToSwitch: Boolean get() = synchronized(lock) { switching }
+    val totalMicrophoneGapSamples48k: Long get() = synchronized(lock) { microphoneGapSamples48k }
+    val totalInterruptionGapSamples48k: Long get() = synchronized(lock) { interruptionGapSamples48k }
 
     /** Capture this before starting a blocking microphone read, not after it returns. */
-    fun beginRead(): ReadIdentity = synchronized(lock) {
-        ReadIdentity(active.session, active.session.profile)
-    }
+    fun beginRead(): ReadIdentity = synchronized(lock) { active.readIdentity }
 
     /** A phone interruption advances the same timeline without creating PCM. */
     fun recordInterruption(durationSamples48k: Long): Boolean = synchronized(lock) {
         if (durationSamples48k < 0 || !active.session.offerGap(durationSamples48k, GapReason.INTERRUPTION))
             return@synchronized false
         active.capturedSamples48k += durationSamples48k
+        interruptionGapSamples48k += durationSamples48k
         true
     }
 
     /** One complete AudioRecord read enters under this short lock; no codec, disk or IPC here. */
     fun routeFrame(read: ReadIdentity, pcm: ByteArray, offset: Int, length: Int,
-        captureStartNanos: Long, captureEndNanos: Long): FrameResult = synchronized(lock) {
+        captureStartNanos: Long, captureEndNanos: Long): FrameResult =
+        checkNotNull(routeFrameInternal(read, pcm, offset, length, captureStartNanos,
+            captureEndNanos, report = true))
+
+    /** Capture hot path does not allocate a result object for every microphone read. */
+    fun routeFrameFast(read: ReadIdentity, pcm: ByteArray, offset: Int, length: Int,
+        captureStartNanos: Long, captureEndNanos: Long) {
+        routeFrameInternal(read, pcm, offset, length, captureStartNanos, captureEndNanos,
+            report = false)
+    }
+
+    private fun routeFrameInternal(read: ReadIdentity, pcm: ByteArray, offset: Int, length: Int,
+        captureStartNanos: Long, captureEndNanos: Long, report: Boolean): FrameResult? = synchronized(lock) {
         require(captureEndNanos >= captureStartNanos)
         val current = active
         if (read.session !== current.session || read.profile != current.session.profile) {
@@ -127,11 +148,12 @@ internal class MemoryFormatSwitchCoordinator(
                     oldConfig.sampleRateHz
                 if (lostSamples > 0 && !current.session.offerGap(lostSamples,
                         GapReason.MICROPHONE_RECREATED))
-                    return@synchronized FrameResult.Refused(current.session.profile,
-                        OfferResult.GAP_REFUSED)
+                    return@synchronized if (report) FrameResult.Refused(current.session.profile,
+                        OfferResult.GAP_REFUSED) else null
                 current.capturedSamples48k += lostSamples
+                microphoneGapSamples48k += lostSamples
                 lastOldFrameEndNanos = captureEndNanos
-                return@synchronized FrameResult.StaleInput(read.profile)
+                return@synchronized if (report) FrameResult.StaleInput(read.profile) else null
             }
         }
         val config = current.session.profile.config
@@ -143,8 +165,10 @@ internal class MemoryFormatSwitchCoordinator(
             val lostSamples = lostNanos / 1_000_000_000L * 48_000L +
                 lostNanos % 1_000_000_000L * 48_000L / 1_000_000_000L
             if (lostSamples > 0 && !current.session.offerGap(lostSamples, GapReason.MICROPHONE_RECREATED))
-                return@synchronized FrameResult.Refused(current.session.profile, OfferResult.GAP_REFUSED)
+                return@synchronized if (report) FrameResult.Refused(current.session.profile,
+                    OfferResult.GAP_REFUSED) else null
             current.capturedSamples48k += lostSamples
+            microphoneGapSamples48k += lostSamples
             pendingMicrophoneGap = false
         }
         val frames = length / config.bytesPerFrame
@@ -154,7 +178,7 @@ internal class MemoryFormatSwitchCoordinator(
         val offered = current.session.offerFrame(pcm, offset, length, captureEndNanos)
         current.capturedSamples48k += duration48k // refused capture still consumes real time
         lastFrameEndNanos = captureEndNanos
-        if (offered == OfferResult.ACCEPTED)
+        if (!report) null else if (offered == OfferResult.ACCEPTED)
             FrameResult.Routed(current.session.profile, current.capturedSamples48k)
         else FrameResult.Refused(current.session.profile, offered)
     }
@@ -376,6 +400,7 @@ internal class MemoryFormatSwitchCoordinator(
         if (!sealed) return null
         retained = oldRetained
         active = nextActive
+        input.commitTurn()
         pendingMicrophoneGap = input.microphoneRecreated
         lastOldFrameEndNanos = lastFrameEndNanos
         return boundary

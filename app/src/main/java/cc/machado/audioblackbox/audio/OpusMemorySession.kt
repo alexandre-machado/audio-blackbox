@@ -16,6 +16,15 @@ internal class OpusMemorySession(
     workerNanoTime: () -> Long = android.os.SystemClock::elapsedRealtimeNanos,
 ) : MemoryFormatSwitchCoordinator.MemorySession {
     init { require(profile.format == SaveAudioFormat.OPUS) }
+    /** Allocated during switch preparation; the engine drops its former PCM ring after turn. */
+    val bridgeRing: RingBuffer by lazy {
+        RingBuffer(OPUS_TRANSITION_RING_BYTES, initialConfig = profile.config)
+    }
+    private val savedThrough = java.util.concurrent.atomic.AtomicLong(0L)
+    val saveFloorSample48k: Long get() = savedThrough.get()
+    fun markSavedThrough(sample48k: Long) {
+        savedThrough.updateAndGet { old -> maxOf(old, sample48k) }
+    }
 
     val store = OpusPacketBlockStore(maxBytes = totalCeilingBytes -
         OpusPcmQueue.DEFAULT_CAPACITY_BYTES - OPUS_TRANSITION_RING_BYTES,
@@ -23,11 +32,13 @@ internal class OpusMemorySession(
     val worker = OpusMemoryWorker(profile.config, store, codecFactory = codecFactory,
         nanoTime = workerNanoTime)
     override val retainedSamples48k: Long get() =
-        (worker.captureEndSample48k - store.oldestAudibleSample48k).coerceAtLeast(0)
+        (worker.captureEndSample48k - maxOf(store.oldestAudibleSample48k, saveFloorSample48k))
+            .coerceAtLeast(0)
 
     /** UI duration comes from committed packet/gap timeline, never an assumed codec bitrate. */
     val bufferedDurationMillis: Long get() =
-        (store.endSample48k - store.oldestAudibleSample48k).coerceAtLeast(0) / 48L
+        (store.endSample48k - maxOf(store.oldestAudibleSample48k, saveFloorSample48k))
+            .coerceAtLeast(0) / 48L
     val totalBudgetedBytes: Long get() = store.budgetedBytes +
         OpusPcmQueue.DEFAULT_CAPACITY_BYTES + OPUS_TRANSITION_RING_BYTES
 
@@ -41,9 +52,11 @@ internal class OpusMemorySession(
 
     /** Fix a regular Save at the encoded head once the worker is within one Opus packet. */
     fun saveCurrent(displayName: String, onBytesWritten: (Long) -> Unit = {}): OpusMemorySave.Result {
-        val captureAtTap = worker.captureEndSample48k
+        val captureAtTap = if (worker.status.failure != null) store.endSample48k
+            else worker.captureEndSample48k
         return OpusMemorySave(store, { worker.segments }, sink).save(displayName,
-            sourceDrained = { false }, onBytesWritten = onBytesWritten) { copiedEnd ->
+            sourceDrained = { false }, minimumAudibleSample48k = saveFloorSample48k,
+            onBytesWritten = onBytesWritten, onSavedAt = ::markSavedThrough) { copiedEnd ->
             if (copiedEnd >= captureAtTap - 1_920L) copiedEnd else null
         }
     }

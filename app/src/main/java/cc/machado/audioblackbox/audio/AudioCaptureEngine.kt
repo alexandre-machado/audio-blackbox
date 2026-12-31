@@ -157,8 +157,38 @@ class AudioCaptureEngine(
     // (its own intrinsic lock guards `write`/`snapshot`), so there is no multi-field invariant
     // between `ringBuffer` and other fields that a reader needs a consistent view of.
     @Volatile private var ringBuffer: RingBuffer? = null
+    private fun readableRing(): RingBuffer? = when (val session =
+        if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+            memoryCoordinator?.activeSession else null) {
+        is PcmMemorySession -> session.ring
+        is OpusMemorySession -> null
+        else -> ringBuffer
+    }
     /** Installed only by the test-version Opus path before capture starts. */
     @Volatile private var memoryCoordinator: MemoryFormatSwitchCoordinator? = null
+    private var pcmCoordinatorFactory: ((RingBuffer) -> MemoryFormatSwitchCoordinator)? = null
+
+    internal fun installPcmCoordinatorFactory(factory: ((RingBuffer) -> MemoryFormatSwitchCoordinator)?) {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        synchronized(lock) {
+            check(_state.value !is CaptureState.Recording && _state.value !is CaptureState.Paused)
+            pcmCoordinatorFactory = factory
+        }
+    }
+    internal fun adoptMemorySessionRing() {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        val session = memoryCoordinator?.activeSession ?: return
+        synchronized(lock) {
+            ringBuffer = when (session) {
+                is PcmMemorySession -> session.ring
+                is OpusMemorySession -> session.bridgeRing
+                else -> error("Unknown memory session")
+            }
+            opusMemorySession = session is OpusMemorySession
+            automaticMemorySession = (session as? PcmMemorySession)?.automaticMemory == true
+            activeConfig = session.profile.config
+        }
+    }
 
     internal fun installMemoryCoordinator(coordinator: MemoryFormatSwitchCoordinator?) {
         check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
@@ -195,6 +225,34 @@ class AudioCaptureEngine(
     @Volatile private var teardownThread: Thread? = null
 
     private val pendingConfigSwitch = java.util.concurrent.atomic.AtomicReference<AudioConfig?>(null)
+    private class PreparedMemoryMic(val record: AudioRecord, val config: AudioConfig,
+        val scratch: ByteArray)
+    private val pendingMemoryMic = java.util.concurrent.atomic.AtomicReference<PreparedMemoryMic?>(null)
+
+    @SuppressLint("MissingPermission")
+    internal fun prepareMemoryInputTransition(old: AudioConfig, next: AudioConfig):
+        MemoryFormatSwitchCoordinator.PreparedInput {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        if (old.sampleRateHz == next.sampleRateHz && old.channelCount == next.channelCount)
+            return MemoryFormatSwitchCoordinator.PreparedInput(false)
+        val minSize = minBufferSizeProvider(next)
+        check(minSize > 0) { "New microphone format is unavailable" }
+        val prepared = audioRecordFactory(next, minSize)
+        if (prepared.state != AudioRecord.STATE_INITIALIZED) {
+            prepared.release()
+            error("New microphone could not initialize")
+        }
+        val mic = PreparedMemoryMic(prepared, next, ByteArray(minSize))
+        return MemoryFormatSwitchCoordinator.PreparedInput(true,
+            activateAction = {
+                try {
+                    prepared.startRecording()
+                    prepared.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                } catch (_: Throwable) { false }
+            },
+            commitTurnAction = { pendingMemoryMic.set(mic) },
+            releaseAction = { runCatching { prepared.stop() }; prepared.release() })
+    }
 
     /** Active capture configuration (may be updated across presets without resetting buffer, issue #194). */
     var activeConfig: AudioConfig = config
@@ -203,14 +261,14 @@ class AudioCaptureEngine(
     /** The buffer the capture thread is writing into, or `null` before the first [start] or
      * after [stop] (see [RingBuffer.clear] -- capture is not considered stopped until the raw
      * PCM is unreachable through this method). */
-    fun snapshot(durationMillis: Long): AudioSnapshot? = ringBuffer?.snapshot(durationMillis)
+    fun snapshot(durationMillis: Long): AudioSnapshot? = readableRing()?.snapshot(durationMillis)
 
     /** Stream offset of the write head, or `null` before the first [start] or after [stop]. */
-    fun writeCursor(): Long? = ringBuffer?.writeCursor()
+    fun writeCursor(): Long? = readableRing()?.writeCursor()
 
     /** Stream offset of the oldest byte a save may contain (the later of the oldest byte still
      * buffered and the export floor, issue #410), or `null` before the first [start] or after [stop]. */
-    fun oldestCursor(): Long? = ringBuffer?.oldestCursor()
+    fun oldestCursor(): Long? = readableRing()?.oldestCursor()
 
     /**
      * Issue #410: returns a function that advances the export floor of the ring buffer that is
@@ -222,53 +280,53 @@ class AudioCaptureEngine(
      * after the sink commit succeeded.
      */
     fun exportFloorAdvancer(): ((Long) -> Unit)? {
-        val buffer = ringBuffer ?: return null
+        val buffer = readableRing() ?: return null
         return { cursor -> buffer.advanceExportFloor(cursor) }
     }
 
     /** Bind a save's pressure-cut guard to the current buffer, even if capture later restarts. */
-    fun pinSaveWindow(): AutoCloseable? = ringBuffer?.pinSaveWindow()
+    fun pinSaveWindow(): AutoCloseable? = readableRing()?.pinSaveWindow()
 
     /** The live buffer's fixed capacity in bytes, or `null` before the first [start] or after
      * [stop]. Lets a caller (see [cc.machado.audioblackbox.export.ExportEngine]) tell a saturated
      * buffer (where the oldest byte is being evicted as new audio arrives, so a slow reader can
      * race the writer) from one that has not wrapped yet (where nothing is being evicted and no
      * race is possible) -- issue #385. */
-    fun capacityBytes(): Int? = ringBuffer?.capacityBytes
+    fun capacityBytes(): Int? = readableRing()?.capacityBytes
 
     /** Automatic retention is managed off the capture thread by RecorderService. */
-    fun automaticMemorySnapshot(): AutomaticBufferSnapshot? = ringBuffer?.takeIf { automaticMemorySession }?.let {
+    fun automaticMemorySnapshot(): AutomaticBufferSnapshot? = readableRing()?.takeIf { automaticMemorySession }?.let {
         AutomaticBufferSnapshot(it.capacityBytes, it.bufferedBytes(), it.queuedAllocationBytes() ?: return null)
     }
 
     fun growAutomaticMemory(logicalBlocks: Int): ResizeOutcome? =
-        ringBuffer?.takeIf { automaticMemorySession }?.resize(
+        readableRing()?.takeIf { automaticMemorySession }?.resize(
             logicalBlocks * AutomaticMemoryPolicy.BLOCK_BYTES,
         )
 
     fun cutAutomaticMemoryBlock(): BlockDropResult? =
-        ringBuffer?.takeIf { automaticMemorySession }?.dropOldestBlock()
+        readableRing()?.takeIf { automaticMemorySession }?.dropOldestBlock()
 
     /**
      * Incremental drain read from the live buffer, or `null` before the first [start] or after [stop].
      */
-    fun readSince(cursor: Long, maxBytes: Int): ReadSinceResult? = ringBuffer?.readSince(cursor, maxBytes)
+    fun readSince(cursor: Long, maxBytes: Int): ReadSinceResult? = readableRing()?.readSince(cursor, maxBytes)
 
     /** Wall-clock estimate for [streamOffset], or `null` before the first [start] or after [stop].
      * See [RingBuffer.estimateTimestamp] -- backs the bounded "save the past" export path (issue
      * #72), which needs a window's wall-clock start without a full [snapshot]. */
-    fun estimateTimestamp(streamOffset: Long): Long? = ringBuffer?.estimateTimestamp(streamOffset)
+    fun estimateTimestamp(streamOffset: Long): Long? = readableRing()?.estimateTimestamp(streamOffset)
 
     /** Active format segments covering the range `[startCursor, endCursor)` (issue #194). */
     fun activeSegments(startCursor: Long? = null, endCursor: Long? = null): List<FormatSegment>? {
-        val buf = ringBuffer ?: return null
+        val buf = readableRing() ?: return null
         val start = startCursor ?: buf.oldestCursor()
         val end = endCursor ?: buf.writeCursor()
         return buf.activeSegments(start, end)
     }
 
     /** Format active when [streamOffset] was written (issue #194). */
-    fun formatAt(streamOffset: Long): AudioConfig? = ringBuffer?.formatAt(streamOffset)
+    fun formatAt(streamOffset: Long): AudioConfig? = readableRing()?.formatAt(streamOffset)
 
     /**
      * Switches the capture configuration dynamically (issues #194, #223). If recording,
@@ -327,7 +385,13 @@ class AudioCaptureEngine(
     /** How much audio the ring buffer currently holds, in milliseconds, or `null` before the
      * first [start] / after [stop]. Used by the foreground service's notification to show
      * elapsed buffered duration (issue #3) -- derived from the live multi-format buffer. */
-    fun bufferedDurationMillis(): Long? = ringBuffer?.bufferedDurationMillis()
+    fun bufferedDurationMillis(): Long? {
+        if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) {
+            val opus = memoryCoordinator?.activeSession as? OpusMemorySession
+            if (opus != null) return opus.bufferedDurationMillis
+        }
+        return readableRing()?.bufferedDurationMillis()
+    }
 
     /** The current session's `AudioRecord.getAudioSessionId()`, or `null` when not
      * Recording/Paused. Lets the foreground service match this engine's session against
@@ -395,6 +459,16 @@ class AudioCaptureEngine(
                 )
                 return
             }
+            if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
+                pcmCoordinatorFactory != null) {
+                memoryCoordinator = try { checkNotNull(pcmCoordinatorFactory).invoke(buffer) }
+                catch (failure: Throwable) {
+                    buffer.clear()
+                    _state.value = CaptureState.Error(CaptureErrorReason.BUFFER_ALLOCATION_FAILED,
+                        "Could not prepare PCM memory handoff: ${failure.message}")
+                    return
+                }
+            }
 
             val minBufferSize = minBufferSizeProvider(currentCfg)
             if (minBufferSize <= 0) {
@@ -447,6 +521,7 @@ class AudioCaptureEngine(
             automaticMemorySession = automaticMemory
             opusMemorySession = opusMemory
             audioRecord = record
+            pendingMemoryMic.set(null)
             stopRequested = false
             paused = false
             _inputLevel.value = 0f
@@ -619,16 +694,26 @@ class AudioCaptureEngine(
 
     private fun captureLoop(
         record: AudioRecord,
-        buffer: RingBuffer,
+        initialBuffer: RingBuffer,
         minBufferSize: Int,
         myGeneration: Long,
         sessionConfig: AudioConfig,
     ) {
         var currentRecord = record
         var currentConfig = sessionConfig
+        var buffer = initialBuffer
         var scratch = ByteArray(minBufferSize)
         try {
             while (!stopRequested) {
+                ringBuffer?.let { buffer = it }
+                pendingMemoryMic.getAndSet(null)?.let { prepared ->
+                    try { currentRecord.stop() } catch (_: Exception) {}
+                    currentRecord.release()
+                    currentRecord = prepared.record
+                    synchronized(lock) { audioRecord = prepared.record }
+                    scratch = prepared.scratch
+                    currentConfig = prepared.config
+                }
                 val targetConfig = pendingConfigSwitch.getAndSet(null)
                 if (targetConfig != null && targetConfig != currentConfig) {
                     val formatChanged = targetConfig.sampleRateHz != currentConfig.sampleRateHz ||
@@ -701,9 +786,9 @@ class AudioCaptureEngine(
                         // catching `Throwable` broadly cannot swallow a `CancellationException` the
                         // way it could inside a coroutine.
                         try {
-                            buffer.write(scratch, 0, bytesRead)
+                            if (coordinator == null) buffer.write(scratch, 0, bytesRead)
                             if (coordinator != null && readIdentity != null)
-                                coordinator.routeFrame(readIdentity, scratch, 0, bytesRead,
+                                coordinator.routeFrameFast(readIdentity, scratch, 0, bytesRead,
                                     captureStartNanos, captureEndNanos)
                             _inputLevel.value = AudioLevel.peakLevel(scratch, 0, bytesRead)
                         } catch (unexpected: Throwable) {
@@ -732,6 +817,10 @@ class AudioCaptureEngine(
                 // bytesRead == 0: nothing available yet, loop again.
             }
         } finally {
+            pendingMemoryMic.getAndSet(null)?.let { prepared ->
+                runCatching { prepared.record.stop() }
+                runCatching { prepared.record.release() }
+            }
             // "Stop means stop": zero the raw PCM this session buffered, regardless of whether a
             // newer session has already superseded this thread -- it's this thread's own buffer,
             // never shared, so clearing it is always safe (see PR #20 review, finding 3).
@@ -753,6 +842,7 @@ class AudioCaptureEngine(
                     captureThread = null
                     ringBuffer = null
                     memoryCoordinator = null
+                    pcmCoordinatorFactory = null
                     automaticMemorySession = false
                     opusMemorySession = false
                     if (_state.value !is CaptureState.Error) {

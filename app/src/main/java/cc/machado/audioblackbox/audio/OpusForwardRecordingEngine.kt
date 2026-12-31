@@ -22,12 +22,23 @@ internal class OpusForwardRecordingEngine(
     private val session: OpusMemorySession,
     private val sink: StreamingExportSink,
     private val monotonicNanos: () -> Long = System::nanoTime,
+    private val entitlement: () -> cc.machado.audioblackbox.billing.Entitlement =
+        { cc.machado.audioblackbox.billing.Entitlement.Unknown },
+    private val freeCapMillis: Long = cc.machado.audioblackbox.export.liveRecordingCapMillis(),
 ) {
     private val lock = Any()
     private val _state = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
     val state: StateFlow<ForwardRecordingState> = _state.asStateFlow()
+    fun acknowledgeTerminalState(expected: ForwardRecordingState) {
+        synchronized(lock) {
+            if (_state.value == expected &&
+                (expected is ForwardRecordingState.Success || expected is ForwardRecordingState.Error))
+                _state.value = ForwardRecordingState.Idle
+        }
+    }
     private val stopAtSample48k = AtomicLong(-1)
     private val stopDeadlineNanos = AtomicLong(Long.MAX_VALUE)
+    private val freeLimitReached = AtomicBoolean(false)
     private var thread: Thread? = null
 
     fun start(customDisplayName: String? = null): ForwardRecordingState {
@@ -39,6 +50,8 @@ internal class OpusForwardRecordingEngine(
                 "Forward recording is already in progress")
             stopAtSample48k.set(-1)
             stopDeadlineNanos.set(Long.MAX_VALUE)
+            freeLimitReached.set(false)
+            val startedAtNanos = monotonicNanos()
             val name = customDisplayName ?: ForwardRecordingEngine.generateDisplayName(
                 Date(), StreamingOpusWriter.FILE_EXTENSION)
             thread = Thread({
@@ -50,9 +63,14 @@ internal class OpusForwardRecordingEngine(
                     var bytesWritten = 0L
                     val result = OpusMemorySave(session.store, { session.worker.segments }, sink)
                         .save(name, sourceDrained = { false }, followUntilStopped = true,
+                            minimumAudibleSample48k = session.saveFloorSample48k,
+                            onSavedAt = session::markSavedThrough,
                             onPrepared = {
                                 if (timedOut.get()) throw IOException("Opus live preparation timed out")
                                 _state.value = ForwardRecordingState.Recording(name, 0L,
+                                    freeRemainingMillis = if (entitlement() ==
+                                        cc.machado.audioblackbox.billing.Entitlement.Free)
+                                        freeCapMillis else null,
                                     format = SaveAudioFormat.OPUS)
                                 ready.countDown()
                             }, onBytesWritten = { bytes ->
@@ -63,6 +81,19 @@ internal class OpusForwardRecordingEngine(
                             }) { copiedEnd ->
                             if (session.worker.status.failure != null)
                                 throw IOException("Opus memory worker failed during live recording")
+                            val remaining = if (entitlement() ==
+                                cc.machado.audioblackbox.billing.Entitlement.Free)
+                                freeCapMillis - (monotonicNanos() - startedAtNanos) / 1_000_000L
+                            else null
+                            val recording = _state.value as? ForwardRecordingState.Recording
+                            if (recording != null) _state.value = recording.copy(
+                                freeRemainingMillis = remaining?.coerceAtLeast(0L)?.let {
+                                    ((it + 999L) / 1000L) * 1000L })
+                            if (remaining != null && remaining <= 0L &&
+                                stopAtSample48k.compareAndSet(-1, session.worker.captureEndSample48k)) {
+                                freeLimitReached.set(true)
+                                stopDeadlineNanos.set(monotonicNanos() + TimeUnit.SECONDS.toNanos(30))
+                            }
                             val target = stopAtSample48k.get()
                             if (target < 0) null
                             else if (copiedEnd >= target) copiedEnd
@@ -73,7 +104,8 @@ internal class OpusForwardRecordingEngine(
                             }
                         }
                     _state.value = when (result) {
-                        is OpusMemorySave.Result.Saved -> ForwardRecordingState.Success(name, bytesWritten)
+                        is OpusMemorySave.Result.Saved -> ForwardRecordingState.Success(name,
+                            bytesWritten, freeLimitReached.get())
                         is OpusMemorySave.Result.Failed -> ForwardRecordingState.Error(
                             ForwardRecordingFailureReason.WRITE_FAILED,
                             "Opus live recording failed: ${result.reason}")

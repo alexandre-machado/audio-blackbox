@@ -2,6 +2,7 @@ package cc.machado.audioblackbox.audio
 
 import android.net.Uri
 import cc.machado.audioblackbox.export.ForwardRecordingState
+import cc.machado.audioblackbox.export.OggTestParser
 import cc.machado.audioblackbox.export.StreamingExportSink
 import cc.machado.audioblackbox.export.StreamingExportTarget
 import cc.machado.audioblackbox.settings.SaveAudioFormat
@@ -60,6 +61,11 @@ class OpusForwardRecordingEngineTest {
         assertTrue(result is ForwardRecordingState.Success)
         assertTrue(sink.prepared && sink.finished)
         assertTrue((result as ForwardRecordingState.Success).bytesWritten > 0)
+        val packets = OggTestParser.parse(sink.output.toByteArray()).packets
+        assertEquals("Live must include the packet captured before the tap and the later packet",
+            4, packets.size)
+        assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[2])
+        assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[3])
         session.close()
         assertTrue(session.discard())
     }

@@ -40,14 +40,17 @@ internal class OpusMemorySave(
     fun save(displayName: String, sourceDrained: () -> Boolean = { true },
         mustDrainToEos: Boolean = false,
         followUntilStopped: Boolean = false,
+        minimumAudibleSample48k: Long = 0L,
         onPrepared: () -> Unit = {},
         onBytesWritten: (Long) -> Unit = {},
+        onSavedAt: (Long) -> Unit = {},
         freezeWhenCaughtUp: (Long) -> Long?): Result {
         require(displayName.startsWith("blackbox_") && displayName.endsWith(".ogg"))
         var pin: OpusPacketBlockStore.Pin? = store.pinWindow()
             ?: return Result.Failed(FailureReason.EMPTY)
         val generation = checkNotNull(pin).window.sessionGeneration
-        val initialAudible = checkNotNull(pin).window.audibleStartSample48k
+        val initialAudible = maxOf(checkNotNull(pin).window.audibleStartSample48k,
+            minimumAudibleSample48k)
         val activePins = AtomicReference<List<OpusPacketBlockStore.Pin>>(listOf(checkNotNull(pin)))
         val keeper = Executors.newSingleThreadScheduledExecutor { action ->
             Thread(action, "Opus-save-pin-keeper").apply { isDaemon = true }
@@ -136,6 +139,8 @@ internal class OpusMemorySave(
                         is OpusPacketBlockStore.Item.Gap -> Unit
                         is OpusPacketBlockStore.Item.Packet -> {
                             try {
+                                if (minimumAudibleSample48k > window.audibleStartSample48k &&
+                                    item.endSample48k <= initialAudible - 3_840L) continue
                                 if (boundary != null && !mustDrainToEos &&
                                     item.startSample48k >= checkNotNull(boundary)) {
                                     reachedFixedEnd = true
@@ -231,6 +236,7 @@ internal class OpusMemorySave(
             check(store.sessionGeneration == generation) { "Opus save session reset" }
             checkNotNull(target).finish()
             checkNotNull(target).refinalizeMetadata()
+            onSavedAt(checkNotNull(boundary))
             return Result.Saved(packets, audible, primingPacketsDropped,
                 primingAudioSamplesDropped48k)
         } catch (failure: Throwable) {
