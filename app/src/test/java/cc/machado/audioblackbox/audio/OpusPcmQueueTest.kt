@@ -44,4 +44,21 @@ class OpusPcmQueueTest {
         assertEquals(OpusPcmQueue.OfferResult.FINISHING, queue.offer(pcm, 0, pcm.size, 2))
         assertEquals(960L, queue.lastCaptureSample48k)
     }
+
+    @Test fun microphoneGapAdvancesCaptureTimelineWithoutAddingPcm() {
+        val queue = OpusPcmQueue(config, slotBytes = 640, capacityBytes = 1280)
+        val pcm = ByteArray(640)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, queue.offer(pcm, 0, pcm.size, 1))
+        assertTrue(queue.offerGap(3_840, OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED))
+        assertEquals(640, queue.pendingPcmBytes)
+        assertEquals(4_800L, queue.lastCaptureSample48k)
+        assertEquals(OpusPcmQueue.OfferResult.ADDED, queue.offer(pcm, 0, pcm.size, 2))
+        val first = queue.nextUnsubmitted()!!
+        val second = queue.nextUnsubmitted()!!
+        assertEquals(960L, first.endSample48k)
+        assertEquals(4_800L, second.startSample48k)
+        assertEquals(OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED,
+            queue.reasonForGap(960, 4_800))
+        assertEquals(5_760L, queue.sealForFinish().captureEndSample48k)
+    }
 }

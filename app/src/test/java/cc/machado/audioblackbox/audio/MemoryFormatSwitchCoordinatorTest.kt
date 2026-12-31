@@ -91,6 +91,23 @@ class MemoryFormatSwitchCoordinatorTest {
         coordinator.routeFrame(coordinator.beginRead(), ByteArray(config.bytesPerSecond), 0, config.bytesPerSecond,
             0, 1_000_000_000L)
 
+    @Test fun userStopClosesAndErasesActiveMemory() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val coordinator = coordinator(old, FakeSession(profile(SaveAudioFormat.AAC)), mutableListOf())
+        assertTrue(coordinator.discardAll())
+        assertTrue(old.closed)
+        assertTrue(old.discarded)
+    }
+
+    @Test fun interruptionAdvancesMemoryTimelineWithoutInventingFrames() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val coordinator = coordinator(old, FakeSession(profile(SaveAudioFormat.AAC)), mutableListOf())
+        oneSecond(coordinator)
+        assertTrue(coordinator.recordInterruption(4_800))
+        assertEquals(52_800L, coordinator.capturedSamples48k)
+        assertEquals(listOf(4_800L to GapReason.INTERRUPTION), old.gaps)
+    }
+
     /** Oracle: fractional 48 kHz samples across small 44.1 kHz reads are not lost. */
     @Test fun fractionalFrameDurationsAccumulateAcrossReads() {
         val from = FakeSession(profile(SaveAudioFormat.OPUS, stereo44))
@@ -393,7 +410,7 @@ class MemoryFormatSwitchCoordinatorTest {
     @Test fun lateOldReadIsRejectedBySessionIdentity() {
         val old = FakeSession(profile(SaveAudioFormat.OPUS))
         val next = FakeSession(profile(SaveAudioFormat.AAC))
-        val coordinator = coordinator(old, next, mutableListOf())
+        val coordinator = coordinator(old, next, mutableListOf(), recreate = true)
         val oldRead = coordinator.beginRead()
         oneSecond(coordinator)
         assertEquals(SwitchResult.Switched(48_000L, true),
@@ -401,9 +418,24 @@ class MemoryFormatSwitchCoordinatorTest {
         assertEquals(FrameResult.StaleInput(old.profile), coordinator.routeFrame(oldRead,
             ByteArray(3200), 0, 3200, 1_000_000_000L, 1_100_000_000L))
         assertEquals(0, next.acceptedFrames)
-        assertEquals(FrameResult.Routed(next.profile, 4800L), coordinator.routeFrame(
+        assertEquals(listOf(4_800L to GapReason.MICROPHONE_RECREATED), next.gaps)
+        assertEquals(FrameResult.Routed(next.profile, 9600L), coordinator.routeFrame(
             coordinator.beginRead(), ByteArray(3200), 0, 3200,
             1_100_000_000L, 1_200_000_000L))
+    }
+
+    @Test fun lateOldReadWithSameMicrophoneFormatEntersNewMemory() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        val coordinator = coordinator(old, next, mutableListOf())
+        val oldRead = coordinator.beginRead()
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.Switched(48_000L, true),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertEquals(FrameResult.Routed(next.profile, 4_800L), coordinator.routeFrame(oldRead,
+            ByteArray(3200), 0, 3200, 1_000_000_000L, 1_100_000_000L))
+        assertEquals(1, next.acceptedFrames)
+        assertTrue(next.gaps.isEmpty())
     }
 
     /** Oracle: the file decision uses retained audio even after many seconds were captured. */

@@ -67,6 +67,21 @@ class OpusMemorySaveTest {
         assertEquals(1920L, parsed.pages.last().granule)
     }
 
+    @Test fun liveSaveRechecksStopWhileWaitingForMorePackets() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink()
+        var checks = 0
+        val result = OpusMemorySave(store, { listOf(segment(1)) }, sink,
+            catchUpTimeoutNanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(1))
+            .save("blackbox_live.ogg", followUntilStopped = true) { end ->
+            if (++checks >= 2) end else null
+        }
+        assertEquals(OpusMemorySave.Result.Saved(1, 648), result)
+        assertTrue(checks >= 2)
+        assertTrue(sink.finished)
+    }
+
     /** Oracle: the store's audible start already includes encoder delay, so header skip is 312. */
     @Test fun initialEncoderDelayIsNotCountedTwice() {
         val store = OpusPacketBlockStore(blockSizeBytes = 128, maxBytes = 4096,

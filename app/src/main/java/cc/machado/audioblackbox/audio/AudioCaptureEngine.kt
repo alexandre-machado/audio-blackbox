@@ -157,7 +157,18 @@ class AudioCaptureEngine(
     // (its own intrinsic lock guards `write`/`snapshot`), so there is no multi-field invariant
     // between `ringBuffer` and other fields that a reader needs a consistent view of.
     @Volatile private var ringBuffer: RingBuffer? = null
+    /** Installed only by the test-version Opus path before capture starts. */
+    @Volatile private var memoryCoordinator: MemoryFormatSwitchCoordinator? = null
+
+    internal fun installMemoryCoordinator(coordinator: MemoryFormatSwitchCoordinator?) {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        synchronized(lock) {
+            check(_state.value !is CaptureState.Recording && _state.value !is CaptureState.Paused)
+            memoryCoordinator = coordinator
+        }
+    }
     @Volatile private var automaticMemorySession = false
+    @Volatile private var opusMemorySession = false
 
     @Volatile private var stopRequested = false
     @Volatile private var paused = false
@@ -276,7 +287,9 @@ class AudioCaptureEngine(
     fun switchConfig(newConfig: AudioConfig, memoryBudget: MemoryBudget = MemoryBudget.REAL): SwitchConfigResult {
         synchronized(lock) {
             val buffer = ringBuffer
-            val newCapacityBytes = if (automaticMemorySession && buffer != null) {
+            val newCapacityBytes = if (opusMemorySession && buffer != null) {
+                buffer.capacityBytes // PCM is only a bounded transition aid in Opus mode.
+            } else if (automaticMemorySession && buffer != null) {
                 maxOf(buffer.capacityBytes,
                     AutomaticMemoryPolicy.minimumBlocks(newConfig.bytesPerSecond) * AutomaticMemoryPolicy.BLOCK_BYTES)
             } else newConfig.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
@@ -334,7 +347,10 @@ class AudioCaptureEngine(
         memoryBudget: MemoryBudget = MemoryBudget.REAL,
         automaticMemory: Boolean = false,
         automaticCeilingBlocks: Int = Int.MAX_VALUE,
+        opusMemory: Boolean = false,
     ) {
+        if (opusMemory) check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
+            memoryCoordinator != null && !automaticMemory)
         // Wait out any teardown still in flight from a previous stop()/read-error before
         // deciding whether to start a new session -- otherwise this call could race a stale
         // cleanup (finding 2) or be silently dropped because it still observes the old
@@ -355,7 +371,9 @@ class AudioCaptureEngine(
                 )
                 return
             }
-            val capacityBytes = if (automaticMemory) {
+            val capacityBytes = if (opusMemory) {
+                OPUS_TRANSITION_RING_BYTES
+            } else if (automaticMemory) {
                 AutomaticMemoryPolicy.minimumBlocks(currentCfg.bytesPerSecond) * AutomaticMemoryPolicy.BLOCK_BYTES
             } else currentCfg.totalBufferBytes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
             val physicalBytes = capacityBytes + if (automaticMemory) AutomaticMemoryPolicy.BLOCK_BYTES else 0
@@ -427,6 +445,7 @@ class AudioCaptureEngine(
 
             ringBuffer = buffer
             automaticMemorySession = automaticMemory
+            opusMemorySession = opusMemory
             audioRecord = record
             stopRequested = false
             paused = false
@@ -552,9 +571,11 @@ class AudioCaptureEngine(
     fun resume() {
         synchronized(lock) {
             if (_state.value is CaptureState.Paused) {
-                paused = false
                 val now = clock()
-                _gaps.value = pruneExpiredGaps(_gaps.value + PauseGap(pauseStartMillis, now), now)
+                val gap = PauseGap(pauseStartMillis, now)
+                memoryCoordinator?.recordInterruption(gap.durationMillis * 48L)
+                _gaps.value = pruneExpiredGaps(_gaps.value + gap, now)
+                paused = false
                 _state.value = CaptureState.Recording
             }
         }
@@ -655,7 +676,14 @@ class AudioCaptureEngine(
                     }
                 }
 
+                val coordinator = if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+                    memoryCoordinator else null
+                val readIdentity = coordinator?.beginRead()
+                val captureStartNanos = if (coordinator != null)
+                    android.os.SystemClock.elapsedRealtimeNanos() else 0L
                 val bytesRead = currentRecord.read(scratch, 0, scratch.size)
+                val captureEndNanos = if (coordinator != null)
+                    android.os.SystemClock.elapsedRealtimeNanos() else 0L
                 if (bytesRead > 0) {
                     if (!paused) {
                         // Issue #344: anything other than AudioRecord.read() itself returning a
@@ -674,6 +702,9 @@ class AudioCaptureEngine(
                         // way it could inside a coroutine.
                         try {
                             buffer.write(scratch, 0, bytesRead)
+                            if (coordinator != null && readIdentity != null)
+                                coordinator.routeFrame(readIdentity, scratch, 0, bytesRead,
+                                    captureStartNanos, captureEndNanos)
                             _inputLevel.value = AudioLevel.peakLevel(scratch, 0, bytesRead)
                         } catch (unexpected: Throwable) {
                             val message = "captureLoop(): unexpected ${unexpected.javaClass.simpleName} " +
@@ -721,7 +752,9 @@ class AudioCaptureEngine(
                     audioRecord = null
                     captureThread = null
                     ringBuffer = null
+                    memoryCoordinator = null
                     automaticMemorySession = false
+                    opusMemorySession = false
                     if (_state.value !is CaptureState.Error) {
                         _state.value = CaptureState.Idle
                     }

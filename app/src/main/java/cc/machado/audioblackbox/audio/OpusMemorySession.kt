@@ -1,0 +1,102 @@
+package cc.machado.audioblackbox.audio
+
+import cc.machado.audioblackbox.export.OpusMemorySave
+import cc.machado.audioblackbox.export.StreamingExportSink
+import cc.machado.audioblackbox.settings.SaveAudioFormat
+import java.util.concurrent.TimeUnit
+
+internal const val OPUS_TRANSITION_RING_BYTES = 256 * 1024
+
+/** Owns one codec worker and one packet store for a single capture format. */
+internal class OpusMemorySession(
+    override val profile: MemoryFormatSwitchCoordinator.MemoryProfile,
+    private val sink: StreamingExportSink,
+    totalCeilingBytes: Long = OpusPacketBlockStore.DEFAULT_MAX_BYTES,
+    codecFactory: (AudioConfig) -> OpusCodecSession = ::AndroidOpusCodecSession,
+    workerNanoTime: () -> Long = android.os.SystemClock::elapsedRealtimeNanos,
+) : MemoryFormatSwitchCoordinator.MemorySession {
+    init { require(profile.format == SaveAudioFormat.OPUS) }
+
+    val store = OpusPacketBlockStore(maxBytes = totalCeilingBytes -
+        OpusPcmQueue.DEFAULT_CAPACITY_BYTES - OPUS_TRANSITION_RING_BYTES,
+        cutPreRollSamples48k = 3_840, nanoTime = workerNanoTime)
+    val worker = OpusMemoryWorker(profile.config, store, codecFactory = codecFactory,
+        nanoTime = workerNanoTime)
+    override val retainedSamples48k: Long get() =
+        (worker.captureEndSample48k - store.oldestAudibleSample48k).coerceAtLeast(0)
+
+    /** UI duration comes from committed packet/gap timeline, never an assumed codec bitrate. */
+    val bufferedDurationMillis: Long get() =
+        (store.endSample48k - store.oldestAudibleSample48k).coerceAtLeast(0) / 48L
+    val totalBudgetedBytes: Long get() = store.budgetedBytes +
+        OpusPcmQueue.DEFAULT_CAPACITY_BYTES + OPUS_TRANSITION_RING_BYTES
+
+    /** Service's automatic governor supplies a heap/system/Play ceiling in total bytes. */
+    fun adjustTotalCeiling(requestedTotalBytes: Long, underPressure: Boolean) =
+        store.adjustCeiling(requestedTotalBytes - OpusPcmQueue.DEFAULT_CAPACITY_BYTES -
+            OPUS_TRANSITION_RING_BYTES,
+            underPressure)
+
+    fun start() = worker.start()
+
+    /** Fix a regular Save at the encoded head once the worker is within one Opus packet. */
+    fun saveCurrent(displayName: String, onBytesWritten: (Long) -> Unit = {}): OpusMemorySave.Result {
+        val captureAtTap = worker.captureEndSample48k
+        return OpusMemorySave(store, { worker.segments }, sink).save(displayName,
+            sourceDrained = { false }, onBytesWritten = onBytesWritten) { copiedEnd ->
+            if (copiedEnd >= captureAtTap - 1_920L) copiedEnd else null
+        }
+    }
+
+    override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+        captureEndNanos: Long): MemoryFormatSwitchCoordinator.OfferResult {
+        val result = worker.offerPcm(pcm, offset, length, captureEndNanos)
+        return if (result == OpusPcmQueue.OfferResult.ADDED)
+            MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+        else MemoryFormatSwitchCoordinator.OfferResult.REFUSED
+    }
+
+    override fun offerGap(durationSamples48k: Long,
+        reason: MemoryFormatSwitchCoordinator.GapReason): Boolean {
+        val offered = worker.offerGap(durationSamples48k, when (reason) {
+            MemoryFormatSwitchCoordinator.GapReason.MICROPHONE_RECREATED ->
+                OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED
+            MemoryFormatSwitchCoordinator.GapReason.INTERRUPTION ->
+                OpusPacketBlockStore.GapReason.INTERRUPTION
+        })
+        return offered
+    }
+
+    override fun sealAt(captureEndSample48k: Long): Boolean = try {
+        if (worker.captureEndSample48k != captureEndSample48k) return false
+        worker.requestFinish()
+        true
+    } catch (_: Throwable) { false }
+
+    override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+        freezeWhenCaughtUp: (Long) -> Long?): MemoryFormatSwitchCoordinator.SaveResult {
+        return when (val result = OpusMemorySave(store, { worker.segments }, sink).save(
+            displayName, sourceDrained, mustDrainToEos = true,
+            freezeWhenCaughtUp = freezeWhenCaughtUp)) {
+            is OpusMemorySave.Result.Saved -> MemoryFormatSwitchCoordinator.SaveResult.Saved
+            is OpusMemorySave.Result.Failed -> MemoryFormatSwitchCoordinator.SaveResult.Failed(
+                when (result.reason) {
+                    OpusMemorySave.FailureReason.STORAGE,
+                    OpusMemorySave.FailureReason.CLEANUP_FAILED ->
+                        MemoryFormatSwitchCoordinator.SaveFailure.STORAGE
+                    OpusMemorySave.FailureReason.CATCH_UP_TIMEOUT ->
+                        MemoryFormatSwitchCoordinator.SaveFailure.TIMEOUT
+                    OpusMemorySave.FailureReason.SESSION_RESET ->
+                        MemoryFormatSwitchCoordinator.SaveFailure.SESSION_RESET
+                    OpusMemorySave.FailureReason.INVALID_PACKET,
+                    OpusMemorySave.FailureReason.MISSING_SEGMENT ->
+                        MemoryFormatSwitchCoordinator.SaveFailure.ENCODER
+                    else -> MemoryFormatSwitchCoordinator.SaveFailure.OTHER
+                })
+        }
+    }
+
+    override fun isDrained(): Boolean = worker.status.finished
+    override fun close() = worker.close()
+    override fun discard(): Boolean = worker.discard(1, TimeUnit.SECONDS)
+}

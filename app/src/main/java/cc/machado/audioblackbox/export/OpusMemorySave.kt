@@ -39,6 +39,9 @@ internal class OpusMemorySave(
      */
     fun save(displayName: String, sourceDrained: () -> Boolean = { true },
         mustDrainToEos: Boolean = false,
+        followUntilStopped: Boolean = false,
+        onPrepared: () -> Unit = {},
+        onBytesWritten: (Long) -> Unit = {},
         freezeWhenCaughtUp: (Long) -> Long?): Result {
         require(displayName.startsWith("blackbox_") && displayName.endsWith(".ogg"))
         var pin: OpusPacketBlockStore.Pin? = store.pinWindow()
@@ -55,6 +58,7 @@ internal class OpusMemorySave(
         var target: StreamingExportTarget? = null
         var writer: OggOpusWriter? = null
         var packets = 0L
+        var bytesWritten = 0L
         var primingPacketsDropped = 0L
         var primingAudioSamplesDropped48k = 0L
         var emittedSamples48k = 0L
@@ -67,6 +71,7 @@ internal class OpusMemorySave(
         var reachedFixedEnd = false
         var cursor = checkNotNull(pin).window.firstSequence
         fun checkDeadline() {
+            if (followUntilStopped && boundary == null) return
             val since = if (boundary == null) catchUpStartedNanos else drainStartedNanos
             if (since != null && System.nanoTime() - since >= catchUpTimeoutNanos)
                 throw CatchUpTimeout()
@@ -84,6 +89,7 @@ internal class OpusMemorySave(
         try {
             target = sink.openStreaming(displayName, StreamingOpusWriter.MIME_TYPE)
             target.prepare() // registers recovery before the first Ogg header or packet
+            onPrepared()
             while (true) {
                 val current = checkNotNull(pin)
                 val window = current.window
@@ -99,7 +105,7 @@ internal class OpusMemorySave(
                         // Keep this last item unread until either the boundary is fixed or the
                         // next window is pinned. This closes the lapping race at every rollover.
                         while (true) {
-                            if (boundary == null && !askedThisWindow) {
+                            if (boundary == null && (!askedThisWindow || followUntilStopped)) {
                                 boundary = freezeWhenCaughtUp(window.endSample48k)
                                 askedThisWindow = true
                                 if (boundary != null) drainStartedNanos = System.nanoTime()
@@ -152,7 +158,19 @@ internal class OpusMemorySave(
                                         maxOf(segment.preSkipSamples48k.toLong(), cut) else cut
                                     check(skip in 0..65_535) { "Opus cut pre-roll exceeds header" }
                                     headerSkip48k = skip
-                                    writer = OggOpusWriter(checkNotNull(target).outputStream, segment.channels,
+                                    val destination = checkNotNull(target).outputStream
+                                    val counted = object : java.io.OutputStream() {
+                                        override fun write(value: Int) {
+                                            destination.write(value)
+                                            bytesWritten++
+                                        }
+                                        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                                            destination.write(bytes, offset, length)
+                                            bytesWritten += length
+                                        }
+                                        override fun flush() = destination.flush()
+                                    }
+                                    writer = OggOpusWriter(counted, segment.channels,
                                         48_000, skip.toInt())
                                 }
                                     val duration = OpusPacket.samples(item.bytes)
@@ -170,6 +188,7 @@ internal class OpusMemorySave(
                                 } else {
                                     padTo(item.endSample48k, duration)
                                     checkNotNull(writer).writePacket(item.bytes) // duration comes from TOC
+                                    onBytesWritten(bytesWritten)
                                     emittedSamples48k += duration
                                     priorSegment = item.segmentId
                                     packets++
@@ -208,13 +227,17 @@ internal class OpusMemorySave(
                 "Opus timeline would trim captured audio before the final page"
             }
             ogg.finish(audible)
+            onBytesWritten(bytesWritten)
             check(store.sessionGeneration == generation) { "Opus save session reset" }
             checkNotNull(target).finish()
             checkNotNull(target).refinalizeMetadata()
             return Result.Saved(packets, audible, primingPacketsDropped,
                 primingAudioSamplesDropped48k)
         } catch (failure: Throwable) {
-            val cleanupFailed = runCatching { target?.abortAndDelete() }.isFailure
+            val cleanupFailed = runCatching {
+                if (followUntilStopped && packets > 0) target?.close()
+                else target?.abortAndDelete()
+            }.isFailure
             val reason = when {
                 cleanupFailed -> FailureReason.CLEANUP_FAILED
                 store.sessionGeneration != generation -> FailureReason.SESSION_RESET

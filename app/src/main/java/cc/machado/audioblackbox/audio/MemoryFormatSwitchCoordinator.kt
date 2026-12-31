@@ -10,7 +10,7 @@ internal class MemoryFormatSwitchCoordinator(
     private val commitPreference: (MemoryProfile) -> Unit,
 ) {
     data class MemoryProfile(val format: SaveAudioFormat, val config: AudioConfig)
-    enum class GapReason { MICROPHONE_RECREATED }
+    enum class GapReason { MICROPHONE_RECREATED, INTERRUPTION }
     enum class OfferResult { ACCEPTED, REFUSED, GAP_REFUSED }
     enum class SaveFailure { STORAGE, TIMEOUT, SESSION_RESET, ENCODER, OTHER }
     sealed interface SaveResult {
@@ -105,13 +105,35 @@ internal class MemoryFormatSwitchCoordinator(
         ReadIdentity(active.session, active.session.profile)
     }
 
+    /** A phone interruption advances the same timeline without creating PCM. */
+    fun recordInterruption(durationSamples48k: Long): Boolean = synchronized(lock) {
+        if (durationSamples48k < 0 || !active.session.offerGap(durationSamples48k, GapReason.INTERRUPTION))
+            return@synchronized false
+        active.capturedSamples48k += durationSamples48k
+        true
+    }
+
     /** One complete AudioRecord read enters under this short lock; no codec, disk or IPC here. */
     fun routeFrame(read: ReadIdentity, pcm: ByteArray, offset: Int, length: Int,
         captureStartNanos: Long, captureEndNanos: Long): FrameResult = synchronized(lock) {
-        if (read.session !== active.session || read.profile != active.session.profile)
-            return@synchronized FrameResult.StaleInput(read.profile)
         require(captureEndNanos >= captureStartNanos)
         val current = active
+        if (read.session !== current.session || read.profile != current.session.profile) {
+            // The read began before the turn. Identical microphone formats can safely enter the
+            // new memory; a recreated microphone or changed PCM format cannot be relabelled.
+            if (pendingMicrophoneGap || read.profile.config != current.session.profile.config) {
+                val oldConfig = read.profile.config
+                val lostSamples = length.toLong() / oldConfig.bytesPerFrame * 48_000L /
+                    oldConfig.sampleRateHz
+                if (lostSamples > 0 && !current.session.offerGap(lostSamples,
+                        GapReason.MICROPHONE_RECREATED))
+                    return@synchronized FrameResult.Refused(current.session.profile,
+                        OfferResult.GAP_REFUSED)
+                current.capturedSamples48k += lostSamples
+                lastOldFrameEndNanos = captureEndNanos
+                return@synchronized FrameResult.StaleInput(read.profile)
+            }
+        }
         val config = current.session.profile.config
         require(length > 0 && length % config.bytesPerFrame == 0)
         require(offset >= 0 && offset <= pcm.size - length)
@@ -192,6 +214,7 @@ internal class MemoryFormatSwitchCoordinator(
                 if (preferenceFailed)
                     return retainOld(old, checkNotNull(turnedAt), Reason.PREFERENCE, false)
                 return try {
+                    old.close()
                     check(old.discard()) { "Old memory discard timed out" }
                     synchronized(lock) { retained = null }
                     SwitchResult.Switched(checkNotNull(turnedAt), false)
@@ -234,6 +257,7 @@ internal class MemoryFormatSwitchCoordinator(
                 outcome is SaveResult.Failed)
             if (outcome is SaveResult.Failed) return retainOld(old, boundary, Reason.SAVE, true)
             return try {
+                old.close()
                 check(old.discard()) { "Old memory discard timed out" }
                 synchronized(lock) { retained = null }
                 SwitchResult.Switched(boundary, true)
@@ -251,6 +275,7 @@ internal class MemoryFormatSwitchCoordinator(
             synchronized(lock) { switching = false }
             if (turnedAt == null) {
                 runCatching { preparedInput?.release() }
+                runCatching { replacement?.close() }
                 runCatching { replacement?.discard() }
             }
         }
@@ -281,6 +306,7 @@ internal class MemoryFormatSwitchCoordinator(
                 synchronized(lock) { pending.needsFile = false }
             }
             return try {
+                pending.session.close()
                 check(pending.session.discard()) { "Retained memory discard timed out" }
                 synchronized(lock) { if (retained === pending) retained = null }
                 if (savedNow) RetryResult.SavedOldFile else RetryResult.ReleasedWithoutFile
@@ -299,6 +325,7 @@ internal class MemoryFormatSwitchCoordinator(
             value
         }
         return try {
+            pending.session.close()
             check(pending.session.discard()) { "Retained memory discard timed out" }
             synchronized(lock) {
                 if (retained === pending) retained = null
@@ -320,6 +347,24 @@ internal class MemoryFormatSwitchCoordinator(
             val oldClosed = pair.second?.let { runCatching { it.close() }.isSuccess } ?: true
             activeClosed && oldClosed
         } finally { synchronized(lock) { retrying = false } }
+    }
+
+    /** User Stop: erase both generations, retrying later if a codec is still terminating. */
+    fun discardAll(): Boolean {
+        val pair = synchronized(lock) {
+            if (switching || retrying) return false
+            retrying = true
+            active.session to retained?.session
+        }
+        return try {
+            pair.first.close()
+            pair.second?.close()
+            val currentGone = pair.first.discard()
+            val oldGone = pair.second?.discard() ?: true
+            if (currentGone && oldGone) synchronized(lock) { retained = null }
+            currentGone && oldGone
+        } catch (_: Throwable) { false }
+        finally { synchronized(lock) { retrying = false } }
     }
 
     private fun turnLocked(old: MemorySession, replacement: MemorySession,

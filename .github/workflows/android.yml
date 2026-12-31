@@ -209,7 +209,7 @@ jobs:
         env:
           AB_TEST_VERSION: "false"
         run: |
-          ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest minifyReleaseWithR8 --no-daemon
+          ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest --tests cc.machado.audioblackbox.audio.OpusMemoryBuildGateTest minifyReleaseWithR8 --no-daemon
           # A Class: entry alone means only members were pruned. The bare class
           # entry below proves the runner itself was removed in the final pass.
           grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt

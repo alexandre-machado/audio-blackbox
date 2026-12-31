@@ -109,6 +109,24 @@ class OpusMemoryWorkerTest {
         assertEquals(0, worker.status.pendingPcmBytes)
     }
 
+    @Test fun microphoneRecreationKeepsItsOwnGapReasonInPacketStore() {
+        val worker = OpusMemoryWorker(config, store(), queue(), { FakeCodec() }, System::nanoTime)
+        worker.offerPcm(pcm(), 0, 640, 100)
+        worker.pumpOnce()
+        assertTrue(worker.offerGap(3_840, OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED))
+        worker.offerPcm(pcm(), 0, 640, 200)
+        worker.pumpOnce()
+        worker.requestFinish()
+        worker.pumpOnce()
+        worker.store.pinWindow()!!.use { pin ->
+            assertTrue(pin.readNext() is OpusPacketBlockStore.Item.Packet)
+            val gap = pin.readNext() as OpusPacketBlockStore.Item.Gap
+            assertEquals(3_840L, gap.endSample48k - gap.startSample48k)
+            assertEquals(OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED, gap.reason)
+            assertTrue(pin.readNext() is OpusPacketBlockStore.Item.Packet)
+        }
+    }
+
     @Test fun eosDrainsLastPacketAndReportsCaptureToPacketDelay() {
         var now = 50_000_000L
         val queue = queue()
