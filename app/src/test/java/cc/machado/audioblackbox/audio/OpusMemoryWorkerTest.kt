@@ -387,4 +387,27 @@ class OpusMemoryWorkerTest {
         assertTrue("service stop waited for MediaCodec", worker.awaitTermination(5, TimeUnit.SECONDS))
         assertNull("normal close was misreported as codec failure", worker.status.failure)
     }
+
+    /** Oracle: the codec's temporary packet is erased after the store copies its own bytes. */
+    @Test fun acceptedPacketErasesCodecOwnedCopy() {
+        val codecPacket = byteArrayOf(0xf8.toByte(), 11, 22)
+        val worker = OpusMemoryWorker(config, store(), queue(), {
+            object : OpusCodecSession {
+                override val outputChannels = 1
+                override val preSkipSamples48k = 0
+                override fun feed(pcm: ByteArray, offset: Int, length: Int,
+                    packet: (ByteArray) -> Unit) { packet(codecPacket) }
+                override fun poll(packet: (ByteArray) -> Unit) = Unit
+                override fun finish(packet: (ByteArray) -> Unit) = Unit
+                override fun close() = Unit
+            }
+        }, System::nanoTime)
+        worker.offerPcm(pcm(), 0, 640, 1)
+        worker.pumpOnce()
+        assertTrue(codecPacket.all { it == 0.toByte() })
+        worker.store.pinWindow()!!.use { pin ->
+            assertArrayEquals(byteArrayOf(0xf8.toByte(), 11, 22),
+                (pin.readNext() as OpusPacketBlockStore.Item.Packet).bytes)
+        }
+    }
 }

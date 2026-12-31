@@ -231,6 +231,19 @@ class OggOpusWriterTest {
             hex("08 00 00 00 00 00 00 00 51 57 63 00 00 00 00 00"))
         assertEquals(OpusPacket.Header(2, 313), OpusPacket.header(delay, fallbackChannels = 2))
     }
+
+    /** Oracle: the reusable Ogg page cannot retain packet bytes after save cleanup. */
+    @Test fun wipeErasesOggPageBuffer() {
+        val writer = OggOpusWriter(ByteArrayOutputStream(), 1, 48_000, 312)
+        writer.writePacket(byteArrayOf(0xf8.toByte(), 71, 72))
+        val pages = writer.javaClass.getDeclaredField("pages").apply { isAccessible = true }
+            .get(writer)
+        val page = pages.javaClass.getDeclaredField("page").apply { isAccessible = true }
+            .get(pages) as ByteArray
+        assertTrue(page.any { it != 0.toByte() })
+        writer.wipe()
+        assertTrue(page.all { it == 0.toByte() })
+    }
 }
 
 /** Independent test oracle: parses framing and uses polynomial long division, not production CRC. */

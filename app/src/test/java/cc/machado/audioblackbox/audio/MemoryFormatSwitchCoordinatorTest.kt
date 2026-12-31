@@ -25,10 +25,15 @@ class MemoryFormatSwitchCoordinatorTest {
     private class FakeSession(override val profile: MemoryProfile) : MemorySession {
         var acceptedFrames = 0
         var acceptedSamples48k = 0L
+        private var totalInputFrames = 0L
+        var retainedOverride: Long? = null
+        override val retainedSamples48k: Long get() = retainedOverride ?: acceptedSamples48k
         var savedNames = mutableListOf<String>()
         var sealedAt: Long? = null
         var sealSucceeds = true
         var discarded = false
+        var discardSucceeds = true
+        var closed = false
         var gaps = mutableListOf<Pair<Long, GapReason>>()
         var offerAction: (() -> Unit)? = null
         var drainedOverride: (() -> Boolean)? = null
@@ -37,8 +42,9 @@ class MemoryFormatSwitchCoordinatorTest {
             captureEndNanos: Long): OfferResult {
             offerAction?.invoke()
             acceptedFrames++
-            acceptedSamples48k += length / profile.config.bytesPerFrame *
-                48_000L / profile.config.sampleRateHz
+            totalInputFrames += length / profile.config.bytesPerFrame
+            acceptedSamples48k = totalInputFrames * 48_000L / profile.config.sampleRateHz +
+                gaps.sumOf { it.first }
             return OfferResult.ACCEPTED
         }
         override fun offerGap(durationSamples48k: Long, reason: GapReason): Boolean {
@@ -62,7 +68,12 @@ class MemoryFormatSwitchCoordinatorTest {
             }
         }
         override fun isDrained(): Boolean = drainedOverride?.invoke() ?: (sealedAt != null)
-        override fun discard() { discarded = true }
+        override fun close() { closed = true }
+        override fun discard(): Boolean {
+            if (!discardSucceeds) return false
+            discarded = true
+            return true
+        }
     }
 
     private fun coordinator(old: FakeSession, next: FakeSession,
@@ -77,7 +88,7 @@ class MemoryFormatSwitchCoordinatorTest {
             }, commits::add)
 
     private fun oneSecond(coordinator: MemoryFormatSwitchCoordinator, config: AudioConfig = mono16) =
-        coordinator.routeFrame(ByteArray(config.bytesPerSecond), 0, config.bytesPerSecond,
+        coordinator.routeFrame(coordinator.beginRead(), ByteArray(config.bytesPerSecond), 0, config.bytesPerSecond,
             0, 1_000_000_000L)
 
     /** Oracle: fractional 48 kHz samples across small 44.1 kHz reads are not lost. */
@@ -92,7 +103,7 @@ class MemoryFormatSwitchCoordinatorTest {
         repeat(441) { chunk ->
             val end = (chunk + 1) * 1_000_000_000L / 441
             val start = chunk * 1_000_000_000L / 441
-            coordinator.routeFrame(ByteArray(100 * stereo44.bytesPerFrame), 0,
+            coordinator.routeFrame(coordinator.beginRead(), ByteArray(100 * stereo44.bytesPerFrame), 0,
                 100 * stereo44.bytesPerFrame, start, end)
         }
         assertEquals(48_000L, coordinator.capturedSamples48k)
@@ -134,7 +145,7 @@ class MemoryFormatSwitchCoordinatorTest {
         val next = FakeSession(profile(SaveAudioFormat.OPUS))
         val commits = mutableListOf<MemoryProfile>()
         val coordinator = coordinator(old, next, commits)
-        assertTrue(coordinator.routeFrame(ByteArray(3200), 0, 3200,
+        assertTrue(coordinator.routeFrame(coordinator.beginRead(), ByteArray(3200), 0, 3200,
             0, 100_000_000) is FrameResult.Routed)
 
         assertEquals(SwitchResult.Switched(4800, false),
@@ -161,7 +172,20 @@ class MemoryFormatSwitchCoordinatorTest {
         assertNull(old.sealedAt)
         assertTrue(commits.isEmpty())
         assertEquals(FrameResult.Routed(old.profile, 52_800),
-            coordinator.routeFrame(ByteArray(3200), 0, 3200, 1_000_000_000, 1_100_000_000))
+            coordinator.routeFrame(coordinator.beginRead(), ByteArray(3200), 0, 3200, 1_000_000_000, 1_100_000_000))
+    }
+
+    /** Oracle: allocation failure while preparing the new codec leaves the old route alive. */
+    @Test fun outOfMemoryDuringPreparationIsAReportedSwitchFailure() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { throw OutOfMemoryError("injected") },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ -> error("never") }, {})
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.FailedBeforeTurn(Reason.PREPARE_SESSION),
+            coordinator.switchTo(profile(SaveAudioFormat.AAC), "blackbox_old.ogg"))
+        assertEquals(old.profile, coordinator.profile)
+        assertNull(old.sealedAt)
     }
 
     /** Oracle: storage failure before the barrier leaves old capture and preference active. */
@@ -191,13 +215,14 @@ class MemoryFormatSwitchCoordinatorTest {
         oneSecond(coordinator)
         old.saveAction = { _, drained, freeze ->
             assertEquals(FrameResult.Routed(old.profile, 96_000),
-                coordinator.routeFrame(ByteArray(32_000), 0, 32_000,
+                coordinator.routeFrame(coordinator.beginRead(), ByteArray(32_000), 0, 32_000,
                     1_000_000_000L, 2_000_000_000L))
             assertNull(freeze(48_000L))
             assertEquals(old.profile, coordinator.profile)
             assertTrue(commits.isEmpty())
             assertFalse(drained())
             assertEquals(96_000L, freeze(96_000L))
+            assertTrue("preference must remain outside freeze callback", commits.isEmpty())
             assertTrue(drained())
             SaveResult.Saved
         }
@@ -231,6 +256,9 @@ class MemoryFormatSwitchCoordinatorTest {
         assertEquals(listOf(next.profile), commits)
         assertTrue(coordinator.hasRetainedOldMemory)
         assertFalse(old.discarded)
+        assertTrue(coordinator.close())
+        assertTrue(old.closed && next.closed)
+        assertTrue(coordinator.hasRetainedOldMemory)
         assertEquals(SwitchResult.FailedBeforeTurn(Reason.RETAINED_OLD_MEMORY),
             coordinator.switchTo(old.profile, "blackbox_again.aac"))
         assertEquals(MemoryFormatSwitchCoordinator.RetryResult.SavedOldFile,
@@ -325,7 +353,7 @@ class MemoryFormatSwitchCoordinatorTest {
         val pool = Executors.newFixedThreadPool(2)
         try {
             val frame = pool.submit<FrameResult> {
-                coordinator.routeFrame(ByteArray(32_000), 0, 32_000, 0, 1_000_000_000)
+                coordinator.routeFrame(coordinator.beginRead(), ByteArray(32_000), 0, 32_000, 0, 1_000_000_000)
             }
             assertTrue(entered.await(5, TimeUnit.SECONDS))
             val turn = pool.submit<SwitchResult> {
@@ -336,7 +364,7 @@ class MemoryFormatSwitchCoordinatorTest {
             assertEquals(SwitchResult.Switched(48_000, true), turn.get(5, TimeUnit.SECONDS))
             assertEquals(1, old.acceptedFrames)
             assertEquals(0, next.acceptedFrames)
-            assertTrue(coordinator.routeFrame(ByteArray(3200), 0, 3200,
+            assertTrue(coordinator.routeFrame(coordinator.beginRead(), ByteArray(3200), 0, 3200,
                 1_000_000_000, 1_100_000_000) is FrameResult.Routed)
             assertEquals(1, next.acceptedFrames)
         } finally {
@@ -350,14 +378,121 @@ class MemoryFormatSwitchCoordinatorTest {
         val old = FakeSession(profile(SaveAudioFormat.AAC))
         val next = FakeSession(profile(SaveAudioFormat.OPUS, AudioConfig(48_000, 1)))
         val coordinator = coordinator(old, next, mutableListOf(), recreate = true)
-        coordinator.routeFrame(ByteArray(3200), 0, 3200, 0, 100_000_000)
+        coordinator.routeFrame(coordinator.beginRead(), ByteArray(3200), 0, 3200, 0, 100_000_000)
         assertEquals(SwitchResult.Switched(4800, false),
             coordinator.switchTo(next.profile, "blackbox_old.aac"))
 
         assertEquals(FrameResult.Routed(next.profile, 12_960),
-            coordinator.routeFrame(ByteArray(1920), 0, 1920,
+            coordinator.routeFrame(coordinator.beginRead(), ByteArray(1920), 0, 1920,
                 350_000_000, 370_000_000))
         assertEquals(listOf(12_000L to GapReason.MICROPHONE_RECREATED), next.gaps)
         assertEquals(960L, next.acceptedSamples48k - 12_000L)
+    }
+
+    /** Oracle: a read begun on the old microphone cannot enter the new format after the turn. */
+    @Test fun lateOldReadIsRejectedBySessionIdentity() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        val coordinator = coordinator(old, next, mutableListOf())
+        val oldRead = coordinator.beginRead()
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.Switched(48_000L, true),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertEquals(FrameResult.StaleInput(old.profile), coordinator.routeFrame(oldRead,
+            ByteArray(3200), 0, 3200, 1_000_000_000L, 1_100_000_000L))
+        assertEquals(0, next.acceptedFrames)
+        assertEquals(FrameResult.Routed(next.profile, 4800L), coordinator.routeFrame(
+            coordinator.beginRead(), ByteArray(3200), 0, 3200,
+            1_100_000_000L, 1_200_000_000L))
+    }
+
+    /** Oracle: the file decision uses retained audio even after many seconds were captured. */
+    @Test fun shortRetainedWindowSkipsOldFile() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        val coordinator = coordinator(old, next, mutableListOf())
+        oneSecond(coordinator)
+        old.retainedOverride = 47_999L
+        assertEquals(SwitchResult.Switched(48_000L, false),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertTrue(old.savedNames.isEmpty())
+    }
+
+    /** Oracle: a staged microphone is released if sealing fails before the turn. */
+    @Test fun preparedInputIsReleasedOnFailedSeal() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS)).apply { sealSucceeds = false }
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        var released = 0
+        val coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false, releaseAction = { released++ })
+            }, {})
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.FailedBeforeTurn(Reason.OLD_SEAL),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertEquals(1, released)
+        assertEquals(old.profile, coordinator.profile)
+    }
+
+    /** Oracle: only an explicit discard releases memory after a failed old-file retry. */
+    @Test fun retainedOldRequiresExplicitDiscard() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        old.saveAction = { _, _, freeze ->
+            freeze(48_000L)
+            SaveResult.Failed(SaveFailure.STORAGE)
+        }
+        val coordinator = coordinator(old, next, mutableListOf())
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.OldMemoryRetained(48_000L, Reason.SAVE),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertEquals(MemoryFormatSwitchCoordinator.RetryResult.Failed(SaveFailure.STORAGE),
+            coordinator.retryRetainedOld("blackbox_retry.ogg"))
+        assertFalse(old.discarded)
+        assertTrue(coordinator.hasRetainedOldMemory)
+        assertTrue(coordinator.discardRetainedOld())
+        assertTrue(old.discarded)
+        assertFalse(coordinator.hasRetainedOldMemory)
+    }
+
+    /** Oracle: explicit discard still leaves a failed preference with its own retry path. */
+    @Test fun discardedOldMemoryDoesNotStrandPendingPreference() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        var attempts = 0
+        val coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false)
+            }, { if (++attempts == 1) error("preference unavailable") })
+        assertEquals(SwitchResult.OldMemoryRetained(0, Reason.PREFERENCE),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertTrue(coordinator.discardRetainedOld())
+        assertEquals(next.profile, coordinator.pendingPreferenceProfile)
+        assertEquals(MemoryFormatSwitchCoordinator.RetryResult.ReleasedWithoutFile,
+            coordinator.retryRetainedOld("blackbox_unused.ogg"))
+        assertNull(coordinator.pendingPreferenceProfile)
+        assertEquals(2, attempts)
+    }
+
+    /** Oracle: a timed-out worker erase never clears the retained-memory record. */
+    @Test fun failedExplicitDiscardStillKeepsOldMemoryForRetry() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        old.saveAction = { _, _, freeze ->
+            freeze(48_000L)
+            SaveResult.Failed(SaveFailure.STORAGE)
+        }
+        val coordinator = coordinator(old, next, mutableListOf())
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.OldMemoryRetained(48_000L, Reason.SAVE),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        old.discardSucceeds = false
+        assertFalse(coordinator.discardRetainedOld())
+        assertTrue(coordinator.hasRetainedOldMemory)
+        old.discardSucceeds = true
+        assertTrue(coordinator.discardRetainedOld())
+        assertFalse(coordinator.hasRetainedOldMemory)
     }
 }

@@ -68,6 +68,9 @@ internal class OggOpusWriter(
         output.flush()
         finished = true
     }
+
+    /** Erase the last encoded page even when a save aborts before EOS. */
+    fun wipe() = pages.wipe()
 }
 
 /** RFC 3533 framing, including the zero terminator for exact multiples of 255.
@@ -80,6 +83,8 @@ internal class OggPageWriter(private val output: OutputStream, private val seria
     private var sequence = 0
     private var continued = false
     private var granule = -1L
+
+    fun wipe() { page.fill(0); segments = 0; bytes = 0; granule = -1L }
 
     fun packet(packet: ByteArray, endGranule: Long) {
         var offset = 0

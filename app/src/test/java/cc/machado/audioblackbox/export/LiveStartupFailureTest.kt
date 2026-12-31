@@ -76,6 +76,19 @@ class LiveStartupFailureTest {
         verify(resolver).delete(uri, null, null)
     }
 
+    // Oracle: a provider deletion failure keeps the recovery entry for startup repair.
+    @Test fun failedPartialDeletionDoesNotForgetRecoveryEntry() {
+        var forgotten = false
+        withSink({ _, _ -> }, { _, _ -> forgotten = true }) { sink, resolver, uri ->
+            val target = sink.openStreaming("blackbox_memory_test.ogg", "audio/ogg")
+            target.prepare()
+            doThrow(IOException("provider unavailable")).whenever(resolver).delete(uri, null, null)
+            try { target.abortAndDelete(); fail("Deletion failure must surface") }
+            catch (_: IOException) {}
+            assertFalse(forgotten)
+        }
+    }
+
     // Oracle: failure constructing the writer must invoke the real sink's row deletion, not close
     // alone. Opus remains selected and the engine returns its specific availability failure.
     @Test fun unavailableWriterDeletesPublishedRowAndReportsSpecificError() = withSink({ _, _ -> }) { sink, resolver, uri ->
@@ -128,13 +141,16 @@ class LiveStartupFailureTest {
             writerFactory = factory)
     }
 
-    private fun withSink(register: (Context, Uri) -> Unit, test: (StreamingExportSink, ContentResolver, Uri) -> Unit) {
+    private fun withSink(register: (Context, Uri) -> Unit,
+        forget: (Context, Uri) -> Unit = { _, _ -> },
+        test: (StreamingExportSink, ContentResolver, Uri) -> Unit) {
         val context = mock<Context>()
         val resolver = mock<ContentResolver>()
         val uri = mock<Uri>()
         val pfd = mock<ParcelFileDescriptor>()
         whenever(context.contentResolver).thenReturn(resolver)
         whenever(resolver.insert(any(), any())).thenReturn(uri)
+        whenever(resolver.delete(eq(uri), anyOrNull(), anyOrNull())).thenReturn(1)
         whenever(resolver.openFileDescriptor(eq(uri), any())).thenReturn(pfd)
         whenever(pfd.fileDescriptor).thenReturn(FileDescriptor())
         doThrow(IOException("close failed")).whenever(pfd).close()
@@ -145,7 +161,7 @@ class LiveStartupFailureTest {
                 media.`when`<Uri> { MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) }.thenReturn(uri)
                 Mockito.mockConstruction(ContentValues::class.java).use { block() }
             }
-        val realSink = MediaStoreSink(context, register)
+        val realSink = MediaStoreSink(context, register, forget)
         val sink = object : StreamingExportSink {
             override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
                 val target = withProviderMocks { realSink.openStreaming(displayName, mimeType) }
