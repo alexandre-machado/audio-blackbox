@@ -467,6 +467,10 @@
     <string name="settings_format_opus_live">Wait until recording ends to play Opus audio. If the app closes unexpectedly, saved audio may be recoverable, but the ending may be lost and some players may not open the file.</string>
     <string name="settings_format_opus_unavailable">Opus unavailable on this device.</string>
     <string name="settings_format_save_error">Could not save format.</string>
+    <string name="memory_saving_to_switch">Saving audio before switching…</string>
+    <string name="memory_switch_failed">Switch not completed. Try again.</string>
+    <string name="memory_encoder_failed">Opus failed. Save the available audio. The next recording will use AAC.</string>
+    <string name="memory_partial_file">An incomplete file may remain. Check Gallery.</string>
     <string name="audio_format_opus_extension">Opus (.ogg)</string>
     <string name="audio_format_ogg_extension">Ogg (.ogg)</string>
     <string name="audio_format_ogg">Ogg</string>

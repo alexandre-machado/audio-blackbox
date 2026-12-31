@@ -25,6 +25,8 @@ internal fun SaveAudioFormatSection(
     opusAvailable: Boolean?,
     failed: Boolean,
     runningLiveFormat: SaveAudioFormat? = null,
+    memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
+        cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
     onSelect: (SaveAudioFormat) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -110,7 +112,25 @@ internal fun SaveAudioFormatSection(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            if (failed) {
+            if (memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
+                val message = when (memoryNotice) {
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING ->
+                        R.string.memory_saving_to_switch
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.SWITCH_FAILED ->
+                        R.string.memory_switch_failed
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.ENCODER_FAILED ->
+                        R.string.memory_encoder_failed
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.PARTIAL_FILE ->
+                        R.string.memory_partial_file
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.NONE -> error("unreachable")
+                }
+                Text(stringResource(message), color = if (memoryNotice ==
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING) TextMuted else
+                    MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("memorySwitchNotice")
+                        .semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            if (failed && memoryNotice == cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
                 Text(stringResource(R.string.settings_format_save_error), color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }

@@ -112,6 +112,7 @@ fun SettingsRoute(
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
     val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
     val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
+    val memoryNotice by RecorderService.memoryNotice.collectAsStateWithLifecycle()
     val automaticHistory by RecorderService.automaticCapacityHistory.collectAsStateWithLifecycle()
     val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
     LaunchedEffect(context) {
@@ -163,11 +164,21 @@ fun SettingsRoute(
         runningLiveFormat = runningLiveFormat,
         opusAvailable = opusAvailable,
         formatError = formatError,
+        memoryNotice = if (BuildConfig.IS_TEST_VERSION) memoryNotice else
+            cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
         onSelectSaveAudioFormat = { selected ->
             coroutineScope.launch {
                 try {
-                    formatPreferences.set(selected)
-                    formatError = false
+                    if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
+                        cc.machado.audioblackbox.service.RecorderService.engine.isRunning()) {
+                        val applied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            cc.machado.audioblackbox.service.RecorderService.switchMemoryFormat(selected)
+                        }
+                        formatError = !applied
+                    } else {
+                        formatPreferences.set(selected)
+                        formatError = false
+                    }
                 } catch (e: java.io.IOException) { formatError = true }
             }
         },
@@ -243,6 +254,8 @@ fun SettingsScreen(
     saveAudioFormat: SaveAudioFormat? = SaveAudioFormat.AAC,
     opusAvailable: Boolean? = null,
     formatError: Boolean = false,
+    memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
+        cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
     runningLiveFormat: SaveAudioFormat? = null,
     onSelectSaveAudioFormat: (SaveAudioFormat) -> Unit = {},
     proState: cc.machado.audioblackbox.ui.ProCardState = cc.machado.audioblackbox.ui.ProCardState(),
@@ -279,7 +292,8 @@ fun SettingsScreen(
         )
         RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit,
             showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement)
-        SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat, onSelectSaveAudioFormat)
+        SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat,
+            memoryNotice, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
         if (showAutomaticMemory) AutomaticMemorySection(

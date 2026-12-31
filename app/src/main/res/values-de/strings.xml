@@ -418,6 +418,10 @@
     <string name="settings_format_opus_live">Warte bis zum Ende der Aufnahme, um Opus-Audio abzuspielen. Wenn die App unerwartet geschlossen wird, lässt sich bereits gespeichertes Audio möglicherweise wiederherstellen. Das Ende kann jedoch verloren gehen und einige Player können die Datei möglicherweise nicht öffnen.</string>
     <string name="settings_format_opus_unavailable">Opus ist auf diesem Gerät nicht verfügbar.</string>
     <string name="settings_format_save_error">Format konnte nicht gespeichert werden.</string>
+    <string name="memory_saving_to_switch">Audio wird vor dem Wechsel gespeichert…</string>
+    <string name="memory_switch_failed">Wechsel nicht abgeschlossen. Bitte erneut versuchen.</string>
+    <string name="memory_encoder_failed">Opus ist fehlgeschlagen. Verfügbares Audio speichern. Die nächste Aufnahme verwendet AAC.</string>
+    <string name="memory_partial_file">Eine unvollständige Datei könnte übrig sein. Galerie prüfen.</string>
     <string name="audio_format_opus_extension">Opus (.ogg)</string>
     <string name="audio_format_ogg_extension">Ogg (.ogg)</string>
     <string name="audio_format_ogg">Ogg</string>

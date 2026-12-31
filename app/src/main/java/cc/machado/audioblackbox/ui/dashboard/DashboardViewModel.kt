@@ -363,6 +363,7 @@ class DashboardViewModel(
             enginePending = extra.enginePending,
             inputLevel = extra.inputLevel,
             qualityPreset = extra.qualityPreset,
+            opusMemory = RecorderService.isOpusMemoryActive,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -382,6 +383,7 @@ class DashboardViewModel(
             enginePending = _engineTogglePending.value,
             inputLevel = inputLevelFlow.value,
             qualityPreset = qualityPresetFlow.value,
+            opusMemory = RecorderService.isOpusMemoryActive,
         ),
     )
 
@@ -793,16 +795,20 @@ class DashboardViewModel(
             inputLevel: Float = 0f,
             qualityPreset: QualityPreset = QualityPreset.DEFAULT,
             saveProgress: Int? = null,
+            opusMemory: Boolean = false,
         ): DashboardUiState {
-            val capacityMillis = capacityMinutes.toLong() * MILLIS_PER_MINUTE
-            val clampedBufferedMillis = bufferedMillis.coerceIn(0L, capacityMillis)
+            val retainedMillis = bufferedMillis.coerceAtLeast(0L)
+            val capacityMillis = if (opusMemory) maxOf(
+                capacityMinutes.toLong() * MILLIS_PER_MINUTE, retainedMillis)
+            else capacityMinutes.toLong() * MILLIS_PER_MINUTE
+            val clampedBufferedMillis = retainedMillis.coerceAtMost(capacityMillis)
             val captureStatus = mapCaptureStatus(captureState)
             return DashboardUiState(
                 captureStatus = captureStatus,
                 engineSwitch = mapEngineSwitchState(captureStatus, enginePending),
                 bufferedMillis = clampedBufferedMillis,
                 capacityMillis = capacityMillis,
-                isBufferFull = clampedBufferedMillis >= capacityMillis,
+                isBufferFull = !opusMemory && clampedBufferedMillis >= capacityMillis,
                 saveState = saveState,
                 saveProgress = saveProgress.takeIf { saveState is SaveUiState.Exporting },
                 forwardRecordingState = forwardRecordingState,
