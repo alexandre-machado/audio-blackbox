@@ -2,6 +2,7 @@ package cc.machado.audioblackbox.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -12,13 +13,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.ui.dashboard.DashboardUiState
 import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
 import cc.machado.audioblackbox.ui.dashboard.SaveUiState
 import cc.machado.audioblackbox.ui.dashboard.SAVE_BUTTON_TEST_TAG
+import cc.machado.audioblackbox.service.MemorySwitchNotice
+import cc.machado.audioblackbox.R
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +35,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +59,42 @@ class DashboardStateCaptureTest {
             saveState = SaveUiState.Idle,
             inputLevel = level,
         )
+
+    @Test
+    fun captureMemorySwitchNoticesInEnglishAndPortuguese() {
+        val notice = mutableStateOf(MemorySwitchNotice.SAVING)
+        val locale = mutableStateOf(Locale.US)
+        val base = composeRule.activity
+        composeRule.setContent {
+            val localized = base.createConfigurationContext(
+                Configuration(base.resources.configuration).apply { setLocale(locale.value) })
+            CompositionLocalProvider(LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration) {
+                HarnessApp(Destination.DASHBOARD,
+                    dashboardUiState = state(CaptureState.Recording, 2),
+                    memoryNotice = notice.value)
+            }
+        }
+        val dir = File(base.filesDir, "screenshots")
+        assertTrue("could not create $dir", dir.isDirectory || dir.mkdirs())
+        val cases = listOf(
+            Triple("saving", MemorySwitchNotice.SAVING, R.string.memory_saving_to_switch),
+            Triple("switch-failed", MemorySwitchNotice.SWITCH_FAILED, R.string.memory_switch_failed),
+            Triple("encoder-failed", MemorySwitchNotice.ENCODER_FAILED, R.string.memory_encoder_failed),
+            Triple("partial-file", MemorySwitchNotice.PARTIAL_FILE, R.string.memory_partial_file),
+        )
+        for ((language, targetLocale) in listOf("en-US" to Locale.US,
+            "pt-BR" to Locale.forLanguageTag("pt-BR"))) {
+            val localized = base.createConfigurationContext(
+                Configuration(base.resources.configuration).apply { setLocale(targetLocale) })
+            for ((name, targetNotice, stringId) in cases) {
+                composeRule.runOnIdle { locale.value = targetLocale; notice.value = targetNotice }
+                val expected = localized.getString(stringId)
+                composeRule.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+                capture(dir, "opus-memory-$language-$name")
+            }
+        }
+    }
 
     @Test
     fun captureDashboardStates() {
