@@ -21,6 +21,7 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
     private var eosQueued = false
     private var eosSeen = false
     private var packetSink: (ByteArray) -> Unit = {}
+    private var readerWaitNanos = 0L
     private val resampler = if (outputRate != config.sampleRateHz)
         OpusResampler(config.sampleRateHz, config.channelCount) { bytes, count -> feedRaw(bytes, 0, count) }
     else null
@@ -50,16 +51,17 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
         packetSink = packet
         if (resampler == null) feedRaw(pcm, offset, length)
         else resampler.write(pcm, offset, length)
-        drain(false, System.nanoTime() + FEED_DEADLINE_NANOS)
+        drain(false, System.nanoTime() + FEED_DEADLINE_NANOS, readerWaitNanos)
     }
 
     private fun feedRaw(pcm: ByteArray, offset: Int, length: Int) {
         var position = offset
         val end = offset + length
         val deadline = System.nanoTime() + FEED_DEADLINE_NANOS
+        val waitAtStart = readerWaitNanos
         while (position < end) {
-            checkDeadline(deadline)
-            drain(false, deadline)
+            checkDeadline(deadline, waitAtStart)
+            drain(false, deadline, waitAtStart)
             val index = codec.dequeueInputBuffer(10_000)
             if (index < 0) continue
             val input = checkNotNull(codec.getInputBuffer(index)).apply { clear() }
@@ -75,7 +77,7 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
     override fun poll(packet: (ByteArray) -> Unit) {
         check(!closed)
         packetSink = packet
-        drain(false, System.nanoTime() + FEED_DEADLINE_NANOS)
+        drain(false, System.nanoTime() + FEED_DEADLINE_NANOS, readerWaitNanos)
     }
 
     override fun finish(packet: (ByteArray) -> Unit) {
@@ -83,11 +85,12 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
         packetSink = packet
         if (eosSeen) return
         val deadline = System.nanoTime() + EOS_DEADLINE_NANOS
+        val waitAtStart = readerWaitNanos
         if (!eosQueued) {
             resampler?.finish()
             while (true) {
-                checkDeadline(deadline)
-                drain(false, deadline)
+                checkDeadline(deadline, waitAtStart)
+                drain(false, deadline, waitAtStart)
                 val index = codec.dequeueInputBuffer(10_000)
                 if (index >= 0) {
                     codec.queueInputBuffer(index, 0, 0, timestamp(), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -96,12 +99,12 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
                 }
             }
         }
-        drain(true, deadline)
+        drain(true, deadline, waitAtStart)
     }
 
-    private fun drain(untilEos: Boolean, deadline: Long) {
+    private fun drain(untilEos: Boolean, deadline: Long, waitAtStart: Long) {
         while (true) {
-            checkDeadline(deadline)
+            checkDeadline(deadline, waitAtStart)
             when (val index = codec.dequeueOutputBuffer(info, if (untilEos) 10_000 else 0)) {
                 MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> readFormat(codec.outputFormat)
                 MediaCodec.INFO_TRY_AGAIN_LATER -> if (!untilEos) return
@@ -136,8 +139,13 @@ internal class AndroidOpusCodecSession(private val config: AudioConfig) : OpusCo
     }
 
     private fun timestamp(): Long = fedBytes * 1_000_000L / (outputRate * config.bytesPerFrame)
-    private fun checkDeadline(deadline: Long) {
-        if (System.nanoTime() >= deadline || Thread.currentThread().isInterrupted)
+    override fun excludeReaderWait(nanos: Long) {
+        readerWaitNanos += nanos.coerceAtLeast(0)
+    }
+
+    private fun checkDeadline(deadline: Long, waitAtStart: Long) {
+        val paused = (readerWaitNanos - waitAtStart).coerceAtLeast(0)
+        if (System.nanoTime() - paused >= deadline || Thread.currentThread().isInterrupted)
             throw CodecDeadlineExceeded()
     }
 

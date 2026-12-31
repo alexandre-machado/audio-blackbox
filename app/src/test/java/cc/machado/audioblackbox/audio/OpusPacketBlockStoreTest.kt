@@ -453,6 +453,9 @@ class OpusPacketBlockStoreTest {
         val retried = store.adjustCeiling(576)
         assertFalse(retried.blockedByReader)
         assertEquals(384L, retried.cut!!.bytesFreed)
+        assertEquals(OpusPacketBlockStore.CutReason.MEMORY_PRESSURE, retried.cut!!.reason)
+        assertEquals(1_920L, store.totalCutDurationSamples48k)
+        assertEquals(384L, store.totalCutBytesFreed)
         assertEquals(2L, store.pinWindow()!!.use { it.window.firstSequence })
     }
 
@@ -494,5 +497,29 @@ class OpusPacketBlockStoreTest {
         } catch (expected: IllegalStateException) {
             assertTrue(expected.message!!.contains("session reset"))
         }
+    }
+
+    /** Oracle: EOS wakes a waiting saver immediately even when no new packet is appended. */
+    @Test fun terminalWakeDoesNotWaitForSequenceTimeout() {
+        val store = smallStore()
+        store.append(byteArrayOf(1), 960)
+        val generation = store.sessionGeneration
+        val waiting = CountDownLatch(1)
+        var arrived = true
+        val reader = Thread {
+            waiting.countDown()
+            arrived = store.awaitSequence(generation, 1, 5_000)
+        }
+        reader.start()
+        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (reader.state != Thread.State.TIMED_WAITING && reader.isAlive) {
+            if (System.nanoTime() >= deadline) fail("reader did not begin its wait")
+            Thread.yield()
+        }
+        store.wakeReaders()
+        reader.join(1_000)
+        assertFalse("EOS wake waited for the full sequence timeout", reader.isAlive)
+        assertFalse(arrived)
     }
 }

@@ -14,6 +14,8 @@ internal interface OpusCodecSession : AutoCloseable {
     fun feed(pcm: ByteArray, offset: Int, length: Int, packet: (ByteArray) -> Unit)
     fun poll(packet: (ByteArray) -> Unit)
     fun finish(packet: (ByteArray) -> Unit)
+    /** Time spent waiting for a save reader is not codec work. */
+    fun excludeReaderWait(nanos: Long) = Unit
 }
 
 /**
@@ -172,6 +174,7 @@ internal class OpusMemoryWorker(
                 finishSegment()
                 done = true
                 queue.stopAdmission(OpusPcmQueue.OfferResult.FINISHED)
+                store.wakeReaders()
                 return true
             }
             codec?.poll(::acceptPacket)
@@ -189,6 +192,7 @@ internal class OpusMemoryWorker(
             runCatching { codec?.close() }
             codec = null
             queue.stopAdmission(OpusPcmQueue.OfferResult.FAILED)
+            store.wakeReaders()
             if (store.sessionGeneration != sessionGeneration)
                 synchronized(segmentRecords) { segmentRecords.clear() }
             return false
@@ -227,12 +231,17 @@ internal class OpusMemoryWorker(
             // The codec can still be inside feed(). Returning through its callback would lose
             // the rest of this accepted PCM slot. Only this worker waits; capture never does.
             do {
-                queue.awaitReaderRetry(10)
+                val waitStart = nanoTime()
+                try { queue.awaitReaderRetry(10) }
+                finally {
+                    val waited = (nanoTime() - waitStart).coerceAtLeast(0)
+                    active.excludeReaderWait(waited)
+                    lastCodecProgressNanos += waited
+                }
                 if (stopRequested) throw InterruptedException("Opus worker closed while reader was behind")
                 result = store.append(bytes, duration, segmentId,
                     expectedGeneration = sessionGeneration, captureEndSample48k = captureEnd)
             } while (result == OpusPacketBlockStore.AppendResult.SAVE_READER_LAG)
-            pendingPacket = null
         }
         if (result != OpusPacketBlockStore.AppendResult.ADDED) {
             lastStoreRefusal = result
@@ -241,6 +250,8 @@ internal class OpusMemoryWorker(
             pendingPacketCaptureEnd48k = captureEnd
             throw StoreRefused(result)
         }
+        bytes.fill(0)
+        pendingPacket = null
         lastCodecProgressNanos = nanoTime()
         segmentOutputSamples48k += duration
         updateSegmentMetadata(active)

@@ -83,6 +83,7 @@ interface RecordingsRepository {
 class MediaStoreSink(
     private val context: Context,
     private val registerLive: (Context, Uri) -> Unit = InterruptedLiveRecovery::register,
+    private val forgetLive: (Context, Uri) -> Unit = InterruptedLiveRecovery::forget,
 ) : ExportSink, StreamingExportSink, RecordingsRepository {
 
     override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
@@ -134,10 +135,14 @@ class MediaStoreSink(
                 abortAndDelete()
             }
             override fun abortAndDelete() {
-                try { close() } finally {
-                    try { resolver.delete(uri, null, null) }
-                    finally { runCatching { InterruptedLiveRecovery.forget(context, uri) } }
-                }
+                close()
+                val deleted = resolver.delete(uri, null, null)
+                val gone = deleted > 0 || resolver.query(uri,
+                    arrayOf(MediaStore.Audio.Media._ID), null, null, null)?.use {
+                    !it.moveToFirst()
+                } == true
+                if (!gone) throw IOException("Could not confirm deletion of partial recording")
+                runCatching { forgetLive(context, uri) }
             }
             override val fileDescriptor: FileDescriptor get() = checkNotNull(pfd).fileDescriptor
             override val outputStream: OutputStream by lazy {

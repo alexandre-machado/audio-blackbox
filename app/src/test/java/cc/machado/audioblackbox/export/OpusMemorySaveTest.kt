@@ -145,7 +145,7 @@ class OpusMemorySaveTest {
         val sink = FakeSink()
         var drained = false
         val result = OpusMemorySave(store, { listOf(segment(1, end = 1608)) }, sink)
-            .save("blackbox_eos.ogg", sourceDrained = { drained }) { boundary ->
+            .save("blackbox_eos.ogg", sourceDrained = { drained }, mustDrainToEos = true) { boundary ->
                 assertEquals(648L, boundary)
                 store.append(packet, 960, segmentId = 1, captureEndSample48k = 1608)
                 drained = true
@@ -205,5 +205,78 @@ class OpusMemorySaveTest {
             assertEquals(1, repaired.pages.map { it.serial }.distinct().size)
             assertTrue(repaired.packets.size >= 4) // headers plus complete audio before torn EOS
         } finally { file.delete() }
+    }
+
+    /** Oracle: a fixed end wins against ten newly arriving packets without waiting for idle. */
+    @Test fun acceleratedCaptureAtRolloverSavesEveryTime() {
+        repeat(150) { trial ->
+            val store = store()
+            store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+            val sink = FakeSink()
+            val result = OpusMemorySave(store, { listOf(segment(1, end = 10_248)) }, sink,
+                catchUpTimeoutNanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(2))
+                .save("blackbox_race_$trial.ogg", sourceDrained = { false }) { copied ->
+                    assertEquals(648L, copied)
+                    repeat(10) { index -> store.append(packet, 960, segmentId = 1,
+                        captureEndSample48k = 648L + (index + 1L) * 960) }
+                    copied
+                }
+            assertEquals("trial $trial", OpusMemorySave.Result.Saved(1, 648), result)
+            assertEquals(960L, OggTestParser.parse(sink.bytes.toByteArray()).pages.last().granule)
+        }
+    }
+
+    /** Oracle: subframe gaps are placed on the capture clock and the final audio packet survives. */
+    @Test fun oneHundredFiftyShortGapsDoNotAccumulateFrameErrorOrTrimTail() {
+        val store = OpusPacketBlockStore(blockSizeBytes = 128, maxBytes = 32768,
+            saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
+        val lastPacket = byteArrayOf(0xf8.toByte(), 0x33, 0x44)
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        var end = 648L
+        repeat(150) { index ->
+            store.appendGap(100, OpusPacketBlockStore.GapReason.PAUSE)
+            end += 100 + 960
+            store.append(if (index == 149) lastPacket else packet, 960,
+                segmentId = index + 2L, captureEndSample48k = end)
+        }
+        val sink = FakeSink()
+        val result = OpusMemorySave(store,
+            { (1L..151L).map { segment(it, end = end) } }, sink)
+            .save("blackbox_gaps.ogg") { it }
+        assertTrue(result.toString(), result is OpusMemorySave.Result.Saved)
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        val head = parsed.packets.first()
+        val skip = (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8)
+        assertTrue(kotlin.math.abs(parsed.pages.last().granule - skip - end) < 960)
+        assertTrue(parsed.packets.drop(2).any { it.contentEquals(lastPacket) })
+    }
+
+    /** Oracle: a source that never reaches the saver fails before any seal or publication. */
+    @Test fun neverCaughtUpHasItsOwnDeadline() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1)) }, sink,
+            catchUpTimeoutNanos = 1).save("blackbox_never.ogg") { null }
+        assertEquals(OpusMemorySave.Result.Failed(OpusMemorySave.FailureReason.CATCH_UP_TIMEOUT), result)
+        assertTrue(sink.deleted)
+    }
+
+    /** Oracle: a leading 100-sample gap survives the Opus frame grid and encoder pre-skip. */
+    @Test fun leadingGapHasExactDurationAfterHeaderSkip() {
+        val store = store()
+        store.appendGap(100, OpusPacketBlockStore.GapReason.PAUSE)
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 748)
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1, first = 1, end = 748)) }, sink)
+            .save("blackbox_leading.ogg") { it }
+        assertEquals(OpusMemorySave.Result.Saved(1, 748), result)
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        val head = parsed.packets.first()
+        val skip = (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8)
+        assertEquals(1172, skip)
+        assertEquals(1920L, parsed.pages.last().granule)
+        assertEquals(2, parsed.packets.size - 2) // one silence frame, then actual audio
+        assertArrayEquals(packet, parsed.packets.last())
     }
 }
