@@ -18,7 +18,9 @@ internal class OpusMemorySave(
     enum class FailureReason { EMPTY, SESSION_RESET, MISSING_SEGMENT, INVALID_PACKET,
         STORAGE, CATCH_UP_TIMEOUT, CLEANUP_FAILED, TIMELINE, SOURCE }
     sealed interface Result {
-        data class Saved(val packetsCopied: Long, val audibleSamples48k: Long) : Result
+        data class Saved(val packetsCopied: Long, val audibleSamples48k: Long,
+            val primingPacketsDropped: Long = 0,
+            val primingAudioSamplesDropped48k: Long = 0) : Result
         data class Failed(val reason: FailureReason) : Result
     }
 
@@ -53,6 +55,8 @@ internal class OpusMemorySave(
         var target: StreamingExportTarget? = null
         var writer: OggOpusWriter? = null
         var packets = 0L
+        var primingPacketsDropped = 0L
+        var primingAudioSamplesDropped48k = 0L
         var emittedSamples48k = 0L
         var headerSkip48k = 0L
         var priorSegment: Long? = null
@@ -84,26 +88,37 @@ internal class OpusMemorySave(
                 val current = checkNotNull(pin)
                 val window = current.window
                 var nextPin: OpusPacketBlockStore.Pin? = null
+                var askedThisWindow = false
+                if (!mustDrainToEos && boundary == null) {
+                    boundary = freezeWhenCaughtUp(window.endSample48k)
+                    askedThisWindow = true
+                }
                 while (cursor < window.nextSequence) {
                     checkDeadline()
                     if (cursor == window.nextSequence - 1) {
                         // Keep this last item unread until either the boundary is fixed or the
                         // next window is pinned. This closes the lapping race at every rollover.
                         while (true) {
-                            if (boundary == null) {
+                            if (boundary == null && !askedThisWindow) {
                                 boundary = freezeWhenCaughtUp(window.endSample48k)
+                                askedThisWindow = true
                                 if (boundary != null) drainStartedNanos = System.nanoTime()
                                 else if (catchUpStartedNanos == null)
                                     catchUpStartedNanos = System.nanoTime()
                             }
                             if (boundary != null && !mustDrainToEos &&
                                 window.endSample48k >= checkNotNull(boundary)) break
+                            if (boundary == null && catchUpStartedNanos == null)
+                                catchUpStartedNanos = System.nanoTime()
                             // A fixed save end is independent of later capture. After EOS, the
                             // store can also align the final packet without appending a sequence.
+                            val drained = boundary != null && mustDrainToEos && sourceDrained()
                             nextPin = store.pinWindow(window.nextSequence, generation)
                             if (nextPin != null) break
-                            if (boundary != null && sourceDrained() &&
+                            if (drained &&
                                 store.endSample48k >= checkNotNull(boundary)) break
+                            if (boundary != null && drainStartedNanos == null)
+                                drainStartedNanos = System.nanoTime()
                             checkDeadline()
                             store.awaitSequence(generation, window.nextSequence, 1000)
                         }
@@ -115,7 +130,11 @@ internal class OpusMemorySave(
                         is OpusPacketBlockStore.Item.Gap -> Unit
                         is OpusPacketBlockStore.Item.Packet -> {
                             try {
-                                val segment = segmentCache[item.segmentId]
+                                if (boundary != null && !mustDrainToEos &&
+                                    item.startSample48k >= checkNotNull(boundary)) {
+                                    reachedFixedEnd = true
+                                } else {
+                                    val segment = segmentCache[item.segmentId]
                                     ?: segments().firstOrNull { it.id == item.segmentId }
                                         ?.also { segmentCache[item.segmentId] = it }
                                     ?: throw MissingSegment()
@@ -136,7 +155,7 @@ internal class OpusMemorySave(
                                     writer = OggOpusWriter(checkNotNull(target).outputStream, segment.channels,
                                         48_000, skip.toInt())
                                 }
-                                val duration = OpusPacket.samples(item.bytes)
+                                    val duration = OpusPacket.samples(item.bytes)
                                 val wantedEnd = headerSkip48k +
                                     (item.endSample48k - initialAudible).coerceAtLeast(0)
                                 // Independent codec sessions have unskippable priming in a
@@ -145,13 +164,17 @@ internal class OpusMemorySave(
                                 if (priorSegment != null && priorSegment != item.segmentId &&
                                     emittedSamples48k + duration - wantedEnd >= 960) {
                                     priorSegment = item.segmentId
-                                    continue
+                                    primingPacketsDropped++
+                                    primingAudioSamplesDropped48k +=
+                                        (duration - segment.preSkipSamples48k).coerceAtLeast(0)
+                                } else {
+                                    padTo(item.endSample48k, duration)
+                                    checkNotNull(writer).writePacket(item.bytes) // duration comes from TOC
+                                    emittedSamples48k += duration
+                                    priorSegment = item.segmentId
+                                    packets++
                                 }
-                                padTo(item.endSample48k, duration)
-                                checkNotNull(writer).writePacket(item.bytes) // duration comes from TOC
-                                emittedSamples48k += duration
-                                priorSegment = item.segmentId
-                                packets++
+                                }
                             } finally { item.bytes.fill(0) }
                         }
                     }
@@ -163,9 +186,14 @@ internal class OpusMemorySave(
                 }
                 check(store.sessionGeneration == generation) { "Opus save session reset" }
                 current.close()
+                var drainedAfterCopy = false
+                if (!reachedFixedEnd && mustDrainToEos && nextPin == null && boundary != null) {
+                    drainedAfterCopy = sourceDrained()
+                    nextPin = store.pinWindow(window.nextSequence, generation)
+                    if (nextPin != null) activePins.set(listOf(nextPin))
+                }
                 if (reachedFixedEnd || (mustDrainToEos && nextPin == null && boundary != null &&
-                    sourceDrained() &&
-                    store.endSample48k >= checkNotNull(boundary))) {
+                    drainedAfterCopy && store.endSample48k >= checkNotNull(boundary))) {
                     nextPin?.close()
                     break
                 }
@@ -183,7 +211,8 @@ internal class OpusMemorySave(
             check(store.sessionGeneration == generation) { "Opus save session reset" }
             checkNotNull(target).finish()
             checkNotNull(target).refinalizeMetadata()
-            return Result.Saved(packets, audible)
+            return Result.Saved(packets, audible, primingPacketsDropped,
+                primingAudioSamplesDropped48k)
         } catch (failure: Throwable) {
             val cleanupFailed = runCatching { target?.abortAndDelete() }.isFailure
             val reason = when {

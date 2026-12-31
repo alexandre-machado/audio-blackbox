@@ -153,6 +153,7 @@ internal class MemoryFormatSwitchCoordinator(
         var preferenceFailed = false
         var preferenceAttempted = false
         var sealFailed = false
+        var activationFailed = false
         var preparedInput: PreparedInput? = null
         try {
             replacement = try { sessions.prepare(next) }
@@ -161,9 +162,21 @@ internal class MemoryFormatSwitchCoordinator(
                 return SwitchResult.FailedBeforeTurn(Reason.PREPARE_SESSION)
             val prepared = try { inputs.prepare(old.profile, next).also { preparedInput = it } }
             catch (_: Throwable) { return SwitchResult.FailedBeforeTurn(Reason.PREPARE_INPUT) }
+            var inputActivated = false
+            fun activateForTurn(): Boolean {
+                if (inputActivated) return true
+                val activated = try { prepared.activate() } catch (_: Throwable) { false }
+                if (activated) inputActivated = true else activationFailed = true
+                return activated
+            }
 
             // A subsecond old session has no useful file. Decide under the same frame lock so
             // another frame cannot cross the one-second boundary while the decision is made.
+            val shortCandidate = synchronized(lock) {
+                active.session === old && old.retainedSamples48k < 48_000L
+            }
+            if (shortCandidate && !activateForTurn())
+                return SwitchResult.FailedBeforeTurn(Reason.PREPARE_INPUT)
             var attemptedShort = false
             synchronized(lock) {
                 if (active.session === old && old.retainedSamples48k < 48_000L) {
@@ -188,6 +201,12 @@ internal class MemoryFormatSwitchCoordinator(
 
             val outcome = try {
                 old.saveCatchingUp(oldDisplayName, old::isDrained) { copiedEnd ->
+                    val closeEnough = synchronized(lock) {
+                        val encoderDelay = if (old.profile.format == SaveAudioFormat.OPUS) 1_920L else 0L
+                        active.session === old && copiedEnd >= active.capturedSamples48k - encoderDelay
+                    }
+                    if (!closeEnough) return@saveCatchingUp null
+                    if (!activateForTurn()) error("Prepared input activation failed")
                     val boundary = synchronized(lock) {
                         if (turnedAt != null) return@synchronized turnedAt
                         // 44.1 kHz Opus can hold 1,272 samples until EOS; the worker
@@ -199,12 +218,14 @@ internal class MemoryFormatSwitchCoordinator(
                         turnLocked(old, checkNotNull(replacement), prepared, active.capturedSamples48k)
                             .also { if (it == null) sealFailed = true else turnedAt = it }
                     }
+                    if (sealFailed) error("Old memory seal failed")
                     boundary
                 }
             } catch (_: Throwable) { SaveResult.Failed(SaveFailure.OTHER) }
             val boundary = turnedAt
             if (boundary == null) return SwitchResult.FailedBeforeTurn(
-                if (sealFailed) Reason.OLD_SEAL else Reason.SAVE)
+                if (activationFailed) Reason.PREPARE_INPUT
+                else if (sealFailed) Reason.OLD_SEAL else Reason.SAVE)
             if (!preferenceAttempted) {
                 preferenceAttempted = true
                 preferenceFailed = !commitAfterTurn(next)
@@ -222,7 +243,9 @@ internal class MemoryFormatSwitchCoordinator(
             val boundary = turnedAt
             if (boundary != null && !preferenceAttempted)
                 synchronized(lock) { pendingPreference = next }
-            return if (boundary == null) SwitchResult.FailedBeforeTurn(Reason.SAVE)
+            return if (boundary == null) SwitchResult.FailedBeforeTurn(
+                if (activationFailed) Reason.PREPARE_INPUT
+                else if (sealFailed) Reason.OLD_SEAL else Reason.SAVE)
                 else retainOld(old, boundary, Reason.SAVE, true)
         } finally {
             synchronized(lock) { switching = false }
@@ -304,8 +327,6 @@ internal class MemoryFormatSwitchCoordinator(
         // Allocate both records before sealing, so OOM cannot strand sealed old audio.
         val nextActive = Active(replacement)
         val oldRetained = Retained(old, boundary, true)
-        val activated = try { input.activate() } catch (_: Throwable) { false }
-        if (!activated) return null
         val sealed = try { old.sealAt(boundary) } catch (_: Throwable) { false }
         if (!sealed) return null
         retained = oldRetained

@@ -279,4 +279,50 @@ class OpusMemorySaveTest {
         assertEquals(2, parsed.packets.size - 2) // one silence frame, then actual audio
         assertArrayEquals(packet, parsed.packets.last())
     }
+
+    /** Oracle: EOS becoming true while it appends its tail cannot make save silently omit it. */
+    @Test fun drainedSignalBeforeNextPinCopiesLateTail() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        var drainChecks = 0
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 1608)) }, sink)
+            .save("blackbox_late_tail.ogg", sourceDrained = {
+                if (drainChecks++ == 0)
+                    store.append(packet, 960, segmentId = 1, captureEndSample48k = 1608)
+                true
+            }, mustDrainToEos = true) { 1608L }
+        assertEquals(OpusMemorySave.Result.Saved(2, 1608), result)
+        assertEquals(4, OggTestParser.parse(sink.bytes.toByteArray()).packets.size)
+    }
+
+    /** Oracle: a fixed end 100 ms before the pinned end excludes whole later packets. */
+    @Test fun earlyFixedEndTrimsPacketsInsteadOfFailingTimeline() {
+        val store = store()
+        repeat(10) { index -> store.append(packet, 960, segmentId = 1,
+            captureEndSample48k = 648L + index * 960) }
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 9288)) }, sink)
+            .save("blackbox_early.ogg") { it - 4800 }
+        assertEquals(OpusMemorySave.Result.Saved(5, 4488), result)
+        assertEquals(7, OggTestParser.parse(sink.bytes.toByteArray()).packets.size)
+    }
+
+    /** Oracle: dropping the final priming packet still closes the file and reports the loss. */
+    @Test fun finalDroppedPrimingPacketDoesNotFailSave() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        var end = 648L
+        repeat(5) { index ->
+            store.appendGap(100, OpusPacketBlockStore.GapReason.PAUSE)
+            end += 748
+            store.append(packet, 960, segmentId = index + 2L, captureEndSample48k = end)
+        }
+        val sink = FakeSink()
+        val result = OpusMemorySave(store,
+            { (1L..6L).map { id -> segment(id, first = (id - 1) * 2, end = end) } }, sink)
+            .save("blackbox_final_priming.ogg") { it }
+        assertEquals(OpusMemorySave.Result.Saved(5, end, 1, 648), result)
+        assertTrue(sink.finished)
+    }
 }

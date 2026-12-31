@@ -495,4 +495,45 @@ class MemoryFormatSwitchCoordinatorTest {
         assertTrue(coordinator.discardRetainedOld())
         assertFalse(coordinator.hasRetainedOldMemory)
     }
+
+    /** Oracle: activation can acquire the capture lock from another thread before the turn. */
+    @Test fun preparedInputActivatesOutsideCaptureLock() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        val pool = Executors.newSingleThreadExecutor()
+        lateinit var coordinator: MemoryFormatSwitchCoordinator
+        coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false, activateAction = {
+                    pool.submit<MemoryFormatSwitchCoordinator.ReadIdentity> {
+                        coordinator.beginRead()
+                    }.get(2, TimeUnit.SECONDS)
+                    true
+                })
+            }, {})
+        try {
+            oneSecond(coordinator)
+            assertEquals(SwitchResult.Switched(48_000L, true),
+                coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        } finally { pool.shutdownNow() }
+    }
+
+    /** Oracle: activation refusal has its own reason and releases the staged microphone. */
+    @Test fun failedActivationReportsInputReasonAndReleasesPreparation() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        var released = 0
+        val coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false,
+                    activateAction = { false }, releaseAction = { released++ })
+            }, {})
+        oneSecond(coordinator)
+        assertEquals(SwitchResult.FailedBeforeTurn(Reason.PREPARE_INPUT),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertEquals(1, released)
+        assertEquals(old.profile, coordinator.profile)
+    }
 }
