@@ -67,6 +67,15 @@ class LiveStartupFailureTest {
         verify(resolver, never()).update(any(), any(), anyOrNull(), anyOrNull())
     }
 
+    // Oracle: a handled mid-save failure deletes an already-published partial Ogg row.
+    @Test fun abortedMemorySaveDeletesPublishedPartial() = withSink({ _, _ -> }) { sink, resolver, uri ->
+        val target = sink.openStreaming("blackbox_memory_test.ogg", "audio/ogg")
+        target.prepare()
+        target.abortAndDelete()
+        verify(resolver).update(eq(uri), any(), anyOrNull(), anyOrNull())
+        verify(resolver).delete(uri, null, null)
+    }
+
     // Oracle: failure constructing the writer must invoke the real sink's row deletion, not close
     // alone. Opus remains selected and the engine returns its specific availability failure.
     @Test fun unavailableWriterDeletesPublishedRowAndReportsSpecificError() = withSink({ _, _ -> }) { sink, resolver, uri ->

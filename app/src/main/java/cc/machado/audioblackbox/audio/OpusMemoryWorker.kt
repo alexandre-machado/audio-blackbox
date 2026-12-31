@@ -55,9 +55,7 @@ internal class OpusMemoryWorker(
     private var segmentOutputSamples48k = 0L
     private var segmentCaptureStart48k = 0L
     private var currentFeedCaptureEnd48k = 0L
-    private var feedingSlot: OpusPcmQueue.Slot? = null
     private var deferredSlot: OpusPcmQueue.Slot? = null
-    private var pressureSlot: OpusPcmQueue.Slot? = null
     private var pendingPacketDuration48k = 0
     private var pendingPacketCaptureEnd48k = 0L
     private var pendingGapEnd48k: Long? = null
@@ -65,6 +63,7 @@ internal class OpusMemoryWorker(
     private var lastProcessedAudioEnd48k = 0L
     private var lastCodecProgressNanos = nanoTime()
     private var lastFeedNanos = nanoTime()
+    init { store.claimWorker() }
     private val sessionGeneration = store.sessionGeneration
     @Volatile private var fatalFailure: Failure? = null
     @Volatile private var overflowed = false
@@ -130,7 +129,6 @@ internal class OpusMemoryWorker(
         try {
             check(store.sessionGeneration == sessionGeneration) { "Opus store session reset while worker active" }
             if (pendingPacket != null && !retryPendingPacket()) return false
-            if (pressureSlot != null) return recoverPressureSlot()
             pendingGapEnd48k?.let {
                 appendGapUntil(it)
                 segmentAudioStart48k = lastProcessedAudioEnd48k
@@ -152,10 +150,8 @@ internal class OpusMemoryWorker(
                 val now = nanoTime()
                 if (now - lastFeedNanos >= codecIdleLimitNanos) lastCodecProgressNanos = now
                 lastFeedNanos = now
-                feedingSlot = slot
                 deferredSlot = null
                 checkNotNull(codec).feed(slot.bytes, 0, length, ::acceptPacket)
-                feedingSlot = null
                 lastProcessedCaptureEnd48k = end
                 lastProcessedAudioEnd48k = audioEnd
                 updateCaptureEnd(end)
@@ -182,15 +178,6 @@ internal class OpusMemoryWorker(
             return false
         } catch (t: Throwable) {
             if (stopRequested) return false
-            if (t is StoreRefused && t.result == OpusPacketBlockStore.AppendResult.SAVE_READER_LAG) {
-                feedingSlot?.let { slot ->
-                    pressureSlot = slot
-                    runCatching { codec?.close() }
-                    codec = null
-                    feedingSlot = null
-                }
-                return false
-            }
             fatalFailure = when (t) {
                 is OpusUnavailableException -> Failure.CODEC_UNAVAILABLE
                 is StoreRefused -> if (t.result == OpusPacketBlockStore.AppendResult.SESSION_RESET)
@@ -230,8 +217,23 @@ internal class OpusMemoryWorker(
         val captureEnd = (segmentCaptureStart48k +
             (nextOutputSamples - active.preSkipSamples48k).coerceAtLeast(0))
             .coerceIn(store.endSample48k, currentFeedCaptureEnd48k)
-        val result = store.append(bytes, duration, segmentId,
+        var result = store.append(bytes, duration, segmentId,
             expectedGeneration = sessionGeneration, captureEndSample48k = captureEnd)
+        if (result == OpusPacketBlockStore.AppendResult.SAVE_READER_LAG) {
+            pendingPacket = bytes
+            pendingPacketDuration48k = duration
+            pendingPacketCaptureEnd48k = captureEnd
+            lastStoreRefusal = result
+            // The codec can still be inside feed(). Returning through its callback would lose
+            // the rest of this accepted PCM slot. Only this worker waits; capture never does.
+            do {
+                queue.awaitReaderRetry(10)
+                if (stopRequested) throw InterruptedException("Opus worker closed while reader was behind")
+                result = store.append(bytes, duration, segmentId,
+                    expectedGeneration = sessionGeneration, captureEndSample48k = captureEnd)
+            } while (result == OpusPacketBlockStore.AppendResult.SAVE_READER_LAG)
+            pendingPacket = null
+        }
         if (result != OpusPacketBlockStore.AppendResult.ADDED) {
             lastStoreRefusal = result
             pendingPacket = bytes
@@ -266,18 +268,6 @@ internal class OpusMemoryWorker(
         packet.fill(0)
         pendingPacket = null
         releaseConfirmedPcm()
-        return true
-    }
-
-    private fun recoverPressureSlot(): Boolean {
-        val slot = pressureSlot ?: return true
-        appendGapUntil(slot.endSample48k)
-        lastProcessedAudioEnd48k = slot.audioEndSample48k
-        queue.releaseThrough(lastProcessedAudioEnd48k)
-        updateCaptureEnd(slot.endSample48k)
-        currentSegment = null
-        segmentAudioStart48k = lastProcessedAudioEnd48k
-        pressureSlot = null
         return true
     }
 

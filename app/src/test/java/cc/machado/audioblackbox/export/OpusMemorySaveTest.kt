@@ -1,0 +1,209 @@
+package cc.machado.audioblackbox.export
+
+import android.net.Uri
+import cc.machado.audioblackbox.audio.OpusMemoryWorker
+import cc.machado.audioblackbox.audio.OpusPacketBlockStore
+import java.io.ByteArrayOutputStream
+import java.io.FileDescriptor
+import java.io.IOException
+import java.io.OutputStream
+import java.io.RandomAccessFile
+import org.junit.Assert.*
+import org.junit.Test
+
+class OpusMemorySaveTest {
+    private val packet = byteArrayOf(0xf8.toByte(), 0x11, 0x22)
+
+    private fun store() = OpusPacketBlockStore(blockSizeBytes = 128, maxBytes = 4096,
+        saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
+
+    private fun segment(id: Long, first: Long = 0, end: Long = 648) =
+        OpusMemoryWorker.Segment(id, first, 312, 1, 0, end)
+
+    private class FakeSink(private val failOnWrite: Boolean = false) : StreamingExportSink {
+        val bytes = ByteArrayOutputStream()
+        var deleted = false
+        var finished = false
+        var prepared = false
+        override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
+            assertEquals("audio/ogg", mimeType)
+            return object : StreamingExportTarget {
+                override val uri: Uri get() = error("URI is not needed by the save worker")
+                override val fileDescriptor = FileDescriptor()
+                override val outputStream: OutputStream = if (failOnWrite) object : OutputStream() {
+                    override fun write(value: Int) { throw IOException("disk full") }
+                    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                        throw IOException("disk full")
+                    }
+                } else bytes
+                override fun prepare() { prepared = true }
+                override fun finish() { finished = true }
+                override fun refinalizeMetadata() = Unit
+                override fun abortAndDelete() { deleted = true }
+                override fun close() = Unit
+            }
+        }
+    }
+
+    /** Oracle: the save copies the exact packet bytes in one serial and uses TOC duration. */
+    @Test fun copiesPacketsIntoOneOggStreamWithoutRecoding() {
+        val store = store()
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(packet, 960, segmentId = 1, captureEndSample48k = 648))
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(packet, 960, segmentId = 1, captureEndSample48k = 1608))
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 1608)) }, sink)
+            .save("blackbox_memory.ogg") { it }
+
+        assertEquals(OpusMemorySave.Result.Saved(2, 1608), result)
+        assertTrue(sink.prepared && sink.finished)
+        assertFalse(sink.deleted)
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        assertEquals(4, parsed.packets.size)
+        parsed.packets.drop(2).forEach { assertArrayEquals(packet, it) }
+        assertEquals(1, parsed.pages.map { it.serial }.distinct().size)
+        assertEquals(4, parsed.pages.last().flags)
+        assertEquals(1920L, parsed.pages.last().granule)
+    }
+
+    /** Oracle: the store's audible start already includes encoder delay, so header skip is 312. */
+    @Test fun initialEncoderDelayIsNotCountedTwice() {
+        val store = OpusPacketBlockStore(blockSizeBytes = 128, maxBytes = 4096,
+            encoderDelaySamples48k = 312, saveReserveBytes = 0,
+            allocationPageBytes = 1, nanoTime = System::nanoTime)
+        store.append(packet, 960, segmentId = 1)
+        store.append(packet, 960, segmentId = 1)
+        val sink = FakeSink()
+        assertEquals(OpusMemorySave.Result.Saved(2, 1608),
+            OpusMemorySave(store, { listOf(segment(1, end = 1920)) }, sink)
+                .save("blackbox_delay.ogg") { it })
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        val head = parsed.packets.first()
+        assertEquals(312, (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8))
+        assertEquals(1920L, parsed.pages.last().granule)
+    }
+
+    /** Oracle: a cut discards encoder priming, so only retained pre-roll is skipped. */
+    @Test fun cutStartUsesRetainedPreRollInsteadOfOriginalEncoderDelay() {
+        val store = OpusPacketBlockStore(blockSizeBytes = packet.size, maxBytes = 4096,
+            encoderDelaySamples48k = 312, cutPreRollSamples48k = 3840,
+            saveReserveBytes = 0, allocationPageBytes = 1, nanoTime = System::nanoTime)
+        repeat(6) { store.append(packet, 960, segmentId = 1) }
+        assertTrue(store.dropOldestBlock())
+        assertEquals(4800L, store.oldestAudibleSample48k)
+        val sink = FakeSink()
+        val original = segment(1, end = 5760).copy(preSkipSamples48k = 12_000)
+        assertEquals(OpusMemorySave.Result.Saved(5, 960),
+            OpusMemorySave(store, { listOf(original) }, sink)
+                .save("blackbox_cut_delay.ogg") { it })
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        val head = parsed.packets.first()
+        assertEquals(3840, (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8))
+        assertEquals(4800L, parsed.pages.last().granule)
+    }
+
+    /** Oracle: a short gap never becomes negative when the next segment adds pre-roll. */
+    @Test fun restartPreRollCannotMakeSilenceNegative() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        store.appendGap(100, OpusPacketBlockStore.GapReason.PAUSE)
+        store.append(packet, 960, segmentId = 2, captureEndSample48k = 1396)
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1), segment(2, 2, 1396)) }, sink)
+            .save("blackbox_restart.ogg") { it }
+
+        assertEquals(OpusMemorySave.Result.Saved(2, 1396), result)
+        val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+        assertEquals(4, parsed.packets.size) // no negative or spurious silence packet
+        assertEquals(1708L, parsed.pages.last().granule)
+    }
+
+    /** Oracle: the next window is pinned while the current window's final item remains unread. */
+    @Test fun catchUpPinsNextWindowBeforeConsumingCurrentLastItem() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink()
+        var calls = 0
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 1608)) }, sink)
+            .save("blackbox_catchup.ogg") { end ->
+                if (calls++ == 0) {
+                    assertEquals(648L, end)
+                    store.append(packet, 960, segmentId = 1, captureEndSample48k = 1608)
+                    null
+                } else end
+            }
+
+        assertEquals(OpusMemorySave.Result.Saved(2, 1608), result)
+        assertEquals(4, OggTestParser.parse(sink.bytes.toByteArray()).packets.size)
+    }
+
+    /** Oracle: sealing capture cannot publish before packets emitted by the final drain arrive. */
+    @Test fun freezeCopiesLateEosPacketBeforePublishing() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink()
+        var drained = false
+        val result = OpusMemorySave(store, { listOf(segment(1, end = 1608)) }, sink)
+            .save("blackbox_eos.ogg", sourceDrained = { drained }) { boundary ->
+                assertEquals(648L, boundary)
+                store.append(packet, 960, segmentId = 1, captureEndSample48k = 1608)
+                drained = true
+                648L
+            }
+
+        assertEquals(OpusMemorySave.Result.Saved(2, 648), result)
+        assertEquals(4, OggTestParser.parse(sink.bytes.toByteArray()).packets.size)
+    }
+
+    /** Oracle: disk failure deletes the partial row but never clears retained packet memory. */
+    @Test fun diskFailureAbortsPartialAndPreservesMemory() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink(failOnWrite = true)
+        val result = OpusMemorySave(store, { listOf(segment(1)) }, sink)
+            .save("blackbox_disk.ogg") { it }
+
+        assertEquals(OpusMemorySave.Result.Failed(OpusMemorySave.FailureReason.STORAGE), result)
+        assertTrue(sink.deleted)
+        assertTrue(store.budgetedBytes > 0)
+        assertNotNull(store.pinWindow())
+    }
+
+    /** Oracle: a reset mid-save cannot publish packets from a former session. */
+    @Test fun clearMidSaveAbortsPartialWithSessionReason() {
+        val store = store()
+        store.append(packet, 960, segmentId = 1, captureEndSample48k = 648)
+        val sink = FakeSink()
+        val result = OpusMemorySave(store, { listOf(segment(1)) }, sink)
+            .save("blackbox_reset.ogg") {
+                store.clear()
+                null
+            }
+
+        assertEquals(OpusMemorySave.Result.Failed(OpusMemorySave.FailureReason.SESSION_RESET), result)
+        assertTrue(sink.deleted)
+        assertFalse(sink.finished)
+    }
+
+    /** Oracle: the existing recovery code retains complete pages from this new save format. */
+    @Test fun interruptedSaveKeepsItsCompleteOggPrefix() {
+        val store = store()
+        repeat(5) { index -> store.append(packet, 960, segmentId = 1,
+            captureEndSample48k = (index + 1L) * 960) }
+        val sink = FakeSink()
+        assertTrue(OpusMemorySave(store, { listOf(segment(1, end = 4800)) }, sink)
+            .save("blackbox_repair.ogg") { it } is OpusMemorySave.Result.Saved)
+        val complete = sink.bytes.toByteArray()
+        val file = java.nio.file.Files.createTempFile("opus-memory-repair", ".ogg").toFile()
+        try {
+            file.writeBytes(complete.copyOf(complete.size - 5))
+            RandomAccessFile(file, "rw").use {
+                assertEquals(OggTailRepair.Result.TRUNCATED, OggTailRepair.repair(it.channel))
+            }
+            val repaired = OggTestParser.parse(file.readBytes())
+            assertEquals(1, repaired.pages.map { it.serial }.distinct().size)
+            assertTrue(repaired.packets.size >= 4) // headers plus complete audio before torn EOS
+        } finally { file.delete() }
+    }
+}

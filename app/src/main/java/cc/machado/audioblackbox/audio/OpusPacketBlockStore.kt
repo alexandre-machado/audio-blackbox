@@ -3,6 +3,7 @@ package cc.machado.audioblackbox.audio
 import android.os.SystemClock
 import java.util.ArrayDeque
 import java.util.Arrays
+import java.util.concurrent.TimeUnit
 
 /**
  * Bounded packet index for the future off-capture-thread Opus worker; no capture wiring yet.
@@ -54,6 +55,19 @@ internal class OpusPacketBlockStore(
     enum class AppendResult {
         ADDED, SAVE_READER_LAG, CAPACITY_EXHAUSTED, ALLOCATION_FAILED, PACKET_TOO_LARGE, SESSION_RESET,
     }
+    enum class CutReason { CAPACITY, MEMORY_PRESSURE, CONFIGURATION, EXPLICIT, ALLOCATION_FAILURE }
+    data class CutReport(
+        val reason: CutReason,
+        val bytesFreed: Long,
+        val durationLostSamples48k: Long,
+        val blocksRemoved: Int,
+    )
+    data class CeilingAdjustment(
+        val effectiveBytes: Long,
+        val cut: CutReport?,
+        val growthDeferred: Boolean,
+        val blockedByReader: Boolean,
+    )
 
     data class Window(
         val sessionGeneration: Long,
@@ -97,6 +111,7 @@ internal class OpusPacketBlockStore(
     private val blockCostBytes: Long =
         roundUp(blockSizeBytes.toLong() + ARRAY_HEADER_ALLOWANCE_BYTES, allocationPageBytes.toLong()) +
             BLOCK_COST_BYTES
+    private val minimumCeilingBytes = 2L * (blockCostBytes + ENTRY_COST_BYTES) + saveReserveBytes
     init {
         require(blockSizeBytes > 0 && allocationPageBytes > 0)
         require(encoderDelaySamples48k in 0..65_535 && cutPreRollSamples48k in 0..65_535)
@@ -104,18 +119,22 @@ internal class OpusPacketBlockStore(
         require(pinIdleTimeoutNanos > 0)
         // Two blocks are needed so an unpinned writer can always roll over. The reserve is part
         // of maxBytes, not an extra allocation outside the advertised ceiling.
-        require(maxBytes >= 2L * (blockCostBytes + ENTRY_COST_BYTES) + saveReserveBytes)
+        require(maxBytes >= minimumCeilingBytes)
     }
-    private val lock = Any()
+    private val lock = java.lang.Object()
     private val blocks = ArrayDeque<Block>()
     private val pins = HashMap<Long, PinState>()
     private var nextPinId = 0L
     private var nextSequence = 0L
     private var generation = 0L
+    private var workerClaimed = false
     private var lastExposedSequence = -1L
     private var nextSample48k = 0L
     private var audibleStart48k = encoderDelaySamples48k.toLong()
     private var entryCount = 0L
+    private var effectiveCeilingBytes = maxBytes
+    private var pressureHoldUntilNanos = Long.MIN_VALUE
+    private var latestCut: CutReport? = null
 
     val budgetedBytes: Long get() = synchronized(lock) { budgetedBytesLocked() }
     val blockCount: Int get() = synchronized(lock) { blocks.size }
@@ -123,6 +142,62 @@ internal class OpusPacketBlockStore(
     val endSample48k: Long get() = synchronized(lock) { nextSample48k }
     val nextPacketSequence: Long get() = synchronized(lock) { nextSequence }
     val sessionGeneration: Long get() = synchronized(lock) { generation }
+    val ceilingBytes: Long get() = synchronized(lock) { effectiveCeilingBytes }
+    val lastCut: CutReport? get() = synchronized(lock) { latestCut }
+
+    /** A codec worker owns this memory for its whole lifetime, including after a reset. */
+    fun claimWorker() = synchronized(lock) {
+        check(!workerClaimed) { "Opus packet store already belongs to a worker" }
+        workerClaimed = true
+    }
+
+    /** Shrink immediately; growth after a pressure cut waits for the monotonic hold period. */
+    fun adjustCeiling(requestedBytes: Long, underPressure: Boolean = false): CeilingAdjustment = synchronized(lock) {
+        val target = requestedBytes.coerceIn(minimumCeilingBytes, maxBytes)
+        val now = nanoTime()
+        if (target > effectiveCeilingBytes && now < pressureHoldUntilNanos)
+            return@synchronized CeilingAdjustment(effectiveCeilingBytes, null, true, false)
+        if (underPressure && target < effectiveCeilingBytes)
+            pressureHoldUntilNanos = if (now > Long.MAX_VALUE - PRESSURE_HOLD_NANOS)
+                Long.MAX_VALUE else now + PRESSURE_HOLD_NANOS
+        effectiveCeilingBytes = target
+        val beforeBytes = budgetedBytesLocked()
+        val beforeStart = audibleStart48k.coerceAtMost(nextSample48k)
+        var removed = 0
+        var blocked = false
+        val hasUnreadSave = pins.values.any { it.nextUnread < it.pin.window.nextSequence }
+        val limit = if (hasUnreadSave) target else target - saveReserveBytes
+        while (budgetedBytesLocked() > limit && blocks.size > 1) {
+            val oldest = blocks.peekFirst() ?: break
+            if (isPinnedLocked(oldest) && !evictStalePinBlockingLocked(oldest)) {
+                blocked = true
+                break
+            }
+            removeOldestBlockLocked()
+            removed++
+        }
+        val cut = if (removed > 0) recordCutLocked(
+            if (underPressure) CutReason.MEMORY_PRESSURE else CutReason.CONFIGURATION,
+            beforeBytes, beforeStart, removed) else null
+        CeilingAdjustment(effectiveCeilingBytes, cut, false, blocked)
+    }
+
+    /** Wait for a catch-up item without polling; a reset invalidates the old cursor. */
+    fun awaitSequence(expectedGeneration: Long, fromSequence: Long, timeoutMillis: Long): Boolean =
+        synchronized(lock) {
+            require(timeoutMillis >= 0)
+            val timeoutNanos = TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+            val start = System.nanoTime()
+            while (true) {
+                check(generation == expectedGeneration) { "Opus packet session reset before save catch-up" }
+                if (nextSequence > fromSequence) return@synchronized true
+                val remaining = timeoutNanos - (System.nanoTime() - start)
+                if (remaining <= 0) return@synchronized false
+                TimeUnit.NANOSECONDS.timedWait(lock, remaining)
+            }
+            @Suppress("UNREACHABLE_CODE")
+            false
+        }
 
     /** The caller must run on the codec worker and report every refusal; no silent time shift. */
     fun append(packet: ByteArray, durationSamples48k: Int, segmentId: Long = 0L,
@@ -182,7 +257,9 @@ internal class OpusPacketBlockStore(
         val needsBlock = blocks.peekLast()?.let { it.used + size > blockSizeBytes } ?: true
         val additional = ENTRY_COST_BYTES + if (needsBlock) blockCostBytes else 0L
         val hasUnreadSave = pins.values.any { it.nextUnread < it.pin.window.nextSequence }
-        val limit = if (hasUnreadSave) maxBytes else maxBytes - saveReserveBytes
+        val limit = if (hasUnreadSave) effectiveCeilingBytes else effectiveCeilingBytes - saveReserveBytes
+        val beforeBytes = budgetedBytesLocked()
+        val beforeStart = audibleStart48k.coerceAtMost(nextSample48k)
         var projected = budgetedBytesLocked() + additional
         var drops = 0
         var pinBlocked = false
@@ -222,10 +299,14 @@ internal class OpusPacketBlockStore(
         tail.used += size
         nextSample48k += duration
         entryCount++
+        lock.notifyAll()
         if (blocks.size == 1 && drops > 0) {
             audibleStart48k = maxOf(audibleStart48k,
                 tail.entries.first().startSample48k + cutPreRollSamples48k)
         }
+        if (drops > 0) recordCutLocked(if (prepared == null && recycled != null &&
+            beforeBytes + additional <= limit) CutReason.ALLOCATION_FAILURE else CutReason.CAPACITY,
+            beforeBytes, beforeStart, drops)
         return AppendResult.ADDED
     }
 
@@ -234,7 +315,10 @@ internal class OpusPacketBlockStore(
         val first = blocks.peekFirst() ?: return@synchronized false
         if (blocks.size <= 1 || (isPinnedLocked(first) && !evictStalePinBlockingLocked(first)))
             return@synchronized false
+        val beforeBytes = budgetedBytesLocked()
+        val beforeStart = audibleStart48k.coerceAtMost(nextSample48k)
         removeOldestBlockLocked()
+        recordCutLocked(CutReason.EXPLICIT, beforeBytes, beforeStart, 1)
         true
     }
 
@@ -348,9 +432,11 @@ internal class OpusPacketBlockStore(
         pins.clear()
         while (blocks.isNotEmpty()) zeroAndDetach(blocks.removeFirst())
         generation++
+        lock.notifyAll()
         nextSample48k = 0
         audibleStart48k = encoderDelaySamples48k.toLong()
         entryCount = 0
+        latestCut = null
         elapsedRealtimeAnchorNanos = newElapsedRealtimeAnchorNanos
     }
 
@@ -391,6 +477,12 @@ internal class OpusPacketBlockStore(
         block.used = 0
     }
 
+    private fun recordCutLocked(reason: CutReason, beforeBytes: Long, beforeStart: Long,
+        removed: Int): CutReport = CutReport(reason,
+        (beforeBytes - budgetedBytesLocked()).coerceAtLeast(0),
+        (audibleStart48k.coerceAtMost(nextSample48k) - beforeStart).coerceAtLeast(0),
+        removed).also { latestCut = it }
+
     private fun budgetedBytesLocked(): Long =
         blocks.size.toLong() * blockCostBytes + entryCount * ENTRY_COST_BYTES
 
@@ -404,6 +496,7 @@ internal class OpusPacketBlockStore(
         private const val BLOCK_COST_BYTES = 64L
         private const val ENTRY_COST_BYTES = 56L
         const val DEFAULT_PIN_IDLE_TIMEOUT_NANOS = 30L * 1_000_000_000L
+        const val PRESSURE_HOLD_NANOS = 60L * 1_000_000_000L
 
         private fun roundUp(value: Long, step: Long): Long =
             ((value + step - 1) / step) * step
