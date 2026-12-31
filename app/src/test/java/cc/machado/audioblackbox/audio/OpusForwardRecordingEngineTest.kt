@@ -8,17 +8,23 @@ import cc.machado.audioblackbox.export.StreamingExportTarget
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.*
 import org.junit.Test
 
 class OpusForwardRecordingEngineTest {
     private val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
 
-    private class FakeCodec : OpusCodecSession {
+    private class FakeCodec(private val onFeed: () -> Unit = {}) : OpusCodecSession {
         override val preSkipSamples48k = 0
         override val outputChannels = 1
         override fun feed(pcm: ByteArray, offset: Int, length: Int,
-            packet: (ByteArray) -> Unit) { packet(byteArrayOf(0xf8.toByte(), 0x11, 0x22)) }
+            packet: (ByteArray) -> Unit) {
+            packet(byteArrayOf(0xf8.toByte(), 0x11, 0x22))
+            onFeed()
+        }
         override fun poll(packet: (ByteArray) -> Unit) = Unit
         override fun finish(packet: (ByteArray) -> Unit) = Unit
         override fun close() = Unit
@@ -42,30 +48,38 @@ class OpusForwardRecordingEngineTest {
 
     @Test(timeout = 60_000) fun liveFileContainsPastAndCaptureThroughStop() {
         val sink = FakeSink()
+        val encodedFrame = AtomicReference<CountDownLatch>()
         val session = OpusMemorySession(
             MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config), sink,
-            codecFactory = { FakeCodec() }, workerNanoTime = System::nanoTime)
+            codecFactory = { FakeCodec { encodedFrame.get()?.countDown() } },
+            workerNanoTime = System::nanoTime)
         assertTrue(session.store.ceilingBytes + OpusPcmQueue.DEFAULT_CAPACITY_BYTES +
             OPUS_TRANSITION_RING_BYTES <= 32L * 1024 * 1024)
         session.start()
         val pcm = ByteArray(640)
-        assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
-            session.offerFrame(pcm, 0, pcm.size, 1_000_000))
-        assertTrue(session.store.awaitSequence(session.store.sessionGeneration, 0, 5_000))
+        repeat(10) { index ->
+            val latch = CountDownLatch(1)
+            encodedFrame.set(latch)
+            assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+                session.offerFrame(pcm, 0, pcm.size, 1_000_000L + index))
+            assertTrue("pre-tap frame $index was not encoded", latch.await(5, TimeUnit.SECONDS))
+        }
         val live = OpusForwardRecordingEngine(session, sink)
         assertTrue(live.start("blackbox_live.ogg") is ForwardRecordingState.Recording)
+        val laterLatch = CountDownLatch(1)
+        encodedFrame.set(laterLatch)
         assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
             session.offerFrame(pcm, 0, pcm.size, 2_000_000))
-        assertTrue(session.store.awaitSequence(session.store.sessionGeneration, 1, 5_000))
+        assertTrue(laterLatch.await(5, TimeUnit.SECONDS))
         val result = live.stop()
         assertTrue(result is ForwardRecordingState.Success)
         assertTrue(sink.prepared && sink.finished)
         assertTrue((result as ForwardRecordingState.Success).bytesWritten > 0)
         val packets = OggTestParser.parse(sink.output.toByteArray()).packets
         assertEquals("Live must include the packet captured before the tap and the later packet",
-            4, packets.size)
+            13, packets.size)
         assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[2])
-        assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[3])
+        assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[12])
         session.close()
         assertTrue(session.discard())
     }
