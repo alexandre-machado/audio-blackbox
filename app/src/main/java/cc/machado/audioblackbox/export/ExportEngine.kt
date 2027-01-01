@@ -357,6 +357,7 @@ class ExportEngine(
                 ?: return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED, captureNotRunningMessage())
             val oldestCursor = oldestCursorProvider()
                 ?: return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED, captureNotRunningMessage())
+            val initialOldestCursor = oldestCursor
             val rawLength = writeCursor - oldestCursor
             if (rawLength <= 0L) {
                 return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED, "nothing buffered yet")
@@ -393,6 +394,43 @@ class ExportEngine(
             // construction (issue #322).
             val targetConfig = activeSegs.lastOrNull()?.config ?: configProvider?.invoke() ?: config
 
+            // Create the pending row and start the selected codec before fixing the first byte
+            // of a full ring. The filename is corrected while the row is still pending once the
+            // post-open cursor is known. The export end remains the pre-open head, so audio
+            // captured during startup belongs to the next Save.
+            val preliminaryName = filenameFor(windowStart, minutesLabel, secondsLabel,
+                sessionEncoder.fileExtension)
+            val target = try {
+                sink.open(preliminaryName, sessionEncoder.mimeType)
+            } catch (e: IOException) {
+                return ExportState.Error(ExportFailureReason.SINK_OPEN_FAILED,
+                    e.message ?: "sink open failed", e)
+            }
+            var targetHandled = false
+            try {
+                val prepared = try { sessionEncoder.prepare(targetConfig) }
+                    catch (e: CancellationException) { throw e }
+                    catch (e: Throwable) {
+                        return ExportState.Error(
+                            if (e is OpusUnavailableException) ExportFailureReason.OPUS_UNAVAILABLE
+                            else ExportFailureReason.WRITE_FAILED,
+                            e.message ?: e.javaClass.simpleName, e)
+                    }
+                prepared.use {
+                    val oldestCursor = oldestCursorProvider()
+                        ?: return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED,
+                            captureNotRunningMessage())
+                    val currentWriteCursor = writeCursorProvider()
+                        ?: return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED,
+                            captureNotRunningMessage())
+                    val rawLength = writeCursor - oldestCursor
+                    if (rawLength <= 0L) {
+                        return ExportState.Error(ExportFailureReason.CURSOR_LAPPED,
+                            "capture overtook Save during startup")
+                    }
+                    val windowStart = estimateTimestampProvider(oldestCursor)
+                        ?: windowStart + marginMillisFor(oldestCursor - initialOldestCursor, targetConfig)
+
             // Issue #385: only a *saturated* buffer can race a slow sink/encoder open -- if
             // capture has not written a full capacity's worth of bytes yet, `oldestCursor` is
             // pinned at the session's true start and cannot advance out from under this drain
@@ -412,13 +450,14 @@ class ExportEngine(
             // the pre-#410 `oldestCursor + margin` on a saturated buffer, and 0 on an unsaturated
             // one (`writeCursor < capacityBytes`, nothing has ever been evicted).
             val capacityBytes = capacityBytesProvider()
-            val startCursor = if (capacityBytes != null && writeCursor >= capacityBytes) {
-                val evictionEdge = writeCursor - capacityBytes
+            val startCursor = if (capacityBytes != null && currentWriteCursor >= capacityBytes) {
+                val evictionEdge = currentWriteCursor - capacityBytes
                 val guardedStart = maxOf(oldestCursor, evictionEdge + startCursorMarginBytes(targetConfig))
-                // Never discard the whole window: this is a defensive backstop for a
-                // pathological capacity smaller than the headroom itself, not something expected
-                // to trigger on any real device (the ring buffer is sized for minutes of audio).
-                minOf(guardedStart, maxOf(writeCursor - 1L, oldestCursor))
+                if (guardedStart >= writeCursor) {
+                    return ExportState.Error(ExportFailureReason.CURSOR_LAPPED,
+                        "capture overtook Save during startup")
+                }
+                guardedStart
             } else {
                 oldestCursor
             }
@@ -461,14 +500,10 @@ class ExportEngine(
             )
             val displayName = filenameFor(adjustedWindowStart, minutesLabel, secondsLabel, sessionEncoder.fileExtension)
 
-            val target = try {
-                sink.open(displayName, sessionEncoder.mimeType)
-            } catch (e: IOException) {
-                return ExportState.Error(ExportFailureReason.SINK_OPEN_FAILED, e.message ?: "sink open failed", e)
-            }
-
+            if (displayName != preliminaryName) target.rename(displayName)
             val reader = BoundedExportReader(plan, readSinceProvider, drainChunkSizeBytes)
-            val outcome = writeAndFinish(target, plan, reader, displayName, sessionEncoder)
+            val outcome = writeAndFinish(target, plan, reader, displayName, prepared)
+            targetHandled = true
             // Issue #410: only a committed file moves the floor, and it moves to the end of the
             // window that file actually contains (`writeCursor` as fixed above), not to wherever
             // the writer has got to by now -- audio captured while this save was encoding is still
@@ -479,6 +514,10 @@ class ExportEngine(
                 floorAdvancer?.invoke(writeCursor)
             }
             if (outcome is ExportState.Success) outcome.copy(input = input) else outcome
+                }
+            } finally {
+                if (!targetHandled) target.abort()
+            }
         } catch (e: CancellationException) {
             throw e // preserve normal coroutine cancellation semantics, don't swallow it as a failure
         } catch (e: Throwable) {
@@ -494,7 +533,7 @@ class ExportEngine(
         plan: BoundedExportPlan,
         reader: BoundedExportReader,
         displayName: String,
-        sessionEncoder: PayloadEncoder,
+        prepared: PreparedPayloadEncoder,
     ): ExportState {
         var writeFailure: Throwable? = null
         var failureReason: ExportFailureReason? = null
@@ -530,7 +569,7 @@ class ExportEngine(
                         return chunk
                     }
                 }
-                sessionEncoder.encode(plan.targetConfig, plan.totalOutputBytes, countedSource, out) { cancelRequested }
+                prepared.encode(plan.totalOutputBytes, countedSource, out) { cancelRequested }
                 if (!cancelRequested) countedSource.verifySourceComplete()
                 deliveredPayloadBytes = countedSource.deliveredBytes
             }
@@ -573,9 +612,18 @@ class ExportEngine(
                 ExportState.Error(ExportFailureReason.CANCELLED, "export cancelled")
             }
             else -> {
-                target.commit()
-                _progress.value = 100
-                ExportState.Success(displayName, bytesWritten)
+                try {
+                    target.commit()
+                    _progress.value = 100
+                    ExportState.Success(displayName, bytesWritten)
+                } catch (failure: Throwable) {
+                    try { target.abort() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+                    ExportState.Error(
+                        ExportFailureReason.WRITE_FAILED,
+                        failure.message ?: failure.javaClass.simpleName,
+                        failure,
+                    )
+                }
             }
         }
         return state

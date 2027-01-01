@@ -379,15 +379,18 @@ class MemoryFormatSwitchEngineStressTest {
                 assertTrue(enteredStop.await(5, TimeUnit.SECONDS))
                 val liveMic = mic()
                 var reads = liveMic.reads.get()
-                repeat(16) {
-                    if (!stoppingLive.isDone) {
-                        liveMic.send(if (random.nextBoolean()) 3_584 else 7_168)
-                        await("microphone block during Live stop") {
-                            liveMic.reads.get() > reads || stoppingLive.isDone
-                        }
-                        reads = liveMic.reads.get()
+                val stopDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
+                var sentDuringStop = 0
+                while (!stoppingLive.isDone && System.nanoTime() < stopDeadline) {
+                    liveMic.send(if (random.nextBoolean()) 3_584 else 7_168)
+                    sentDuringStop++
+                    await("microphone block during Live stop") {
+                        liveMic.reads.get() > reads || stoppingLive.isDone
                     }
+                    reads = liveMic.reads.get()
                 }
+                assertTrue("Live Stop stalled while microphone was fed ($sentDuringStop blocks)",
+                    stoppingLive.isDone)
                 val liveResult = stoppingLive.get(15, TimeUnit.SECONDS)
                 assertTrue("random sequence must finish Live: $liveResult",
                     liveResult is cc.machado.audioblackbox.export.ForwardRecordingState.Success)

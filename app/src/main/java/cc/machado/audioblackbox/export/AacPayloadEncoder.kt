@@ -65,7 +65,10 @@ import java.io.OutputStream
  *    (`elst`/gapless-playback metadata) to trim it, and hand-rolling one was judged not worth the
  *    risk for this issue's scope.
  */
-class AacPayloadEncoder(private val tempDir: File) : PayloadEncoder {
+class AacPayloadEncoder(
+    private val tempDir: File,
+    private val stopMuxer: (MediaMuxer) -> Unit = { it.stop() },
+) : PayloadEncoder {
 
     override val mimeType: String = MIME_TYPE_M4A
     override val fileExtension: String = "m4a"
@@ -76,22 +79,10 @@ class AacPayloadEncoder(private val tempDir: File) : PayloadEncoder {
         chunks: PayloadChunkSource,
         out: OutputStream,
         isCancelled: () -> Boolean,
-    ) {
-        val tempFile = File.createTempFile(TEMP_FILE_PREFIX, ".m4a", tempDir)
-        try {
-            encodeToFile(config, chunks, tempFile, isCancelled)
-            if (!isCancelled()) {
-                FileInputStream(tempFile).use { input -> input.copyTo(out) }
-            }
-        } finally {
-            tempFile.delete()
-        }
-    }
+    ) = prepare(config).use { it.encode(totalPayloadBytes, chunks, out, isCancelled) }
 
-    private fun encodeToFile(config: AudioConfig, chunks: PayloadChunkSource, tempFile: File, isCancelled: () -> Boolean) {
-        val bytesPerSecond = config.bytesPerSecond
+    override fun prepare(config: AudioConfig): PreparedPayloadEncoder {
         val bitRateBps = BIT_RATE_PER_CHANNEL_BPS * config.channelCount
-
         val format = MediaFormat.createAudioFormat(
             MediaFormat.MIMETYPE_AUDIO_AAC,
             config.sampleRateHz,
@@ -100,6 +91,7 @@ class AacPayloadEncoder(private val tempDir: File) : PayloadEncoder {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             setInteger(MediaFormat.KEY_BIT_RATE, bitRateBps)
         }
+        val tempFile = File.createTempFile(TEMP_FILE_PREFIX, ".m4a", tempDir)
 
         // Created inside a try whose finally always releases it -- MediaMuxer's constructor
         // itself throws IOException (e.g. tempDir full/unwritable, a realistic condition for an
@@ -107,18 +99,53 @@ class AacPayloadEncoder(private val tempDir: File) : PayloadEncoder {
         // resource: leaking one because muxer construction failed after the codec was already
         // created would have been a real denial-of-service on the device's media stack, not just
         // a leaked object (`@techlead` adjudication on PR #37, finding 1).
-        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
-        var codecStarted = false
-        var muxerRef: MediaMuxer? = null
+        val codec = try { MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC) }
+            catch (failure: Throwable) { tempFile.delete(); throw failure }
+        var openedMuxer: MediaMuxer? = null
+        val muxer = try {
+            MediaMuxer(tempFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).also {
+                openedMuxer = it
+                codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                codec.start()
+            }
+        } catch (failure: Throwable) {
+            runCatching { openedMuxer?.release() }
+            runCatching { codec.release() }
+            tempFile.delete()
+            throw failure
+        }
+        return object : PreparedPayloadEncoder {
+            private var consumed = false
+            private var closed = false
+
+            override fun encode(totalPayloadBytes: Long, chunks: PayloadChunkSource,
+                out: OutputStream, isCancelled: () -> Boolean) {
+                check(!consumed && !closed)
+                consumed = true
+                encodeToFile(config, chunks, codec, muxer, isCancelled)
+                if (!isCancelled()) FileInputStream(tempFile).use { input -> input.copyTo(out) }
+            }
+
+            override fun close() {
+                if (closed) return
+                closed = true
+                if (!consumed) {
+                    runCatching { codec.stop() }
+                    runCatching { codec.release() }
+                    runCatching { muxer.release() }
+                }
+                tempFile.delete()
+            }
+        }
+    }
+
+    private fun encodeToFile(config: AudioConfig, chunks: PayloadChunkSource, codec: MediaCodec,
+        muxer: MediaMuxer, isCancelled: () -> Boolean) {
+        val bytesPerSecond = config.bytesPerSecond
         var muxerStarted = false
+        var encodeFailure: Throwable? = null
+        var cancelled = false
         try {
-            val muxer = MediaMuxer(tempFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            muxerRef = muxer // visible to the finally block below even if construction above throws
-
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            codec.start()
-            codecStarted = true
-
             var muxerTrackIndex = -1
             var totalBytesFed = 0L
             var inputDone = false
@@ -136,7 +163,10 @@ class AacPayloadEncoder(private val tempDir: File) : PayloadEncoder {
             val deadlineNanos = System.nanoTime() + ENCODE_DEADLINE_MILLIS * 1_000_000L
 
             while (!outputDone) {
-                if (isCancelled()) return // ExportEngine aborts the sink; a partial temp file is fine, it's never copied to `out`.
+                if (isCancelled()) {
+                    cancelled = true
+                    return // ExportEngine aborts the sink; a partial temp file is never copied.
+                }
                 if (System.nanoTime() > deadlineNanos) {
                     throw IOException("AAC encode exceeded ${ENCODE_DEADLINE_MILLIS}ms deadline")
                 }
@@ -212,19 +242,24 @@ class AacPayloadEncoder(private val tempDir: File) : PayloadEncoder {
                     }
                 }
             }
+        } catch (failure: Throwable) {
+            encodeFailure = failure
+            throw failure
         } finally {
             // Guarded individually and never let one failure skip the others' cleanup: a codec
             // configure()/start() failure must still release the muxer (and vice versa), and a
             // muxer that never reached start() (e.g. encoding failed before the first
             // INFO_OUTPUT_FORMAT_CHANGED) must not have stop() called on it -- MediaMuxer.stop()
             // throws IllegalStateException if start() was never called.
-            if (codecStarted) runCatching { codec.stop() }
-            codec.release()
-            // muxerRef is null only if MediaMuxer's own constructor threw (the leak this fix
-            // closes -- `@techlead` adjudication on PR #37, finding 1); nothing to stop/release
-            // in that case since it was never successfully constructed.
-            if (muxerStarted) runCatching { muxerRef?.stop() }
-            muxerRef?.release()
+            runCatching { codec.stop() }
+            runCatching { codec.release() }
+            val stopFailure = if (muxerStarted) runCatching { stopMuxer(muxer) }.exceptionOrNull()
+                else null
+            runCatching { muxer.release() }
+            if (stopFailure != null) {
+                if (encodeFailure != null) encodeFailure.addSuppressed(stopFailure)
+                else if (!cancelled) throw IOException("Could not finalize AAC file", stopFailure)
+            }
         }
     }
 

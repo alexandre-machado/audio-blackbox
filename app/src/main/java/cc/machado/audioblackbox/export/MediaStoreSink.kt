@@ -1,6 +1,7 @@
 package cc.machado.audioblackbox.export
 
 import android.content.ContentUris
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaScannerConnection
@@ -84,6 +85,8 @@ class MediaStoreSink(
     private val context: Context,
     private val registerLive: (Context, Uri) -> Unit = InterruptedLiveRecovery::register,
     private val forgetLive: (Context, Uri) -> Unit = InterruptedLiveRecovery::forget,
+    private val publishBounded: (ContentResolver, Uri, ContentValues) -> Int =
+        { resolver, uri, values -> resolver.update(uri, values, null, null) },
 ) : ExportSink, StreamingExportSink, RecordingsRepository {
 
     override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
@@ -312,15 +315,35 @@ class MediaStoreSink(
         }
 
         return object : ExportTarget {
-            override val outputStream: OutputStream = stream
+            private var currentStream: OutputStream = stream
+            override val outputStream: OutputStream get() = currentStream
+
+            override fun rename(displayName: String) {
+                val renamed = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, displayName) }
+                if (resolver.update(uri, renamed, null, null) <= 0) {
+                    throw IOException("MediaStore did not rename the pending recording")
+                }
+                // A MediaStore rename can invalidate a descriptor opened under the previous
+                // pending path on some devices. Reopen before the first audio byte is written.
+                currentStream.close()
+                currentStream = resolver.openOutputStream(uri, "w")
+                    ?: throw IOException("Could not reopen the renamed recording")
+            }
 
             override fun commit() {
                 val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
-                resolver.update(uri, done, null, null)
+                if (publishBounded(resolver, uri, done) <= 0) {
+                    throw IOException("MediaStore did not publish the recording")
+                }
             }
 
             override fun abort() {
-                resolver.delete(uri, null, null)
+                val deleted = resolver.delete(uri, null, null)
+                val gone = deleted > 0 || resolver.query(uri,
+                    arrayOf(MediaStore.Audio.Media._ID), null, null, null)?.use {
+                    !it.moveToFirst()
+                } == true
+                if (!gone) throw IOException("Could not confirm deletion of partial recording")
             }
         }
     }

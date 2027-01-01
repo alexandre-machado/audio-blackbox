@@ -258,7 +258,8 @@ class SaveAdvancesBufferFloorTest {
         // 500 bytes here. oldestCursor() is therefore 2100 and writeCursor - oldestCursor = 9900 <
         // capacity, which is what used to switch the headroom off. The sink's open() then lets the
         // writer advance 300 bytes (physical oldest -> 2300, past the floor). Without the headroom
-        // the drain starts at 2100 and laps; with it the drain starts at 2000 + 500 = 2500.
+        // the drain starts at 2100 and laps; after opening, the new physical edge is 2300, so
+        // the drain starts at 2300 + 500 = 2800.
         val capacity = 10_000
         val ring = RingBuffer(capacityBytes = capacity, bytesPerSecond = config.bytesPerSecond)
         val stream = ByteArray(12_000) { (it % 97).toByte() }
@@ -283,8 +284,8 @@ class SaveAdvancesBufferFloorTest {
 
         assertTrue("headroom must absorb the sink-open race, got $result", result is ExportState.Success)
         assertArrayEquals(
-            "drain must start one margin past the eviction edge (2500) and end at the fixed window end (12000)",
-            stream.copyOfRange(2_500, 12_000),
+            "drain must start one margin past the post-open eviction edge (2800) and end at the fixed window end (12000)",
+            stream.copyOfRange(2_800, 12_000),
             pcmOf(sink.committed.single()),
         )
         assertEquals(12_000L, ring.exportFloor())

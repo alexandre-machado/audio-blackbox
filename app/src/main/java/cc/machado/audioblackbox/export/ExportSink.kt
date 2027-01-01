@@ -32,6 +32,9 @@ interface ExportSink {
 interface ExportTarget {
     val outputStream: OutputStream
 
+    /** Rename a still-pending destination after the final capture start is known. */
+    fun rename(displayName: String) {}
+
     /** Marks the destination visible/complete (e.g. clears `IS_PENDING`). Call only after every
      * byte has been written successfully. */
     fun commit()

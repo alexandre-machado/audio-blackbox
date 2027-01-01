@@ -23,6 +23,13 @@ interface PlannedPayloadChunkSource : PayloadChunkSource {
     fun verifySourceComplete()
 }
 
+/** Resources opened before a full-buffer Save fixes its first readable cursor. */
+interface PreparedPayloadEncoder : AutoCloseable {
+    fun encode(totalPayloadBytes: Long, chunks: PayloadChunkSource, out: OutputStream,
+        isCancelled: () -> Boolean)
+    override fun close()
+}
+
 /**
  * Seam over "turn raw PCM into a file format" (issue #32), so [ExportEngine] does not know or
  * care whether the concrete encoding is the lossless [WavPayloadEncoder] (pure JVM, unit-testable
@@ -34,6 +41,14 @@ interface PlannedPayloadChunkSource : PayloadChunkSource {
  * formats see the same corrected timeline.
  */
 interface PayloadEncoder {
+
+    /** AAC and Opus override this to open their file and codec before the cursor is chosen. */
+    fun prepare(config: AudioConfig): PreparedPayloadEncoder = object : PreparedPayloadEncoder {
+        override fun encode(totalPayloadBytes: Long, chunks: PayloadChunkSource, out: OutputStream,
+            isCancelled: () -> Boolean) = this@PayloadEncoder.encode(config, totalPayloadBytes,
+                chunks, out, isCancelled)
+        override fun close() = Unit
+    }
 
     /** MIME type to declare on the `MediaStore` row (e.g. via `ContentValues`), so the file is
      * indexed/browsable as what it actually is. */
