@@ -99,7 +99,7 @@ internal class MemoryFormatSwitchCoordinator(
 
     private data class Active(val session: MemorySession,
         var capturedSamples48k: Long = 0L, var capturedFrames: Long = 0L) {
-        val readIdentity = ReadIdentity(session, session.profile)
+        var readIdentity = ReadIdentity(session, session.profile)
     }
     private data class Retained(val session: MemorySession, val boundarySample48k: Long,
         var needsFile: Boolean)
@@ -116,6 +116,8 @@ internal class MemoryFormatSwitchCoordinator(
     private var lastFrameEndNanos: Long? = null
     private var microphoneGapSamples48k = 0L
     private var interruptionGapSamples48k = 0L
+    private var discardedMicrophoneFrames = 0L
+    private var discardedMicrophoneBytes = 0L
 
     val profile: MemoryProfile get() = synchronized(lock) { active.session.profile }
     val activeSession: MemorySession get() = synchronized(lock) { active.session }
@@ -125,6 +127,8 @@ internal class MemoryFormatSwitchCoordinator(
     val savingToSwitch: Boolean get() = synchronized(lock) { switching }
     val totalMicrophoneGapSamples48k: Long get() = synchronized(lock) { microphoneGapSamples48k }
     val totalInterruptionGapSamples48k: Long get() = synchronized(lock) { interruptionGapSamples48k }
+    val totalDiscardedMicrophoneFrames: Long get() = synchronized(lock) { discardedMicrophoneFrames }
+    val totalDiscardedMicrophoneBytes: Long get() = synchronized(lock) { discardedMicrophoneBytes }
 
     /** Stop never waits for a disk write: reject a late turn and release its staged microphone. */
     fun requestStop() {
@@ -133,7 +137,17 @@ internal class MemoryFormatSwitchCoordinator(
     }
 
     /** Capture this before starting a blocking microphone read, not after it returns. */
-    fun beginRead(): ReadIdentity = synchronized(lock) { active.readIdentity }
+    fun beginRead(): ReadIdentity = synchronized(lock) {
+        val current = active
+        val profile = current.session.profile
+        if (current.readIdentity.profile != profile)
+            current.readIdentity = ReadIdentity(current.session, profile)
+        current.readIdentity
+    }
+
+    private fun samePcmFormat(left: AudioConfig, right: AudioConfig): Boolean =
+        left.sampleRateHz == right.sampleRateHz && left.channelCount == right.channelCount &&
+            left.encoding == right.encoding
 
     /** A phone interruption advances the same timeline without creating PCM. */
     fun recordInterruption(durationSamples48k: Long): Boolean = synchronized(lock) {
@@ -164,7 +178,8 @@ internal class MemoryFormatSwitchCoordinator(
         if (read.session !== current.session || read.profile != current.session.profile) {
             // The read began before the turn. Identical microphone formats can safely enter the
             // new memory; a recreated microphone or changed PCM format cannot be relabelled.
-            if (pendingMicrophoneGap || read.profile.config != current.session.profile.config) {
+            if (pendingMicrophoneGap || !samePcmFormat(read.profile.config,
+                    current.session.profile.config)) {
                 val oldConfig = read.profile.config
                 val lostSamples = length.toLong() / oldConfig.bytesPerFrame * 48_000L /
                     oldConfig.sampleRateHz
@@ -174,6 +189,8 @@ internal class MemoryFormatSwitchCoordinator(
                         OfferResult.GAP_REFUSED) else null
                 current.capturedSamples48k += lostSamples
                 microphoneGapSamples48k += lostSamples
+                discardedMicrophoneFrames++
+                discardedMicrophoneBytes += length
                 lastOldFrameEndNanos = captureEndNanos
                 return@synchronized if (report) FrameResult.StaleInput(read.profile) else null
             }

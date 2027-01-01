@@ -13,6 +13,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmMemorySessionTest {
+    /** A config change must still admit the microphone frames that follow it. */
+    @Test fun coordinatorKeepsPcmAfterMinutesAndQualityChanges() {
+        for (newConfig in listOf(
+            AudioConfig(sampleRateHz = 16_000, bufferDurationMinutes = 35),
+            AudioConfig(sampleRateHz = 32_000, bufferDurationMinutes = 30),
+        )) {
+            val initial = AudioConfig(sampleRateHz = 16_000, bufferDurationMinutes = 30)
+            val ring = RingBuffer(128 * 1024, initialConfig = initial)
+            val session = PcmMemorySession(
+                MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.AAC, initial),
+                ring, FakeSink(), writerFactory = { _, _ -> FakeWriter() })
+            val coordinator = MemoryFormatSwitchCoordinator(session,
+                MemoryFormatSwitchCoordinator.SessionFactory { error("no switch") },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ -> error("no switch") },
+                {})
+            val first = ByteArray(initial.bytesPerSecond) { 1 }
+            val second = ByteArray(newConfig.bytesPerSecond) { 2 }
+            coordinator.routeFrame(coordinator.beginRead(), first, 0, first.size,
+                0L, 1_000_000_000L)
+            session.prepareConfigChange(newConfig)
+            if (newConfig.sampleRateHz != initial.sampleRateHz) ring.setFormat(newConfig)
+            session.onCaptureConfigChanged()
+            assertTrue(coordinator.routeFrame(coordinator.beginRead(), second, 0, second.size,
+                1_000_000_000L, 2_000_000_000L) is
+                MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            assertEquals(first.size + second.size.toLong(), ring.bufferedBytes())
+        }
+    }
+
     @Test fun aacSettingsChangeKeepsTheSameMemoryAndAllBufferedPcm() {
         val old = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
         val next = AudioConfig(sampleRateHz = 32_000, channelCount = 1)

@@ -89,6 +89,8 @@ class RecorderService : Service() {
     private var telemetryLastAtMs = 0L
     private var telemetryLastAppCpuMs = 0L
     private var telemetryStartBattery: Int? = null
+    private var lastDiscardWarningAtMs = 0L
+    private var lastLoggedDiscardedFrames = 0L
 
     private fun batteryPercentForTelemetry(): Int? = runCatching {
         val battery = getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
@@ -99,6 +101,13 @@ class RecorderService : Service() {
     private fun logMemoryModeSample() {
         if (!BuildConfig.IS_TEST_VERSION || !engine.isRunning()) return
         val now = android.os.SystemClock.elapsedRealtime()
+        val discarded = _memoryCoordinator?.totalDiscardedMicrophoneFrames ?: 0L
+        if (discarded > lastLoggedDiscardedFrames &&
+            (lastDiscardWarningAtMs == 0L || now - lastDiscardWarningAtMs >= 60_000L)) {
+            Log.w(TAG, "Microphone frames discarded during memory handoff: total=$discarded")
+            lastLoggedDiscardedFrames = discarded
+            lastDiscardWarningAtMs = now
+        }
         if (telemetryStartedAtMs == 0L) {
             telemetryStartedAtMs = now
             telemetryLastAtMs = now
@@ -129,6 +138,7 @@ class RecorderService : Service() {
             "mode=$mode app_cpu_pct=$appPct " +
                 "battery_loss_pct_per_hour=$batteryLossPerHour max_queue_lag_ms=${lagMs ?: "n/a"} " +
                 "cut_ms=$cutMs gaps=$gaps gap_ms=$gapMillis " +
+                "discarded_mic_frames=$discarded " +
                 "retained_ms=${engine.bufferedDurationMillis() ?: 0L}")
         telemetryLastAtMs = now
         telemetryLastAppCpuMs = appCpu
