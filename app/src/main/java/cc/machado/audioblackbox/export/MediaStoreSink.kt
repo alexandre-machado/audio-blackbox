@@ -78,9 +78,9 @@ interface RecordingsRepository {
  * or a build flag, so a single APK does the right thing on every device it actually runs on.
  *
  * Uses `IS_PENDING` for the duration of the write, cleared only in [ExportTarget.publish], so a
- * half-written file is never visible to another app browsing the destination folder. On any
- * failure [ExportTarget.abort] deletes the row via `ContentResolver.delete` rather than leaving an
- * orphaned pending entry behind -- this is unchanged by issue #32/#33's other changes.
+ * half-written file is never visible to another app browsing the destination folder. A write
+ * failure calls [ExportTarget.abort] to delete the incomplete row. An uncertain publication
+ * retains the complete file until its state can be resolved.
  */
 class MediaStoreSink(
     private val context: Context,
@@ -362,7 +362,7 @@ class MediaStoreSink(
                         publishBounded(resolver, uri, withoutName)
                     } catch (failure: Throwable) {
                         if (firstFailure == null) firstFailure = failure
-                        else firstFailure.addSuppressed(failure)
+                        else if (firstFailure !== failure) firstFailure.addSuppressed(failure)
                     }
                     publicationState()?.let { if (it.first) return it.second }
                 }

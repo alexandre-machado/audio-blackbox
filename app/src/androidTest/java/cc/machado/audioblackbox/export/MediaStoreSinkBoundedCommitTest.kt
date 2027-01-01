@@ -16,6 +16,41 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreSinkBoundedCommitTest {
+    @Test fun repeatedProviderExceptionRetainsCompletePendingRecording() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = AudioConfig(16_000, 1)
+        val ring = RingBuffer(config.bytesPerSecond * 2, initialConfig = config)
+        ring.write(ByteArray(config.bytesPerSecond) { 1 })
+        val providerFailure = IOException("provider connection lost")
+        var uri: Uri? = null
+        val sink = MediaStoreSink(context, publishBounded = { _, target, _ ->
+            uri = target
+            throw providerFailure
+        })
+        try {
+            val engine = ExportEngine(config = config, readSinceProvider = ring::readSince,
+                writeCursorProvider = ring::writeCursor,
+                oldestCursorProvider = ring::oldestCursor,
+                capacityBytesProvider = { ring.capacityBytes },
+                exportFloorAdvancerProvider = { ring::advanceExportFloor },
+                estimateTimestampProvider = ring::estimateTimestamp,
+                gapsProvider = { emptyList() }, sink = sink, payloadEncoder = WavPayloadEncoder)
+
+            val result = engine.export(1_000, 1)
+
+            assertTrue("$result", result is ExportState.Error)
+            val error = result as ExportState.Error
+            assertEquals(ExportFailureReason.WRITE_FAILED, error.reason)
+            assertTrue(error.exception is PublicationUncertainException)
+            assertEquals(0L, ring.exportFloor())
+            assertEquals(1, rowState(context, checkNotNull(uri))?.first)
+            assertEquals(WavWriter.HEADER_SIZE_BYTES + config.bytesPerSecond.toLong(),
+                fileSize(context, checkNotNull(uri)))
+        } finally {
+            uri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
+        }
+    }
+
     @Test fun earlyAbortClosesDestinationStream() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val target = MediaStoreSink(context).open(
