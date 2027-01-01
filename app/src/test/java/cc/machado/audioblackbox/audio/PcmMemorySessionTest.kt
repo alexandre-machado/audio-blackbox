@@ -439,6 +439,63 @@ class PcmMemorySessionTest {
             writer.totalBytesWritten)
     }
 
+    /** Oracle: a 60+ second encode may still retry at the head for its own 30-second window. */
+    @Test fun longHighFidelitySaveStartsCatchUpDeadlineOnlyAtLiveHead() {
+        val config = AudioConfig(44_100, 2)
+        val bytes = config.bytesPerSecond * 60
+        val ring = RingBuffer(bytes, initialConfig = config)
+        var clockNanos = 0L
+        val writer = FakeWriter(onWrite = {
+            clockNanos += java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(500)
+        })
+        val session = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+            SaveAudioFormat.AAC, config), ring, FakeSink(),
+            writerFactory = { _, _ -> writer }, nanoTime = { clockNanos })
+        assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+            session.offerFrame(ByteArray(bytes) { 1 }, 0, bytes, 1L))
+        var headChecks = 0
+        val result = session.saveCatchingUp("long_high_fidelity.aac", { false }) { copied ->
+            assertEquals(60L * 48_000L, copied)
+            if (++headChecks == 1) null else {
+                session.sealAt(copied)
+                copied
+            }
+        }
+        assertEquals(MemoryFormatSwitchCoordinator.SaveResult.Saved, result)
+        assertEquals(2, headChecks)
+        assertTrue("simulated encode exceeded 60 seconds",
+            clockNanos > java.util.concurrent.TimeUnit.SECONDS.toNanos(60))
+        assertEquals(bytes.toLong(), writer.totalBytesWritten)
+    }
+
+    /** Oracle: repeated laps fail before the turn, leaving the original memory writable. */
+    @Test fun repeatedlyOvertakenSaverStopsAndPreservesOriginalMemory() {
+        val config = AudioConfig(16_000, 1)
+        val ring = RingBuffer(config.bytesPerSecond * 4, initialConfig = config)
+        lateinit var session: PcmMemorySession
+        var injected = 0
+        val writer = FakeWriter(onWrite = {
+            if (injected++ < 3) {
+                val capture = ByteArray(config.bytesPerSecond * 3) { 2 }
+                assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+                    session.offerFrame(capture, 0, capture.size, injected.toLong()))
+            }
+        })
+        session = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+            SaveAudioFormat.AAC, config), ring, FakeSink(),
+            writerFactory = { _, _ -> writer })
+        val initial = ByteArray(config.bytesPerSecond * 4) { 1 }
+        assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+            session.offerFrame(initial, 0, initial.size, 0L))
+        assertEquals(MemoryFormatSwitchCoordinator.SaveResult.Failed(
+            MemoryFormatSwitchCoordinator.SaveFailure.TIMEOUT),
+            session.saveCatchingUp("overrun.aac", { false }) { null })
+        assertTrue("all three laps were counted", session.lastSwitchLostBytes > 0L)
+        assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+            session.offerFrame(ByteArray(3_200), 0, 3_200, 4L))
+        assertTrue("original memory remains readable", ring.bufferedBytes() > 0L)
+    }
+
     @Test fun failedCleanupDuringSwitchIsReportedAsPartialFile() {
         val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
         val session = PcmMemorySession(

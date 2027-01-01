@@ -16,6 +16,7 @@ internal class PcmMemorySession(
     val automaticMemory: Boolean = false,
     private val writerFactory: (StreamingExportTarget, AudioConfig) -> StreamingAudioWriter =
         ::StreamingAdtsWriter,
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : MemoryFormatSwitchCoordinator.MemorySession {
     init { require(profile.format == SaveAudioFormat.AAC) }
     private val signal = java.lang.Object()
@@ -97,7 +98,6 @@ internal class PcmMemorySession(
             val targetConfig = profile.config
             lastSwitchLostBytes = 0L
             val oldestBeforeOpen = ring.oldestCursor()
-            val startNanos = System.nanoTime()
             target = sink.openStreaming(displayName, "audio/aac")
             target.prepare()
             writer = writerFactory(target, targetConfig)
@@ -126,6 +126,9 @@ internal class PcmMemorySession(
             var converter: PcmAudioConverter? = null
             var gapIndex = 0
             var copiedGapSamples48k = 0L
+            var firstReachedHeadNanos: Long? = null
+            var firstLapNanos: Long? = null
+            var lappedReads = 0
             synchronized(signal) {
                 while (gapIndex < gapCount && gapCursor[gapIndex] < cursor) {
                     copiedGapSamples48k += gapSamples[gapIndex]
@@ -168,6 +171,14 @@ internal class PcmMemorySession(
                         continue
                     }
                     is ReadSinceResult.Lapped -> {
+                        lastSwitchLostBytes += read.lostBytes
+                        val now = nanoTime()
+                        val first = firstLapNanos ?: now.also { firstLapNanos = it }
+                        if (++lappedReads >= MAX_LAPPED_READS ||
+                            now - first >= TimeUnit.SECONDS.toNanos(30)) {
+                            failure = MemoryFormatSwitchCoordinator.SaveFailure.TIMEOUT
+                            error("PCM memory saver was repeatedly overtaken by capture")
+                        }
                         // If writing overtakes the saver, keep the still-readable tail. The
                         // timeline anchor advances by exactly the skipped PCM; no stale bytes
                         // are relabelled as another format or silently treated as captured.
@@ -181,7 +192,6 @@ internal class PcmMemorySession(
                         sourceConfig = null
                         converter = null
                         cursor = read.oldestAvailableCursor
-                        lastSwitchLostBytes += read.lostBytes
                         samplesBeforeCursor = samplesBefore(cursor) - completedReadSamples48k
                         continue
                     }
@@ -195,7 +205,11 @@ internal class PcmMemorySession(
                     copiedGapSamples48k
                 val fixed = freezeWhenCaughtUp(copiedSamples)
                 if (fixed != null) { turned = true; break }
-                if (System.nanoTime() - startNanos >= TimeUnit.SECONDS.toNanos(30)) {
+                // Encoding retained minutes is finite work, not a catch-up failure. Start the
+                // deadline only after the first empty read at the live capture head.
+                val now = nanoTime()
+                val reachedAt = firstReachedHeadNanos ?: now.also { firstReachedHeadNanos = it }
+                if (now - reachedAt >= TimeUnit.SECONDS.toNanos(30)) {
                     failure = MemoryFormatSwitchCoordinator.SaveFailure.TIMEOUT
                     error("PCM memory saver could not catch capture")
                 }
@@ -223,5 +237,8 @@ internal class PcmMemorySession(
     override fun close() { sealed = true }
     override fun discard(): Boolean { ring.clear(); return true }
 
-    private companion object { const val INITIAL_GAPS = 16 }
+    private companion object {
+        const val INITIAL_GAPS = 16
+        const val MAX_LAPPED_READS = 3
+    }
 }
