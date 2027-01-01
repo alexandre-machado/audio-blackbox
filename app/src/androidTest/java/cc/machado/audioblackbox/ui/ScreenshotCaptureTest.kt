@@ -295,9 +295,11 @@ class ScreenshotCaptureTest {
             localizedContext("pt-BR").getString(R.string.automatic_memory_locked)))
         capture("10-retention-pt-BR-360-manual-locked", "settings_capture_viewport")
         composeRule.runOnIdle { active = false }
-        composeRule.onNodeWithTag("automatic_memory_toggle_row").performClick()
+        composeRule.onNodeWithTag("automatic_memory_toggle_row")
+            .performScrollTo().assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertTrue("toggle did not enable automatic retention", enabled) }
-        composeRule.onNodeWithTag("automatic_memory_toggle_row").performClick()
+        composeRule.onNodeWithTag("automatic_memory_toggle_row")
+            .performScrollTo().assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertFalse("toggle did not disable automatic retention", enabled) }
         composeRule.onNodeWithText("45\u00a0min", useUnmergedTree = true).assertExists()
 
