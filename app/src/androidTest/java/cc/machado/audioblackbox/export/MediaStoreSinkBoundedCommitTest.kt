@@ -14,9 +14,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreSinkBoundedCommitTest {
-    /** A refused IS_PENDING clear must surface an error, preserve the Save floor and delete the
-     * pending row. Deleting the same URI afterward must find nothing left. */
-    @Test fun refusedPublicationLeavesNoPartialRecording() {
+    /** A complete file stays on disk when publication cannot be confirmed. */
+    @Test fun refusedPublicationRetainsCompletePendingRecording() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val config = AudioConfig(16_000, 1)
         val ring = RingBuffer(config.bytesPerSecond * 2, initialConfig = config)
@@ -41,17 +40,58 @@ class MediaStoreSinkBoundedCommitTest {
             assertEquals(ExportFailureReason.WRITE_FAILED, (result as ExportState.Error).reason)
             assertEquals(0L, ring.exportFloor())
             val uri = checkNotNull(pendingUri)
-            // Query the collection with pending rows included: a second delete on an already
-            // removed direct URI throws SecurityException on API 30 instead of returning zero.
-            val collection = MediaStore.setIncludePending(MediaStore.Audio.Media.getContentUri(
-                MediaStore.VOLUME_EXTERNAL_PRIMARY))
-            context.contentResolver.query(collection, arrayOf(MediaStore.Audio.Media._ID),
-                "${MediaStore.Audio.Media._ID} = ?",
-                arrayOf(ContentUris.parseId(uri).toString()), null).use { cursor ->
-                assertTrue("partial pending row survived abort", cursor != null && !cursor.moveToFirst())
-            }
+            assertEquals(1, rowState(context, uri)?.first)
+            assertEquals(WavWriter.HEADER_SIZE_BYTES + config.bytesPerSecond.toLong(),
+                fileSize(context, uri))
         } finally {
             pendingUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
         }
     }
+
+    /** MediaStore may apply publication then lose its reply; the complete row is success. */
+    @Test fun lostPublicationReplyKeepsCompleteFileAndAdvancesFloor() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = AudioConfig(16_000, 1)
+        val ring = RingBuffer(config.bytesPerSecond * 2, initialConfig = config)
+        ring.write(ByteArray(config.bytesPerSecond) { 1 })
+        var uri: Uri? = null
+        val sink = MediaStoreSink(context, publishBounded = { resolver, target, values ->
+            uri = target
+            resolver.update(target, values, null, null)
+            -1
+        })
+        try {
+            val engine = ExportEngine(config = config, readSinceProvider = ring::readSince,
+                writeCursorProvider = ring::writeCursor,
+                oldestCursorProvider = ring::oldestCursor,
+                capacityBytesProvider = { ring.capacityBytes },
+                exportFloorAdvancerProvider = { ring::advanceExportFloor },
+                estimateTimestampProvider = ring::estimateTimestamp,
+                gapsProvider = { emptyList() }, sink = sink, payloadEncoder = WavPayloadEncoder)
+
+            val result = engine.export(1_000, 1)
+
+            assertTrue("$result", result is ExportState.Success)
+            assertEquals(config.bytesPerSecond.toLong(), ring.exportFloor())
+            assertEquals(0, rowState(context, checkNotNull(uri))?.first)
+            assertEquals(WavWriter.HEADER_SIZE_BYTES + config.bytesPerSecond.toLong(),
+                fileSize(context, checkNotNull(uri)))
+        } finally {
+            uri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
+        }
+    }
+
+    private fun rowState(context: android.content.Context, uri: Uri): Pair<Int, Long>? {
+        val collection = MediaStore.setIncludePending(MediaStore.Audio.Media.getContentUri(
+            MediaStore.VOLUME_EXTERNAL_PRIMARY))
+        return context.contentResolver.query(collection,
+            arrayOf(MediaStore.Audio.Media.IS_PENDING, MediaStore.Audio.Media.SIZE),
+            "${MediaStore.Audio.Media._ID} = ?",
+            arrayOf(ContentUris.parseId(uri).toString()), null)?.use { cursor ->
+            if (!cursor.moveToFirst()) null else cursor.getInt(0) to cursor.getLong(1)
+        }
+    }
+
+    private fun fileSize(context: android.content.Context, uri: Uri): Long? =
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
 }

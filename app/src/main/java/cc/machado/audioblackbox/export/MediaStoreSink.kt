@@ -15,6 +15,7 @@ import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.io.FilterOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -315,7 +316,19 @@ class MediaStoreSink(
         }
 
         return object : ExportTarget {
-            private var currentStream: OutputStream = stream
+            private var bytesWritten = 0L
+            private fun counted(output: OutputStream): OutputStream = object : FilterOutputStream(output) {
+                override fun write(value: Int) {
+                    out.write(value)
+                    bytesWritten++
+                }
+
+                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                    out.write(bytes, offset, length)
+                    bytesWritten += length
+                }
+            }
+            private var currentStream: OutputStream = counted(stream)
             override val outputStream: OutputStream get() = currentStream
 
             override fun rename(displayName: String) {
@@ -326,15 +339,56 @@ class MediaStoreSink(
                 // A MediaStore rename can invalidate a descriptor opened under the previous
                 // pending path on some devices. Reopen before the first audio byte is written.
                 currentStream.close()
-                currentStream = resolver.openOutputStream(uri, "w")
-                    ?: throw IOException("Could not reopen the renamed recording")
+                currentStream = counted(resolver.openOutputStream(uri, "w")
+                    ?: throw IOException("Could not reopen the renamed recording"))
             }
 
             override fun commit() {
                 val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
-                if (publishBounded(resolver, uri, done) <= 0) {
-                    throw IOException("MediaStore did not publish the recording")
+                var firstFailure: Throwable? = null
+                try {
+                    if (publishBounded(resolver, uri, done) <= 0) {
+                        firstFailure = IOException("MediaStore did not confirm publication")
+                    }
+                } catch (failure: Throwable) {
+                    firstFailure = failure
                 }
+
+                // The provider can apply the update and lose its reply. A row that is visible
+                // and has exactly the bytes written is a successful Save regardless of that reply.
+                val state = publicationState()
+                if (state == true) return
+                if (state == false) {
+                    try {
+                        publishBounded(resolver, uri, done)
+                    } catch (failure: Throwable) {
+                        if (firstFailure == null) firstFailure = failure
+                        else firstFailure.addSuppressed(failure)
+                    }
+                    if (publicationState() == true) return
+                }
+                throw PublicationUncertainException(
+                    "Could not confirm the complete recording in MediaStore; file retained",
+                    firstFailure)
+            }
+
+            private fun publicationState(): Boolean? = try {
+                resolver.query(MediaStore.setIncludePending(uri),
+                    arrayOf(MediaStore.Audio.Media.IS_PENDING, MediaStore.Audio.Media.SIZE),
+                    null, null, null)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val pending = cursor.getInt(0) != 0
+                    val indexedSize = cursor.getLong(1)
+                    val diskSize = if (indexedSize == bytesWritten) indexedSize else
+                        resolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+                    when {
+                        !pending && diskSize == bytesWritten -> true
+                        pending -> false
+                        else -> null
+                    }
+                }
+            } catch (_: Throwable) {
+                null
             }
 
             override fun abort() {

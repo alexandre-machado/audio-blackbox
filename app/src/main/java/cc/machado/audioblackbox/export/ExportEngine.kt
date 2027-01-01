@@ -617,7 +617,9 @@ class ExportEngine(
                     _progress.value = 100
                     ExportState.Success(displayName, bytesWritten)
                 } catch (failure: Throwable) {
-                    try { target.abort() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+                    if (failure !is PublicationUncertainException) {
+                        try { target.abort() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+                    }
                     ExportState.Error(
                         ExportFailureReason.WRITE_FAILED,
                         failure.message ?: failure.javaClass.simpleName,

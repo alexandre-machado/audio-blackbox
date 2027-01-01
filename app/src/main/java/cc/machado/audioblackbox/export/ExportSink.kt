@@ -44,6 +44,9 @@ interface ExportTarget {
     fun abort()
 }
 
+/** A complete destination may already be published; callers must retain it and report the error. */
+class PublicationUncertainException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
 /**
  * Seam over live streaming export destinations for long-running forward recordings (issue #53).
  */
