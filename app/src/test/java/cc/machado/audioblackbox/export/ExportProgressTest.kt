@@ -112,7 +112,9 @@ class ExportProgressTest {
     fun progressCountsOutputTimelineIncludingInterruptionSilence() {
         lateinit var engine: ExportEngine
         var chunksSeen = 0
-        val encoder = object : PayloadEncoder by WavPayloadEncoder {
+        val encoder = object : PayloadEncoder {
+            override val mimeType = WavPayloadEncoder.mimeType
+            override val fileExtension = WavPayloadEncoder.fileExtension
             override fun encode(config: AudioConfig, totalPayloadBytes: Long, chunks: PayloadChunkSource,
                                 out: OutputStream, isCancelled: () -> Boolean) {
                 assertEquals(3000L, totalPayloadBytes)

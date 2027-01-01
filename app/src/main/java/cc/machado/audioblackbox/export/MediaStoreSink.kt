@@ -1,6 +1,7 @@
 package cc.machado.audioblackbox.export
 
 import android.content.ContentUris
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaScannerConnection
@@ -14,6 +15,7 @@ import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.io.FilterOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -75,15 +77,17 @@ interface RecordingsRepository {
  * The choice is made from [Build.VERSION.SDK_INT] -- the *running* OS -- never from `targetSdk`
  * or a build flag, so a single APK does the right thing on every device it actually runs on.
  *
- * Uses `IS_PENDING` for the duration of the write, cleared only in [ExportTarget.commit], so a
- * half-written file is never visible to another app browsing the destination folder. On any
- * failure [ExportTarget.abort] deletes the row via `ContentResolver.delete` rather than leaving an
- * orphaned pending entry behind -- this is unchanged by issue #32/#33's other changes.
+ * Uses `IS_PENDING` for the duration of the write, cleared only in [ExportTarget.publish], so a
+ * half-written file is never visible to another app browsing the destination folder. A write
+ * failure calls [ExportTarget.abort] to delete the incomplete row. An uncertain publication
+ * retains the complete file until its state can be resolved.
  */
 class MediaStoreSink(
     private val context: Context,
     private val registerLive: (Context, Uri) -> Unit = InterruptedLiveRecovery::register,
     private val forgetLive: (Context, Uri) -> Unit = InterruptedLiveRecovery::forget,
+    private val publishBounded: (ContentResolver, Uri, ContentValues) -> Int =
+        { resolver, uri, values -> resolver.update(uri, values, null, null) },
 ) : ExportSink, StreamingExportSink, RecordingsRepository {
 
     override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
@@ -312,15 +316,92 @@ class MediaStoreSink(
         }
 
         return object : ExportTarget {
-            override val outputStream: OutputStream = stream
+            private val preliminaryName = displayName
+            private var bytesWritten = 0L
+            private fun counted(output: OutputStream): OutputStream = object : FilterOutputStream(output) {
+                override fun write(value: Int) {
+                    out.write(value)
+                    bytesWritten++
+                }
 
-            override fun commit() {
-                val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
-                resolver.update(uri, done, null, null)
+                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                    out.write(bytes, offset, length)
+                    bytesWritten += length
+                }
+            }
+            private val currentStream: OutputStream = counted(stream)
+            override val outputStream: OutputStream get() = currentStream
+
+            override fun commit() { publish(preliminaryName) }
+
+            override fun publish(displayName: String): String {
+                val done = ContentValues().apply {
+                    put(MediaStore.Audio.Media.IS_PENDING, 0)
+                    if (displayName != preliminaryName) put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
+                }
+                var firstFailure: Throwable? = null
+                try {
+                    if (publishBounded(resolver, uri, done) <= 0) {
+                        firstFailure = IOException("MediaStore did not confirm publication")
+                    }
+                } catch (failure: Throwable) {
+                    firstFailure = failure
+                }
+
+                // The provider can apply the update and lose its reply. A row that is visible
+                // and has exactly the bytes written is a successful Save regardless of that reply.
+                val state = publicationState()
+                if (state?.first == true) return state.second
+                if (state?.first == false) {
+                    try {
+                        // A provider that refuses the requested name can still publish the
+                        // completed file under its preliminary name.
+                        val withoutName = ContentValues().apply {
+                            put(MediaStore.Audio.Media.IS_PENDING, 0)
+                        }
+                        publishBounded(resolver, uri, withoutName)
+                    } catch (failure: Throwable) {
+                        if (firstFailure == null) firstFailure = failure
+                        else if (firstFailure !== failure) firstFailure.addSuppressed(failure)
+                    }
+                    publicationState()?.let { if (it.first) return it.second }
+                }
+                throw PublicationUncertainException(
+                    "Could not confirm the complete recording in MediaStore; file retained",
+                    firstFailure)
+            }
+
+            private fun publicationState(): Pair<Boolean, String>? = try {
+                resolver.query(MediaStore.setIncludePending(uri),
+                    arrayOf(MediaStore.Audio.Media.IS_PENDING, MediaStore.Audio.Media.SIZE,
+                        MediaStore.Audio.Media.DISPLAY_NAME),
+                    null, null, null)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val pending = cursor.getInt(0) != 0
+                    val indexedSize = cursor.getLong(1)
+                    val actualName = cursor.getString(2) ?: return@use null
+                    val diskSize = if (indexedSize == bytesWritten) indexedSize else
+                        resolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+                    when {
+                        !pending && diskSize == bytesWritten -> true to actualName
+                        pending -> false to actualName
+                        else -> null
+                    }
+                }
+            } catch (_: Throwable) {
+                null
             }
 
             override fun abort() {
-                resolver.delete(uri, null, null)
+                // Early failures can reach abort before ExportEngine has entered its output
+                // stream use block. Close that descriptor before deleting the pending row.
+                runCatching { currentStream.close() }
+                val deleted = resolver.delete(uri, null, null)
+                val gone = deleted > 0 || resolver.query(uri,
+                    arrayOf(MediaStore.Audio.Media._ID), null, null, null)?.use {
+                    !it.moveToFirst()
+                } == true
+                if (!gone) throw IOException("Could not confirm deletion of partial recording")
             }
         }
     }

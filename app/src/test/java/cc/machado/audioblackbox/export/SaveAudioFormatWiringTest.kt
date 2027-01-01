@@ -45,21 +45,26 @@ class SaveAudioFormatWiringTest {
         Mockito.mockConstruction(OpusPayloadEncoder::class.java) { encoder, _ ->
             whenever(encoder.mimeType).thenReturn("audio/ogg")
             whenever(encoder.fileExtension).thenReturn("ogg")
-            doAnswer { call ->
-                val source = call.getArgument<PayloadChunkSource>(2)
-                while (true) {
-                    val bytes = source.nextChunk() ?: break
-                    call.getArgument<java.io.OutputStream>(3).write(bytes)
+            whenever(encoder.prepare(any())).thenAnswer {
+                object : PreparedPayloadEncoder {
+                    override fun encode(totalPayloadBytes: Long, chunks: PayloadChunkSource,
+                        out: java.io.OutputStream, isCancelled: () -> Boolean) {
+                        assertEquals(3200L, totalPayloadBytes)
+                        while (true) {
+                            val bytes = chunks.nextChunk() ?: break
+                            out.write(bytes)
+                        }
+                    }
+                    override fun close() = Unit
                 }
-                null
-            }.whenever(encoder).encode(any(), any(), any(), any(), any())
+            }
         }.use { encoders ->
             val selector = RecordingFormatSelector({ selected }, File(System.getProperty("java.io.tmpdir")))
             val engine = engine(ring, sink, selector::saveEncoder)
             assertTrue(engine.export(100, 0) is ExportState.Success)
             assertTrue(committed)
             assertArrayEquals(ByteArray(3200) { 42 }, output.toByteArray())
-            verify(encoders.constructed().single()).encode(any(), eq(3200L), any(), any(), any())
+            verify(encoders.constructed().single()).prepare(eq(config))
             assertEquals(3200L, ring.exportFloor())
             assertTrue(selector.saveEncoder() is AacPayloadEncoder)
         }

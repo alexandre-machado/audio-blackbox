@@ -42,12 +42,69 @@ class ExportEngineTest {
         const val WAV_HEADER_BYTES = 44
     }
 
-    private class FakeTarget : ExportTarget {
+    @Test
+    fun `cleanup failure is suppressed behind the original write failure`() {
+        val ring = ringWithBytes(1_000)
+        val target = object : ExportTarget {
+            override val outputStream: OutputStream = object : ByteArrayOutputStream() {
+                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                    throw IOException("original write failure")
+                }
+            }
+            override fun commit() = error("unexpected commit")
+            override fun abort(): Unit = throw IOException("cleanup failure")
+        }
+
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget = target
+        }
+        val result = engineFor(ring, sink).export(1_000, 1)
+
+        assertTrue("$result", result is ExportState.Error)
+        val error = result as ExportState.Error
+        assertEquals(ExportFailureReason.WRITE_FAILED, error.reason)
+        assertEquals("original write failure", error.message)
+        assertTrue(error.exception!!.suppressed.any { it.message == "cleanup failure" })
+    }
+
+    @Test
+    fun `cleanup failure is suppressed behind an early encoder preparation failure`() {
+        val ring = ringWithBytes(1_000)
+        val target = object : ExportTarget {
+            override val outputStream: OutputStream = ByteArrayOutputStream()
+            override fun commit() = error("unexpected commit")
+            override fun abort(): Unit = throw IOException("cleanup failure")
+        }
+        val encoder = object : PayloadEncoder {
+            override val mimeType = "audio/test"
+            override val fileExtension = "test"
+            override fun encode(config: AudioConfig, totalPayloadBytes: Long,
+                chunks: PayloadChunkSource, out: OutputStream, isCancelled: () -> Boolean) = Unit
+            override fun prepare(config: AudioConfig): PreparedPayloadEncoder =
+                throw IOException("original prepare failure")
+        }
+
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget = target
+        }
+        val result = engineFor(ring, sink, payloadEncoder = encoder).export(1_000, 1)
+
+        assertTrue("$result", result is ExportState.Error)
+        val error = result as ExportState.Error
+        assertEquals(ExportFailureReason.WRITE_FAILED, error.reason)
+        assertEquals("original prepare failure", error.message)
+        assertTrue(error.exception!!.suppressed.any { it.message == "cleanup failure" })
+    }
+
+    private class FakeTarget(private val failCommit: Boolean = false) : ExportTarget {
         val buffer = ByteArrayOutputStream()
         var committed = false
         var aborted = false
+        var renamedTo: String? = null
         override val outputStream: OutputStream = buffer
+        override fun rename(displayName: String) { renamedTo = displayName }
         override fun commit() {
+            if (failCommit) throw IOException("publication rejected")
             committed = true
         }
         override fun abort() {
@@ -86,18 +143,21 @@ class ExportEngineTest {
         capacityBytesProvider: () -> Int? = { ring.capacityBytes },
         estimateTimestampProvider: (Long) -> Long? = { offset -> ring.estimateTimestamp(offset) },
         saveWindowPinProvider: () -> AutoCloseable? = { ring.pinSaveWindow() },
+        exportFloorAdvancerProvider: () -> ((Long) -> Unit)? = { null },
+        drainChunkSizeBytes: Int = 64 * 1024,
     ): ExportEngine = ExportEngine(
         config = config,
         readSinceProvider = { cursor, maxBytes -> ring.readSince(cursor, maxBytes) },
         writeCursorProvider = writeCursorProvider,
         oldestCursorProvider = { ring.oldestCursor() },
         capacityBytesProvider = capacityBytesProvider,
-        exportFloorAdvancerProvider = { null },
+        exportFloorAdvancerProvider = exportFloorAdvancerProvider,
         saveWindowPinProvider = saveWindowPinProvider,
         estimateTimestampProvider = estimateTimestampProvider,
         gapsProvider = gapsProvider,
         sink = sink,
         payloadEncoder = payloadEncoder,
+        drainChunkSizeBytes = drainChunkSizeBytes,
     )
 
     @Test
@@ -257,6 +317,23 @@ class ExportEngineTest {
         assertTrue(result is ExportState.Error)
         assertEquals(ExportFailureReason.SINK_OPEN_FAILED, (result as ExportState.Error).reason)
         assertTrue(!target.committed)
+    }
+
+    @Test
+    fun `failed publication aborts the partial file and leaves the save floor unchanged`() {
+        val target = FakeTarget(failCommit = true)
+        val ring = ringWithBytes(1000)
+        var floorAdvances = 0
+        val engine = engineFor(ring, FakeSink(target),
+            exportFloorAdvancerProvider = { { floorAdvances++ } })
+
+        val result = engine.export(durationMillis = 1000, minutesLabel = 1)
+
+        assertTrue(result is ExportState.Error)
+        assertEquals(ExportFailureReason.WRITE_FAILED, (result as ExportState.Error).reason)
+        assertTrue("failed publication must abort the partial destination", target.aborted)
+        assertFalse(target.committed)
+        assertEquals("only committed audio may move the floor", 0, floorAdvances)
     }
 
     @Test
@@ -572,29 +649,137 @@ class ExportEngineTest {
     }
 
     @Test
-    fun `export on saturated ring buffer still fails loudly when the lap exceeds startup headroom`() {
+    fun `export on saturated ring buffer still fails loudly when a read is lapped after startup`() {
         val target = FakeTarget()
         val ring = RingBuffer(capacityBytes = 10_000, bytesPerSecond = config.bytesPerSecond)
         ring.write(ByteArray(10_000) { 1 })
 
-        val sink = object : ExportSink {
-            override fun open(displayName: String, mimeType: String): ExportTarget {
-                // 600 bytes: more than the 500-byte startup headroom can absorb. This must still
-                // fail loud -- #385's headroom only removes the leading-edge race the sink/encoder
-                // open causes, it is not a general lap recovery, and #351's guarantee (never a
-                // silent zero-byte/corrupt file on a genuine lap) must hold regardless.
-                ring.write(ByteArray(600) { 2 })
-                return target
+        val encoder = object : PayloadEncoder {
+            override val mimeType = "audio/test"
+            override val fileExtension = "test"
+            override fun encode(config: AudioConfig, totalPayloadBytes: Long,
+                chunks: PayloadChunkSource, out: OutputStream, isCancelled: () -> Boolean) {
+                out.write(requireNotNull(chunks.nextChunk()))
+                // The first chunk was read. Evict the next one during encoding: this is a real
+                // mid-drain lap, which must still fail without committing a partial file.
+                ring.write(ByteArray(2_000) { 2 })
+                while (true) out.write(chunks.nextChunk() ?: break)
             }
         }
-
-        val engine = engineFor(ring, sink)
+        val engine = engineFor(ring, FakeSink(target), payloadEncoder = encoder,
+            drainChunkSizeBytes = 256)
         val result = engine.export(durationMillis = 10_000, minutesLabel = 1)
 
-        assertTrue("export should still fail loudly when the lap exceeds headroom, got $result", result is ExportState.Error)
+        assertTrue("export must fail on a mid-drain lap, got $result", result is ExportState.Error)
         assertEquals(ExportFailureReason.CURSOR_LAPPED, (result as ExportState.Error).reason)
         assertFalse("must never commit a partial/corrupt file", target.committed)
         assertTrue("must abort the pending sink row", target.aborted)
+    }
+
+    @Test
+    fun `full buffer Save chooses start after destination and encoder are ready for AAC and OGG`() {
+        val profiles = listOf(AudioConfig(16_000, 1), AudioConfig(32_000, 1),
+            AudioConfig(44_100, 2))
+        for (profile in profiles) for ((format, mime) in listOf("m4a" to "audio/mp4",
+            "ogg" to "audio/ogg"))
+            for (openMillis in listOf(30, 100, 500)) {
+                val ring = RingBuffer(capacityBytes = profile.bytesPerSecond * 2,
+                    initialConfig = profile)
+                ring.write(ByteArray(ring.capacityBytes) { 1 })
+                val oldHead = ring.writeCursor()
+                val target = FakeTarget()
+                var readyOldest = -1L
+                var advancedFloor = -1L
+                val sink = object : ExportSink {
+                    override fun open(displayName: String, mimeType: String): ExportTarget {
+                        assertEquals(mime, mimeType)
+                        ring.write(ByteArray(profile.bytesPerSecond * openMillis / 1000) { 2 })
+                        return target
+                    }
+                }
+                val encoder = object : PayloadEncoder {
+                    override val mimeType = mime
+                    override val fileExtension = format
+                    override fun encode(config: AudioConfig, totalPayloadBytes: Long,
+                        chunks: PayloadChunkSource, out: OutputStream, isCancelled: () -> Boolean): Unit =
+                        error("Save bypassed the prepared encoder")
+                    override fun prepare(config: AudioConfig): PreparedPayloadEncoder {
+                        assertEquals(profile, config)
+                        ring.write(ByteArray(profile.bytesPerSecond / 10) { 3 })
+                        readyOldest = ring.oldestCursor()
+                        return object : PreparedPayloadEncoder {
+                            override fun encode(totalPayloadBytes: Long, chunks: PayloadChunkSource,
+                                out: OutputStream, isCancelled: () -> Boolean) {
+                                while (true) out.write(chunks.nextChunk() ?: break)
+                            }
+                            override fun close() = Unit
+                        }
+                    }
+                }
+                val engine = ExportEngine(config = profile, readSinceProvider = ring::readSince,
+                    writeCursorProvider = ring::writeCursor,
+                    oldestCursorProvider = ring::oldestCursor,
+                    capacityBytesProvider = { ring.capacityBytes },
+                    exportFloorAdvancerProvider = { { advancedFloor = it } },
+                    estimateTimestampProvider = ring::estimateTimestamp,
+                    gapsProvider = { emptyList() }, sink = sink, payloadEncoder = encoder)
+
+                val result = engine.export(durationMillis = 2_000, minutesLabel = 1)
+
+                assertTrue("$profile $format $openMillis ms: $result", result is ExportState.Success)
+                val input = (result as ExportState.Success).input!!
+                assertTrue("start chosen before encoder was ready: $input", input.startCursor >= readyOldest)
+                assertEquals("new audio belongs to the next Save", oldHead, input.endCursor)
+                assertEquals(oldHead, advancedFloor)
+                assertTrue(target.committed)
+                assertFalse(target.aborted)
+                assertTrue(target.buffer.size() > 0)
+            }
+    }
+
+    @Test
+    fun `slow publication name update happens after full buffer drain and reports actual name`() {
+        val profile = AudioConfig(1_000, 1)
+        val ring = RingBuffer(capacityBytes = profile.bytesPerSecond * 2, initialConfig = profile)
+        ring.write(ByteArray(ring.capacityBytes) { 1 })
+        val fixedEnd = ring.writeCursor()
+        val written = ByteArrayOutputStream()
+        var preliminaryName = ""
+        var published = false
+        val target = object : ExportTarget {
+            override val outputStream: OutputStream = written
+            override fun commit() = error("Save should use publish")
+            override fun publish(displayName: String): String {
+                // Simulated 400 ms of capture while MediaStore updates the final name.
+                ring.write(ByteArray(profile.bytesPerSecond * 400 / 1_000) { 2 })
+                published = true
+                return preliminaryName
+            }
+            override fun abort() = error("completed Save was aborted")
+        }
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget {
+                preliminaryName = displayName
+                return target
+            }
+        }
+        val engine = ExportEngine(config = profile, readSinceProvider = ring::readSince,
+            writeCursorProvider = ring::writeCursor,
+            oldestCursorProvider = ring::oldestCursor,
+            capacityBytesProvider = { ring.capacityBytes },
+            exportFloorAdvancerProvider = { ring::advanceExportFloor },
+            estimateTimestampProvider = ring::estimateTimestamp,
+            gapsProvider = { emptyList() }, sink = sink, payloadEncoder = WavPayloadEncoder)
+
+        val result = engine.export(2_000, 1)
+
+        assertTrue("$result", result is ExportState.Success)
+        assertTrue(published)
+        assertEquals(preliminaryName, (result as ExportState.Success).displayName)
+        assertEquals(fixedEnd, ring.exportFloor())
+        assertEquals(fixedEnd + profile.bytesPerSecond * 400 / 1_000, ring.writeCursor())
+        assertArrayEquals(ByteArray(profile.bytesPerSecond * 2 - profile.bytesPerSecond / 4) { 1 },
+            written.toByteArray().copyOfRange(WAV_HEADER_BYTES, written.size()))
     }
 
     @Test
@@ -648,7 +833,7 @@ class ExportEngineTest {
 
         assertTrue("expected Success, got $result", result is ExportState.Success)
         val expectedTimestamp = filenameTimestamp(base + 250L)
-        val actualName = requireNotNull(sink.openedWith)
+        val actualName = requireNotNull(target.renamedTo ?: sink.openedWith)
         assertTrue(
             "expected filename anchored at base + margin duration ($expectedTimestamp), got $actualName",
             actualName.contains(expectedTimestamp),
