@@ -32,6 +32,81 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 class MemoryFormatSwitchEngineStressTest {
+    /** Oracle: the second quality turn waits for the first microphone handoff before sealing. */
+    @Test fun twoImmediateOpusQualityTurnsKeepTheNewMemoryAcceptingCapture() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        val voice = AudioConfig(16_000, 1)
+        val stereo = AudioConfig(44_100, 2)
+        val microphones = mutableListOf<ScriptedMic>()
+        val sessions = mutableListOf<ShortSession>()
+        lateinit var coordinator: MemoryFormatSwitchCoordinator
+        val engine = AudioCaptureEngine(config = voice,
+            captureNanoTime = { System.nanoTime() }, minBufferSizeProvider = { 8_192 },
+            audioRecordFactory = { config, _ ->
+                ScriptedMic(config).also { synchronized(microphones) { microphones += it } }.record
+            }, captureFailureLogger = { _, failure -> throw AssertionError(failure) })
+        engine.installPcmCoordinatorFactory { ring ->
+            val initial = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.AAC, voice), ring, Sink())
+            MemoryFormatSwitchCoordinator(initial,
+                MemoryFormatSwitchCoordinator.SessionFactory { profile ->
+                    ShortSession(profile).also(sessions::add)
+                }, MemoryFormatSwitchCoordinator.InputTransitionFactory { from, to ->
+                    engine.prepareMemoryInputTransition(from.config, to.config)
+                }, {}).also { coordinator = it }
+        }
+        val pool = Executors.newSingleThreadExecutor()
+        engine.start()
+        try {
+            await("first microphone") { synchronized(microphones) { microphones.size == 1 } }
+            val first = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, stereo)
+            val second = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, voice)
+            assertTrue(coordinator.switchTo(first, "short_aac.aac") is
+                MemoryFormatSwitchCoordinator.SwitchResult.Switched)
+            await("staged stereo microphone") { synchronized(microphones) { microphones.size == 2 } }
+            val secondTurn = pool.submit<MemoryFormatSwitchCoordinator.SwitchResult> {
+                coordinator.switchTo(second, "short_ogg.ogg")
+            }
+            // The first AudioRecord.read is deliberately blocked. Releasing it lets capture
+            // finish the staged stereo handoff; only then may the second turn seal that session.
+            synchronized(microphones) { microphones[0] }.wake()
+            assertTrue("second turn must not seal a session with a pending microphone",
+                secondTurn.get(5, TimeUnit.SECONDS) is
+                    MemoryFormatSwitchCoordinator.SwitchResult.Switched)
+            val stereoMic = synchronized(microphones) { microphones[1] }
+            stereoMic.wake()
+            val finalMic = synchronized(microphones) { microphones[2] }
+            finalMic.send(3_584)
+            await("new Opus memory accepts audio") { sessions.last().accepted.get() > 0 }
+            assertEquals(second, coordinator.profile)
+        } finally {
+            synchronized(microphones) { microphones.forEach(ScriptedMic::close) }
+            coordinator.requestStop()
+            engine.stop()
+            pool.shutdownNow()
+        }
+    }
+
+    private class ShortSession(override val profile: MemoryFormatSwitchCoordinator.MemoryProfile) :
+        MemoryFormatSwitchCoordinator.MemorySession {
+        val accepted = AtomicInteger()
+        @Volatile private var sealed = false
+        override val retainedSamples48k = 0L
+        override fun offerFrame(pcm: ByteArray, offset: Int, length: Int, captureEndNanos: Long) =
+            if (sealed) MemoryFormatSwitchCoordinator.OfferResult.REFUSED else {
+                accepted.incrementAndGet()
+                MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+            }
+        override fun offerGap(durationSamples48k: Long,
+            reason: MemoryFormatSwitchCoordinator.GapReason) = !sealed
+        override fun sealAt(captureEndSample48k: Long): Boolean { sealed = true; return true }
+        override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+            freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+        override fun isDrained() = sealed
+        override fun close() { sealed = true }
+        override fun discard() = true
+    }
+
     private class ScriptedMic(val config: AudioConfig) {
         val record = mock<AudioRecord>()
         private val queue = LinkedBlockingQueue<ByteArray>()

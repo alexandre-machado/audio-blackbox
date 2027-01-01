@@ -229,14 +229,17 @@ class AudioCaptureEngine(
     private class PreparedMemoryMic(val record: AudioRecord, val config: AudioConfig,
         val scratch: ByteArray) {
         private val released = java.util.concurrent.atomic.AtomicBoolean(false)
+        val handoffFinished = java.util.concurrent.CountDownLatch(1)
         fun releaseOnce() {
             if (released.compareAndSet(false, true)) {
                 runCatching { record.stop() }
                 runCatching { record.release() }
             }
+            handoffFinished.countDown()
         }
     }
     private val pendingMemoryMic = java.util.concurrent.atomic.AtomicReference<PreparedMemoryMic?>(null)
+    @Volatile private var lastMemoryMic: PreparedMemoryMic? = null
     private val memoryMicAdmissionOpen = java.util.concurrent.atomic.AtomicBoolean(false)
     private fun releasePendingMemoryMic() {
         pendingMemoryMic.getAndSet(null)?.releaseOnce()
@@ -247,6 +250,15 @@ class AudioCaptureEngine(
         MemoryFormatSwitchCoordinator.PreparedInput {
         check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
         check(memoryMicAdmissionOpen.get()) { "Capture is no longer accepting microphones" }
+        // A prior quality turn can return before the capture thread takes its staged mic.
+        // Wait on its handoff before sealing another memory; otherwise commitTurn would throw
+        // after sealAt and leave a sealed session active until Stop.
+        lastMemoryMic?.let { previous ->
+            check(previous.handoffFinished.await(2, java.util.concurrent.TimeUnit.SECONDS)) {
+                "Previous microphone handoff is still pending"
+            }
+            check(memoryMicAdmissionOpen.get()) { "Capture stopped during microphone handoff" }
+        }
         if (old.sampleRateHz == next.sampleRateHz && old.channelCount == next.channelCount)
             return MemoryFormatSwitchCoordinator.PreparedInput(false)
         val minSize = minBufferSizeProvider(next)
@@ -268,7 +280,11 @@ class AudioCaptureEngine(
                 check(memoryMicAdmissionOpen.get() && !stopRequested && captureThread?.isAlive == true) {
                     "Capture thread is no longer accepting microphones"
                 }
-                check(pendingMemoryMic.compareAndSet(null, mic)) { "Microphone handoff already pending" }
+                lastMemoryMic = mic
+                if (!pendingMemoryMic.compareAndSet(null, mic)) {
+                    lastMemoryMic = null
+                    error("Microphone handoff already pending")
+                }
                 if (!memoryMicAdmissionOpen.get() || stopRequested) {
                     pendingMemoryMic.compareAndSet(mic, null)
                     error("Capture stopped during microphone handoff")
@@ -736,12 +752,17 @@ class AudioCaptureEngine(
             while (!stopRequested) {
                 ringBuffer?.let { buffer = it }
                 pendingMemoryMic.getAndSet(null)?.let { prepared ->
-                    try { currentRecord.stop() } catch (_: Exception) {}
-                    currentRecord.release()
-                    currentRecord = prepared.record
-                    synchronized(lock) { audioRecord = prepared.record }
-                    scratch = prepared.scratch
-                    currentConfig = prepared.config
+                    try {
+                        try { currentRecord.stop() } catch (_: Exception) {}
+                        currentRecord.release()
+                        currentRecord = prepared.record
+                        synchronized(lock) { audioRecord = prepared.record }
+                        scratch = prepared.scratch
+                        currentConfig = prepared.config
+                    } finally {
+                        prepared.handoffFinished.countDown()
+                        if (lastMemoryMic === prepared) lastMemoryMic = null
+                    }
                 }
                 val targetConfig = pendingConfigSwitch.getAndSet(null)
                 if (targetConfig != null && targetConfig != currentConfig) {
