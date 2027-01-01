@@ -472,4 +472,11 @@
     <string name="audio_input_no_history">Sin medición anterior</string>
     <string name="audio_input_previous_average">PROMEDIO ANTERIOR · %1$s&#160;dBFS · hace %2$d&#160;min</string>
     <string name="audio_input_bluetooth_warning">Un micrófono Bluetooth puede limitar la grabación a 16 kHz y reducir la calidad de la música en los auriculares.</string>
+    <string name="notice_title_count">Avisos · %1$d</string>
+    <string name="notice_new_in_avionics">Nuevo aviso en Aviónica</string>
+    <string name="notice_view">VER</string>
+    <string name="notice_understood">ENTENDIDO</string>
+    <string name="notice_view_log">VER REGISTRO</string>
+    <string name="notice_nav_unseen_cd">Aviónica, avisos sin leer</string>
+    <string name="notice_banner_cd">Aviso: %1$s. Ver en Aviónica</string>
 </resources>

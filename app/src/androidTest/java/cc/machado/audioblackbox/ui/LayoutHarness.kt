@@ -49,6 +49,9 @@ internal fun HarnessApp(
     proState: ProCardState = ProCardState(),
     memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
         cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
+    noticeBanner: cc.machado.audioblackbox.notice.NoticeEntry? = null,
+    unseenNotices: Boolean = false,
+    noticeEntries: List<cc.machado.audioblackbox.notice.NoticeEntry> = emptyList(),
 ) {
     var selected by rememberSaveable { mutableStateOf(initialDestination) }
     AudioBlackboxTheme {
@@ -56,6 +59,7 @@ internal fun HarnessApp(
             selectedDestination = selected,
             onSelectDestination = { selected = it },
             showBottomBar = true,
+            hasUnseenNotices = unseenNotices,
         ) {
             when (selected) {
                 Destination.DASHBOARD -> DashboardScreen(
@@ -69,6 +73,8 @@ internal fun HarnessApp(
                     gauges = SAMPLE_GAUGES,
                     saveFormat = cc.machado.audioblackbox.settings.SaveAudioFormat.AAC,
                     memoryNotice = memoryNotice,
+                    noticeBanner = noticeBanner,
+                    onOpenNotices = { selected = Destination.SETTINGS },
                 )
                 Destination.GALLERY -> cc.machado.audioblackbox.ui.gallery.GalleryScreen(
                     uiState = galleryUiState,
@@ -87,6 +93,7 @@ internal fun HarnessApp(
                     onDecrement = {},
                     onIncrement = {},
                     onAcknowledgeClampNotice = {},
+                    notices = noticeEntries,
                 )
             }
         }

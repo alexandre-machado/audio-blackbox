@@ -91,6 +91,16 @@ import androidx.compose.runtime.DisposableEffect
 import cc.machado.audioblackbox.audio.AudioInputState
 import cc.machado.audioblackbox.audio.AudioInputMonitorOwner
 import kotlinx.coroutines.flow.StateFlow
+import cc.machado.audioblackbox.notice.AppNotices
+import cc.machado.audioblackbox.notice.NoticeEntry
+import cc.machado.audioblackbox.notice.NoticeType
+import cc.machado.audioblackbox.ui.AvionicsNoticesCard
+import cc.machado.audioblackbox.ui.dashboard.DashboardViewModel
+import cc.machado.audioblackbox.ui.dashboard.ErrorLogModal
+import cc.machado.audioblackbox.ui.dashboard.formatErrorLogPageForClipboard
+import cc.machado.audioblackbox.ui.dashboard.DiagnosticsReportHelper
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 
 /** Test tag on the "Support the project" row (issue #444). */
 const val SETTINGS_SUPPORT_ROW_TEST_TAG = "settings_support_row"
@@ -120,11 +130,21 @@ private fun String.keepUnitTogether(): String = replace(" kHz", "\u00a0kHz")
 fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
+    dashboardViewModel: DashboardViewModel? = null,
+    isSelected: Boolean = true,
+    scrollToTopToken: Int = 0,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val runningLiveFormat by viewModel.runningLiveFormat.collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val noticeCenter = androidx.compose.runtime.remember(context) { AppNotices.initialize(context) }
+    val notices by noticeCenter.state.collectAsStateWithLifecycle()
+    val errorLogFlow = androidx.compose.runtime.remember(dashboardViewModel) {
+        dashboardViewModel?.errorLogUiState ?: kotlinx.coroutines.flow.MutableStateFlow(
+            cc.machado.audioblackbox.ui.dashboard.ErrorLogUiState())
+    }
+    val errorLogUiState by errorLogFlow.collectAsStateWithLifecycle()
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
     val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
     val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
@@ -185,6 +205,14 @@ fun SettingsRoute(
     }
     SettingsScreen(
         uiState = uiState,
+        notices = notices.entries,
+        noticesSelected = isSelected,
+        scrollToTopToken = scrollToTopToken,
+        onNoticesVisible = noticeCenter::markCardVisible,
+        onAcknowledgeNotice = noticeCenter::acknowledge,
+        onViewNoticeLog = { dashboardViewModel?.openErrorLog() },
+        onRetryNoticeSave = { dashboardViewModel?.requestSave() },
+        onRetryNoticeLive = { dashboardViewModel?.startForwardRecording() },
         saveAudioFormat = saveFormat,
         runningLiveFormat = runningLiveFormat,
         opusAvailable = opusAvailable,
@@ -196,10 +224,11 @@ fun SettingsRoute(
                 try {
                     if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
                         cc.machado.audioblackbox.service.RecorderService.engine.isRunning()) {
-                        val applied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                             cc.machado.audioblackbox.service.RecorderService.switchMemoryFormat(selected)
                         }
-                        formatError = !applied
+                        // The service publishes a SWITCH_FAILED notice on refusal.
+                        formatError = false
                     } else {
                         formatPreferences.set(selected)
                         formatError = false
@@ -259,6 +288,19 @@ fun SettingsRoute(
         audioInputPaused = captureState is CaptureState.Paused,
         modifier = modifier,
     )
+    if (errorLogUiState.isModalOpen && dashboardViewModel != null) {
+        ErrorLogModal(
+            errorLogUiState = errorLogUiState,
+            onDismiss = dashboardViewModel::dismissErrorLog,
+            onNextPage = dashboardViewModel::nextErrorLogPage,
+            onPreviousPage = dashboardViewModel::previousErrorLogPage,
+            onRequestClear = dashboardViewModel::requestClearErrorLog,
+            onDismissClearConfirmation = dashboardViewModel::dismissClearErrorLogConfirmation,
+            onConfirmClear = dashboardViewModel::confirmClearErrorLog,
+            onCopyPage = { entries -> DiagnosticsReportHelper.copyToClipboard(context,
+                formatErrorLogPageForClipboard(entries)) },
+        )
+    }
     requestedLongRun?.let { longRun ->
         AvionicsConfirmation(
             onDismissRequest = { requestedLongRun = null },
@@ -317,18 +359,53 @@ fun SettingsScreen(
     audioInputLevelFlow: StateFlow<Float>? = null,
     audioInputRecording: Boolean = false,
     audioInputPaused: Boolean = false,
+    notices: List<NoticeEntry> = emptyList(),
+    noticesSelected: Boolean = true,
+    scrollToTopToken: Int = 0,
+    onNoticesVisible: () -> Unit = {},
+    onAcknowledgeNotice: (NoticeType) -> Unit = {},
+    onViewNoticeLog: () -> Unit = {},
+    onRetryNoticeSave: () -> Unit = {},
+    onRetryNoticeLive: () -> Unit = {},
 ) {
     val editingEnabled = memoryNotice !=
         cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
+    val scrollState = rememberScrollState()
+    LaunchedEffect(scrollToTopToken) {
+        if (scrollToTopToken != 0) scrollState.scrollTo(0)
+    }
+    var noticesViewport by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    }
+    var noticesCardBounds by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    }
+    val noticesCardVisible = noticesCardBounds?.let { card -> noticesViewport?.let { viewport ->
+        card.bottom > viewport.top && card.top < viewport.bottom
+    } } == true
+    LaunchedEffect(noticesSelected, noticesCardVisible, notices) {
+        if (noticesSelected && noticesCardVisible && notices.isNotEmpty()) onNoticesVisible()
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .onGloballyPositioned { noticesViewport = it.boundsInWindow() }
+            .verticalScroll(scrollState)
             .padding(SCREEN_GUTTER),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(SECTION_SPACING),
     ) {
         SettingsHeader()
+        if (notices.isNotEmpty()) AvionicsNoticesCard(
+            entries = notices,
+            onAcknowledge = onAcknowledgeNotice,
+            onViewLog = onViewNoticeLog,
+            onRetrySave = onRetryNoticeSave,
+            onRetryLive = onRetryNoticeLive,
+            modifier = Modifier.onGloballyPositioned { coords ->
+                noticesCardBounds = coords.boundsInWindow()
+            },
+        )
         cc.machado.audioblackbox.ui.ProCard(proState, onPurchase)
         QualityPresetSection(
             presets = uiState.qualityPresets,
@@ -577,15 +654,6 @@ private fun RetentionStepperSection(
                     color = TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            if (showAutomaticMemory && automaticEnabled && cutWarning) {
-                Text(
-                    stringResource(R.string.automatic_memory_cut_warning),
-                    color = CautionAmber,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.testTag("automatic_memory_warning")
-                        .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (showAutomaticMemory && !automaticEnabled) {

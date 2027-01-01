@@ -94,6 +94,10 @@ import cc.machado.audioblackbox.ui.theme.TextMuted
 import cc.machado.audioblackbox.ui.theme.TextStencil
 import cc.machado.audioblackbox.ui.theme.WarningRed
 import cc.machado.audioblackbox.ui.theme.WarningRedGlow
+import cc.machado.audioblackbox.notice.AppNotices
+import cc.machado.audioblackbox.notice.NoticeEntry
+import cc.machado.audioblackbox.ui.CockpitNoticeBanner
+import cc.machado.audioblackbox.ui.rememberNoticeBannerController
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
@@ -109,6 +113,8 @@ fun DashboardRoute(
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
     onOpenTelemetry: () -> Unit = {},
+    onOpenNotices: () -> Unit = {},
+    isSelected: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val automaticCutWarning by cc.machado.audioblackbox.service.RecorderService.automaticCutWarning
@@ -120,6 +126,8 @@ fun DashboardRoute(
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
     val errorLogUiState by viewModel.errorLogUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val noticeCenter = remember(context) { AppNotices.initialize(context) }
+    val noticeController = rememberNoticeBannerController(noticeCenter, isSelected)
     val gauges by viewModel.gauges.collectAsStateWithLifecycle()
     // An unreadable preference leaves the codec out rather than naming the wrong one.
     val saveFormat by remember(context) { SaveAudioFormatPreferences(context).format.catch { } }
@@ -133,6 +141,8 @@ fun DashboardRoute(
         gauges = gauges,
         saveFormat = saveFormat,
         onOpenTelemetry = onOpenTelemetry,
+        noticeBanner = noticeController.entry,
+        onOpenNotices = { noticeController.dismiss(); onOpenNotices() },
         proState = proState,
         onPurchase = onPurchase,
         onToggleEngine = viewModel::toggleEngine,
@@ -188,6 +198,8 @@ fun DashboardScreen(
     automaticMemoryEnabled: Boolean = false,
     memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
         cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
+    noticeBanner: NoticeEntry? = null,
+    onOpenNotices: () -> Unit = {},
 ) {
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
@@ -239,15 +251,6 @@ fun DashboardScreen(
                 val instrumentsHeight = with(density) {
                     if (pinLive) (constraints.maxHeight - topPaddingPx - bottomPaddingPx).coerceAtLeast(0).toDp() else 0.dp
                 }
-                val errorLogCard: @Composable () -> Unit = {
-                    if (errorLogUiState.hasCrashOrErrorEntries) {
-                        DurableErrorLogCard(
-                            errorCount = errorLogUiState.errorCount,
-                            crashCount = errorLogUiState.crashCount,
-                            onClick = onOpenErrorLog,
-                        )
-                    }
-                }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -286,37 +289,10 @@ fun DashboardScreen(
                             ),
                             saveFormat = saveFormat,
                             onOpenTelemetry = onOpenTelemetry,
+                            noticeBanner = noticeBanner,
+                            onOpenNotices = onOpenNotices,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
                         )
-                        if (automaticMemoryEnabled) Text(
-                            text = stringResource(R.string.automatic_memory_cut_warning),
-                            color = if (automaticCutWarning) CautionAmber else androidx.compose.ui.graphics.Color.Transparent,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth().testTag("automatic_memory_dashboard_warning").then(if (automaticCutWarning)
-                                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                            else Modifier.clearAndSetSemantics { }),
-                        )
-                        if (memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
-                            val message = when (memoryNotice) {
-                                cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING ->
-                                    R.string.memory_saving_to_switch
-                                cc.machado.audioblackbox.service.MemorySwitchNotice.SWITCH_FAILED ->
-                                    R.string.memory_switch_failed
-                                cc.machado.audioblackbox.service.MemorySwitchNotice.ENCODER_FAILED ->
-                                    R.string.memory_encoder_failed
-                                cc.machado.audioblackbox.service.MemorySwitchNotice.PARTIAL_FILE ->
-                                    R.string.memory_partial_file
-                                cc.machado.audioblackbox.service.MemorySwitchNotice.LIVE_QUALITY_BLOCKED ->
-                                    R.string.memory_live_quality_blocked
-                                cc.machado.audioblackbox.service.MemorySwitchNotice.NONE ->
-                                    error("unreachable")
-                            }
-                            Text(stringResource(message), color = CautionAmber,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.fillMaxWidth().testTag("memorySwitchNotice")
-                                    .semantics { liveRegion = LiveRegionMode.Polite })
-                        }
-                        if (pinLive) errorLogCard()
                     }
                     // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).
                     if (!pinSave || !pinLive) {
@@ -329,47 +305,13 @@ fun DashboardScreen(
                             showLive = !pinLive,
                         )
                     }
-                    if (!pinLive) errorLogCard()
-                    if (errorLogUiState.isModalOpen) {
-                        ErrorLogModal(
-                            errorLogUiState = errorLogUiState,
-                            onDismiss = onDismissErrorLog,
-                            onNextPage = onNextErrorLogPage,
-                            onPreviousPage = onPreviousErrorLogPage,
-                            onRequestClear = onRequestClearErrorLog,
-                            onDismissClearConfirmation = onDismissClearErrorLogConfirmation,
-                            onConfirmClear = onConfirmClearErrorLog,
-                            onCopyPage = onCopyErrorLogPage,
-                        )
-                    }
-                    if (saveOutcomeKey != null) {
-                        DisposableEffect(Unit) { onDispose { saveNoticeBounds = null } }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onGloballyPositioned { coords ->
-                                    val top = topPaddingPx + coords.positionInParent().y.roundToInt()
-                                    saveNoticeBounds = top..(top + coords.size.height)
-                                },
-                        ) {
-                            SaveOutcomeNotice(
-                                saveState = uiState.saveState as SaveUiState.Error,
-                                onDismiss = onDismissSaveNotice,
-                                onRetry = onSaveRecent,
-                            )
-                        }
-                    }
-                    if (forwardOutcomeKey != null) {
+                    if ((uiState.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
                         DisposableEffect(Unit) { onDispose { forwardNoticeBounds = null } }
-                        // Group the forward outcome and free-limit ProCard together so auto-scroll
-                        // fits both when they fit, or aligns the notice's top edge when taller.
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onGloballyPositioned { coords ->
-                                    val top = topPaddingPx + coords.positionInParent().y.roundToInt()
-                                    forwardNoticeBounds = top..(top + coords.size.height)
-                                },
+                            modifier = Modifier.fillMaxWidth().onGloballyPositioned { coords ->
+                                val top = topPaddingPx + coords.positionInParent().y.roundToInt()
+                                forwardNoticeBounds = top..(top + coords.size.height)
+                            },
                             verticalArrangement = Arrangement.spacedBy(INSTRUMENT_GAP),
                         ) {
                             ForwardOutcomeNotice(
@@ -377,12 +319,7 @@ fun DashboardScreen(
                                 onDismiss = onDismissForwardNotice,
                                 onRetry = onStartForwardRecording,
                             )
-                            // Issue #443: the cap notice links to the same purchase flow as Settings.
-                            // Shown only for a session the engine itself reports as stopped at the
-                            // free limit, never inferred here.
-                            if ((uiState.forwardRecordingState as? ForwardRecordingUiState.Success)?.freeLimitReached == true) {
-                                cc.machado.audioblackbox.ui.ProCard(state = proState, onPurchase = onPurchase)
-                            }
+                            cc.machado.audioblackbox.ui.ProCard(state = proState, onPurchase = onPurchase)
                         }
                     }
                 }
@@ -597,6 +534,8 @@ private fun EngineCard(
     gaugeLayout: GaugeLayout,
     saveFormat: SaveAudioFormat?,
     onOpenTelemetry: () -> Unit,
+    noticeBanner: NoticeEntry? = null,
+    onOpenNotices: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -612,6 +551,13 @@ private fun EngineCard(
             saveFormat = saveFormat,
             onOpenTelemetry = onOpenTelemetry,
         )
+        if (noticeBanner != null) {
+            CockpitNoticeBanner(
+                entry = noticeBanner,
+                onView = onOpenNotices,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).zIndex(2f),
+            )
+        }
 
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.
         //
@@ -998,7 +944,7 @@ private fun DurableErrorLogCard(
  * viewport so enlarged text cannot squeeze the list to zero height or clip the footer.
  */
 @Composable
-private fun ErrorLogModal(
+internal fun ErrorLogModal(
     errorLogUiState: ErrorLogUiState,
     onDismiss: () -> Unit,
     onNextPage: () -> Unit,

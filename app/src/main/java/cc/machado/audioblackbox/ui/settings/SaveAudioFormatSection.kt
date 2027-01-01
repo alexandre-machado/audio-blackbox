@@ -119,7 +119,8 @@ internal fun SaveAudioFormatSection(
                     color = CautionAmber,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            if (memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
+            if (memoryNotice == cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING ||
+                memoryNotice == cc.machado.audioblackbox.service.MemorySwitchNotice.LIVE_QUALITY_BLOCKED) {
                 val message = when (memoryNotice) {
                     cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING ->
                         R.string.memory_saving_to_switch

@@ -39,6 +39,11 @@ import cc.machado.audioblackbox.ui.theme.CockpitBorderStrong
 import cc.machado.audioblackbox.ui.theme.CockpitPanelRaised
 import cc.machado.audioblackbox.ui.theme.FlightOrange
 import cc.machado.audioblackbox.ui.theme.TextDim
+import cc.machado.audioblackbox.ui.theme.CautionAmber
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /** The app's screens, switched by [FloatingBottomBar]. Deliberately a hoisted
  * `enum` + `selected`/`onSelect` state, not `navigation-compose` -- three destinations do not justify
@@ -81,6 +86,7 @@ fun FloatingBottomBar(
     selected: Destination,
     onSelect: (Destination) -> Unit,
     modifier: Modifier = Modifier,
+    hasUnseenNotices: Boolean = false,
 ) {
     // Flat, flush-to-bottom bar (AB-2212-02): the surface runs under the system navigation bar and
     // its content is padded by those insets, so tabs never sit beneath gesture/3-button chrome. The
@@ -111,6 +117,7 @@ fun FloatingBottomBar(
                     label = label,
                     isSelected = selected == destination,
                     enlarged = enlarged,
+                    hasUnseenNotices = destination == Destination.SETTINGS && hasUnseenNotices,
                     onClick = { onSelect(destination) },
                 )
             }
@@ -120,7 +127,9 @@ fun FloatingBottomBar(
 }
 
 @Composable
-private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolean, onClick: () -> Unit) {
+private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolean,
+    hasUnseenNotices: Boolean, onClick: () -> Unit) {
+    val unseenDescription = stringResource(R.string.notice_nav_unseen_cd)
     Column(
         modifier = Modifier
             .then(
@@ -130,6 +139,7 @@ private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolea
                 else Modifier.weight(1f),
             )
             .defaultMinSize(minHeight = 56.dp)
+            .then(if (hasUnseenNotices) Modifier.semantics { contentDescription = unseenDescription } else Modifier)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick),
     ) {
         Box(
@@ -151,11 +161,13 @@ private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolea
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = if (isSelected) FlightOrange else TextDim,
+                color = if (hasUnseenNotices) CautionAmber else if (isSelected) FlightOrange else TextDim,
                 maxLines = if (enlarged) 1 else 2,
                 softWrap = !enlarged,
                 textAlign = TextAlign.Center,
             )
+            if (hasUnseenNotices) Box(Modifier.align(Alignment.TopEnd).size(7.dp)
+                .background(CautionAmber, CircleShape).testTag("avionicsUnseenLamp"))
         }
     }
 }

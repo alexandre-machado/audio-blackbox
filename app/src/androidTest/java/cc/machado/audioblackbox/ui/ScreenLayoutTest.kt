@@ -166,11 +166,11 @@ class ScreenLayoutTest {
     fun scrollViewportOfEachScreenEndsAboveTheFloatingBottomBar() {
         composeRule.setContent { CompactHarnessApp(Destination.DASHBOARD) }
 
-        val dashboardLastItem = composeRule.onNodeWithText(string(R.string.dashboard_save_notice_dismiss))
+        val dashboardLastItem = composeRule.onNodeWithTag(FORWARD_START_BUTTON_TEST_TAG)
         dashboardLastItem.performScrollTo()
         dashboardLastItem.assertIsDisplayed()
         dashboardLastItem.assertClearOfBottomBar(
-            "the dashboard's last item (the save notice's OK button)",
+            "the dashboard's last item (the Live button)",
             note = CAME_TO_REST,
         )
 

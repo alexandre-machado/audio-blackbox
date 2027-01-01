@@ -295,7 +295,14 @@ class RecorderService : Service() {
         override fun cancelMeasurementAndAwaitRelease() =
             cc.machado.audioblackbox.measurement.MemoryMeasurementController.cancelAndAwaitRelease()
         override fun grow(blocks: Int) = if (automaticMemoryLifetime.closed) null else engine.growAutomaticMemory(blocks)
-        override fun cut() = if (automaticMemoryLifetime.closed) null else engine.cutAutomaticMemoryBlock()
+        override fun cut() = if (automaticMemoryLifetime.closed) null else engine.cutAutomaticMemoryBlock().also {
+            if (it != null && it.lostAudioBytes > 0 && BuildConfig.IS_TEST_VERSION) {
+                serviceScope.launch(Dispatchers.IO) {
+                    cc.machado.audioblackbox.notice.AppNotices.post(
+                        cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT)
+                }
+            }
+        }
         override fun publishWarning(visible: Boolean) {
             if (!automaticMemoryLifetime.closed) _automaticCutWarning.value = visible
         }
@@ -475,6 +482,20 @@ class RecorderService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        val noticeCenter = cc.machado.audioblackbox.notice.AppNotices.initialize(applicationContext)
+        if (BuildConfig.IS_TEST_VERSION) serviceScope.launch {
+            var firstMemory = true
+            memoryNotice.collect { notice ->
+                if (firstMemory) { firstMemory = false; return@collect }
+                val type = when (notice) {
+                    MemorySwitchNotice.SWITCH_FAILED -> cc.machado.audioblackbox.notice.NoticeType.SWITCH_FAILED
+                    MemorySwitchNotice.ENCODER_FAILED -> cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED
+                    MemorySwitchNotice.PARTIAL_FILE -> cc.machado.audioblackbox.notice.NoticeType.PARTIAL_FILE
+                    else -> null
+                }
+                type?.let { noticeCenter.post(it) }
+            }
+        }
         if (BuildConfig.IS_TEST_VERSION) measurementContext = applicationContext
         _isServiceRunning.value = true
         serviceScope.launch(Dispatchers.IO) {
@@ -587,6 +608,8 @@ class RecorderService : Service() {
                 expires = { it is ExportState.Success || it is ExportState.Error },
                 publish = { state ->
                     _exportState.value = state
+                    if (state is ExportState.Error) noticeCenter.post(
+                        cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED, state.message)
                     refreshNotification()
                 },
                 acknowledge = { exportEngine.acknowledgeTerminalState() },
@@ -598,6 +621,8 @@ class RecorderService : Service() {
                 publish = { state ->
                     if (_opusMemorySession != null || state !is ExportState.Idle) {
                         _exportState.value = state
+                        if (state is ExportState.Error) noticeCenter.post(
+                            cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED, state.message)
                         refreshNotification()
                     }
                 },
@@ -618,6 +643,8 @@ class RecorderService : Service() {
                 },
                 publish = { state ->
                     _forwardRecordingState.value = state
+                    if (state is ForwardRecordingState.Error) noticeCenter.post(
+                        cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED, state.message)
                     refreshNotification()
                 },
                 acknowledge = { forwardRecordingEngine.acknowledgeTerminalState(it) },
@@ -790,7 +817,14 @@ class RecorderService : Service() {
                 automaticCeilings(opus.totalBudgetedBytes).binding.toLong() *
                     AutomaticMemoryPolicy.BLOCK_BYTES)
             val adjustment = opus.adjustTotalCeiling(requested, forcePressure)
-            if (adjustment.cut != null) _automaticCutWarning.value = true
+            if (adjustment.cut != null) {
+                _automaticCutWarning.value = true
+                if (adjustment.cut.durationLostSamples48k > 0 && BuildConfig.IS_TEST_VERSION)
+                    serviceScope.launch(Dispatchers.IO) {
+                        cc.machado.audioblackbox.notice.AppNotices.post(
+                            cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT)
+                    }
+            }
             return
         }
         val observation = automaticMemoryLifetime.withManagerLock {
@@ -930,6 +964,8 @@ class RecorderService : Service() {
                             },
                             publish = { state ->
                                 _forwardRecordingState.value = state
+                                if (state is ForwardRecordingState.Error) cc.machado.audioblackbox.notice.AppNotices.post(
+                                    cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED, state.message)
                                 if (state is ForwardRecordingState.Error && state.reason ==
                                     cc.machado.audioblackbox.export.ForwardRecordingFailureReason.PARTIAL_FILE)
                                     _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE

@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.os.LocaleList
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +88,184 @@ class ScreenshotCaptureTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun tappingCockpitBannerOpensAvionics() {
+        val entry = cc.machado.audioblackbox.notice.NoticeEntry(
+            cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT, 1_000L, true)
+        composeRule.setContent { HarnessApp(Destination.DASHBOARD, noticeBanner = entry) }
+        composeRule.onNodeWithTag("cockpitNoticeBanner").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings_title)).assertExists()
+    }
+
+    @Test
+    fun unseenLampClearsOnlyAfterNoticesCardIsVisible() {
+        val store = object : cc.machado.audioblackbox.notice.NoticePersistence {
+            var value = cc.machado.audioblackbox.notice.StoredNotices()
+            override fun load() = value
+            override fun save(value: cc.machado.audioblackbox.notice.StoredNotices) { this.value = value }
+        }
+        val center = cc.machado.audioblackbox.notice.NoticeCenter(store)
+        center.post(cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT)
+        var selected by mutableStateOf(false)
+        composeRule.setContent {
+            val snapshot by center.state.collectAsState()
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                Box(Modifier.fillMaxSize().background(CockpitSlate)) {
+                    SettingsScreen(settingsFixture(), {}, {}, {}, {},
+                        notices = snapshot.entries, noticesSelected = selected,
+                        onNoticesVisible = center::markCardVisible)
+                }
+            }
+        }
+        composeRule.onNodeWithTag("avionicsNoticesCard").assertExists()
+        assertTrue("offscreen tab marked notice read", center.state.value.hasUnseen)
+        composeRule.runOnIdle { selected = true }
+        composeRule.waitForIdle()
+        assertFalse("visible card did not clear unseen state", center.state.value.hasUnseen)
+    }
+
+    @Test
+    fun noticeBannerExpiresAtNormalAndUrgentTimeoutAndDoesNotReplay() {
+        val store = object : cc.machado.audioblackbox.notice.NoticePersistence {
+            var value = cc.machado.audioblackbox.notice.StoredNotices()
+            override fun load() = value
+            override fun save(value: cc.machado.audioblackbox.notice.StoredNotices) { this.value = value }
+        }
+        val center = cc.machado.audioblackbox.notice.NoticeCenter(store)
+        var selected by mutableStateOf(true)
+        var taps by mutableStateOf(0)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                val controller = rememberNoticeBannerController(center, selected)
+                controller.entry?.let { entry ->
+                    CockpitNoticeBanner(entry, { controller.dismiss(); taps++ })
+                }
+            }
+        }
+        val manager = composeRule.activity.getSystemService(AccessibilityManager::class.java)
+        fun timeout(base: Int) = manager.getRecommendedTimeoutMillis(base,
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
+        composeRule.runOnIdle { center.post(cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT) }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
+        composeRule.mainClock.advanceTimeBy(timeout(6_000) + 100)
+        composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
+
+        for (urgent in listOf(cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED,
+            cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED)) {
+            composeRule.runOnIdle { center.post(urgent) }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
+            composeRule.mainClock.advanceTimeBy(timeout(10_000) - 100)
+            composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
+            composeRule.mainClock.advanceTimeBy(200)
+            composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
+        }
+
+        composeRule.runOnIdle { center.post(cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG) }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("cockpitNoticeBanner").performClick()
+        assertEquals(1, taps)
+        composeRule.runOnIdle { selected = false }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.runOnIdle { selected = true }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
+    }
+
+    @Test
+    fun everyNoticeLeavesCockpitPanelSaveAndLiveInPlace() {
+        composeRule.mainClock.autoAdvance = false
+        var compact by mutableStateOf(true)
+        var scale by mutableStateOf(1f)
+        var notice by mutableStateOf<cc.machado.audioblackbox.notice.NoticeEntry?>(null)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    Box((if (compact) Modifier.width(360.dp).height(640.dp) else Modifier.fillMaxSize())
+                        .background(CockpitSlate)) {
+                        cc.machado.audioblackbox.ui.dashboard.DashboardScreen(
+                            uiState = showcaseDashboardFixture(),
+                            onToggleEngine = {}, onSaveRecent = {}, onDismissSaveNotice = {},
+                            onStartForwardRecording = {}, onStopForwardRecording = {},
+                            onDismissForwardNotice = {}, noticeBanner = notice,
+                        )
+                    }
+                }
+            }
+        }
+        val tags = listOf(
+            cc.machado.audioblackbox.ui.dashboard.CHASSIS_PLATE_TEST_TAG,
+            cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG,
+            cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG,
+        )
+        for (small in listOf(true, false)) for (font in listOf(1f, 2f)) {
+            composeRule.runOnIdle { compact = small; scale = font; notice = null }
+            composeRule.mainClock.advanceTimeByFrame()
+            val baseline = tags.map { tag -> composeRule.onNodeWithTag(tag, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot() }
+            for (type in cc.machado.audioblackbox.notice.NoticeType.entries) {
+                composeRule.runOnIdle { notice = cc.machado.audioblackbox.notice.NoticeEntry(type, 1_000L, true) }
+                composeRule.mainClock.advanceTimeByFrame()
+                val actual = tags.map { tag -> composeRule.onNodeWithTag(tag, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot() }
+                assertEquals("$small/$font/$type moved panel or controls", baseline, actual)
+            }
+        }
+    }
+
+    @Test
+    fun capturesNoticeSurfacesInEnglishAndPortuguese() {
+        enableCockpitEdgeToEdge()
+        composeRule.mainClock.autoAdvance = false
+        var localeTag by mutableStateOf(LOCALE_EN)
+        var scenario by mutableStateOf("generic")
+        composeRule.setContent {
+            val localized = remember(localeTag) { localizedContext(localeTag) }
+            CompositionLocalProvider(LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration) {
+                val first = cc.machado.audioblackbox.notice.NoticeEntry(
+                    cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT, 1_735_700_000_000L, true)
+                val second = cc.machado.audioblackbox.notice.NoticeEntry(
+                    cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED, 1_735_700_100_000L,
+                    true, localized.getString(R.string.memory_encoder_failed))
+                key(localeTag, scenario) {
+                    HarnessApp(
+                        initialDestination = if (scenario.startsWith("avionics")) Destination.SETTINGS
+                            else Destination.DASHBOARD,
+                        dashboardUiState = showcaseDashboardFixture(),
+                        noticeBanner = when (scenario) {
+                            "generic" -> first
+                            "own-text" -> second
+                            else -> null
+                        },
+                        unseenNotices = scenario == "lamp-only",
+                        noticeEntries = if (scenario == "avionics-two") listOf(second, first)
+                            else emptyList(),
+                    )
+                }
+            }
+        }
+        for (tag in listOf(LOCALE_EN, "pt-BR")) {
+            for (state in listOf("generic", "own-text", "lamp-only", "avionics-two", "avionics-empty")) {
+                composeRule.runOnIdle { localeTag = tag; scenario = state }
+                composeRule.mainClock.advanceTimeByFrame()
+                composeRule.mainClock.advanceTimeBy(ANIMATION_SETTLE_MILLIS)
+                if (state == "generic" || state == "own-text")
+                    composeRule.onNodeWithTag("cockpitNoticeBanner").assertIsDisplayed()
+                if (state == "lamp-only")
+                    composeRule.onNodeWithTag("avionicsUnseenLamp", useUnmergedTree = true).assertExists()
+                if (state == "avionics-two")
+                    composeRule.onNodeWithTag("avionicsNoticesCard").assertIsDisplayed()
+                if (state == "avionics-empty")
+                    composeRule.onNodeWithTag("avionicsNoticesCard").assertDoesNotExist()
+                capture("13-notices-$tag-$state")
+            }
+        }
+    }
 
     @Test
     fun capturesMemorySectionInEnglishAndPortuguese() {
@@ -169,8 +349,7 @@ class ScreenshotCaptureTest {
                     if (state.name == "recording-empty") normalHeight = height
                     if (state.name == "recording" || state.name == "cut")
                         assertTrue("$tag/$dark: history or warning changed retention well height", height == normalHeight)
-                    if (state.cut) composeRule.onNodeWithTag("automatic_memory_warning")
-                        .performScrollTo().assertIsDisplayed()
+                    composeRule.onNodeWithTag("automatic_memory_warning").assertDoesNotExist()
                     capture("09-automatic-settings-$tag-${if (dark) "dark" else "light"}-${state.name}")
                 }
             }
@@ -523,6 +702,9 @@ class ScreenshotCaptureTest {
                                 onStartForwardRecording = {}, onStopForwardRecording = {},
                                 onDismissForwardNotice = {}, automaticCutWarning = cut,
                                 automaticMemoryEnabled = true,
+                                noticeBanner = if (cut) cc.machado.audioblackbox.notice.NoticeEntry(
+                                    cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT,
+                                    1_000L, true) else null,
                             )
                         }
                     }
@@ -540,8 +722,8 @@ class ScreenshotCaptureTest {
                         useUnmergedTree = true).getUnclippedBoundsInRoot().top
                     if (underPressure) {
                         assertTrue("$tag/$dark: warning moved Save", saveTop == normalSaveTop)
-                        val warning = composeRule.onNodeWithTag("automatic_memory_dashboard_warning")
-                            .performScrollTo().assertIsDisplayed()
+                        val warning = composeRule.onNodeWithTag("cockpitNoticeBanner")
+                            .assertIsDisplayed()
                         val pixels = warning.captureToImage().toPixelMap()
                         assertTrue("$tag/$dark: warning must stay amber in either system mode",
                             (0 until pixels.height).any { y ->
