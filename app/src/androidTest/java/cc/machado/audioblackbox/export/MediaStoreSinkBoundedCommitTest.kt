@@ -1,6 +1,8 @@
 package cc.machado.audioblackbox.export
 
 import android.net.Uri
+import android.content.ContentUris
+import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.audio.AudioConfig
@@ -39,10 +41,17 @@ class MediaStoreSinkBoundedCommitTest {
             assertEquals(ExportFailureReason.WRITE_FAILED, (result as ExportState.Error).reason)
             assertEquals(0L, ring.exportFloor())
             val uri = checkNotNull(pendingUri)
-            assertEquals("partial pending row survived abort", 0,
-                context.contentResolver.delete(uri, null, null))
+            // Query the collection with pending rows included: a second delete on an already
+            // removed direct URI throws SecurityException on API 30 instead of returning zero.
+            val collection = MediaStore.setIncludePending(MediaStore.Audio.Media.getContentUri(
+                MediaStore.VOLUME_EXTERNAL_PRIMARY))
+            context.contentResolver.query(collection, arrayOf(MediaStore.Audio.Media._ID),
+                "${MediaStore.Audio.Media._ID} = ?",
+                arrayOf(ContentUris.parseId(uri).toString()), null).use { cursor ->
+                assertTrue("partial pending row survived abort", cursor != null && !cursor.moveToFirst())
+            }
         } finally {
-            pendingUri?.let { context.contentResolver.delete(it, null, null) }
+            pendingUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
         }
     }
 }
