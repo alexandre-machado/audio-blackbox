@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
@@ -823,7 +824,8 @@ private fun AutomaticMemoryHistory(
             color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.clearAndSetSemantics { })
         Text(historyText.keepUnitTogether(), style = MaterialTheme.typography.bodySmall, color = TextMuted,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 

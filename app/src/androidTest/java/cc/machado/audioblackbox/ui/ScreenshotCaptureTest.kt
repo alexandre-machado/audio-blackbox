@@ -223,6 +223,7 @@ class ScreenshotCaptureTest {
         for (tag in listOf("pt-BR", "en-US", "de-DE")) {
             for (width in listOf(360, 412)) {
                 var manualWellHeight = 0.dp
+                var manualToggleOffset = 0.dp
                 for (state in states) {
                     composeRule.runOnIdle {
                         localeTag = tag; widthDp = width; fontScale = 1f
@@ -235,6 +236,9 @@ class ScreenshotCaptureTest {
                     val bounds = well.getUnclippedBoundsInRoot()
                     val toggleBounds = composeRule.onNodeWithTag("automatic_memory_toggle_row")
                         .getUnclippedBoundsInRoot()
+                    val cardTop = composeRule.onNodeWithTag("automatic_memory_section")
+                        .getUnclippedBoundsInRoot().top
+                    val toggleOffset = toggleBounds.top - cardTop
                     val toggle = composeRule.onNodeWithTag("automatic_memory_toggle_row")
                     toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
                     if (state == "manual") toggle.assertIsOff() else toggle.assertIsOn()
@@ -252,9 +256,15 @@ class ScreenshotCaptureTest {
                     assertTrue("$tag/$width: switch must precede the well",
                         toggleBounds.bottom <= bounds.top)
                     val height = bounds.bottom - bounds.top
-                    if (state == "manual") manualWellHeight = height
-                    else assertTrue("$tag/$width: $state well changed height from manual",
-                        height == manualWellHeight)
+                    if (state == "manual") {
+                        manualWellHeight = height
+                        manualToggleOffset = toggleOffset
+                    } else {
+                        assertTrue("$tag/$width: $state well changed height from manual",
+                            height == manualWellHeight)
+                        assertTrue("$tag/$width: $state switch moved from manual",
+                            toggleOffset == manualToggleOffset)
+                    }
                     if (state == "manual") {
                         val limitBounds = composeRule.onNodeWithTag("retention_limit_notice")
                             .getUnclippedBoundsInRoot()
@@ -269,6 +279,7 @@ class ScreenshotCaptureTest {
             }
         }
         var manualLargeFontHeight = 0.dp
+        var manualLargeFontToggleOffset = 0.dp
         for (state in states) {
             composeRule.runOnIdle {
                 localeTag = "pt-BR"; widthDp = 360; fontScale = 1.3f
@@ -278,8 +289,17 @@ class ScreenshotCaptureTest {
             composeRule.onNodeWithTag("automatic_memory_section").performScrollTo()
             val bounds = composeRule.onNodeWithTag("retention_well").getUnclippedBoundsInRoot()
             val height = bounds.bottom - bounds.top
-            if (state == "manual") manualLargeFontHeight = height
-            else assertTrue("pt-BR/360/130%: $state well changed height", height == manualLargeFontHeight)
+            val toggleOffset = composeRule.onNodeWithTag("automatic_memory_toggle_row")
+                .getUnclippedBoundsInRoot().top - composeRule.onNodeWithTag("automatic_memory_section")
+                .getUnclippedBoundsInRoot().top
+            if (state == "manual") {
+                manualLargeFontHeight = height
+                manualLargeFontToggleOffset = toggleOffset
+            } else {
+                assertTrue("pt-BR/360/130%: $state well changed height", height == manualLargeFontHeight)
+                assertTrue("pt-BR/360/130%: $state switch moved from manual",
+                    toggleOffset == manualLargeFontToggleOffset)
+            }
             capture("10-retention-pt-BR-360-font130-$state", "settings_capture_viewport")
         }
         composeRule.runOnIdle {

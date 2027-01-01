@@ -99,9 +99,10 @@ fun AvionicsCardHeaderBar(
     labelColor: Color = TextMuted,
     consistentHeight: Boolean = false,
 ) {
+    val minimumHeight = (40f * maxOf(1f, LocalDensity.current.fontScale)).dp
     FlowRow(
         modifier = modifier.fillMaxWidth()
-            .then(if (consistentHeight) Modifier.heightIn(min = 32.dp) else Modifier)
+            .then(if (consistentHeight) Modifier.heightIn(min = minimumHeight) else Modifier)
             .padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(4.dp),
