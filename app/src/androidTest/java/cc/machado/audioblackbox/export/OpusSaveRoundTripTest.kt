@@ -90,6 +90,7 @@ class OpusSaveRoundTripTest {
             val sink = MediaStoreSink(context)
             val selector = RecordingFormatSelector({ SaveAudioFormat.OPUS }, context.cacheDir)
             val name = "blackbox_save_roundtrip_${System.nanoTime()}.ogg"
+            var savedName = name
             val engine = ExportEngine(config = config,
                 readSinceProvider = ring::readSince, writeCursorProvider = ring::writeCursor,
                 oldestCursorProvider = ring::oldestCursor, capacityBytesProvider = { ring.capacityBytes },
@@ -98,14 +99,19 @@ class OpusSaveRoundTripTest {
                 sink = object : ExportSink {
                     override fun open(displayName: String, mimeType: String): ExportTarget {
                         assertTrue(displayName.endsWith(".ogg"))
-                        return sink.open(name, mimeType)
+                        val target = sink.open(name, mimeType)
+                        return object : ExportTarget by target {
+                            override fun publish(displayName: String): String =
+                                target.publish(displayName).also { savedName = it }
+                        }
                     }
                 }, payloadEncoder = WavPayloadEncoder, payloadEncoderProvider = selector::saveEncoder)
             val copy = File(context.cacheDir, name)
             try {
                 val result = engine.export(2000, 0)
                 assertTrue("$result", result is ExportState.Success)
-                val uri = sink.queryRecordings().single { it.displayName == name }.uri
+                assertEquals(savedName, (result as ExportState.Success).displayName)
+                val uri = sink.queryRecordings().single { it.displayName == savedName }.uri
                 val path = context.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA),
                     null, null, null)!!.use { check(it.moveToFirst()); it.getString(0) }
                 val scanned = CountDownLatch(1)
@@ -134,7 +140,7 @@ class OpusSaveRoundTripTest {
                     kotlin.math.abs(frames - decodedRate * 2) <= decodedRate / 50)
                 assertEquals(pcm.size.toLong(), ring.exportFloor())
             } finally {
-                sink.queryRecordings().filter { it.displayName == name }.forEach {
+                sink.queryRecordings().filter { it.displayName == name || it.displayName == savedName }.forEach {
                     context.contentResolver.delete(it.uri, null, null)
                 }
                 copy.delete()

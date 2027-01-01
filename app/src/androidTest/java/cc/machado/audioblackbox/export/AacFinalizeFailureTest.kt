@@ -6,6 +6,7 @@ import cc.machado.audioblackbox.audio.AudioConfig
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -37,13 +38,15 @@ class AacFinalizeFailureTest {
         }
     }
 
-    @Test fun failedStopBeforeIndexStillRefusesOutput() {
+    @Test fun failedStopWithTruncatedIndexStillRefusesOutput() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val tempDir = File(context.cacheDir, "aac-no-index-${System.nanoTime()}").apply { mkdirs() }
+        val tempDir = File(context.cacheDir, "aac-truncated-index-${System.nanoTime()}").apply { mkdirs() }
         val output = ByteArrayOutputStream()
         try {
-            val encoder = AacPayloadEncoder(tempDir) {
-                throw IllegalStateException("injected failure before index")
+            val encoder = AacPayloadEncoder(tempDir) { muxer ->
+                muxer.stop()
+                RandomAccessFile(tempDir.listFiles()!!.single(), "rw").use { it.setLength(8) }
+                throw IllegalStateException("injected failure after truncated index")
             }
             val pcm = ToneGenerator.tone(440.0, 16_000, 500, 1)
 
