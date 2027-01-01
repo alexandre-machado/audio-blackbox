@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
@@ -614,8 +615,10 @@ class ScreenshotCaptureTest {
             val recoveryHeight = recoveryBounds.bottom - recoveryBounds.top
             assertTrue("$tag/$width: no-microphone state changed status well height",
                 recoveryHeight == normalHeight)
-            composeRule.onNodeWithText(localizedContext(tag).getString(
-                R.string.audio_input_no_microphone_title), substring = true).assertExists()
+            assertTrue("$tag/$width: no-microphone text missing",
+                composeRule.onAllNodesWithText(localizedContext(tag).getString(
+                    R.string.audio_input_no_microphone_title), substring = true)
+                    .fetchSemanticsNodes().isNotEmpty())
             capture("12-no-microphone-cockpit-$tag-$width-font130",
                 "no_microphone_cockpit_viewport")
         }
