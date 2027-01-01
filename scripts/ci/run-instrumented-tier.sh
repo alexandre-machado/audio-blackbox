@@ -38,6 +38,12 @@ finish_tier() {
   local status=$? phase
   trap - EXIT
   set +e
+  if (( status != 0 )) && [[ "${CI_EMULATOR_VERIFIED:-}" == true ]]; then
+    # Capture only warnings/errors from this job's verified emulator before its EXIT cleanup.
+    timeout -k 2 15 adb -s "$ANDROID_SERIAL" logcat -d -v threadtime '*:W' |
+      tail -c 2097152 > /tmp/instrumented-failure-logcat.log ||
+      printf '::warning::Could not capture failure logcat from %s.\n' "$ANDROID_SERIAL" >&2
+  fi
   for phase in "${JUNIT_PHASES[@]}"; do
     python3 scripts/ci/am-instrument-to-junit.py "/tmp/instrumented-$phase.log" \
       "build/instrumented-junit/$phase.xml" --phase "$phase" ||

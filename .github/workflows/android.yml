@@ -399,6 +399,7 @@ jobs:
             /tmp/instrumented-splice.log
             /tmp/instrumented-opus-kill-start.log
             /tmp/instrumented-opus-kill-verify.log
+            /tmp/instrumented-failure-logcat.log
           if-no-files-found: ignore
           retention-days: 14
 
