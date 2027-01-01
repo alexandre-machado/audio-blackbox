@@ -291,6 +291,12 @@ class MemoryFormatSwitchEngineStressTest {
                     clockMillis.addAndGet(100L)
                     engine.resume()
                 }
+                if (sequence == 150) {
+                    // Keep the random tail longer than this window so the switch runs with
+                    // a genuinely saturated manual PCM memory.
+                    assertEquals(ResizeOutcome.Applied,
+                        old.ring.resize(voice.bytesPerSecond * 2))
+                }
                 repeat(3) { block ->
                     val microphone = mic()
                     val bytes = if (random.nextBoolean()) 3_584 else 7_168
@@ -301,6 +307,9 @@ class MemoryFormatSwitchEngineStressTest {
                 }
             }
             val pcmFramesBeforeSave = coordinator.capturedSamples48k
+            val retainedAtSaveSeconds = old.ring.bufferedDurationMillis() / 1_000.0
+            assertTrue("manual memory must be full before Save and switch",
+                retainedAtSaveSeconds in 1.99..2.01)
             assertTrue("captured duration", abs(pcmFramesBeforeSave / 48_000.0 -
                 expectedAudioSeconds - 0.1) < 0.002)
             fun field(name: String) = RecorderService::class.java.getDeclaredField(name).apply {
@@ -337,8 +346,9 @@ class MemoryFormatSwitchEngineStressTest {
                 assertEquals(voice, engine.activeConfig)
                 val file = oldPcm.toByteArray()
                 assertTrue("AAC PCM file is empty", file.size > 20_000)
-                assertTrue("AAC file duration after two quality changes", abs(
-                    file.size.toDouble() / voice.bytesPerSecond - expectedAudioSeconds) < 0.05)
+                assertTrue("AAC file duration from the full manual window", abs(
+                    file.size.toDouble() / voice.bytesPerSecond - retainedAtSaveSeconds -
+                        duringSaveBytes.toDouble() / voice.bytesPerSecond) < 0.05)
                 assertEquals(440.0, GoertzelDetector.dominantFrequency(file,
                     listOf(80.0, 440.0, 1_213.0), voice.sampleRateHz), 0.0)
                 mic().send(7_168)
@@ -347,6 +357,22 @@ class MemoryFormatSwitchEngineStressTest {
                 }
                 assertTrue("real Opus worker received PCM", opusPcm.size() > 0)
                 assertTrue("real Opus store has packets", opus.store.nextPacketSequence > 0)
+                val savedOpus = opus.saveCurrent("blackbox_stress_saved.ogg")
+                assertTrue("random sequence must reach regular Save: $savedOpus",
+                    savedOpus is cc.machado.audioblackbox.export.OpusMemorySave.Result.Saved)
+                val packetsBeforeLive = opus.store.nextPacketSequence
+                mic().send(if (random.nextBoolean()) 3_584 else 7_168)
+                await("post-Save Opus packet") {
+                    opus.store.nextPacketSequence > packetsBeforeLive
+                }
+                val live = OpusForwardRecordingEngine(opus, sink,
+                    captureState = { engine.state.value })
+                assertTrue("random sequence must start Live",
+                    live.start("blackbox_stress_live.ogg") is
+                        cc.machado.audioblackbox.export.ForwardRecordingState.Recording)
+                mic().send(if (random.nextBoolean()) 3_584 else 7_168)
+                assertTrue("random sequence must finish Live",
+                    live.stop() is cc.machado.audioblackbox.export.ForwardRecordingState.Success)
             } finally {
                 finishSave.countDown()
                 coordinatorField.set(null, priorCoordinator)
