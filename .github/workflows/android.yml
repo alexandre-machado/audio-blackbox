@@ -383,7 +383,11 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./scripts/ci/run-instrumented-tier.sh
+          # The action launches the emulator itself. Temporarily lower its Node process's soft
+          # core limit before that fork; the emulator inherits it. Restore Node after boot and
+          # pin the exact emulator process to 1:1 before running tests.
+          pre-emulator-launch-script: bash scripts/ci/limit-emulator-core.sh arm
+          script: bash scripts/ci/limit-emulator-core.sh finish && ./scripts/ci/run-instrumented-tier.sh
 
       # Issue #345: this tier drives `am instrument` directly (see run-instrumented-tier.sh's
       # header for why it can't just be `connectedDebugAndroidTest`), so there is no Gradle-
