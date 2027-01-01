@@ -110,6 +110,7 @@ internal fun buildFullDiagnosticReport(
     crashLogOldRead: LogGenerationRead,
     measurementLogRead: LogGenerationRead = LogGenerationRead.Absent,
     measurementLongLogRead: LogGenerationRead = LogGenerationRead.Absent,
+    audioInputLogRead: LogGenerationRead = LogGenerationRead.Absent,
     includeTestFeatures: Boolean = false,
     automaticHistoryLine: String? = null,
     timestampMillis: Long = System.currentTimeMillis(),
@@ -135,6 +136,7 @@ internal fun buildFullDiagnosticReport(
         if (includeTestFeatures) {
             appendDiagnosticSection("memory_measurement.log", measurementLogRead)
             appendDiagnosticSection("memory_measurement_long.log", measurementLongLogRead)
+            appendDiagnosticSection("audio_input.log", audioInputLogRead)
         }
     }
 }
@@ -237,9 +239,13 @@ private fun buildDiagnosticExportOutcome(
     val measurementLongRead = if (BuildConfig.IS_TEST_VERSION) {
         readRedacted(cc.machado.audioblackbox.measurement.MemoryMeasurementLog.longFile(context), redact)
     } else LogGenerationRead.Absent
+    val audioInputRead = if (BuildConfig.IS_TEST_VERSION) {
+        readRedacted(cc.machado.audioblackbox.measurement.AudioInputDiagnostics.file(context), redact)
+    } else LogGenerationRead.Absent
 
     if (!hasDiagnosticContent(BuildConfig.IS_TEST_VERSION && RecorderService.hasAutomaticCapacityHistory(context),
-            exportRead, exportOldRead, crashRead, crashOldRead, measurementRead, measurementLongRead)) {
+            exportRead, exportOldRead, crashRead, crashOldRead, measurementRead, measurementLongRead,
+            audioInputRead)) {
         return DiagnosticExportOutcome.Empty
     }
 
@@ -264,6 +270,7 @@ private fun buildDiagnosticExportOutcome(
             crashLogOldRead = crashOldRead,
             measurementLogRead = measurementRead,
             measurementLongLogRead = measurementLongRead,
+            audioInputLogRead = audioInputRead,
             includeTestFeatures = BuildConfig.IS_TEST_VERSION,
             automaticHistoryLine = if (BuildConfig.IS_TEST_VERSION)
                 RecorderService.automaticCapacityHistoryDiagnostic(context) else null,
