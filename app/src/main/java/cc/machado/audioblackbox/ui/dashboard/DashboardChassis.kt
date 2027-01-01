@@ -343,7 +343,7 @@ private fun HeaderPair(label: String, value: String, color: Color) {
  * produced and zero stays visibly empty (floor, never a minimum of one lit segment).
  */
 @Composable
-private fun VuRack(level: Float) {
+fun VuRack(level: Float) {
     val smoothed by animateFloatAsState(
         targetValue = level.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 120, easing = LinearEasing),

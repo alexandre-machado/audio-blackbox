@@ -324,7 +324,7 @@ private fun RetentionLimitNotice(limit: ClampNotice?) {
 }
 
 @Composable
-private fun SettingsHeader() {
+fun SettingsHeader() {
     ScreenHeader(
         title = stringResource(R.string.settings_title),
         subtitle = stringResource(R.string.settings_subtitle),
@@ -431,7 +431,7 @@ private fun RetentionStepperSection(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QualityPresetSection(
+fun QualityPresetSection(
     presets: List<QualityPresetOption>,
     onSelectQualityPreset: (QualityPreset) -> Unit,
 ) {
