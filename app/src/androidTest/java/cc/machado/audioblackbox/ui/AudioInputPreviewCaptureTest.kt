@@ -83,10 +83,13 @@ class AudioInputPreviewCaptureTest {
         var width by mutableIntStateOf(360)
         var state by mutableStateOf(State.HEADSET_IN_USE)
         rule.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalConfiguration provides configuration,
+            val viewportConfiguration = Configuration(configuration).apply {
+                screenWidthDp = width
+                screenHeightDp = 800
+            }
+            CompositionLocalProvider(LocalConfiguration provides viewportConfiguration,
                 LocalContext provides context,
-                LocalDensity provides Density(density.density, 1.3f)) {
+                LocalDensity provides Density(2f, 1.3f)) {
                 AudioBlackboxTheme {
                     Box(Modifier.requiredSize(width.dp, 800.dp).testTag("audioInputViewport")) {
                         AppScaffold(Destination.SETTINGS, {}, true) {
@@ -106,7 +109,7 @@ class AudioInputPreviewCaptureTest {
                 }
             }
         }
-        val output = checkNotNull(rule.activity.getExternalFilesDir(null))
+        val output = File(rule.activity.filesDir, "screenshots").apply { mkdirs() }
         for (screenWidth in listOf(360, 412)) for (sampleState in State.entries) {
             rule.runOnIdle { width = screenWidth; state = sampleState }
             rule.onNodeWithTag("audioInputCard").performScrollTo()
