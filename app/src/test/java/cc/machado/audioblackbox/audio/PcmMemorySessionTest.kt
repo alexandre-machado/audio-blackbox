@@ -309,7 +309,7 @@ class PcmMemorySessionTest {
         assertEquals(next, session.profile.config)
         assertEquals(2, ring.activeSegments().size)
     }
-    private class FakeWriter : StreamingAudioWriter {
+    private class FakeWriter(private val onWrite: () -> Unit = {}) : StreamingAudioWriter {
         val events = mutableListOf<String>()
         override var totalBytesWritten = 0L
         override var isSessionFinished = false
@@ -317,6 +317,7 @@ class PcmMemorySessionTest {
         override fun write(pcmData: ByteArray, offset: Int, length: Int) {
             events += "pcm:${pcmData[offset].toInt()}:${length}"
             totalBytesWritten += length
+            onWrite()
         }
         override fun writeGap(gapDurationMillis: Long) { events += "gap:$gapDurationMillis" }
         override fun finish() { isSessionFinished = true }
@@ -324,7 +325,8 @@ class PcmMemorySessionTest {
     }
 
     private class FakeSink(private val failPrepare: Boolean = false,
-        private val failAbort: Boolean = false) : StreamingExportSink {
+        private val failAbort: Boolean = false,
+        private val onPrepare: () -> Unit = {}) : StreamingExportSink {
         var finished = false
         override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
             assertEquals("audio/aac", mimeType)
@@ -332,13 +334,109 @@ class PcmMemorySessionTest {
                 override val uri: Uri get() = error("not used")
                 override val fileDescriptor = FileDescriptor()
                 override val outputStream = ByteArrayOutputStream()
-                override fun prepare() { if (failPrepare) error("prepare failed") }
+                override fun prepare() { if (failPrepare) error("prepare failed"); onPrepare() }
                 override fun abortAndDelete() { if (failAbort) error("cleanup failed") }
                 override fun finish() { finished = true }
                 override fun refinalizeMetadata() = Unit
                 override fun close() = Unit
             }
         }
+    }
+
+    /** Oracle: a full manual ring survives microphone reads during a slow MediaStore open. */
+    @Test fun fullManualMemorySwitchStartsAfterSlowOpenAtAllThreeProfiles() {
+        val profiles = listOf(AudioConfig(16_000, 1), AudioConfig(32_000, 1),
+            AudioConfig(44_100, 2))
+        for (config in profiles) for (openMillis in listOf(30, 100, 500)) {
+            val ring = RingBuffer(config.bytesPerSecond * 2, initialConfig = config)
+            val writer = FakeWriter()
+            lateinit var coordinator: MemoryFormatSwitchCoordinator
+            val sink = FakeSink(onPrepare = {
+                // Advance real capture during the simulated open; no wall-clock sleep or retry.
+                val frames = config.sampleRateHz * openMillis / 1_000
+                val bytes = ByteArray(frames * config.bytesPerFrame) { 2 }
+                assertTrue(coordinator.routeFrame(coordinator.beginRead(), bytes, 0, bytes.size,
+                    2_000_000_000L, (2_000 + openMillis) * 1_000_000L) is
+                    MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            })
+            val old = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.AAC, config), ring, sink,
+                writerFactory = { _, _ -> writer })
+            val nextProfile = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config)
+            val next = object : MemoryFormatSwitchCoordinator.MemorySession {
+                override val profile = nextProfile
+                override val retainedSamples48k = 0L
+                override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+                    captureEndNanos: Long) = MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+                override fun offerGap(durationSamples48k: Long,
+                    reason: MemoryFormatSwitchCoordinator.GapReason) = true
+                override fun sealAt(captureEndSample48k: Long) = true
+                override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+                    freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+                override fun isDrained() = true
+                override fun close() = Unit
+                override fun discard() = true
+            }
+            coordinator = MemoryFormatSwitchCoordinator(old,
+                MemoryFormatSwitchCoordinator.SessionFactory { next },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                    MemoryFormatSwitchCoordinator.PreparedInput(false) }, {})
+            val initial = ByteArray(config.bytesPerSecond * 2) { 1 }
+            assertTrue(coordinator.routeFrame(coordinator.beginRead(), initial, 0, initial.size,
+                0L, 2_000_000_000L) is MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            val result = coordinator.switchTo(nextProfile, "full_${openMillis}.aac")
+            assertTrue("${config.sampleRateHz} Hz, ${config.channelCount} ch, $openMillis ms: $result",
+                result is MemoryFormatSwitchCoordinator.SwitchResult.Switched)
+            assertEquals(config.bytesPerSecond.toLong() * openMillis / 1_000,
+                old.lastSwitchLostBytes)
+            assertTrue("old audio saved", writer.totalBytesWritten > 0L)
+        }
+    }
+
+    /** Oracle: a second lap mid-drain advances the timeline and records the actual missing PCM. */
+    @Test fun fullManualMemorySwitchRecoversWhenWriterIsOvertakenMidDrain() {
+        val config = AudioConfig(16_000, 1)
+        val ring = RingBuffer(config.bytesPerSecond * 4, initialConfig = config)
+        lateinit var coordinator: MemoryFormatSwitchCoordinator
+        var injected = false
+        val writer = FakeWriter(onWrite = {
+            if (!injected) {
+                injected = true
+                val later = ByteArray(config.bytesPerSecond * 3) { 2 }
+                assertTrue(coordinator.routeFrame(coordinator.beginRead(), later, 0, later.size,
+                    4_000_000_000L, 7_000_000_000L) is
+                    MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            }
+        })
+        val old = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+            SaveAudioFormat.AAC, config), ring, FakeSink(), writerFactory = { _, _ -> writer })
+        val nextProfile = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config)
+        val next = object : MemoryFormatSwitchCoordinator.MemorySession {
+            override val profile = nextProfile
+            override val retainedSamples48k = 0L
+            override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+                captureEndNanos: Long) = MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+            override fun offerGap(durationSamples48k: Long,
+                reason: MemoryFormatSwitchCoordinator.GapReason) = true
+            override fun sealAt(captureEndSample48k: Long) = true
+            override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+                freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+            override fun isDrained() = true
+            override fun close() = Unit
+            override fun discard() = true
+        }
+        coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false) }, {})
+        val initial = ByteArray(config.bytesPerSecond * 4) { 1 }
+        assertTrue(coordinator.routeFrame(coordinator.beginRead(), initial, 0, initial.size,
+            0L, 4_000_000_000L) is MemoryFormatSwitchCoordinator.FrameResult.Routed)
+        assertEquals(MemoryFormatSwitchCoordinator.SwitchResult.Switched(7L * 48_000L, true),
+            coordinator.switchTo(nextProfile, "mid_drain.aac"))
+        assertEquals(3L * config.bytesPerSecond - 64L * 1024L, old.lastSwitchLostBytes)
+        assertEquals(7L * config.bytesPerSecond - old.lastSwitchLostBytes,
+            writer.totalBytesWritten)
     }
 
     @Test fun failedCleanupDuringSwitchIsReportedAsPartialFile() {

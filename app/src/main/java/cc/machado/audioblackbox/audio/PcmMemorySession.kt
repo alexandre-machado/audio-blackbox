@@ -24,6 +24,8 @@ internal class PcmMemorySession(
     private var accountedFrames = 0L
     private var completedSamples48k = 0L
     @Volatile private var completedFormatSegments = 0
+    @Volatile var lastSwitchLostBytes: Long = 0L
+        private set
     override val catchUpRoundingTolerance48k: Long
         get() = completedFormatSegments.coerceAtMost(16).toLong()
     fun prepareConfigChange(config: AudioConfig) {
@@ -86,28 +88,38 @@ internal class PcmMemorySession(
 
     override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
         freezeWhenCaughtUp: (Long) -> Long?): MemoryFormatSwitchCoordinator.SaveResult {
-        val pin = ring.pinSaveWindow()
+        var pin: AutoCloseable? = null
         var target: StreamingExportTarget? = null
         var writer: StreamingAudioWriter? = null
         var turned = false
         var failure = MemoryFormatSwitchCoordinator.SaveFailure.STORAGE
         try {
             val targetConfig = profile.config
-            val start = synchronized(signal) {
+            lastSwitchLostBytes = 0L
+            val oldestBeforeOpen = ring.oldestCursor()
+            val startNanos = System.nanoTime()
+            target = sink.openStreaming(displayName, "audio/aac")
+            target.prepare()
+            writer = writerFactory(target, targetConfig)
+            // Opening MediaStore and the encoder can take longer than a microphone block. Pick
+            // the first readable byte only after both are ready, especially in a full manual ring.
+            pin = ring.pinSaveWindow()
+            fun samplesBefore(cursor: Long): Long = synchronized(signal) {
                 val oldest = ring.oldestCursor()
                 val head = ring.writeCursor()
-                val segments = ring.activeSegments(oldest, head)
+                val segments = ring.activeSegments(cursor.coerceAtLeast(oldest), head)
                 val retained = segments.withIndex().sumOf { (index, segment) ->
                     val end = if (index + 1 < segments.size)
                         segments[index + 1].startOffset else head
-                    val bytes = end - maxOf(oldest, segment.startOffset)
+                    val bytes = end - maxOf(cursor, oldest, segment.startOffset)
                     bytes / segment.config.bytesPerFrame * 48_000L / segment.config.sampleRateHz
                 }
-                oldest to (completedSamples48k +
-                    accountedFrames * 48_000L / accountedConfig.sampleRateHz - retained)
+                completedSamples48k +
+                    accountedFrames * 48_000L / accountedConfig.sampleRateHz - retained
             }
-            var cursor = start.first
-            val samplesBeforeCursor = start.second
+            var cursor = ring.oldestCursor()
+            lastSwitchLostBytes = (cursor - oldestBeforeOpen).coerceAtLeast(0L)
+            var samplesBeforeCursor = samplesBefore(cursor)
             var completedReadSamples48k = 0L
             var segmentFrames = 0L
             var sourceConfig: AudioConfig? = null
@@ -120,10 +132,6 @@ internal class PcmMemorySession(
                     gapIndex++
                 }
             }
-            val startNanos = System.nanoTime()
-            target = sink.openStreaming(displayName, "audio/aac")
-            target.prepare()
-            writer = writerFactory(target, targetConfig)
             while (true) {
                 val nextGap = synchronized(signal) {
                     if (gapIndex < gapCount) gapCursor[gapIndex] to gapSamples[gapIndex] else null
@@ -157,6 +165,24 @@ internal class PcmMemorySession(
                         if (converted.isNotEmpty()) writer.write(converted, 0, converted.size)
                         segmentFrames += read.bytes.size / nextConfig.bytesPerFrame
                         cursor = read.nextCursor
+                        continue
+                    }
+                    is ReadSinceResult.Lapped -> {
+                        // If writing overtakes the saver, keep the still-readable tail. The
+                        // timeline anchor advances by exactly the skipped PCM; no stale bytes
+                        // are relabelled as another format or silently treated as captured.
+                        converter?.flush()?.let {
+                            if (it.isNotEmpty()) writer.write(it, 0, it.size)
+                        }
+                        sourceConfig?.let {
+                            completedReadSamples48k += segmentFrames * 48_000L / it.sampleRateHz
+                        }
+                        segmentFrames = 0L
+                        sourceConfig = null
+                        converter = null
+                        cursor = read.oldestAvailableCursor
+                        lastSwitchLostBytes += read.lostBytes
+                        samplesBeforeCursor = samplesBefore(cursor) - completedReadSamples48k
                         continue
                     }
                     else -> {

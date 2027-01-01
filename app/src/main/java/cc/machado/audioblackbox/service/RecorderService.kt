@@ -1060,13 +1060,15 @@ class RecorderService : Service() {
     companion object {
         @Volatile private var measurementContext: Context? = null
         private fun logSwitchTelemetry(startedAtMs: Long,
-            result: MemoryFormatSwitchCoordinator.SwitchResult, oldOpus: OpusMemorySession?) {
+            result: MemoryFormatSwitchCoordinator.SwitchResult, oldOpus: OpusMemorySession?,
+            oldPcm: PcmMemorySession?) {
             val context = measurementContext ?: return
             runCatching {
                 cc.machado.audioblackbox.measurement.MemoryMeasurementLog.append(context,
                     "mode=switch duration_ms=${android.os.SystemClock.elapsedRealtime() - startedAtMs} " +
                         "result=${result.javaClass.simpleName} " +
-                        "priming_packets_dropped=${oldOpus?.lastSwitchPrimingPacketsDropped ?: 0}")
+                        "priming_packets_dropped=${oldOpus?.lastSwitchPrimingPacketsDropped ?: 0} " +
+                        "pcm_lost_bytes=${oldPcm?.lastSwitchLostBytes ?: 0}")
             }
         }
         @Volatile private var _opusMemorySession: OpusMemorySession? = null
@@ -1387,8 +1389,9 @@ class RecorderService : Service() {
                 _memoryNotice.value = MemorySwitchNotice.SAVING
                 val switchStarted = android.os.SystemClock.elapsedRealtime()
                 val oldOpus = coordinator.activeSession as? OpusMemorySession
+                val oldPcm = coordinator.activeSession as? PcmMemorySession
                 val result = coordinator.switchTo(next, name)
-                logSwitchTelemetry(switchStarted, result, oldOpus)
+                logSwitchTelemetry(switchStarted, result, oldOpus, oldPcm)
                 if (_memoryCoordinator !== coordinator || !_engine.isRunning()) return false
                 return when (result) {
                     is MemoryFormatSwitchCoordinator.SwitchResult.AlreadySelected -> {
@@ -1631,7 +1634,7 @@ class RecorderService : Service() {
                     val switchStarted = android.os.SystemClock.elapsedRealtime()
                     val oldOpus = coordinator.activeSession as? OpusMemorySession
                     val result = coordinator.switchTo(next, name)
-                    logSwitchTelemetry(switchStarted, result, oldOpus)
+                    logSwitchTelemetry(switchStarted, result, oldOpus, null)
                     if (_memoryCoordinator !== coordinator || !_engine.isRunning()) return false
                     _memoryNotice.value = when (result) {
                         is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained ->
