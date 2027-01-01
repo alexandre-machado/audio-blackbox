@@ -310,6 +310,9 @@
     <string name="automatic_memory_label">MÉMOIRE AUTOMATIQUE · VERSION DE TEST</string>
     <string name="automatic_memory_option">Durée d’enregistrement automatique</string>
     <string name="automatic_memory_active">Active pendant l’enregistrement</string>
+    <string name="automatic_memory_auto_label">AUTO</string>
+    <string name="automatic_memory_switch_on">Activée</string>
+    <string name="automatic_memory_switch_off">Désactivée</string>
     <string name="automatic_memory_explanation">Garde autant d’audio que la mémoire le permet, jamais moins de 5 minutes. Si le téléphone a besoin de mémoire, l’audio le plus ancien est effacé.</string>
     <string name="automatic_memory_capacity">Disponible maintenant : %1$d min</string>
     <string name="automatic_memory_history_range">Sur les 7 derniers jours : de %1$d à %2$d min</string>
