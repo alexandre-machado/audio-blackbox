@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,6 +71,9 @@ import cc.machado.audioblackbox.ui.theme.WarningRed
 import androidx.compose.foundation.clickable
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.audio.CaptureState
+import cc.machado.audioblackbox.ui.theme.AvionicsGreenDim
+import cc.machado.audioblackbox.ui.theme.AvionicsKeySwitch
+import cc.machado.audioblackbox.ui.theme.CockpitPanelRaised
 import cc.machado.audioblackbox.measurement.MemoryMeasurementController
 import cc.machado.audioblackbox.measurement.MemoryMeasurementRunner
 import cc.machado.audioblackbox.service.RecorderService
@@ -85,6 +88,12 @@ import kotlinx.coroutines.flow.catch
 
 /** Test tag on the "Support the project" row (issue #444). */
 const val SETTINGS_SUPPORT_ROW_TEST_TAG = "settings_support_row"
+
+private fun String.keepUnitTogether(): String = replace(" kHz", "\u00a0kHz")
+    .replace(" min", "\u00a0min")
+    .replace(" MiB", "\u00a0MiB")
+    .replace(" MB", "\u00a0MB")
+    .replace(" Hz", "\u00a0Hz")
 
 /**
  * Hosts [SettingsViewModel] and renders [SettingsScreen] against its live state -- same
@@ -217,6 +226,8 @@ fun SettingsRoute(
         automaticCapacityMinutes = effectiveCapacity,
         automaticHistory = automaticHistory,
         automaticCutWarning = automaticCutWarning,
+        automaticMemoryActive = captureState is CaptureState.Recording ||
+            captureState is CaptureState.Paused,
         onAutomaticMemoryChange = { RecorderService.setAutomaticMemoryEnabled(context, it) },
         measurementSnapshot = measurementSnapshot,
         measurementState = measurementState,
@@ -270,6 +281,7 @@ fun SettingsScreen(
     automaticCapacityMinutes: Int = 5,
     automaticHistory: Pair<Int, Int>? = null,
     automaticCutWarning: Boolean = false,
+    automaticMemoryActive: Boolean = false,
     onAutomaticMemoryChange: (Boolean) -> Unit = {},
     measurementSnapshot: MemoryMeasurementRunner.Snapshot? = null,
     measurementState: MemoryMeasurementController.State = MemoryMeasurementController.State(),
@@ -295,21 +307,25 @@ fun SettingsScreen(
             onSelectQualityPreset = onSelectQualityPreset,
             editingEnabled = editingEnabled,
         )
-        RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit,
-            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement,
-            editingEnabled)
+        RetentionStepperSection(
+            stepper = uiState.retentionStepper,
+            limit = uiState.retentionLimit,
+            showAutomaticMemory = showAutomaticMemory,
+            automaticEnabled = showAutomaticMemory && automaticMemoryEnabled,
+            automaticEditable = automaticMemoryEditable && editingEnabled,
+            automaticActive = automaticMemoryActive,
+            capacityMinutes = automaticCapacityMinutes,
+            history = automaticHistory,
+            cutWarning = automaticCutWarning,
+            onAutomaticChange = onAutomaticMemoryChange,
+            onDecrement = onDecrement,
+            onIncrement = onIncrement,
+            editingEnabled = editingEnabled,
+        )
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat,
             memoryNotice, editingEnabled, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
-        if (showAutomaticMemory) AutomaticMemorySection(
-            enabled = automaticMemoryEnabled,
-            editable = automaticMemoryEditable && editingEnabled,
-            capacityMinutes = automaticCapacityMinutes,
-            history = automaticHistory,
-            cutWarning = automaticCutWarning,
-            onChange = onAutomaticMemoryChange,
-        )
         if (showMeasurement) MemoryMeasurementSection(
             snapshot = measurementSnapshot,
             state = measurementState,
@@ -339,6 +355,32 @@ private fun RetentionLimitNotice(limit: ClampNotice?) {
         Text(
             text = stringResource(R.string.settings_retention_clamp_notice_body, it.previousMinutes, it.newMinutes),
             style = MaterialTheme.typography.bodySmall,
+            color = CautionAmber,
+        )
+    }
+}
+
+@Composable
+private fun RetentionManualNotes(stepper: RetentionStepperUiState, limit: ClampNotice?) {
+    Column(
+        modifier = Modifier.testTag("retention_limit_notice")
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_retention_ceiling, stepper.maxSelectableMinutes)
+                .keepUnitTogether(),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextMuted,
+        )
+        RetentionLimitNotice(limit)
+    }
+    if (stepper.isDirty) {
+        Text(
+            text = stringResource(R.string.settings_retention_pending, stepper.committedMinutes)
+                .keepUnitTogether(),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
@@ -360,77 +402,121 @@ private fun SettingsHeader() {
 private fun RetentionStepperSection(
     stepper: RetentionStepperUiState,
     limit: ClampNotice?,
+    showAutomaticMemory: Boolean,
     automaticEnabled: Boolean,
+    automaticEditable: Boolean,
+    automaticActive: Boolean,
+    capacityMinutes: Int,
+    history: Pair<Int, Int>?,
+    cutWarning: Boolean,
+    onAutomaticChange: (Boolean) -> Unit,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
     editingEnabled: Boolean = true,
 ) {
     val decrementCd = stringResource(R.string.settings_retention_decrement_cd)
     val incrementCd = stringResource(R.string.settings_retention_increment_cd)
-    val stateAnnouncement = if (automaticEnabled) {
-        stringResource(R.string.automatic_memory_fixed_inactive)
-    } else if (stepper.isDirty) {
+    val stateAnnouncement = if (stepper.isDirty) {
         stringResource(R.string.settings_retention_value_pending_cd, stepper.pendingMinutes, stepper.approxPendingRamMb)
     } else {
         stringResource(R.string.settings_retention_value_active_cd, stepper.pendingMinutes, stepper.approxPendingRamMb)
     }
+    val automaticValueAnnouncement = if (automaticActive) {
+        stringResource(R.string.automatic_memory_capacity, capacityMinutes)
+    } else {
+        stringResource(R.string.automatic_memory_active)
+    }
 
     AvionicsCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (showAutomaticMemory) Modifier.testTag("automatic_memory_section") else Modifier),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_retention_label),
+                consistentHeight = true,
                 tag = if (automaticEnabled) null else {{
-                    AvionicsTag(text = "~${stepper.approxPendingRamMb} MB")
+                    AvionicsTag(text = "~${stepper.approxPendingRamMb}\u00a0MB")
                 }},
             )
-            // Small, always-present live region (REV-12/14/19): the ceiling line is never empty, so
-            // the node keeps non-zero bounds in the accessibility tree, and it holds only the
-            // ceiling and the limit notice. A +/- tap does not re-announce the whole card.
-            Column(
-                modifier = Modifier.testTag("retention_limit_notice")
-                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = if (automaticEnabled) stringResource(R.string.automatic_memory_fixed_inactive)
-                        else stringResource(R.string.settings_retention_ceiling, stepper.maxSelectableMinutes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                RetentionLimitNotice(if (automaticEnabled) null else limit)
+            if (showAutomaticMemory) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val switchLabel = stringResource(R.string.automatic_memory_option)
+                    val switchState = stringResource(
+                        if (automaticEnabled) R.string.automatic_memory_switch_on
+                        else R.string.automatic_memory_switch_off,
+                    )
+                    val lockedReason = if (automaticEditable) "" else
+                        stringResource(R.string.automatic_memory_locked)
+                    val manualInactive = if (automaticEnabled)
+                        stringResource(R.string.automatic_memory_fixed_inactive) else ""
+                    val stateDetails = listOf(switchState, manualInactive, lockedReason)
+                        .filter { it.isNotEmpty() }.joinToString(". ")
+                    AvionicsKeySwitch(
+                        checked = automaticEnabled,
+                        enabled = automaticEditable,
+                        borderColor = if (automaticEnabled) {
+                            if (automaticEditable) AvionicsGreen else AvionicsGreen.copy(alpha = 0.55f)
+                        } else if (automaticEditable) TextMuted else TextDim,
+                        trackColor = if (automaticEnabled) AvionicsGreenDim else CockpitPanelRaised,
+                        label = switchLabel,
+                        stateText = stateDetails,
+                        onToggle = { onAutomaticChange(!automaticEnabled) },
+                        modifier = Modifier.testTag("automatic_memory_toggle_row"),
+                        faceModifier = Modifier.testTag("automatic_memory_switch"),
+                        disabledAlpha = 1f,
+                        rowLabel = {
+                            Text(switchLabel, style = MaterialTheme.typography.bodyLarge,
+                                color = if (automaticEditable) MaterialTheme.colorScheme.onSurface
+                                    else TextMuted)
+                        },
+                    )
+                    Text(
+                        stringResource(R.string.automatic_memory_explanation),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                    )
+                }
             }
-            // No empty line or spacedBy gap when there is nothing to announce.
-            if (stepper.isDirty && !automaticEnabled) {
-                Text(
-                    text = stringResource(R.string.settings_retention_pending, stepper.committedMinutes),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
+            // Keep the release card's existing order. In the test build, the manual ceiling
+            // follows the shared well so the mode switch does not push a stale limit above it.
+            if (!showAutomaticMemory) RetentionManualNotes(stepper, limit)
 
-            InstrumentWell {
+            val wellHeight = (160f * maxOf(1f, LocalDensity.current.fontScale / 1.3f)).dp
+            InstrumentWell(
+                modifier = Modifier.testTag("retention_well")
+                    .then(if (showAutomaticMemory) Modifier.height(wellHeight) else Modifier),
+            ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                         liveRegion = LiveRegionMode.Polite
-                        contentDescription = stateAnnouncement
+                        contentDescription = if (automaticEnabled) automaticValueAnnouncement
+                            else stateAnnouncement
                     },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "${stepper.pendingMinutes} min",
+                        text = when {
+                            automaticEnabled && !automaticActive -> stringResource(R.string.automatic_memory_auto_label)
+                            automaticEnabled -> "${capacityMinutes}\u00a0min"
+                            else -> "${stepper.pendingMinutes}\u00a0min"
+                        },
                         style = MaterialTheme.typography.headlineMedium,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        text = stringResource(R.string.settings_retention_buffer_type),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace, color = TextMuted,
+                    if (!automaticEnabled || !automaticActive) Text(
+                        text = if (automaticEnabled) stringResource(R.string.automatic_memory_active)
+                            else stringResource(R.string.settings_retention_buffer_type),
+                        style = if (showAutomaticMemory) MaterialTheme.typography.bodySmall
+                            else MaterialTheme.typography.labelSmall,
+                        fontFamily = if (showAutomaticMemory) FontFamily.Default else FontFamily.Monospace,
+                        color = TextMuted,
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (automaticEnabled) {
+                    if (automaticActive || history != null) AutomaticMemoryHistory(history)
+                } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
                         onClick = onDecrement, enabled = editingEnabled && !automaticEnabled && stepper.canDecrement,
@@ -444,6 +530,26 @@ private fun RetentionStepperSection(
                             .semantics { contentDescription = incrementCd },
                     ) { Text("+") }
                 }
+            }
+            if (showAutomaticMemory && !automaticEditable) {
+                Text(
+                    stringResource(R.string.automatic_memory_locked),
+                    color = TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            if (showAutomaticMemory && automaticEnabled && cutWarning) {
+                Text(
+                    stringResource(R.string.automatic_memory_cut_warning),
+                    color = CautionAmber,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("automatic_memory_warning")
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            if (showAutomaticMemory && !automaticEnabled) {
+                RetentionManualNotes(stepper, limit)
             }
 
         }
@@ -470,9 +576,10 @@ private fun QualityPresetSection(
         ) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_preset_label),
+                consistentHeight = true,
                 tag = {
                     if (selectedTag.isNotEmpty()) {
-                        AvionicsTag(text = selectedTag)
+                        AvionicsTag(text = selectedTag, preserveUnitCase = true)
                     }
                 },
             )
@@ -528,7 +635,7 @@ private fun QualityPresetSection(
                         color = TextMuted,
                     )
                     Text(
-                        text = "${stringResource(specsRes)} · ${stringResource(R.string.settings_preset_max_window, option.maxRetentionMinutes)}",
+                        text = "${stringResource(specsRes)} · ${stringResource(R.string.settings_preset_max_window, option.maxRetentionMinutes)}".keepUnitTogether(),
                         style = MaterialTheme.typography.labelSmall,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
@@ -551,6 +658,7 @@ private fun AudioSpecsSection(selectedPreset: QualityPreset = QualityPreset.DEFA
         ) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_specs_label),
+                consistentHeight = true,
             )
 
             InstrumentWell(spacing = 12.dp) {
@@ -564,7 +672,7 @@ private fun AudioSpecsSection(selectedPreset: QualityPreset = QualityPreset.DEFA
                 HorizontalDivider(color = CockpitBorder)
                 SpecRow(
                     label = stringResource(R.string.settings_specs_sample_rate_label),
-                    value = "${selectedPreset.sampleRateHz} Hz",
+                    value = "${selectedPreset.sampleRateHz}\u00a0Hz",
                     isMonospace = true,
                 )
                 HorizontalDivider(color = CockpitBorder)
@@ -585,7 +693,7 @@ private fun AudioSpecsSection(selectedPreset: QualityPreset = QualityPreset.DEFA
 }
 
 @Composable
-private fun SpecRow(label: String, value: String, isMonospace: Boolean = false) {
+private fun SpecRow(label: String, value: String, isMonospace: Boolean = true) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -596,7 +704,7 @@ private fun SpecRow(label: String, value: String, isMonospace: Boolean = false) 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = value,
+            text = value.keepUnitTogether(),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             fontFamily = if (isMonospace) FontFamily.Monospace else FontFamily.Default,
@@ -614,6 +722,7 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
         ) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_telemetry_label),
+                consistentHeight = true,
                 tag = {
                     AvionicsTag(
                         text = android.os.Build.MODEL,
@@ -694,60 +803,27 @@ private fun ConsumptionTelemetrySection(telemetry: PowerTelemetryUiState) {
 }
 
 @Composable
-private fun AutomaticMemorySection(
-    enabled: Boolean,
-    editable: Boolean,
-    capacityMinutes: Int,
+private fun AutomaticMemoryHistory(
     history: Pair<Int, Int>?,
-    cutWarning: Boolean,
-    onChange: (Boolean) -> Unit,
 ) {
-    AvionicsCard(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_section")) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AvionicsCardHeaderBar(label = stringResource(R.string.automatic_memory_label))
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.automatic_memory_option), modifier = Modifier.weight(1f))
-                Switch(checked = enabled, onCheckedChange = onChange, enabled = editable,
-                    modifier = Modifier.testTag("automatic_memory_switch"))
-            }
-            if (enabled && !editable) {
-                Text(stringResource(R.string.automatic_memory_locked),
-                    color = TextMuted, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            Text(stringResource(R.string.automatic_memory_explanation), style = MaterialTheme.typography.bodySmall)
-            if (enabled && !editable) {
-                Text(stringResource(R.string.automatic_memory_capacity, capacityMinutes),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                val historyText = when {
-                    history == null -> stringResource(R.string.automatic_memory_history_empty)
-                    history.first == history.second -> stringResource(R.string.automatic_memory_history_same, history.first)
-                    else -> stringResource(R.string.automatic_memory_history_range, history.first, history.second)
-                }
-                Box(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_history")) {
-                    // The empty sentence is longer than the numeric range in some locales.
-                    // Reserve every variant so a new daily value never moves the controls.
-                    Text(stringResource(R.string.automatic_memory_history_range, 9999, 9999),
-                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.clearAndSetSemantics { })
-                    Text(stringResource(R.string.automatic_memory_history_same, 9999),
-                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.clearAndSetSemantics { })
-                    Text(stringResource(R.string.automatic_memory_history_empty),
-                        color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.clearAndSetSemantics { })
-                    Text(historyText, style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
-            }
-            if (enabled && !editable) {
-                Text(stringResource(R.string.automatic_memory_cut_warning),
-                    color = if (cutWarning) CautionAmber else Color.Transparent,
-                    modifier = Modifier.testTag("automatic_memory_warning")
-                        .then(if (cutWarning) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                            else Modifier.clearAndSetSemantics { }))
-            }
-        }
+    val historyText = when {
+        history == null -> stringResource(R.string.automatic_memory_history_empty)
+        history.first == history.second -> stringResource(R.string.automatic_memory_history_same, history.first)
+        else -> stringResource(R.string.automatic_memory_history_range, history.first, history.second)
+    }
+    Box(modifier = Modifier.fillMaxWidth().testTag("automatic_memory_history")) {
+        // Keep the history line stable as the seven-day range changes.
+        Text(stringResource(R.string.automatic_memory_history_range, 9999, 9999),
+            color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.clearAndSetSemantics { })
+        Text(stringResource(R.string.automatic_memory_history_same, 9999),
+            color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.clearAndSetSemantics { })
+        Text(stringResource(R.string.automatic_memory_history_empty),
+            color = Color.Transparent, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.clearAndSetSemantics { })
+        Text(historyText.keepUnitTogether(), style = MaterialTheme.typography.bodySmall, color = TextMuted,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -761,12 +837,13 @@ private fun MemoryMeasurementSection(
     onCancel: () -> Unit,
 ) {
     val pending = stringResource(R.string.memory_pending)
-    fun value(number: Number?): String = number?.let { "$it MiB" } ?: pending
+    fun value(number: Number?): String = number?.let { "$it\u00a0MiB" } ?: pending
     AvionicsCard(modifier = Modifier.fillMaxWidth().testTag("memory_measurement_section")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.memory_card_label),
                 modifier = Modifier.testTag("memory_measurement_header"),
+                consistentHeight = true,
             )
             InstrumentWell(modifier = Modifier.testTag("memory_measurement_limits"), spacing = 10.dp) {
                 SpecRow(stringResource(R.string.memory_heap_max), value(snapshot?.heapMaxMiB), true)
@@ -838,6 +915,7 @@ private fun DiagnosticsSection(
         ) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_diagnostics_label),
+                consistentHeight = true,
             )
             Text(
                 text = stringResource(R.string.settings_diagnostics_explanation),
@@ -884,6 +962,7 @@ private fun PrivacySection(
         ) {
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_privacy_label),
+                consistentHeight = true,
             )
             Text(
                 text = stringResource(R.string.settings_privacy_explanation),

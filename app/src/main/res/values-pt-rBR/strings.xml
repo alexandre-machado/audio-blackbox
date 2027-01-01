@@ -326,6 +326,9 @@
     <string name="automatic_memory_label">MEMÓRIA AUTOMÁTICA · VERSÃO DE TESTE</string>
     <string name="automatic_memory_option">Tempo de gravação automático</string>
     <string name="automatic_memory_active">Ativa durante a gravação</string>
+    <string name="automatic_memory_auto_label">AUTO</string>
+    <string name="automatic_memory_switch_on">Ligada</string>
+    <string name="automatic_memory_switch_off">Desligada</string>
     <string name="automatic_memory_explanation">Guarda o máximo de áudio que a memória permite, nunca menos de 5 minutos. Se o celular precisar de memória, o áudio mais antigo é apagado.</string>
     <string name="automatic_memory_capacity">Cabem agora: %1$d min</string>
     <string name="automatic_memory_history_range">Nos últimos 7 dias: de %1$d a %2$d min</string>

@@ -100,9 +100,11 @@ internal fun SaveAudioFormatSection(
             }
             if (selected != null) {
                 Text(stringResource(if (selected == SaveAudioFormat.AAC) R.string.settings_format_aac_helper
-                    else R.string.settings_format_opus_helper), style = MaterialTheme.typography.bodySmall)
+                    else R.string.settings_format_opus_helper), style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted)
                 Text(stringResource(if (selected == SaveAudioFormat.AAC) R.string.settings_format_aac_live
                     else R.string.settings_format_opus_live), style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             nextRecordingFormatNotice(selected, runningLiveFormat)?.let { notice ->
@@ -114,6 +116,7 @@ internal fun SaveAudioFormatSection(
             if (opusAvailable == false) {
                 Text(stringResource(R.string.settings_format_opus_unavailable),
                     style = MaterialTheme.typography.bodySmall,
+                    color = CautionAmber,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             if (memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
@@ -133,11 +136,13 @@ internal fun SaveAudioFormatSection(
                 Text(stringResource(message), color = if (memoryNotice ==
                     cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING) TextMuted else
                     MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("memorySwitchNotice")
                         .semantics { liveRegion = LiveRegionMode.Polite })
             }
             if (failed && memoryNotice == cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
                 Text(stringResource(R.string.settings_format_save_error), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
