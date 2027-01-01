@@ -556,6 +556,16 @@ internal class OpusPacketBlockStore(
         private const val ARRAY_HEADER_ALLOWANCE_BYTES = 64L
         private const val BLOCK_COST_BYTES = 64L
         private const val ENTRY_COST_BYTES = 56L
+        /** Budget the same block and entry charges used by [appendLocked]. */
+        internal fun nominalPacketBudget(packetCount: Long, packetBytes: Int): Long {
+            require(packetCount >= 0 && packetBytes in 1..DEFAULT_BLOCK_BYTES)
+            val packetsPerBlock = DEFAULT_BLOCK_BYTES / packetBytes
+            val blocks = (packetCount + packetsPerBlock - 1) / packetsPerBlock
+            val blockCost = roundUp(DEFAULT_BLOCK_BYTES.toLong() + ARRAY_HEADER_ALLOWANCE_BYTES,
+                DEFAULT_PAGE_BYTES.toLong()) + BLOCK_COST_BYTES
+            // One old and one new block can overlap while the duration floor rolls forward.
+            return (blocks + 2L) * blockCost + packetCount * ENTRY_COST_BYTES
+        }
         const val DEFAULT_PIN_IDLE_TIMEOUT_NANOS = 30L * 1_000_000_000L
         const val PRESSURE_HOLD_NANOS = 60L * 1_000_000_000L
 

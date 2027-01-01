@@ -79,9 +79,16 @@ internal class OpusMemorySession(
     companion object {
         /** The manual window sizes memory from selected time and codec bitrate, with VBR headroom. */
         fun manualTotalBudget(config: AudioConfig): Long {
-            val encoded = OpusEncoding.bitrate(config).toLong() *
-                config.bufferDurationMinutes * 60L / 8L
-            return encoded * 5L / 4L + 1024L * 1024L +
+            val bitrate = OpusEncoding.bitrate(config)
+            val seconds = config.bufferDurationMinutes * 60L
+            val packets = seconds * 50L // The encoder emits 20 ms packets.
+            val nominalPacketBytes = (bitrate + 399) / 400
+            val nominalStoreBytes = OpusPacketBlockStore.nominalPacketBudget(
+                packets, nominalPacketBytes)
+            val encodedBytes = bitrate.toLong() * seconds / 8L
+            // The nominal store count includes 56 bytes per packet and page-rounded blocks.
+            // Add VBR headroom and the save reserve before accounting for PCM staging.
+            return nominalStoreBytes + encodedBytes / 4L + 1024L * 1024L +
                 OpusPcmQueue.DEFAULT_CAPACITY_BYTES + OPUS_TRANSITION_RING_BYTES
         }
     }

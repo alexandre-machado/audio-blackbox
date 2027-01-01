@@ -3,12 +3,34 @@ package cc.machado.audioblackbox.audio
 import cc.machado.audioblackbox.audio.MemoryFormatSwitchCoordinator.MemoryProfile
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import cc.machado.audioblackbox.export.StreamingExportSink
+import cc.machado.audioblackbox.export.OpusEncoding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
 
 class OpusManualRetentionTest {
+    /** A full packet timeline, including entry overhead and block rollover, keeps 30 minutes. */
+    @Test fun thirtyMinuteBudgetKeepsThirtyMinutesAtEveryQualityAfterFillingPastWindow() {
+        for ((rate, channels) in listOf(16_000 to 1, 32_000 to 1, 44_100 to 2)) {
+            val config = AudioConfig(sampleRateHz = rate, channelCount = channels,
+                bufferDurationMinutes = 30)
+            val session = OpusMemorySession(MemoryProfile(SaveAudioFormat.OPUS, config),
+                mock<StreamingExportSink>(),
+                totalCeilingBytes = OpusMemorySession.manualTotalBudget(config),
+                workerNanoTime = System::nanoTime)
+            val packet = ByteArray(OpusEncoding.bitrate(config) / 8 / 50) { 0x55 }
+            repeat(35 * 60 * 50) {
+                assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+                    session.store.append(packet, 960))
+            }
+            assertTrue("$rate Hz kept ${session.bufferedDurationMillis} ms of 30 min",
+                session.bufferedDurationMillis >= 30L * 60_000L - 1_000L)
+            assertTrue("manual time cap still applies",
+                session.bufferedDurationMillis <= 30L * 60_000L)
+        }
+    }
+
     @Test fun manualOpusWindowUsesChosenMinutesAndCanChangeWithoutReplacingTheSession() {
         val five = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
             bufferDurationMinutes = 5)
