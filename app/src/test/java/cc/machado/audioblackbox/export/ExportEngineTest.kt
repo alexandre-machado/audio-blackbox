@@ -42,6 +42,60 @@ class ExportEngineTest {
         const val WAV_HEADER_BYTES = 44
     }
 
+    @Test
+    fun `cleanup failure is suppressed behind the original write failure`() {
+        val ring = ringWithBytes(1_000)
+        val target = object : ExportTarget {
+            override val outputStream: OutputStream = object : ByteArrayOutputStream() {
+                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                    throw IOException("original write failure")
+                }
+            }
+            override fun commit() = error("unexpected commit")
+            override fun abort(): Unit = throw IOException("cleanup failure")
+        }
+
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget = target
+        }
+        val result = engineFor(ring, sink).export(1_000, 1)
+
+        assertTrue("$result", result is ExportState.Error)
+        val error = result as ExportState.Error
+        assertEquals(ExportFailureReason.WRITE_FAILED, error.reason)
+        assertEquals("original write failure", error.message)
+        assertTrue(error.exception!!.suppressed.any { it.message == "cleanup failure" })
+    }
+
+    @Test
+    fun `cleanup failure is suppressed behind an early encoder preparation failure`() {
+        val ring = ringWithBytes(1_000)
+        val target = object : ExportTarget {
+            override val outputStream: OutputStream = ByteArrayOutputStream()
+            override fun commit() = error("unexpected commit")
+            override fun abort(): Unit = throw IOException("cleanup failure")
+        }
+        val encoder = object : PayloadEncoder {
+            override val mimeType = "audio/test"
+            override val fileExtension = "test"
+            override fun encode(config: AudioConfig, totalPayloadBytes: Long,
+                chunks: PayloadChunkSource, out: OutputStream, isCancelled: () -> Boolean) = Unit
+            override fun prepare(config: AudioConfig): PreparedPayloadEncoder =
+                throw IOException("original prepare failure")
+        }
+
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget = target
+        }
+        val result = engineFor(ring, sink, payloadEncoder = encoder).export(1_000, 1)
+
+        assertTrue("$result", result is ExportState.Error)
+        val error = result as ExportState.Error
+        assertEquals(ExportFailureReason.WRITE_FAILED, error.reason)
+        assertEquals("original prepare failure", error.message)
+        assertTrue(error.exception!!.suppressed.any { it.message == "cleanup failure" })
+    }
+
     private class FakeTarget(private val failCommit: Boolean = false) : ExportTarget {
         val buffer = ByteArrayOutputStream()
         var committed = false

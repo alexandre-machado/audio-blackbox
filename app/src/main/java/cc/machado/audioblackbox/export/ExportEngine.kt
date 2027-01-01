@@ -407,25 +407,32 @@ class ExportEngine(
                     e.message ?: "sink open failed", e)
             }
             var targetHandled = false
+            var pendingError: ExportState.Error? = null
+            var thrown: Throwable? = null
+            fun earlyError(reason: ExportFailureReason, message: String,
+                cause: Throwable? = null): ExportState.Error {
+                val failure = cause ?: IOException(message)
+                return ExportState.Error(reason, message, failure).also { pendingError = it }
+            }
             try {
                 val prepared = try { sessionEncoder.prepare(targetConfig) }
                     catch (e: CancellationException) { throw e }
                     catch (e: Throwable) {
-                        return ExportState.Error(
+                        return earlyError(
                             if (e is OpusUnavailableException) ExportFailureReason.OPUS_UNAVAILABLE
                             else ExportFailureReason.WRITE_FAILED,
                             e.message ?: e.javaClass.simpleName, e)
                     }
                 prepared.use {
                     val oldestCursor = oldestCursorProvider()
-                        ?: return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED,
+                        ?: return earlyError(ExportFailureReason.NO_AUDIO_BUFFERED,
                             captureNotRunningMessage())
                     val currentWriteCursor = writeCursorProvider()
-                        ?: return ExportState.Error(ExportFailureReason.NO_AUDIO_BUFFERED,
+                        ?: return earlyError(ExportFailureReason.NO_AUDIO_BUFFERED,
                             captureNotRunningMessage())
                     val rawLength = writeCursor - oldestCursor
                     if (rawLength <= 0L) {
-                        return ExportState.Error(ExportFailureReason.CURSOR_LAPPED,
+                        return earlyError(ExportFailureReason.CURSOR_LAPPED,
                             "capture overtook Save during startup")
                     }
                     val windowStart = estimateTimestampProvider(oldestCursor)
@@ -454,7 +461,7 @@ class ExportEngine(
                 val evictionEdge = currentWriteCursor - capacityBytes
                 val guardedStart = maxOf(oldestCursor, evictionEdge + startCursorMarginBytes(targetConfig))
                 if (guardedStart >= writeCursor) {
-                    return ExportState.Error(ExportFailureReason.CURSOR_LAPPED,
+                    return earlyError(ExportFailureReason.CURSOR_LAPPED,
                         "capture overtook Save during startup")
                 }
                 guardedStart
@@ -514,8 +521,16 @@ class ExportEngine(
             }
             if (outcome is ExportState.Success) outcome.copy(input = input) else outcome
                 }
+            } catch (failure: Throwable) {
+                thrown = failure
+                throw failure
             } finally {
-                if (!targetHandled) target.abort()
+                if (!targetHandled) {
+                    val original = thrown ?: pendingError?.exception
+                    try { target.abort() } catch (cleanup: Throwable) {
+                        original?.addSuppressed(cleanup)
+                    }
+                }
             }
         } catch (e: CancellationException) {
             throw e // preserve normal coroutine cancellation semantics, don't swallow it as a failure
@@ -573,7 +588,6 @@ class ExportEngine(
                 deliveredPayloadBytes = countedSource.deliveredBytes
             }
         } catch (e: CancellationException) {
-            target.abort()
             throw e
         } catch (e: BoundedExportDrainException) {
             // The bounded drain fell behind the writer (Lapped), the buffer was cleared under it
@@ -598,7 +612,7 @@ class ExportEngine(
         val bytesWritten = deliveredPayloadBytes.toInt()
         val state = when {
             writeFailure != null -> {
-                target.abort()
+                abortPreserving(target, writeFailure)
                 ExportState.Error(
                     if (writeFailure is OpusUnavailableException) ExportFailureReason.OPUS_UNAVAILABLE
                     else failureReason ?: ExportFailureReason.WRITE_FAILED,
@@ -607,8 +621,9 @@ class ExportEngine(
                 )
             }
             cancelRequested -> {
-                target.abort()
-                ExportState.Error(ExportFailureReason.CANCELLED, "export cancelled")
+                val cancelled = IOException("export cancelled")
+                abortPreserving(target, cancelled)
+                ExportState.Error(ExportFailureReason.CANCELLED, cancelled.message!!, cancelled)
             }
             else -> {
                 try {
@@ -617,7 +632,7 @@ class ExportEngine(
                     ExportState.Success(publishedName, bytesWritten)
                 } catch (failure: Throwable) {
                     if (failure !is PublicationUncertainException) {
-                        try { target.abort() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+                        abortPreserving(target, failure)
                     }
                     ExportState.Error(
                         ExportFailureReason.WRITE_FAILED,
@@ -628,6 +643,10 @@ class ExportEngine(
             }
         }
         return state
+    }
+
+    private fun abortPreserving(target: ExportTarget, failure: Throwable) {
+        try { target.abort() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
     }
 
     /**

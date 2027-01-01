@@ -7,13 +7,31 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cc.machado.audioblackbox.audio.AudioConfig
 import cc.machado.audioblackbox.audio.RingBuffer
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreSinkBoundedCommitTest {
+    @Test fun earlyAbortClosesDestinationStream() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val target = MediaStoreSink(context).open(
+            "blackbox_abort_close_${System.nanoTime()}.wav", "audio/wav")
+        val stream = target.outputStream
+
+        target.abort()
+
+        try {
+            stream.write(1)
+            fail("aborted destination stream remained writable")
+        } catch (_: IOException) {
+            // The source of this failure is the stream close, not the row deletion.
+        }
+    }
+
     /** A rejected final name must not cost a complete recording. */
     @Test fun refusedNamePublishesUnderPreliminaryName() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

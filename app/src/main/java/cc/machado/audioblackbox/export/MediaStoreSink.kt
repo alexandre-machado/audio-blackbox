@@ -393,6 +393,9 @@ class MediaStoreSink(
             }
 
             override fun abort() {
+                // Early failures can reach abort before ExportEngine has entered its output
+                // stream use block. Close that descriptor before deleting the pending row.
+                runCatching { currentStream.close() }
                 val deleted = resolver.delete(uri, null, null)
                 val gone = deleted > 0 || resolver.query(uri,
                     arrayOf(MediaStore.Audio.Media._ID), null, null, null)?.use {

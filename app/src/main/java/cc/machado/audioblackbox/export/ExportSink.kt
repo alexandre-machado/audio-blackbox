@@ -25,9 +25,8 @@ interface ExportSink {
 }
 
 /**
- * One in-flight export destination. Exactly one of [commit]/[abort] must be called after
- * [outputStream] is done being written to (typically after closing it) -- never both, never
- * neither.
+ * One in-flight export destination. After [outputStream] is closed, publish a complete file or
+ * abort an incomplete one. A publication whose outcome is uncertain retains the completed file.
  */
 interface ExportTarget {
     val outputStream: OutputStream
@@ -47,8 +46,8 @@ interface ExportTarget {
      * byte has been written successfully. */
     fun commit()
 
-    /** Deletes the (possibly partially written) destination. Call on any failure or
-     * cancellation so a half-written file is never left orphaned. */
+    /** Deletes an incomplete destination. Call on write failure or cancellation, never when
+     * publication may already have exposed a complete file. */
     fun abort()
 }
 
