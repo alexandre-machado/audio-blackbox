@@ -21,6 +21,25 @@ import org.junit.Test
  */
 class DiagnosticLogExporterTest {
     @Test
+    fun `audio input events are exported only with test features`() {
+        fun report(testVersion: Boolean) = buildFullDiagnosticReport(
+            versionName = "test", versionCode = 1L, deviceModel = "Device",
+            androidVersion = "16", preset = QualityPreset.VOICE, retentionMinutes = 5,
+            exportLogRead = LogGenerationRead.Absent,
+            exportLogOldRead = LogGenerationRead.Absent,
+            crashLogRead = LogGenerationRead.Absent,
+            crashLogOldRead = LogGenerationRead.Absent,
+            audioInputLogRead = LogGenerationRead.Content(
+                "ABINPUT requested=system-default actual=type=15/id=1 reason=framework-confirmed\n"),
+            includeTestFeatures = testVersion,
+        )
+        assertTrue(report(true).contains("--- audio_input.log ---\n"))
+        assertTrue(report(true).contains("reason=framework-confirmed"))
+        assertFalse(report(false).contains("audio_input.log"))
+        assertFalse(report(false).contains("ABINPUT"))
+    }
+
+    @Test
     fun `daily automatic capacity is one diagnostic line only in test versions`() {
         fun report(testVersion: Boolean) = buildFullDiagnosticReport(
             versionName = "test", versionCode = 1L, deviceModel = "Device",

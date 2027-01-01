@@ -14,6 +14,7 @@ import cc.machado.audioblackbox.ErrorLogFileHolder
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.measurement.MemoryMeasurementLog
+import cc.machado.audioblackbox.measurement.AudioInputDiagnostics
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -76,6 +77,7 @@ class DiagnosticLogExporterInstrumentedTest {
         File(crashLogFile.parent, crashLogFile.name + ".old").delete()
         MemoryMeasurementLog.file(context).delete()
         MemoryMeasurementLog.longFile(context).delete()
+        AudioInputDiagnostics.file(context).delete()
 
         val diagnosticsCacheDir = File(context.cacheDir, "diagnostics")
         // Cleanup from a previous run of the write-failure test, which deliberately leaves a
@@ -96,6 +98,7 @@ class DiagnosticLogExporterInstrumentedTest {
         File(crashLogFile.parent, crashLogFile.name + ".old").delete()
         MemoryMeasurementLog.file(context).delete()
         MemoryMeasurementLog.longFile(context).delete()
+        AudioInputDiagnostics.file(context).delete()
 
         val diagnosticsCacheDir = File(context.cacheDir, "diagnostics")
         if (diagnosticsCacheDir.exists() && diagnosticsCacheDir.isFile) {
@@ -157,7 +160,7 @@ class DiagnosticLogExporterInstrumentedTest {
     fun exportFullDiagnosticLog_withEmptyLog_doesNotFireShareIntent() {
         ErrorLogFileHolder.file = errorLogFile
         CrashLogFileHolder.file = crashLogFile
-        // Neither file exists on disk at all -- the empty-log path.
+        // No diagnostic source exists on disk -- the empty-log path.
 
         runExportBlocking()
 

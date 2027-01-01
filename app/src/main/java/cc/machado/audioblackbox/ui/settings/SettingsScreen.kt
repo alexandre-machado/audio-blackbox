@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -86,12 +87,17 @@ import kotlinx.coroutines.launch
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import cc.machado.audioblackbox.settings.SaveAudioFormatPreferences
 import kotlinx.coroutines.flow.catch
+import androidx.compose.runtime.DisposableEffect
+import cc.machado.audioblackbox.audio.AudioInputState
+import cc.machado.audioblackbox.audio.AudioInputMonitorOwner
+import kotlinx.coroutines.flow.StateFlow
 
 /** Test tag on the "Support the project" row (issue #444). */
 const val SETTINGS_SUPPORT_ROW_TEST_TAG = "settings_support_row"
 
 private fun String.keepUnitTogether(): String = replace(" kHz", "\u00a0kHz")
     .replace(" min", "\u00a0min")
+    .replace(" Min.", "\u00a0Min.")
     .replace(" MiB", "\u00a0MiB")
     .replace(" MB", "\u00a0MB")
     .replace(" Hz", "\u00a0Hz")
@@ -125,13 +131,22 @@ fun SettingsRoute(
     val memoryNotice by RecorderService.memoryNotice.collectAsStateWithLifecycle()
     val automaticHistory by RecorderService.automaticCapacityHistory.collectAsStateWithLifecycle()
     val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val inputMonitor = if (BuildConfig.IS_TEST_VERSION) rememberStartedResource(
+        lifecycle = lifecycle, key = context,
+        acquire = { AudioInputMonitorOwner.acquire(context) },
+        release = AudioInputMonitorOwner::release,
+    ) else null
+    val inputState = if (inputMonitor != null) {
+        val state by inputMonitor.registry.state.collectAsStateWithLifecycle()
+        state
+    } else AudioInputState()
     LaunchedEffect(context) {
         if (BuildConfig.IS_TEST_VERSION) RecorderService.loadAutomaticMemoryPreference(context)
     }
     val measurementState by MemoryMeasurementController.state.collectAsStateWithLifecycle()
     var measurementSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<MemoryMeasurementRunner.Snapshot?>(null) }
     var requestedLongRun by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(BuildConfig.IS_TEST_VERSION, lifecycle) {
         if (BuildConfig.IS_TEST_VERSION) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -236,6 +251,12 @@ fun SettingsRoute(
         onStartShortMeasurement = { requestedLongRun = false },
         onStartLongMeasurement = { requestedLongRun = true },
         onCancelMeasurement = MemoryMeasurementController::cancel,
+        showAudioInput = BuildConfig.IS_TEST_VERSION &&
+            (inputState.hasExternalInput || inputState.disconnected.isNotEmpty()),
+        audioInputState = inputState,
+        audioInputLevelFlow = if (BuildConfig.IS_TEST_VERSION) RecorderService.inputLevel else null,
+        audioInputRecording = captureState is CaptureState.Recording,
+        audioInputPaused = captureState is CaptureState.Paused,
         modifier = modifier,
     )
     requestedLongRun?.let { longRun ->
@@ -290,6 +311,12 @@ fun SettingsScreen(
     onStartShortMeasurement: () -> Unit = {},
     onStartLongMeasurement: () -> Unit = {},
     onCancelMeasurement: () -> Unit = {},
+    showAudioInput: Boolean = false,
+    audioInputState: AudioInputState = AudioInputState(),
+    audioInputLevel: Float = 0f,
+    audioInputLevelFlow: StateFlow<Float>? = null,
+    audioInputRecording: Boolean = false,
+    audioInputPaused: Boolean = false,
 ) {
     val editingEnabled = memoryNotice !=
         cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
@@ -325,6 +352,13 @@ fun SettingsScreen(
         )
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat,
             memoryNotice, editingEnabled, onSelectSaveAudioFormat)
+        if (showAudioInput) AudioInputSection(
+            state = audioInputState,
+            level = audioInputLevel,
+            levelFlow = audioInputLevelFlow,
+            recording = audioInputRecording,
+            paused = audioInputPaused,
+        )
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
         if (showMeasurement) MemoryMeasurementSection(
@@ -436,9 +470,12 @@ private fun RetentionStepperSection(
             AvionicsCardHeaderBar(
                 label = stringResource(R.string.settings_card_retention_label),
                 consistentHeight = true,
-                tag = if (automaticEnabled) null else {{
-                    AvionicsTag(text = "~${stepper.approxPendingRamMb}\u00a0MB")
-                }},
+                tag = {
+                    Box(if (automaticEnabled) Modifier.alpha(0f).clearAndSetSemantics { }
+                        else Modifier) {
+                        AvionicsTag(text = "~${stepper.approxPendingRamMb}\u00a0MB")
+                    }
+                },
             )
             if (showAutomaticMemory) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -486,7 +523,7 @@ private fun RetentionStepperSection(
             val wellHeight = (160f * maxOf(1f, LocalDensity.current.fontScale / 1.3f)).dp
             InstrumentWell(
                 modifier = Modifier.testTag("retention_well")
-                    .then(if (showAutomaticMemory) Modifier.height(wellHeight) else Modifier),
+                    .then(if (showAutomaticMemory) Modifier.heightIn(min = wellHeight) else Modifier),
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
@@ -505,6 +542,7 @@ private fun RetentionStepperSection(
                         style = MaterialTheme.typography.headlineMedium,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("retention_well_value"),
                     )
                     if (!automaticEnabled || !automaticActive) Text(
                         text = if (automaticEnabled) stringResource(R.string.automatic_memory_active)
@@ -513,6 +551,7 @@ private fun RetentionStepperSection(
                             else MaterialTheme.typography.labelSmall,
                         fontFamily = if (showAutomaticMemory) FontFamily.Default else FontFamily.Monospace,
                         color = TextMuted,
+                        modifier = Modifier.testTag("retention_well_caption"),
                     )
                 }
                 if (automaticEnabled) {
@@ -521,13 +560,13 @@ private fun RetentionStepperSection(
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
                         onClick = onDecrement, enabled = editingEnabled && !automaticEnabled && stepper.canDecrement,
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("retention_well_decrement")
                             .semantics { contentDescription = decrementCd },
                     ) { Text("−") }
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
                         onClick = onIncrement, enabled = editingEnabled && !automaticEnabled && stepper.canIncrement,
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("retention_well_increment")
                             .semantics { contentDescription = incrementCd },
                     ) { Text("+") }
                 }

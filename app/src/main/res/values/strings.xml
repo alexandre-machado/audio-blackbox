@@ -506,4 +506,19 @@
     <string name="dashboard_save_caption_last_min_one">the last minute</string>
     <string name="dashboard_save_caption_last_sec">the last %1$d sec</string>
     <string name="dashboard_save_caption_last_sec_one">the last second</string>
+    <string name="audio_input_title">Audio input</string>
+    <string name="audio_input_automatic">Automatic</string>
+    <string name="audio_input_automatic_description">Uses the microphone selected by your device</string>
+    <string name="audio_input_device_mic">Device microphone</string>
+    <string name="audio_input_wired">Wired headset</string>
+    <string name="audio_input_usb">USB microphone</string>
+    <string name="audio_input_bluetooth">Bluetooth headset</string>
+    <string name="audio_input_other">Audio input</string>
+    <string name="audio_input_in_use">In use</string>
+    <string name="audio_input_connected">Connected · not in use</string>
+    <string name="audio_input_disconnected">Disconnected</string>
+    <string name="audio_input_recording_off">Available · recording off</string>
+    <string name="audio_input_no_history">No previous reading</string>
+    <string name="audio_input_previous_average">PREVIOUS AVERAGE · %1$s&#160;dBFS · %2$d&#160;min ago</string>
+    <string name="audio_input_bluetooth_warning">A Bluetooth microphone may limit recording to 16 kHz and reduce music quality in your headphones.</string>
 </resources>

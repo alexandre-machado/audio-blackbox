@@ -141,6 +141,15 @@ class AudioCaptureEngine(
     // when nothing is being captured, including while another app holds the microphone.
     private val _inputLevel = MutableStateFlow(0f)
     val inputLevel: StateFlow<Float> = _inputLevel.asStateFlow()
+    /** Signals a real AudioRecord replacement so observers query the new session's route. */
+    private val _recorderRevision = MutableStateFlow(0L)
+    internal val recorderRevision: StateFlow<Long> = _recorderRevision.asStateFlow()
+    @Volatile private var audioInputRegistry: AudioInputRegistry? = null
+
+    internal fun installAudioInputRegistry(registry: AudioInputRegistry?) {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION || registry == null)
+        audioInputRegistry = registry
+    }
 
     // Guards state transitions and the fields below. Only `write()`-equivalent work (the
     // capture loop's read/write) happens outside this lock, on the dedicated capture thread.
@@ -563,6 +572,7 @@ class AudioCaptureEngine(
             automaticMemorySession = automaticMemory
             opusMemorySession = opusMemory
             audioRecord = record
+            _recorderRevision.value += 1
             memoryMicAdmissionOpen.set(true)
             stopRequested = false
             paused = false
@@ -757,6 +767,7 @@ class AudioCaptureEngine(
                         currentRecord.release()
                         currentRecord = prepared.record
                         synchronized(lock) { audioRecord = prepared.record }
+                        _recorderRevision.value += 1
                         scratch = prepared.scratch
                         currentConfig = prepared.config
                     } finally {
@@ -793,6 +804,7 @@ class AudioCaptureEngine(
                                         synchronized(lock) {
                                             audioRecord = newRecord
                                         }
+                                        _recorderRevision.value += 1
                                         scratch = ByteArray(newMinBufferSize)
                                         buffer.setFormat(targetConfig)
                                         (memoryCoordinator?.activeSession as? PcmMemorySession)
@@ -818,6 +830,9 @@ class AudioCaptureEngine(
                 val coordinator = if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
                     memoryCoordinator else null
                 val readIdentity = coordinator?.beginRead()
+                val inputRegistry = if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+                    audioInputRegistry else null
+                val inputReadToken = inputRegistry?.readToken()
                 val captureStartNanos = if (coordinator != null)
                     captureNanoTime() else 0L
                 val bytesRead = currentRecord.read(scratch, 0, scratch.size)
@@ -844,6 +859,7 @@ class AudioCaptureEngine(
                             if (coordinator != null && readIdentity != null)
                                 coordinator.routeFrameFast(readIdentity, scratch, 0, bytesRead,
                                     captureStartNanos, captureEndNanos)
+                            inputRegistry?.recordPcm(inputReadToken, scratch, 0, bytesRead)
                             _inputLevel.value = AudioLevel.peakLevel(scratch, 0, bytesRead)
                         } catch (unexpected: Throwable) {
                             val message = "captureLoop(): unexpected ${unexpected.javaClass.simpleName} " +
