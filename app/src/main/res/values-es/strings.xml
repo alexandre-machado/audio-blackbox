@@ -457,4 +457,19 @@
     <string name="dashboard_save_caption_last_min_one">el último minuto</string>
     <string name="dashboard_save_caption_last_sec">los últimos %1$d s</string>
     <string name="dashboard_save_caption_last_sec_one">el último segundo</string>
+    <string name="audio_input_title">Entrada de audio</string>
+    <string name="audio_input_automatic">Automático</string>
+    <string name="audio_input_automatic_description">Usa el micrófono seleccionado por el dispositivo</string>
+    <string name="audio_input_device_mic">Micrófono del dispositivo</string>
+    <string name="audio_input_wired">Auriculares con cable</string>
+    <string name="audio_input_usb">Micrófono USB</string>
+    <string name="audio_input_bluetooth">Auriculares Bluetooth</string>
+    <string name="audio_input_other">Entrada de audio</string>
+    <string name="audio_input_in_use">En uso</string>
+    <string name="audio_input_connected">Conectado · no está en uso</string>
+    <string name="audio_input_disconnected">Desconectado</string>
+    <string name="audio_input_recording_off">Disponible · grabación detenida</string>
+    <string name="audio_input_no_history">Sin medición anterior</string>
+    <string name="audio_input_previous_average">PROMEDIO ANTERIOR · %1$s dBFS · hace %2$d min</string>
+    <string name="audio_input_bluetooth_warning">Un micrófono Bluetooth puede limitar la grabación a 16 kHz y reducir la calidad de la música en los auriculares.</string>
 </resources>

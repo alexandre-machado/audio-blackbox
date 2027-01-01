@@ -302,6 +302,30 @@ class ScreenshotCaptureTest {
             }
             capture("10-retention-pt-BR-360-font130-$state", "settings_capture_viewport")
         }
+        for (tag in listOf("pt-BR", "de-DE")) for (state in states) {
+            composeRule.runOnIdle {
+                localeTag = tag; widthDp = 360; fontScale = 2f
+                enabled = state != "manual"; active = state == "recording" || state == "cut"
+                cut = state == "cut"
+            }
+            composeRule.onNodeWithTag("automatic_memory_section").performScrollTo()
+            val well = composeRule.onNodeWithTag("retention_well").getUnclippedBoundsInRoot()
+            val contents = buildList {
+                add("retention_well_value")
+                if (state != "recording" && state != "cut") add("retention_well_caption")
+                if (state == "manual") {
+                    add("retention_well_decrement")
+                    add("retention_well_increment")
+                } else add("automatic_memory_history")
+            }
+            for (childTag in contents) {
+                val child = composeRule.onNodeWithTag(childTag, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                assertTrue("$tag/200%/$state: $childTag clipped by retention well",
+                    child.left >= well.left && child.right <= well.right &&
+                        child.top >= well.top && child.bottom <= well.bottom)
+            }
+        }
         composeRule.runOnIdle {
             localeTag = "pt-BR"; widthDp = 360; fontScale = 1f
             enabled = false; active = true; cut = false
@@ -328,6 +352,50 @@ class ScreenshotCaptureTest {
         composeRule.runOnIdle { showAutomatic = false; enabled = true }
         composeRule.onNodeWithTag("automatic_memory_switch").assertDoesNotExist()
         composeRule.onNodeWithText("45\u00a0min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun capturesReadOnlyAudioInputCardInApprovedLocales() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        val builtIn = cc.machado.audioblackbox.audio.AudioInputKey(
+            1, android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC, 1)
+        val headset = cc.machado.audioblackbox.audio.AudioInputKey(
+            2, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 2)
+        val devices = listOf(
+            cc.machado.audioblackbox.audio.AudioInputDevice(builtIn,
+                cc.machado.audioblackbox.audio.AudioInputEnergy(
+                    32768.0 * 32768.0 * 100.0 * 0.01, 100, System.currentTimeMillis())),
+            cc.machado.audioblackbox.audio.AudioInputDevice(headset, null),
+        )
+        val state = cc.machado.audioblackbox.audio.AudioInputState(
+            devices = devices, actual = headset, hasExternalInput = true)
+        var localeTag by mutableStateOf("pt-BR")
+        var widthDp by mutableStateOf(360)
+        composeRule.setContent {
+            val localized = remember(localeTag) { localizedContext(localeTag, fontScale = 1.3f) }
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration,
+                LocalDensity provides Density(density.density, 1.3f),
+            ) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    Box(Modifier.width(widthDp.dp).height(900.dp)
+                        .background(CockpitSlate).testTag("audio_input_capture_viewport")) {
+                        SettingsScreen(settingsFixture(), {}, {}, {}, {},
+                            showAudioInput = true, audioInputState = state,
+                            audioInputLevel = 0.35f, audioInputRecording = true)
+                    }
+                }
+            }
+        }
+        for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) {
+            for (width in listOf(360, 412)) {
+                composeRule.runOnIdle { localeTag = tag; widthDp = width }
+                composeRule.onNodeWithTag("audio_input_card").performScrollTo().assertIsDisplayed()
+                capture("11-audio-input-$tag-$width-font130", "audio_input_capture_viewport")
+            }
+        }
     }
 
     @Test

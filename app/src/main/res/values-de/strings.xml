@@ -457,4 +457,19 @@
     <string name="dashboard_save_caption_last_min_one">die letzte Minute</string>
     <string name="dashboard_save_caption_last_sec">die letzten %1$d Sek.</string>
     <string name="dashboard_save_caption_last_sec_one">die letzte Sekunde</string>
+    <string name="audio_input_title">Audioeingang</string>
+    <string name="audio_input_automatic">Automatisch</string>
+    <string name="audio_input_automatic_description">Verwendet das vom Gerät gewählte Mikrofon</string>
+    <string name="audio_input_device_mic">Gerätemikrofon</string>
+    <string name="audio_input_wired">Kabelgebundenes Headset</string>
+    <string name="audio_input_usb">USB-Mikrofon</string>
+    <string name="audio_input_bluetooth">Bluetooth-Headset</string>
+    <string name="audio_input_other">Audioeingang</string>
+    <string name="audio_input_in_use">In Verwendung</string>
+    <string name="audio_input_connected">Verbunden · nicht in Verwendung</string>
+    <string name="audio_input_disconnected">Getrennt</string>
+    <string name="audio_input_recording_off">Verfügbar · Aufnahme aus</string>
+    <string name="audio_input_no_history">Keine frühere Messung</string>
+    <string name="audio_input_previous_average">FRÜHERER MITTELWERT · %1$s dBFS · vor %2$d Min.</string>
+    <string name="audio_input_bluetooth_warning">Ein Bluetooth-Mikrofon kann die Aufnahme auf 16 kHz begrenzen und die Musikqualität im Kopfhörer verringern.</string>
 </resources>
