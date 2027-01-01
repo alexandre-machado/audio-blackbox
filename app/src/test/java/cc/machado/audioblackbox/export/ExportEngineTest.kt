@@ -684,6 +684,51 @@ class ExportEngineTest {
     }
 
     @Test
+    fun `slow publication name update happens after full buffer drain and reports actual name`() {
+        val profile = AudioConfig(1_000, 1)
+        val ring = RingBuffer(capacityBytes = profile.bytesPerSecond * 2, initialConfig = profile)
+        ring.write(ByteArray(ring.capacityBytes) { 1 })
+        val fixedEnd = ring.writeCursor()
+        val written = ByteArrayOutputStream()
+        var preliminaryName = ""
+        var published = false
+        val target = object : ExportTarget {
+            override val outputStream: OutputStream = written
+            override fun commit() = error("Save should use publish")
+            override fun publish(displayName: String): String {
+                // Simulated 400 ms of capture while MediaStore updates the final name.
+                ring.write(ByteArray(profile.bytesPerSecond * 400 / 1_000) { 2 })
+                published = true
+                return preliminaryName
+            }
+            override fun abort() = error("completed Save was aborted")
+        }
+        val sink = object : ExportSink {
+            override fun open(displayName: String, mimeType: String): ExportTarget {
+                preliminaryName = displayName
+                return target
+            }
+        }
+        val engine = ExportEngine(config = profile, readSinceProvider = ring::readSince,
+            writeCursorProvider = ring::writeCursor,
+            oldestCursorProvider = ring::oldestCursor,
+            capacityBytesProvider = { ring.capacityBytes },
+            exportFloorAdvancerProvider = { ring::advanceExportFloor },
+            estimateTimestampProvider = ring::estimateTimestamp,
+            gapsProvider = { emptyList() }, sink = sink, payloadEncoder = WavPayloadEncoder)
+
+        val result = engine.export(2_000, 1)
+
+        assertTrue("$result", result is ExportState.Success)
+        assertTrue(published)
+        assertEquals(preliminaryName, (result as ExportState.Success).displayName)
+        assertEquals(fixedEnd, ring.exportFloor())
+        assertEquals(fixedEnd + profile.bytesPerSecond * 400 / 1_000, ring.writeCursor())
+        assertArrayEquals(ByteArray(profile.bytesPerSecond * 2 - profile.bytesPerSecond / 4) { 1 },
+            written.toByteArray().copyOfRange(WAV_HEADER_BYTES, written.size()))
+    }
+
+    @Test
     fun `export from an unsaturated buffer discards no audio to startup headroom`() {
         val target = FakeTarget()
         val sink = FakeSink(target)

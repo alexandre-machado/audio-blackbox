@@ -45,9 +45,8 @@ class OpusSaveRoundTripTest {
                         assertEquals("audio/ogg", mimeType)
                         val target = sink.open(name, mimeType)
                         return object : ExportTarget by target {
-                            override fun rename(displayName: String) {
-                                target.rename(displayName)
-                                savedName = displayName
+                            override fun publish(displayName: String): String {
+                                return target.publish(displayName).also { savedName = it }
                             }
                         }
                     }

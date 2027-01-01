@@ -77,7 +77,7 @@ interface RecordingsRepository {
  * The choice is made from [Build.VERSION.SDK_INT] -- the *running* OS -- never from `targetSdk`
  * or a build flag, so a single APK does the right thing on every device it actually runs on.
  *
- * Uses `IS_PENDING` for the duration of the write, cleared only in [ExportTarget.commit], so a
+ * Uses `IS_PENDING` for the duration of the write, cleared only in [ExportTarget.publish], so a
  * half-written file is never visible to another app browsing the destination folder. On any
  * failure [ExportTarget.abort] deletes the row via `ContentResolver.delete` rather than leaving an
  * orphaned pending entry behind -- this is unchanged by issue #32/#33's other changes.
@@ -316,6 +316,7 @@ class MediaStoreSink(
         }
 
         return object : ExportTarget {
+            private val preliminaryName = displayName
             private var bytesWritten = 0L
             private fun counted(output: OutputStream): OutputStream = object : FilterOutputStream(output) {
                 override fun write(value: Int) {
@@ -328,23 +329,16 @@ class MediaStoreSink(
                     bytesWritten += length
                 }
             }
-            private var currentStream: OutputStream = counted(stream)
+            private val currentStream: OutputStream = counted(stream)
             override val outputStream: OutputStream get() = currentStream
 
-            override fun rename(displayName: String) {
-                val renamed = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, displayName) }
-                if (resolver.update(uri, renamed, null, null) <= 0) {
-                    throw IOException("MediaStore did not rename the pending recording")
-                }
-                // A MediaStore rename can invalidate a descriptor opened under the previous
-                // pending path on some devices. Reopen before the first audio byte is written.
-                currentStream.close()
-                currentStream = counted(resolver.openOutputStream(uri, "w")
-                    ?: throw IOException("Could not reopen the renamed recording"))
-            }
+            override fun commit() { publish(preliminaryName) }
 
-            override fun commit() {
-                val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
+            override fun publish(displayName: String): String {
+                val done = ContentValues().apply {
+                    put(MediaStore.Audio.Media.IS_PENDING, 0)
+                    if (displayName != preliminaryName) put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
+                }
                 var firstFailure: Throwable? = null
                 try {
                     if (publishBounded(resolver, uri, done) <= 0) {
@@ -357,33 +351,40 @@ class MediaStoreSink(
                 // The provider can apply the update and lose its reply. A row that is visible
                 // and has exactly the bytes written is a successful Save regardless of that reply.
                 val state = publicationState()
-                if (state == true) return
-                if (state == false) {
+                if (state?.first == true) return state.second
+                if (state?.first == false) {
                     try {
-                        publishBounded(resolver, uri, done)
+                        // A provider that refuses the requested name can still publish the
+                        // completed file under its preliminary name.
+                        val withoutName = ContentValues().apply {
+                            put(MediaStore.Audio.Media.IS_PENDING, 0)
+                        }
+                        publishBounded(resolver, uri, withoutName)
                     } catch (failure: Throwable) {
                         if (firstFailure == null) firstFailure = failure
                         else firstFailure.addSuppressed(failure)
                     }
-                    if (publicationState() == true) return
+                    publicationState()?.let { if (it.first) return it.second }
                 }
                 throw PublicationUncertainException(
                     "Could not confirm the complete recording in MediaStore; file retained",
                     firstFailure)
             }
 
-            private fun publicationState(): Boolean? = try {
+            private fun publicationState(): Pair<Boolean, String>? = try {
                 resolver.query(MediaStore.setIncludePending(uri),
-                    arrayOf(MediaStore.Audio.Media.IS_PENDING, MediaStore.Audio.Media.SIZE),
+                    arrayOf(MediaStore.Audio.Media.IS_PENDING, MediaStore.Audio.Media.SIZE,
+                        MediaStore.Audio.Media.DISPLAY_NAME),
                     null, null, null)?.use { cursor ->
                     if (!cursor.moveToFirst()) return@use null
                     val pending = cursor.getInt(0) != 0
                     val indexedSize = cursor.getLong(1)
+                    val actualName = cursor.getString(2) ?: return@use null
                     val diskSize = if (indexedSize == bytesWritten) indexedSize else
                         resolver.openFileDescriptor(uri, "r")?.use { it.statSize }
                     when {
-                        !pending && diskSize == bytesWritten -> true
-                        pending -> false
+                        !pending && diskSize == bytesWritten -> true to actualName
+                        pending -> false to actualName
                         else -> null
                     }
                 }

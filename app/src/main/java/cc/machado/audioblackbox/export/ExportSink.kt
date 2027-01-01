@@ -32,8 +32,16 @@ interface ExportSink {
 interface ExportTarget {
     val outputStream: OutputStream
 
-    /** Rename a still-pending destination after the final capture start is known. */
+    /** Legacy hook for targets without an atomic publish operation. Called after the drain. */
     fun rename(displayName: String) {}
+
+    /** Publishes the completed file and returns the name actually stored. The default supports
+     * test/local targets; MediaStore performs name and pending-state changes in one update. */
+    fun publish(displayName: String): String {
+        rename(displayName)
+        commit()
+        return displayName
+    }
 
     /** Marks the destination visible/complete (e.g. clears `IS_PENDING`). Call only after every
      * byte has been written successfully. */

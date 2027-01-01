@@ -395,9 +395,9 @@ class ExportEngine(
             val targetConfig = activeSegs.lastOrNull()?.config ?: configProvider?.invoke() ?: config
 
             // Create the pending row and start the selected codec before fixing the first byte
-            // of a full ring. The filename is corrected while the row is still pending once the
-            // post-open cursor is known. The export end remains the pre-open head, so audio
-            // captured during startup belongs to the next Save.
+            // of a full ring. The final filename is requested during publication, after the
+            // drain, so a slow name update cannot overtake the unread start. The export end
+            // remains the pre-open head, so audio captured during startup belongs to the next Save.
             val preliminaryName = filenameFor(windowStart, minutesLabel, secondsLabel,
                 sessionEncoder.fileExtension)
             val target = try {
@@ -500,7 +500,6 @@ class ExportEngine(
             )
             val displayName = filenameFor(adjustedWindowStart, minutesLabel, secondsLabel, sessionEncoder.fileExtension)
 
-            if (displayName != preliminaryName) target.rename(displayName)
             val reader = BoundedExportReader(plan, readSinceProvider, drainChunkSizeBytes)
             val outcome = writeAndFinish(target, plan, reader, displayName, prepared)
             targetHandled = true
@@ -613,9 +612,9 @@ class ExportEngine(
             }
             else -> {
                 try {
-                    target.commit()
+                    val publishedName = target.publish(displayName)
                     _progress.value = 100
-                    ExportState.Success(displayName, bytesWritten)
+                    ExportState.Success(publishedName, bytesWritten)
                 } catch (failure: Throwable) {
                     if (failure !is PublicationUncertainException) {
                         try { target.abort() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }

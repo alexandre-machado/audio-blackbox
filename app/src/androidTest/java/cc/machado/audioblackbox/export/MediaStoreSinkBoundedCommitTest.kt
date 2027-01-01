@@ -14,6 +14,31 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreSinkBoundedCommitTest {
+    /** A rejected final name must not cost a complete recording. */
+    @Test fun refusedNamePublishesUnderPreliminaryName() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preliminary = "blackbox_name_fallback_${System.nanoTime()}.wav"
+        val requested = "blackbox_name_final_${System.nanoTime()}.wav"
+        var uri: Uri? = null
+        val sink = MediaStoreSink(context, publishBounded = { resolver, target, values ->
+            uri = target
+            if (values.containsKey(MediaStore.Audio.Media.DISPLAY_NAME)) 0
+            else resolver.update(target, values, null, null)
+        })
+        try {
+            val target = sink.open(preliminary, "audio/wav")
+            target.outputStream.use { it.write(ByteArray(128) { 7 }) }
+
+            assertEquals(preliminary, target.publish(requested))
+            val row = checkNotNull(uri)
+            assertEquals(0, rowState(context, row)?.first)
+            assertEquals(128L, fileSize(context, row))
+            assertEquals(preliminary, rowName(context, row))
+        } finally {
+            uri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
+        }
+    }
+
     /** A complete file stays on disk when publication cannot be confirmed. */
     @Test fun refusedPublicationRetainsCompletePendingRecording() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -94,4 +119,10 @@ class MediaStoreSinkBoundedCommitTest {
 
     private fun fileSize(context: android.content.Context, uri: Uri): Long? =
         context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+
+    private fun rowName(context: android.content.Context, uri: Uri): String? =
+        context.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DISPLAY_NAME),
+            null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) null else cursor.getString(0)
+        }
 }
