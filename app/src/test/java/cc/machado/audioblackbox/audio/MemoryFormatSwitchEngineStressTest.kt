@@ -371,8 +371,26 @@ class MemoryFormatSwitchEngineStressTest {
                     live.start("blackbox_stress_live.ogg") is
                         cc.machado.audioblackbox.export.ForwardRecordingState.Recording)
                 mic().send(if (random.nextBoolean()) 3_584 else 7_168)
-                assertTrue("random sequence must finish Live",
-                    live.stop() is cc.machado.audioblackbox.export.ForwardRecordingState.Success)
+                val enteredStop = CountDownLatch(1)
+                val stoppingLive = pool.submit<cc.machado.audioblackbox.export.ForwardRecordingState> {
+                    enteredStop.countDown()
+                    live.stop()
+                }
+                assertTrue(enteredStop.await(5, TimeUnit.SECONDS))
+                val liveMic = mic()
+                var reads = liveMic.reads.get()
+                repeat(16) {
+                    if (!stoppingLive.isDone) {
+                        liveMic.send(if (random.nextBoolean()) 3_584 else 7_168)
+                        await("microphone block during Live stop") {
+                            liveMic.reads.get() > reads || stoppingLive.isDone
+                        }
+                        reads = liveMic.reads.get()
+                    }
+                }
+                val liveResult = stoppingLive.get(15, TimeUnit.SECONDS)
+                assertTrue("random sequence must finish Live: $liveResult",
+                    liveResult is cc.machado.audioblackbox.export.ForwardRecordingState.Success)
             } finally {
                 finishSave.countDown()
                 coordinatorField.set(null, priorCoordinator)
