@@ -13,6 +13,99 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmMemorySessionTest {
+    /** The switch saves both PCM formats at the target rate, with the original 440 Hz pitch. */
+    @Test fun aacToOggAfterQualityChangeConvertsEachSegmentInBothDirections() {
+        val low = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
+        val high = AudioConfig(sampleRateHz = 44_100, channelCount = 2)
+        for ((firstConfig, secondConfig) in listOf(high to low, low to high)) {
+            val output = ByteArrayOutputStream()
+            val writer = object : StreamingAudioWriter {
+                override var totalBytesWritten = 0L
+                override var isSessionFinished = false
+                override var isSessionClosed = false
+                override fun write(pcmData: ByteArray, offset: Int, length: Int) {
+                    output.write(pcmData, offset, length)
+                    totalBytesWritten += length
+                }
+                override fun writeGap(gapDurationMillis: Long) = Unit
+                override fun finish() { isSessionFinished = true }
+                override fun close() { isSessionClosed = true }
+            }
+            val ring = RingBuffer(512 * 1024, initialConfig = firstConfig)
+            val old = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.AAC, firstConfig), ring, FakeSink(),
+                writerFactory = { _, config -> assertEquals(secondConfig, config); writer })
+            val nextProfile = MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.OPUS, secondConfig)
+            val next = object : MemoryFormatSwitchCoordinator.MemorySession {
+                override val profile = nextProfile
+                override val retainedSamples48k = 0L
+                override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+                    captureEndNanos: Long) = MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+                override fun offerGap(durationSamples48k: Long,
+                    reason: MemoryFormatSwitchCoordinator.GapReason) = true
+                override fun sealAt(captureEndSample48k: Long) = true
+                override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+                    freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+                override fun isDrained() = true
+                override fun close() = Unit
+                override fun discard() = true
+            }
+            val coordinator = MemoryFormatSwitchCoordinator(old,
+                MemoryFormatSwitchCoordinator.SessionFactory { next },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                    MemoryFormatSwitchCoordinator.PreparedInput(false) }, {})
+            val first = tone(firstConfig)
+            val second = tone(secondConfig)
+            assertTrue(coordinator.routeFrame(coordinator.beginRead(), first, 0, first.size,
+                0L, 1_000_000_000L) is MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            old.prepareConfigChange(secondConfig)
+            ring.setFormat(secondConfig)
+            old.onCaptureConfigChanged()
+            assertTrue(coordinator.routeFrame(coordinator.beginRead(), second, 0, second.size,
+                1_000_000_000L, 2_000_000_000L) is
+                MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            assertEquals(MemoryFormatSwitchCoordinator.SwitchResult.Switched(96_000L, true),
+                coordinator.switchTo(nextProfile, "before_ogg.aac"))
+            val pcm = output.toByteArray()
+            val expectedBytes = secondConfig.bytesPerSecond * 2
+            assertTrue("saved two seconds at ${secondConfig.sampleRateHz} Hz: ${pcm.size}",
+                kotlin.math.abs(pcm.size - expectedBytes) <= secondConfig.bytesPerFrame * 4)
+            val half = pcm.size / 2 / secondConfig.bytesPerFrame * secondConfig.bytesPerFrame
+            assertTrue("first second keeps its pitch", crossings(pcm, 0, half,
+                secondConfig.channelCount) in 435..445)
+            assertTrue("second second keeps its pitch", crossings(pcm, half, pcm.size,
+                secondConfig.channelCount) in 435..445)
+        }
+    }
+
+    private fun tone(config: AudioConfig): ByteArray {
+        val pcm = ByteArray(config.bytesPerSecond)
+        for (frame in 0 until config.sampleRateHz) {
+            val sample = (kotlin.math.sin(2.0 * Math.PI * 440.0 * frame /
+                config.sampleRateHz) * 15_000).toInt()
+            for (channel in 0 until config.channelCount) {
+                val offset = (frame * config.channelCount + channel) * 2
+                pcm[offset] = sample.toByte()
+                pcm[offset + 1] = (sample shr 8).toByte()
+            }
+        }
+        return pcm
+    }
+
+    private fun crossings(pcm: ByteArray, start: Int, end: Int, channels: Int): Int {
+        var count = 0
+        var previous = false
+        val step = channels * 2
+        for (index in start until end - 1 step step) {
+            val value = (pcm[index].toInt() and 0xff) or (pcm[index + 1].toInt() shl 8)
+            val positive = value.toShort() >= 0
+            if (index > start && positive && !previous) count++
+            previous = positive
+        }
+        return count
+    }
+
     /** A config change must still admit the microphone frames that follow it. */
     @Test fun coordinatorKeepsPcmAfterMinutesAndQualityChanges() {
         for (newConfig in listOf(

@@ -4,6 +4,7 @@ import cc.machado.audioblackbox.export.StreamingAdtsWriter
 import cc.machado.audioblackbox.export.StreamingAudioWriter
 import cc.machado.audioblackbox.export.StreamingExportSink
 import cc.machado.audioblackbox.export.StreamingExportTarget
+import cc.machado.audioblackbox.export.PcmAudioConverter
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import java.util.concurrent.TimeUnit
 
@@ -19,11 +20,26 @@ internal class PcmMemorySession(
     init { require(profile.format == SaveAudioFormat.AAC) }
     private val signal = java.lang.Object()
     @Volatile private var preparedProfile: MemoryFormatSwitchCoordinator.MemoryProfile? = null
+    private var accountedConfig = profile.config
+    private var accountedFrames = 0L
+    private var completedSamples48k = 0L
     fun prepareConfigChange(config: AudioConfig) {
         preparedProfile = profile.copy(config = config)
     }
     fun onCaptureConfigChanged() {
-        preparedProfile?.let { profile = it; preparedProfile = null }
+        synchronized(signal) {
+            preparedProfile?.let {
+                if (accountedConfig.sampleRateHz != it.config.sampleRateHz ||
+                    accountedConfig.channelCount != it.config.channelCount ||
+                    accountedConfig.encoding != it.config.encoding) {
+                    completedSamples48k += accountedFrames * 48_000L / accountedConfig.sampleRateHz
+                    accountedFrames = 0L
+                    accountedConfig = it.config
+                }
+                profile = it
+                preparedProfile = null
+            }
+        }
     }
     @Volatile private var sealed = false
     private var gapCursor = LongArray(INITIAL_GAPS)
@@ -34,8 +50,11 @@ internal class PcmMemorySession(
     override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
         captureEndNanos: Long): MemoryFormatSwitchCoordinator.OfferResult {
         if (sealed) return MemoryFormatSwitchCoordinator.OfferResult.REFUSED
-        ring.write(pcm, offset, length)
-        synchronized(signal) { signal.notifyAll() }
+        synchronized(signal) {
+            ring.write(pcm, offset, length)
+            accountedFrames += length / accountedConfig.bytesPerFrame
+            signal.notifyAll()
+        }
         return MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
     }
 
@@ -69,7 +88,26 @@ internal class PcmMemorySession(
         var turned = false
         var failure = MemoryFormatSwitchCoordinator.SaveFailure.STORAGE
         try {
-            var cursor = ring.oldestCursor()
+            val targetConfig = profile.config
+            val start = synchronized(signal) {
+                val oldest = ring.oldestCursor()
+                val head = ring.writeCursor()
+                val segments = ring.activeSegments(oldest, head)
+                val retained = segments.withIndex().sumOf { (index, segment) ->
+                    val end = if (index + 1 < segments.size)
+                        segments[index + 1].startOffset else head
+                    val bytes = end - maxOf(oldest, segment.startOffset)
+                    bytes / segment.config.bytesPerFrame * 48_000L / segment.config.sampleRateHz
+                }
+                oldest to (completedSamples48k +
+                    accountedFrames * 48_000L / accountedConfig.sampleRateHz - retained)
+            }
+            var cursor = start.first
+            val samplesBeforeCursor = start.second
+            var completedReadSamples48k = 0L
+            var segmentFrames = 0L
+            var sourceConfig: AudioConfig? = null
+            var converter: PcmAudioConverter? = null
             var gapIndex = 0
             var copiedGapSamples48k = 0L
             synchronized(signal) {
@@ -81,7 +119,7 @@ internal class PcmMemorySession(
             val startNanos = System.nanoTime()
             target = sink.openStreaming(displayName, "audio/aac")
             target.prepare()
-            writer = writerFactory(target, profile.config)
+            writer = writerFactory(target, targetConfig)
             while (true) {
                 val nextGap = synchronized(signal) {
                     if (gapIndex < gapCount) gapCursor[gapIndex] to gapSamples[gapIndex] else null
@@ -94,10 +132,26 @@ internal class PcmMemorySession(
                 }
                 val maxRead = if (nextGap == null) 64 * 1024 else
                     minOf(64L * 1024, nextGap.first - cursor).toInt().coerceAtLeast(1)
+                val nextConfig = ring.formatAt(cursor)
                 val read = ring.readSince(cursor, maxRead)
                 when (read) {
                     is ReadSinceResult.Data -> if (read.bytes.isNotEmpty()) {
-                        writer.write(read.bytes, 0, read.bytes.size)
+                        if (sourceConfig != nextConfig) {
+                            val former = sourceConfig
+                            if (former != null) {
+                                converter?.flush()?.let {
+                                    if (it.isNotEmpty()) writer.write(it, 0, it.size)
+                                }
+                                completedReadSamples48k += segmentFrames * 48_000L /
+                                    former.sampleRateHz
+                            }
+                            segmentFrames = 0L
+                            sourceConfig = nextConfig
+                            converter = PcmAudioConverter(nextConfig, targetConfig)
+                        }
+                        val converted = checkNotNull(converter).convert(read.bytes)
+                        if (converted.isNotEmpty()) writer.write(converted, 0, converted.size)
+                        segmentFrames += read.bytes.size / nextConfig.bytesPerFrame
                         cursor = read.nextCursor
                         continue
                     }
@@ -106,8 +160,9 @@ internal class PcmMemorySession(
                         error("PCM memory lapped while saving to switch")
                     }
                 }
-                val copiedSamples = cursor / profile.config.bytesPerFrame * 48_000L /
-                    profile.config.sampleRateHz + copiedGapSamples48k
+                val copiedSamples = samplesBeforeCursor + completedReadSamples48k +
+                    (sourceConfig?.let { segmentFrames * 48_000L / it.sampleRateHz } ?: 0L) +
+                    copiedGapSamples48k
                 val fixed = freezeWhenCaughtUp(copiedSamples)
                 if (fixed != null) { turned = true; break }
                 if (System.nanoTime() - startNanos >= TimeUnit.SECONDS.toNanos(30)) {
@@ -117,6 +172,7 @@ internal class PcmMemorySession(
                 synchronized(signal) { signal.wait(20) }
             }
             // No PCM is admitted after the atomic turn. Finalize its AAC tail off capture.
+            converter?.flush()?.let { if (it.isNotEmpty()) writer.write(it, 0, it.size) }
             writer.finish()
             target.finish()
             target.refinalizeMetadata()
