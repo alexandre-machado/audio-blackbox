@@ -1415,7 +1415,11 @@ class RecorderService : Service() {
                         false
                     }
                 }
-            } finally { memoryTransitionLock.unlock() }
+            } finally {
+                if (_memoryNotice.value == MemorySwitchNotice.SAVING)
+                    _memoryNotice.value = MemorySwitchNotice.SWITCH_FAILED
+                memoryTransitionLock.unlock()
+            }
         }
 
         private val _exportProgress = MutableStateFlow<Int?>(null)
@@ -1566,7 +1570,13 @@ class RecorderService : Service() {
             if (lockNeeded && !memoryTransitionLock.tryLock()) return false
             try {
                 return switchSettingsInsideTransition(newBufferDurationMinutes, newPreset)
-            } finally { if (lockNeeded) memoryTransitionLock.unlock() }
+            } finally {
+                if (lockNeeded) {
+                    if (_memoryNotice.value == MemorySwitchNotice.SAVING)
+                        _memoryNotice.value = MemorySwitchNotice.SWITCH_FAILED
+                    memoryTransitionLock.unlock()
+                }
+            }
         }
 
         private fun switchSettingsInsideTransition(
