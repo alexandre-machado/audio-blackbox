@@ -498,6 +498,7 @@ class ExportEngine(
     ): ExportState {
         var writeFailure: Throwable? = null
         var failureReason: ExportFailureReason? = null
+        var deliveredPayloadBytes = 0L
         try {
             target.outputStream.use { out ->
                 // payloadEncoder.encode() owns the whole file format (header/frames/container) --
@@ -507,12 +508,14 @@ class ExportEngine(
                 // encode). `reader` pulls chunks bounded by `drainChunkSizeBytes` from the ring
                 // buffer as the encoder asks for them -- the encoder never sees (and this class
                 // never allocates) a buffer proportional to the whole plan (issue #72).
-                // Count the planned output PCM (including silence and format conversion), not
-                // source-ring bytes or encoded file size. One wrapper per save, no copy/allocation
-                // per chunk; publish only changes of whole percentage points. Commit owns 100%.
-                val countedSource = object : PayloadChunkSource {
-                    private var deliveredBytes = 0L
+                // Count delivered output PCM (including silence and format conversion), not
+                // source-ring bytes or encoded file size. The plan's total is an estimate after
+                // conversion, so progress caps at 99%; only commit owns 100%.
+                val countedSource = object : PlannedPayloadChunkSource {
+                    var deliveredBytes = 0L
                     private var publishedPercent = 0
+
+                    override fun verifySourceComplete() = reader.verifyComplete()
 
                     override fun nextChunk(): ByteArray? {
                         val chunk = reader.nextChunk() ?: return null
@@ -528,6 +531,8 @@ class ExportEngine(
                     }
                 }
                 sessionEncoder.encode(plan.targetConfig, plan.totalOutputBytes, countedSource, out) { cancelRequested }
+                if (!cancelRequested) countedSource.verifySourceComplete()
+                deliveredPayloadBytes = countedSource.deliveredBytes
             }
         } catch (e: CancellationException) {
             target.abort()
@@ -552,7 +557,7 @@ class ExportEngine(
             reader.close()
         }
 
-        val bytesWritten = plan.totalOutputBytes.toInt()
+        val bytesWritten = deliveredPayloadBytes.toInt()
         val state = when {
             writeFailure != null -> {
                 target.abort()

@@ -23,7 +23,11 @@ class OpusPayloadEncoder(private val tempDir: File) : PayloadEncoder {
                         writer.write(chunk)
                         count += chunk.size
                     }
-                    check(count == totalPayloadBytes) { "Incomplete Opus PCM payload" }
+                    if (chunks is PlannedPayloadChunkSource) {
+                        chunks.verifySourceComplete()
+                    } else {
+                        check(count == totalPayloadBytes) { "Incomplete Opus PCM payload" }
+                    }
                     if (isCancelled()) return
                     writer.finish()
                 }
