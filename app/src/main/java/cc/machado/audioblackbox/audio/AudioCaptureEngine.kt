@@ -120,6 +120,7 @@ class AudioCaptureEngine(
     // parallel logging channel for #346 to have to special-case, only this class's own seam for
     // reaching it testably.
     private val captureFailureLogger: (String, Throwable) -> Unit = ::defaultCaptureFailureLogger,
+    private val captureNanoTime: () -> Long = android.os.SystemClock::elapsedRealtimeNanos,
 ) {
     private val _state = MutableStateFlow<CaptureState>(CaptureState.Idle)
     val state: StateFlow<CaptureState> = _state.asStateFlow()
@@ -797,10 +798,10 @@ class AudioCaptureEngine(
                     memoryCoordinator else null
                 val readIdentity = coordinator?.beginRead()
                 val captureStartNanos = if (coordinator != null)
-                    android.os.SystemClock.elapsedRealtimeNanos() else 0L
+                    captureNanoTime() else 0L
                 val bytesRead = currentRecord.read(scratch, 0, scratch.size)
                 val captureEndNanos = if (coordinator != null)
-                    android.os.SystemClock.elapsedRealtimeNanos() else 0L
+                    captureNanoTime() else 0L
                 if (bytesRead > 0) {
                     if (!paused) {
                         // Issue #344: anything other than AudioRecord.read() itself returning a
