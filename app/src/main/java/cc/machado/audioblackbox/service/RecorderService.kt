@@ -316,6 +316,8 @@ class RecorderService : Service() {
                 }
                 _opusMemorySession = null
                 opusLive = null
+                if (_memoryNotice.value == MemorySwitchNotice.SAVING)
+                    _memoryNotice.value = MemorySwitchNotice.NONE
             },
             stopForward = { if (_opusMemorySession != null) opusLive?.stop()
                 else forwardRecordingEngine.stop() },
@@ -862,7 +864,7 @@ class RecorderService : Service() {
                     if (!OpusForwardRecordingEngine.canStartAnother(opusLive)) return@start
                     val live = OpusForwardRecordingEngine(session, opusSink,
                         monotonicNanos = android.os.SystemClock::elapsedRealtimeNanos,
-                        capturePaused = { engine.state.value is CaptureState.Paused },
+                        captureNotRecording = { engine.state.value !is CaptureState.Recording },
                         onSaveResult = { result ->
                             runCatching {
                                 cc.machado.audioblackbox.measurement.MemoryMeasurementLog.append(
@@ -1357,7 +1359,8 @@ class RecorderService : Service() {
             if (!BuildConfig.IS_TEST_VERSION) return false
             synchronized(memoryTransitionLock) {
                 val coordinator = _memoryCoordinator ?: return false
-                if (!_engine.isRunning() || _forwardRecordingState.value is ForwardRecordingState.Recording)
+                if (!_engine.isRunning() || opusLive?.isActive == true ||
+                    _forwardRecordingState.value is ForwardRecordingState.Recording)
                     return false
                 if (coordinator.hasRetainedOldMemory || coordinator.pendingPreferenceProfile != null) {
                     val retryName = ForwardRecordingEngine.generateDisplayName(java.util.Date(),

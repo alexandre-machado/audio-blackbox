@@ -10,6 +10,46 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 
 class OpusManualRetentionTest {
+    /** A manual minutes change must keep accepting packets through the real coordinator. */
+    @Test fun coordinatorKeepsOpusPacketsAfterMinutesChangeAtEveryQuality() {
+        for ((rate, channels) in listOf(16_000 to 1, 32_000 to 1, 44_100 to 2)) {
+            val config = AudioConfig(sampleRateHz = rate, channelCount = channels,
+                bufferDurationMinutes = 5)
+            val session = OpusMemorySession(MemoryProfile(SaveAudioFormat.OPUS, config),
+                mock<StreamingExportSink>(),
+                totalCeilingBytes = OpusMemorySession.manualTotalBudget(config),
+                codecFactory = { source -> object : OpusCodecSession {
+                    override val outputChannels = source.channelCount
+                    override val preSkipSamples48k = 0
+                    override fun feed(pcm: ByteArray, offset: Int, length: Int,
+                        packet: (ByteArray) -> Unit) { packet(byteArrayOf(0xf8.toByte(), 1, 2)) }
+                    override fun poll(packet: (ByteArray) -> Unit) = Unit
+                    override fun finish(packet: (ByteArray) -> Unit) = Unit
+                    override fun close() = Unit
+                } }, workerNanoTime = System::nanoTime)
+            val coordinator = MemoryFormatSwitchCoordinator(session,
+                MemoryFormatSwitchCoordinator.SessionFactory { error("no switch") },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ -> error("no switch") },
+                {})
+            val frame = ByteArray(config.bytesPerSecond / 50) { 1 }
+            repeat(10) { index ->
+                assertTrue(coordinator.routeFrame(coordinator.beginRead(), frame, 0, frame.size,
+                    index * 20_000_000L, (index + 1L) * 20_000_000L) is
+                    MemoryFormatSwitchCoordinator.FrameResult.Routed)
+                session.worker.pumpOnce()
+            }
+            assertTrue(session.updateManualRetention(config.copy(bufferDurationMinutes = 35)))
+            repeat(10) { index ->
+                assertTrue(coordinator.routeFrame(coordinator.beginRead(), frame, 0, frame.size,
+                    (index + 10L) * 20_000_000L, (index + 11L) * 20_000_000L) is
+                    MemoryFormatSwitchCoordinator.FrameResult.Routed)
+                session.worker.pumpOnce()
+            }
+            assertEquals(20L, session.store.nextPacketSequence)
+            assertEquals(0L, coordinator.totalDiscardedMicrophoneFrames)
+        }
+    }
+
     /** A full packet timeline, including entry overhead and block rollover, keeps 30 minutes. */
     @Test fun thirtyMinuteBudgetKeepsThirtyMinutesAtEveryQualityAfterFillingPastWindow() {
         for ((rate, channels) in listOf(16_000 to 1, 32_000 to 1, 44_100 to 2)) {

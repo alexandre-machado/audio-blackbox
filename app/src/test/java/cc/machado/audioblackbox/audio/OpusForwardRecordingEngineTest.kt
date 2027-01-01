@@ -149,7 +149,7 @@ class OpusForwardRecordingEngineTest {
                 session.offerFrame(pcm, 0, pcm.size, 1_000_000L + index))
             assertTrue(latch.await(2, TimeUnit.SECONDS))
         }
-        val live = OpusForwardRecordingEngine(session, sink, capturePaused = { true })
+        val live = OpusForwardRecordingEngine(session, sink, captureNotRecording = { true })
         val started = live.start("blackbox_paused-live.ogg")
         assertTrue("$started", started is ForwardRecordingState.Recording)
         assertTrue(live.stop() is ForwardRecordingState.Success)

@@ -25,7 +25,7 @@ internal class OpusForwardRecordingEngine(
     private val entitlement: () -> cc.machado.audioblackbox.billing.Entitlement =
         { cc.machado.audioblackbox.billing.Entitlement.Unknown },
     private val freeCapMillis: Long = cc.machado.audioblackbox.export.liveRecordingCapMillis(),
-    private val capturePaused: () -> Boolean = { false },
+    private val captureNotRecording: () -> Boolean = { false },
     private val onSaveResult: (OpusMemorySave.Result) -> Unit = {},
 ) {
     private val lock = Any()
@@ -153,5 +153,5 @@ internal class OpusForwardRecordingEngine(
     }
 
     private fun stopTargetSample48k(): Long = (session.worker.captureEndSample48k -
-        if (capturePaused()) 1_920L else 0L).coerceAtLeast(0L)
+        if (captureNotRecording()) 1_920L else 0L).coerceAtLeast(0L)
 }
