@@ -2,6 +2,7 @@ package cc.machado.audioblackbox.audio
 
 import android.annotation.SuppressLint
 import android.media.AudioFormat
+import android.media.AudioDeviceInfo
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.util.Log
@@ -23,6 +24,9 @@ sealed interface CaptureState {
     /** `AudioRecord` still open, but reads are not being written into the ring buffer (e.g. a
      * phone call in progress). Set/cleared via [AudioCaptureEngine.pause]/[AudioCaptureEngine.resume]. */
     data object Paused : CaptureState
+
+    /** Session and buffered audio remain active, but no microphone is delivering PCM. */
+    data object Recovering : CaptureState
 
     /** Capture cannot continue. [reason] disambiguates why; the engine always releases
      * `AudioRecord` before entering this state. */
@@ -70,9 +74,6 @@ enum class CaptureErrorReason {
     /** `AudioRecord.read()` returned an error code not covered above. */
     READ_UNKNOWN_ERROR,
 
-    /** Test-version input recovery exhausted its bounded attempts; buffered audio remains savable. */
-    INPUT_RECOVERY_EXHAUSTED,
-
     /** Pre-allocating the ring buffer's backing array threw `OutOfMemoryError`. */
     BUFFER_ALLOCATION_FAILED,
 
@@ -103,7 +104,7 @@ data class AudioInputRecoveryReport(
 ) {
     fun diagnostic(): String = "recovery_reason=$reason before_type=${beforeType ?: "none"} " +
         "after_type=${afterType ?: "none"} attempts=$attempts gap_ms=$durationMillis " +
-        "result=${if (resumed) "resumed" else "exhausted"}"
+        "result=${if (resumed) "resumed" else "stopped"}"
 }
 
 /**
@@ -145,7 +146,11 @@ class AudioCaptureEngine(
     private val recoveryLogger: (AudioInputRecoveryReport) -> Unit = {},
     private val readStallTimeoutMillis: Long = 1_500L,
     private val zeroReadTimeoutMillis: Long = 1_000L,
-    private val retryDelayMillis: (Int) -> Long = { attempt -> RETRY_DELAYS_MS[attempt - 1] },
+    private val retryDelayMillis: (Int) -> Long = { attempt ->
+        if (attempt <= 5) RETRY_DELAYS_MS[attempt - 1]
+        else (2_000L + (attempt - 6).coerceAtMost(3) * 1_000L)
+    },
+    private val elapsedRealtimeNanos: () -> Long = android.os.SystemClock::elapsedRealtimeNanos,
 ) {
     private val _state = MutableStateFlow<CaptureState>(CaptureState.Idle)
     val state: StateFlow<CaptureState> = _state.asStateFlow()
@@ -173,14 +178,22 @@ class AudioCaptureEngine(
     val inputReturnedToDevice: StateFlow<Boolean> = _inputReturnedToDevice.asStateFlow()
     @Volatile private var audioInputRegistry: AudioInputRegistry? = null
     private val pendingRouteLoss = AtomicReference<Int?>(null)
+    private val inputAvailableNotice = java.util.concurrent.atomic.AtomicBoolean(false)
     private val recoveryWait = Object()
-    @Volatile private var preserveBufferAfterRecoveryExhaustion = false
     @Volatile private var permissionDeniedDuringRecovery = false
+    @Volatile private var inputAwaitingPcm = false
 
     /** Device-removal callback only requests recovery; the capture thread owns recorder changes. */
     fun notifyInputRouteLost(type: Int) {
         if (!recoveryEnabled || !cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) return
         pendingRouteLoss.set(type)
+        synchronized(recoveryWait) { recoveryWait.notifyAll() }
+    }
+
+    /** A newly attached input wakes a slow retry without waiting for its backoff to expire. */
+    fun notifyInputAvailable() {
+        if (!recoveryEnabled || !cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) return
+        inputAvailableNotice.set(true)
         synchronized(recoveryWait) { recoveryWait.notifyAll() }
     }
 
@@ -467,7 +480,8 @@ class AudioCaptureEngine(
     }
 
     /** Whether capture is currently running and the buffer is accessible. */
-    fun isRunning(): Boolean = ringBuffer != null && (_state.value is CaptureState.Recording || _state.value is CaptureState.Paused)
+    fun isRunning(): Boolean = ringBuffer != null && (_state.value is CaptureState.Recording ||
+        _state.value is CaptureState.Paused || _state.value is CaptureState.Recovering)
 
     /** How much audio the ring buffer currently holds, in milliseconds, or `null` before the
      * first [start] / after [stop]. Used by the foreground service's notification to show
@@ -510,14 +524,14 @@ class AudioCaptureEngine(
 
         synchronized(lock) {
             when (_state.value) {
-                is CaptureState.Recording, is CaptureState.Paused -> return
+                is CaptureState.Recording, is CaptureState.Paused, is CaptureState.Recovering -> return
                 else -> Unit
             }
             releasePendingMemoryMic()
-            if (preserveBufferAfterRecoveryExhaustion) ringBuffer?.clear()
-            preserveBufferAfterRecoveryExhaustion = false
             pendingRouteLoss.set(null)
+            inputAvailableNotice.set(false)
             permissionDeniedDuringRecovery = false
+            inputAwaitingPcm = false
             _inputReturnedToDevice.value = false
             val preparedPcmFactory = pcmCoordinatorFactory.also { pcmCoordinatorFactory = null }
 
@@ -588,9 +602,11 @@ class AudioCaptureEngine(
             var record: AudioRecord? = null
             if (minBufferSize > 0) {
                 var opening: AudioRecord? = null
+                var startingRecord = false
                 try {
                     opening = audioRecordFactory(currentCfg, minBufferSize)
                     if (opening.state == AudioRecord.STATE_INITIALIZED) {
+                        startingRecord = true
                         opening.startRecording()
                         if (opening.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                             record = opening
@@ -598,13 +614,16 @@ class AudioCaptureEngine(
                         }
                     }
                 } catch (denied: SecurityException) {
+                    if (!canRecoverInput && startingRecord) throw denied
                     _state.value = CaptureState.Error(CaptureErrorReason.AUDIO_RECORD_INIT_FAILED,
-                        "Microphone permission denied: ${denied.message}")
+                        if (canRecoverInput) "Microphone permission denied: ${denied.message}"
+                        else "AudioRecord construction threw: ${denied.message}")
                     return
                 } catch (failure: Exception) {
+                    if (!canRecoverInput && startingRecord) throw failure
                     if (!canRecoverInput) {
                         _state.value = CaptureState.Error(CaptureErrorReason.AUDIO_RECORD_INIT_FAILED,
-                            "AudioRecord construction/start threw: ${failure.message}")
+                            "AudioRecord construction threw: ${failure.message}")
                         return
                     }
                 } finally {
@@ -629,7 +648,9 @@ class AudioCaptureEngine(
             _gaps.value = emptyList()
             generation += 1
             val myGeneration = generation
-            _state.value = CaptureState.Recording
+            if (record == null && canRecoverInput) inputAwaitingPcm = true
+            _state.value = if (record == null && canRecoverInput)
+                CaptureState.Recovering else CaptureState.Recording
 
             val thread = Thread(
                 // `currentCfg` again, for the same reason (issue #322): the loop's notion of "the
@@ -637,7 +658,9 @@ class AudioCaptureEngine(
                 // actually opened it with, or the first pending swap compares against the wrong
                 // baseline -- a swap to the format already running would be skipped as a no-op
                 // while the buffer stayed mislabelled.
-                { captureLoop(record, buffer, minBufferSize.coerceAtLeast(4_096), myGeneration, currentCfg) },
+                { captureLoop(record, buffer,
+                    if (canRecoverInput) minBufferSize.coerceAtLeast(4_096) else minBufferSize,
+                    myGeneration, currentCfg) },
                 "AudioCaptureEngine",
             )
             thread.isDaemon = true
@@ -678,10 +701,12 @@ class AudioCaptureEngine(
         synchronized(lock) { if (audioRecord === oldRecord) audioRecord = null }
         audioInputRegistry?.actualRoute(null)
         _inputLevel.value = 0f
-        for (attempt in attemptsAlready + 1..MAX_INPUT_OPEN_ATTEMPTS) {
-            if (stopRequested || !inputRecoveryAvailable()) return null
+        var attempt = attemptsAlready
+        while (!stopRequested && !paused) {
+            if (!inputRecoveryAvailable()) return null
+            attempt = (attempt + 1).coerceAtMost(Int.MAX_VALUE - 1)
             if (attempt > 1 && !waitBeforeRecovery(retryDelayMillis(attempt))) return null
-            if (stopRequested || !inputRecoveryAvailable()) return null
+            if (stopRequested || paused || !inputRecoveryAvailable()) return null
             // The most recent quality selection wins. The ring's format marker advances only
             // after a recorder delivering that exact format has actually started.
             val target = synchronized(lock) { activeConfig }
@@ -698,13 +723,16 @@ class AudioCaptureEngine(
                 if (target.sampleRateHz != currentConfig.sampleRateHz ||
                     target.channelCount != currentConfig.channelCount) {
                     buffer.setFormat(target)
-                    (memoryCoordinator?.activeSession as? PcmMemorySession)?.onCaptureConfigChanged()
                 }
+                if (target != currentConfig)
+                    (memoryCoordinator?.activeSession as? PcmMemorySession)?.onCaptureConfigChanged()
                 pendingConfigSwitch.compareAndSet(target, null)
                 synchronized(lock) { audioRecord = candidate }
                 _recorderRevision.value += 1
                 val opened = ReopenedInput(candidate, target, replacementScratch, attempt)
                 candidate = null
+                pendingRouteLoss.set(null)
+                inputAvailableNotice.set(false)
                 return opened
             } catch (_: SecurityException) {
                 // Revoked permission is handled as before, without a retry loop.
@@ -720,14 +748,20 @@ class AudioCaptureEngine(
     }
 
     private fun waitBeforeRecovery(delayMillis: Long): Boolean {
-        if (delayMillis <= 0L) return !stopRequested
-        synchronized(recoveryWait) {
-            if (stopRequested) return false
-            try { recoveryWait.wait(delayMillis) } catch (_: InterruptedException) {
-                if (stopRequested) return false
+        if (delayMillis <= 0L) return !stopRequested && !paused
+        val deadline = elapsedRealtimeNanos() + delayMillis * 1_000_000L
+        while (!stopRequested && !paused) {
+            if (inputAvailableNotice.getAndSet(false)) return true
+            val remaining = deadline - elapsedRealtimeNanos()
+            if (remaining <= 0L) return true
+            synchronized(recoveryWait) {
+                if (!stopRequested && !paused && !inputAvailableNotice.get()) {
+                    try { recoveryWait.wait((remaining / 1_000_000L).coerceAtLeast(1L)) }
+                    catch (_: InterruptedException) { if (stopRequested) return false }
+                }
             }
         }
-        return !stopRequested
+        return false
     }
 
     /** A single daemon observes reads; no task or allocation is created for each PCM block. */
@@ -742,7 +776,7 @@ class AudioCaptureEngine(
                 val record = watched
                 if (record == null) stopped = null
                 if (record != null && record !== stopped) {
-                    val stalled = !paused && System.nanoTime() - startedNanos >=
+                    val stalled = !paused && elapsedRealtimeNanos() - startedNanos >=
                         readStallTimeoutMillis * 1_000_000L
                     if (stopRequested || (!paused && pendingRouteLoss.get() != null) || stalled) {
                         if (stalled && !stopRequested) timedOut = true
@@ -750,14 +784,14 @@ class AudioCaptureEngine(
                         runCatching { record.stop() }
                     }
                 }
-                LockSupport.parkNanos(20_000_000L)
+                LockSupport.parkNanos(100_000_000L)
             }
         }, "audio-input-read-watchdog").apply { isDaemon = true }
 
         fun start() = worker.start()
         fun beforeRead(record: AudioRecord) {
             timedOut = false
-            startedNanos = System.nanoTime()
+            startedNanos = elapsedRealtimeNanos()
             watched = record
         }
         fun afterRead() { watched = null }
@@ -789,7 +823,7 @@ class AudioCaptureEngine(
     fun reportForegroundPromotionRefused(reason: CaptureErrorReason, message: String) {
         synchronized(lock) {
             when (_state.value) {
-                is CaptureState.Recording, is CaptureState.Paused -> return
+                is CaptureState.Recording, is CaptureState.Paused, is CaptureState.Recovering -> return
                 else -> _state.value = CaptureState.Error(reason, message)
             }
         }
@@ -842,12 +876,6 @@ class AudioCaptureEngine(
                 // ever performs this transition, and only after `threadToJoin?.join()` above has
                 // proven cleanup (release + ring buffer clear) already ran.
                 if (generation == myGeneration && _state.value is CaptureState.Error) {
-                    if (preserveBufferAfterRecoveryExhaustion) {
-                        ringBuffer?.clear()
-                        ringBuffer = null
-                        memoryCoordinator = null
-                        preserveBufferAfterRecoveryExhaustion = false
-                    }
                     _state.value = CaptureState.Idle
                 }
             }
@@ -859,7 +887,7 @@ class AudioCaptureEngine(
      * start of the gap; see [resume] for where it is closed out. */
     fun pause() {
         synchronized(lock) {
-            if (_state.value is CaptureState.Recording) {
+            if (_state.value is CaptureState.Recording || _state.value is CaptureState.Recovering) {
                 paused = true
                 pauseStartMillis = clock()
                 // The capture loop stops measuring while paused, so without this the meter would
@@ -869,6 +897,7 @@ class AudioCaptureEngine(
                 _state.value = CaptureState.Paused
             }
         }
+        if (recoveryEnabled) synchronized(recoveryWait) { recoveryWait.notifyAll() }
     }
 
     /** Resumes writes into the ring buffer. No-op unless currently [CaptureState.Paused].
@@ -884,9 +913,10 @@ class AudioCaptureEngine(
                 memoryCoordinator?.recordInterruption(gap.durationMillis * 48L)
                 _gaps.value = pruneExpiredGaps(_gaps.value + gap, now)
                 paused = false
-                _state.value = CaptureState.Recording
+                _state.value = if (inputAwaitingPcm) CaptureState.Recovering else CaptureState.Recording
             }
         }
+        if (recoveryEnabled) synchronized(recoveryWait) { recoveryWait.notifyAll() }
     }
 
     /**
@@ -940,6 +970,8 @@ class AudioCaptureEngine(
         var pendingGap: PendingInputGap? = null
         var attemptsWithoutAudio = 0
         var zeroReadStartNanos = 0L
+        var stableAudioStartedNanos = 0L
+        var waitingForResume = false
         val watchdog = if (recoveryEnabled && cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
             ReadWatchdog().also(ReadWatchdog::start) else null
 
@@ -954,6 +986,11 @@ class AudioCaptureEngine(
             currentRecord = null
             recorderReleased = true
             _inputReturnedToDevice.value = false
+            inputAwaitingPcm = true
+            pendingGap = PendingInputGap(firstReason, beforeType, gapStart, attemptsWithoutAudio)
+            synchronized(lock) {
+                if (!paused && !stopRequested) _state.value = CaptureState.Recovering
+            }
             val reopened = reopenDefaultInput(old, currentConfig, buffer, attemptsWithoutAudio)
             if (reopened != null) {
                 currentRecord = reopened.record
@@ -963,32 +1000,45 @@ class AudioCaptureEngine(
                 pendingGap = PendingInputGap(firstReason, beforeType, gapStart,
                     attemptsWithoutAudio)
                 zeroReadStartNanos = 0L
+                stableAudioStartedNanos = 0L
                 recorderReleased = false
                 return true
             }
+            if (paused && !stopRequested && inputRecoveryAvailable()) return true
             if (!stopRequested) {
-                val denied = permissionDeniedDuringRecovery || !inputRecoveryAvailable()
-                val terminalReason = if (denied) errorReason else
-                    CaptureErrorReason.INPUT_RECOVERY_EXHAUSTED
-                preserveBufferAfterRecoveryExhaustion = !denied
-                val duration = ((System.nanoTime() - gapStart) / 1_000_000L).coerceAtLeast(0L)
+                val duration = ((elapsedRealtimeNanos() - gapStart) / 1_000_000L).coerceAtLeast(0L)
                 runCatching { recoveryLogger(AudioInputRecoveryReport(firstReason, beforeType,
-                    null, MAX_INPUT_OPEN_ATTEMPTS, duration, resumed = false)) }
+                    null, attemptsWithoutAudio, duration, resumed = false)) }
                 synchronized(lock) {
-                    _state.value = CaptureState.Error(terminalReason,
-                        "Microphone input unavailable after recovery attempts: $firstReason")
+                    _state.value = CaptureState.Error(errorReason,
+                        "Microphone permission unavailable during recovery: $firstReason")
                 }
             }
             return false
         }
         try {
-            if (currentRecord == null && !recover("initial_open", null, System.nanoTime(),
+            if (currentRecord == null && !recover("initial_open", null, elapsedRealtimeNanos(),
                     CaptureErrorReason.AUDIO_RECORD_INIT_FAILED)) return
             while (!stopRequested) {
                 ringBuffer?.let { buffer = it }
+                if (paused && pendingGap != null) waitingForResume = true
+                if (!paused && waitingForResume) {
+                    pendingGap = pendingGap?.copy(startedNanos = elapsedRealtimeNanos())
+                    waitingForResume = false
+                }
+                if (currentRecord == null) {
+                    if (paused) {
+                        waitingForResume = true
+                        synchronized(recoveryWait) { if (paused && !stopRequested) recoveryWait.wait(1_000L) }
+                        continue
+                    }
+                    if (!recover("resumed_without_input", null, elapsedRealtimeNanos(),
+                            CaptureErrorReason.AUDIO_RECORD_INIT_FAILED)) return
+                    continue
+                }
                 (if (!paused) pendingRouteLoss.getAndSet(null) else null)?.let { lostType ->
                     if (!paused && inputRecoveryAvailable() &&
-                        !recover("route_disconnected", lostType, System.nanoTime(),
+                        !recover("route_disconnected", lostType, elapsedRealtimeNanos(),
                             CaptureErrorReason.READ_DEAD_OBJECT)) return
                 }
                 pendingMemoryMic.getAndSet(null)?.let { prepared ->
@@ -1068,10 +1118,9 @@ class AudioCaptureEngine(
                 val readingRecord = currentRecord ?: return
                 watchdog?.beforeRead(readingRecord)
                 val bytesRead = try {
-                    if (watchdog != null)
-                        readingRecord.read(scratch, 0, scratch.size, AudioRecord.READ_NON_BLOCKING)
-                    else readingRecord.read(scratch, 0, scratch.size)
+                    readingRecord.read(scratch, 0, scratch.size)
                 } catch (denied: SecurityException) {
+                    if (watchdog == null) throw denied
                     synchronized(lock) {
                         _state.value = CaptureState.Error(CaptureErrorReason.READ_INVALID_OPERATION,
                             "Microphone permission denied: ${denied.message}")
@@ -1088,7 +1137,7 @@ class AudioCaptureEngine(
                 if (stopRequested) continue
                 val lostType = if (!paused) pendingRouteLoss.getAndSet(null) else null
                 if (lostType != null && !paused && inputRecoveryAvailable()) {
-                    if (!recover("route_disconnected", lostType, System.nanoTime(),
+                    if (!recover("route_disconnected", lostType, elapsedRealtimeNanos(),
                             CaptureErrorReason.READ_DEAD_OBJECT)) return
                     continue
                 }
@@ -1115,23 +1164,47 @@ class AudioCaptureEngine(
                         // catching `Throwable` broadly cannot swallow a `CancellationException` the
                         // way it could inside a coroutine.
                         try {
+                            pendingGap?.let { gap ->
+                                val nowElapsed = elapsedRealtimeNanos()
+                                val duration = ((nowElapsed - gap.startedNanos) /
+                                    1_000_000L).coerceAtLeast(0L)
+                                val nowWall = clock()
+                                if (duration > 0L) {
+                                    synchronized(lock) {
+                                        _gaps.value = pruneExpiredGaps(_gaps.value +
+                                            PauseGap(nowWall - duration, nowWall), nowWall)
+                                    }
+                                    coordinator?.recordInterruption(duration * 48L)
+                                }
+                                val actualType = runCatching { readingRecord.routedDevice?.type }
+                                    .getOrNull() ?: inputRegistry?.state?.value?.actual?.type
+                                runCatching { recoveryLogger(AudioInputRecoveryReport(gap.reason,
+                                    gap.beforeType, actualType, gap.attempts, duration,
+                                    resumed = true)) }
+                                _inputReturnedToDevice.value =
+                                    gap.beforeType != null &&
+                                    gap.beforeType != AudioDeviceInfo.TYPE_BUILTIN_MIC &&
+                                    actualType == AudioDeviceInfo.TYPE_BUILTIN_MIC
+                                pendingGap = null
+                                stableAudioStartedNanos = nowElapsed
+                            }
                             if (coordinator == null) buffer.write(scratch, 0, bytesRead)
                             if (coordinator != null && readIdentity != null)
                                 coordinator.routeFrameFast(readIdentity, scratch, 0, bytesRead,
                                     captureStartNanos, captureEndNanos)
                             inputRegistry?.recordPcm(inputReadToken, scratch, 0, bytesRead)
                             _inputLevel.value = AudioLevel.peakLevel(scratch, 0, bytesRead)
-                            pendingGap?.let { gap ->
-                                val actualType = runCatching { readingRecord.routedDevice?.type }
-                                    .getOrNull() ?: inputRegistry?.state?.value?.actual?.type
-                                val duration = ((System.nanoTime() - gap.startedNanos) /
-                                    1_000_000L).coerceAtLeast(0L)
-                                runCatching { recoveryLogger(AudioInputRecoveryReport(gap.reason,
-                                    gap.beforeType, actualType, gap.attempts, duration,
-                                    resumed = true)) }
-                                _inputReturnedToDevice.value = true
-                                pendingGap = null
+                            if (inputAwaitingPcm) {
+                                inputAwaitingPcm = false
+                                synchronized(lock) {
+                                    if (!paused && !stopRequested) _state.value = CaptureState.Recording
+                                }
+                            }
+                            if (attemptsWithoutAudio > 0 && stableAudioStartedNanos > 0L &&
+                                elapsedRealtimeNanos() - stableAudioStartedNanos >=
+                                    STABLE_INPUT_RESET_MILLIS * 1_000_000L) {
                                 attemptsWithoutAudio = 0
+                                stableAudioStartedNanos = 0L
                             }
                         } catch (unexpected: Throwable) {
                             val message = "captureLoop(): unexpected ${unexpected.javaClass.simpleName} " +
@@ -1148,9 +1221,14 @@ class AudioCaptureEngine(
                     }
                 } else if (bytesRead < 0) {
                     val reason = mapReadError(bytesRead)
+                    if (paused && watchdog != null) {
+                        if (!recover("paused_read_${reason.name.lowercase()}", null,
+                                elapsedRealtimeNanos(), reason)) return
+                        continue
+                    }
                     if (!paused && inputRecoveryAvailable()) {
                         if (!recover("read_${reason.name.lowercase()}", null,
-                                watchdog?.startedNanos ?: System.nanoTime(), reason)) return
+                                watchdog?.startedNanos ?: elapsedRealtimeNanos(), reason)) return
                         continue
                     }
                     synchronized(lock) {
@@ -1162,15 +1240,15 @@ class AudioCaptureEngine(
                     return
                 } else if (watchdog != null) {
                     if (!paused) {
-                        if (zeroReadStartNanos == 0L) zeroReadStartNanos = System.nanoTime()
-                        if (System.nanoTime() - zeroReadStartNanos >=
+                        if (zeroReadStartNanos == 0L) zeroReadStartNanos = elapsedRealtimeNanos()
+                        if (elapsedRealtimeNanos() - zeroReadStartNanos >=
                             zeroReadTimeoutMillis * 1_000_000L && inputRecoveryAvailable()) {
                             if (!recover("zero_reads", null, zeroReadStartNanos,
                                     CaptureErrorReason.READ_INVALID_OPERATION)) return
                             continue
                         }
                     }
-                    LockSupport.parkNanos(5_000_000L)
+                    LockSupport.parkNanos(40_000_000L)
                 }
                 // bytesRead == 0: nothing available yet, loop again.
             }
@@ -1181,8 +1259,7 @@ class AudioCaptureEngine(
             // "Stop means stop": zero the raw PCM this session buffered, regardless of whether a
             // newer session has already superseded this thread -- it's this thread's own buffer,
             // never shared, so clearing it is always safe (see PR #20 review, finding 3).
-            if (!preserveBufferAfterRecoveryExhaustion || generation != myGeneration)
-                buffer.clear()
+            buffer.clear()
             _inputLevel.value = 0f
             synchronized(lock) {
                 if (!recorderReleased) {
@@ -1198,10 +1275,8 @@ class AudioCaptureEngine(
                 if (generation == myGeneration) {
                     audioRecord = null
                     captureThread = null
-                    if (!preserveBufferAfterRecoveryExhaustion) {
-                        ringBuffer = null
-                        memoryCoordinator = null
-                    }
+                    ringBuffer = null
+                    memoryCoordinator = null
                     pcmCoordinatorFactory = null
                     automaticMemorySession = false
                     opusMemorySession = false
@@ -1217,7 +1292,7 @@ class AudioCaptureEngine(
     }
 
     private companion object {
-        const val MAX_INPUT_OPEN_ATTEMPTS = 5
+        const val STABLE_INPUT_RESET_MILLIS = 5_000L
         // Total requested backoff is 750 ms; Android's own open latency is outside our control.
         val RETRY_DELAYS_MS = longArrayOf(0L, 50L, 100L, 200L, 400L)
         const val MILLIS_PER_SECOND = 1000L

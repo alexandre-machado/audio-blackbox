@@ -461,17 +461,20 @@ class RecorderService : Service() {
         val monitor = AudioInputMonitorOwner.acquire(applicationContext) ?: return
         inputMonitor = monitor
         monitor.onRouteLost = { type -> engine.notifyInputRouteLost(type) }
+        monitor.onInputAdded = { engine.notifyInputAvailable() }
         activeInputRegistry = monitor.registry
         engine.installAudioInputRegistry(monitor.registry)
         serviceScope.launch { monitor.registry.state.collect { _audioInputState.value = it } }
         serviceScope.launch {
             recorderRevision.collect {
                 monitor.refreshRoute(if (captureState.value is CaptureState.Recording ||
-                    captureState.value is CaptureState.Paused) engine.audioSessionId else null)
+                    captureState.value is CaptureState.Paused ||
+                    captureState.value is CaptureState.Recovering) engine.audioSessionId else null)
             }
         }
         monitor.refreshRoute(if (captureState.value is CaptureState.Recording ||
-            captureState.value is CaptureState.Paused) engine.audioSessionId else null)
+            captureState.value is CaptureState.Paused ||
+            captureState.value is CaptureState.Recovering) engine.audioSessionId else null)
     }
 
     override fun onCreate() {
@@ -527,7 +530,8 @@ class RecorderService : Service() {
         serviceScope.launch {
             captureState.collect { current ->
                 if (BuildConfig.IS_TEST_VERSION) inputMonitor?.refreshRoute(
-                    if (current is CaptureState.Recording || current is CaptureState.Paused)
+                    if (current is CaptureState.Recording || current is CaptureState.Paused ||
+                        current is CaptureState.Recovering)
                         engine.audioSessionId else null)
                 refreshNotification()
             }
@@ -1398,7 +1402,8 @@ class RecorderService : Service() {
 
         fun setAutomaticMemoryEnabled(context: Context, enabled: Boolean): Boolean {
             if (!BuildConfig.IS_TEST_VERSION || captureState.value is CaptureState.Recording ||
-                captureState.value is CaptureState.Paused) return false
+                captureState.value is CaptureState.Paused ||
+                captureState.value is CaptureState.Recovering) return false
             context.getSharedPreferences("automatic_memory", Context.MODE_PRIVATE).edit()
                 .putBoolean("enabled", enabled).apply()
             _automaticMemoryEnabled.value = enabled

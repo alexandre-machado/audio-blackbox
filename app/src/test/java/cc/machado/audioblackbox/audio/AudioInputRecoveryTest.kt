@@ -1,11 +1,14 @@
 package cc.machado.audioblackbox.audio
 
 import android.media.AudioRecord
+import android.media.AudioDeviceInfo
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.settings.SaveAudioFormat
+import cc.machado.audioblackbox.export.StreamingExportSink
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,7 +26,7 @@ class AudioInputRecoveryTest {
     private fun recorder(read: (ByteArray) -> Int): AudioRecord = mock<AudioRecord>().also { r ->
         whenever(r.state).thenReturn(AudioRecord.STATE_INITIALIZED)
         whenever(r.recordingState).thenReturn(AudioRecord.RECORDSTATE_RECORDING)
-        whenever(r.read(any<ByteArray>(), any(), any(), any())).thenAnswer { call ->
+        whenever(r.read(any<ByteArray>(), any(), any())).thenAnswer { call ->
             read(call.getArgument(0))
         }
     }
@@ -32,13 +35,15 @@ class AudioInputRecoveryTest {
                        reports: MutableList<AudioInputRecoveryReport> = mutableListOf(),
                        stallMillis: Long = 1_500,
                        zeroMillis: Long = 1_000,
-                       retryMillis: (Int) -> Long = { 50L }): AudioCaptureEngine = AudioCaptureEngine(
+                       retryMillis: (Int) -> Long = { 50L },
+                       elapsedNanos: () -> Long = System::nanoTime): AudioCaptureEngine = AudioCaptureEngine(
         config = cfg, audioRecordFactory = factory, minBufferSizeProvider = { 4_096 },
         recoveryEnabled = true, recoveryAllowed = { true },
         recoveryLogger = { synchronized(reports) { reports += it } },
         readStallTimeoutMillis = stallMillis,
         zeroReadTimeoutMillis = zeroMillis,
         retryDelayMillis = retryMillis,
+        elapsedRealtimeNanos = elapsedNanos,
         captureNanoTime = System::nanoTime,
     )
 
@@ -81,32 +86,51 @@ class AudioInputRecoveryTest {
         }
     }
 
-    @Test fun exhaustedRecoveryKeepsPreviouslyCapturedBytesUntilExplicitStop() {
-        val before = byteArrayOf(9, 8, 7, 6)
-        val reads = AtomicInteger()
-        val first = recorder { dest -> if (reads.getAndIncrement() == 0) {
-            before.copyInto(dest); before.size
-        } else AudioRecord.ERROR_DEAD_OBJECT }
-        val opens = AtomicInteger()
-        val reports = mutableListOf<AudioInputRecoveryReport>()
-        val engine = engine({ _, _ -> if (opens.getAndIncrement() == 0) first
-            else throw IllegalStateException("mic unavailable") }, reports)
-        engine.start()
-        val worker = AudioCaptureEngine::class.java.getDeclaredField("captureThread").let {
-            it.isAccessible = true
-            it.get(engine) as Thread
+    @Test fun longOutageKeepsTryingAndReturnsWithEarlierBytesAndATimelineGap() {
+        for (missingMillis in listOf(3_000L, 60_000L, 600_000L)) {
+            val elapsed = AtomicLong(1_000_000_000L)
+            val until = elapsed.get() + TimeUnit.MILLISECONDS.toNanos(missingMillis)
+            val before = byteArrayOf(9, 8, 7, 6)
+            val after = byteArrayOf(5, 4, 3, 2)
+            val reads = AtomicInteger()
+            val first = recorder { dest -> if (reads.getAndIncrement() == 0) {
+                before.copyInto(dest); before.size
+            } else AudioRecord.ERROR_DEAD_OBJECT }
+            val laterReads = AtomicInteger()
+            val restored = recorder { dest -> if (laterReads.getAndIncrement() == 0) {
+                after.copyInto(dest); after.size
+            } else 0 }
+            val opens = AtomicInteger()
+            val reports = mutableListOf<AudioInputRecoveryReport>()
+            val delays = mutableListOf<Long>()
+            val engine = engine({ _, _ -> if (opens.getAndIncrement() == 0) first else {
+                if (elapsed.get() < until) throw IllegalStateException("mic unavailable")
+                restored
+            } }, reports, retryMillis = { attempt ->
+                val delay = if (attempt <= 5)
+                    longArrayOf(0L, 50L, 100L, 200L, 400L)[attempt - 1]
+                else (2_000L + (attempt - 6).coerceAtMost(3) * 1_000L)
+                synchronized(delays) { delays += delay }
+                elapsed.addAndGet(TimeUnit.MILLISECONDS.toNanos(delay))
+                0L
+            }, elapsedNanos = elapsed::get)
+            try {
+                engine.start()
+                await("input returned after $missingMillis ms") {
+                    engine.snapshot(60_000)?.data?.size == 8
+                }
+                assertArrayEquals(before + after, engine.snapshot(60_000)!!.data)
+                assertTrue(engine.state.value is CaptureState.Recording)
+                assertTrue("long outage must use slow retries", opens.get() > 6)
+                assertTrue(synchronized(delays) { delays.any { it >= 2_000L } })
+                assertTrue(engine.gaps.value.any { it.durationMillis >= missingMillis })
+                await("gap logged") { synchronized(reports) { reports.size == 1 } }
+                assertTrue(reports.single().durationMillis >= missingMillis)
+            } finally {
+                engine.stop()
+                assertNull(engine.snapshot(60_000))
+            }
         }
-        await("bounded attempts end visibly") { engine.state.value is CaptureState.Error }
-        worker.join(5_000)
-        assertTrue("capture cleanup finished before checking saved audio", !worker.isAlive)
-        assertEquals(CaptureErrorReason.INPUT_RECOVERY_EXHAUSTED,
-            (engine.state.value as CaptureState.Error).reason)
-        assertEquals(6, opens.get()) // initial open plus five bounded retry attempts
-        assertArrayEquals(before, engine.snapshot(60_000)!!.data)
-        assertEquals(1, synchronized(reports) { reports.size })
-        assertEquals(5, reports.single().attempts)
-        engine.stop()
-        assertNull(engine.snapshot(60_000))
     }
 
     @Test fun firstOpenFailureRetriesAndLaterReceivesRealPcm() {
@@ -308,44 +332,289 @@ class AudioInputRecoveryTest {
     }
 
     @Test fun opusMemoryKeepsTheSameSessionAndFrameStreamAcrossInputFall() {
-        val before = byteArrayOf(2, 0, 3, 0)
-        val after = byteArrayOf(4, 0, 5, 0)
+        for (missingMillis in listOf(3_000L, 60_000L, 600_000L)) {
+            val elapsed = AtomicLong(1_000_000_000L)
+            val until = elapsed.get() + TimeUnit.MILLISECONDS.toNanos(missingMillis)
+            val before = byteArrayOf(2, 0, 3, 0)
+            val after = byteArrayOf(4, 0, 5, 0)
+            val firstReads = AtomicInteger()
+            val first = recorder { dest -> if (firstReads.getAndIncrement() == 0) {
+                before.copyInto(dest); before.size
+            } else AudioRecord.ERROR_DEAD_OBJECT }
+            val laterReads = AtomicInteger()
+            val second = recorder { dest -> if (laterReads.getAndIncrement() == 0) {
+                after.copyInto(dest); after.size
+            } else 0 }
+            val session = mock<MemoryFormatSwitchCoordinator.MemorySession>()
+            whenever(session.profile).thenReturn(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.OPUS, cfg))
+            whenever(session.offerGap(any(), any())).thenReturn(true)
+            val frames = mutableListOf<ByteArray>()
+            whenever(session.offerFrame(any<ByteArray>(), any(), any(), any())).thenAnswer { call ->
+                val bytes = call.getArgument<ByteArray>(0)
+                val offset = call.getArgument<Int>(1)
+                val length = call.getArgument<Int>(2)
+                synchronized(frames) { frames += bytes.copyOfRange(offset, offset + length) }
+                MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+            }
+            val coordinator = MemoryFormatSwitchCoordinator(session,
+                MemoryFormatSwitchCoordinator.SessionFactory { error("must keep existing worker") },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                    error("microphone recovery must not switch memory format")
+                }, {})
+            val opens = AtomicInteger()
+            val engine = engine({ _, _ -> if (opens.getAndIncrement() == 0) first else {
+                if (elapsed.get() < until) throw IllegalStateException("mic unavailable")
+                second
+            } }, retryMillis = { attempt ->
+                val delay = if (attempt <= 5)
+                    longArrayOf(0L, 50L, 100L, 200L, 400L)[attempt - 1]
+                else (2_000L + (attempt - 6).coerceAtMost(3) * 1_000L)
+                elapsed.addAndGet(TimeUnit.MILLISECONDS.toNanos(delay))
+                0L
+            }, elapsedNanos = elapsed::get)
+            engine.installMemoryCoordinator(coordinator)
+            try {
+                engine.start(opusMemory = true)
+                await("Opus resumed after $missingMillis ms") {
+                    synchronized(frames) { frames.size == 2 }
+                }
+                assertArrayEquals(before + after,
+                    synchronized(frames) { frames[0] + frames[1] })
+                assertTrue(coordinator.activeSession === session)
+                assertTrue(coordinator.totalInterruptionGapSamples48k >= missingMillis * 48L)
+                assertTrue(opens.get() > 6)
+            } finally { engine.stop() }
+        }
+    }
+
+    @Test fun readFailureWhilePausedKeepsPriorAudioAndReopensOnlyAfterResume() {
+        val before = byteArrayOf(1, 2, 3, 4)
+        val after = byteArrayOf(5, 6, 7, 8)
+        val secondReadEntered = CountDownLatch(1)
+        val releaseSecondRead = CountDownLatch(1)
         val firstReads = AtomicInteger()
         val first = recorder { dest -> if (firstReads.getAndIncrement() == 0) {
             before.copyInto(dest); before.size
-        } else AudioRecord.ERROR_DEAD_OBJECT }
-        val laterReads = AtomicInteger()
-        val second = recorder { dest -> if (laterReads.getAndIncrement() == 0) {
+        } else {
+            secondReadEntered.countDown()
+            check(releaseSecondRead.await(5, TimeUnit.SECONDS))
+            AudioRecord.ERROR_DEAD_OBJECT
+        } }
+        val secondReads = AtomicInteger()
+        val second = recorder { dest -> if (secondReads.getAndIncrement() == 0) {
             after.copyInto(dest); after.size
         } else 0 }
-        val session = mock<MemoryFormatSwitchCoordinator.MemorySession>()
-        whenever(session.profile).thenReturn(MemoryFormatSwitchCoordinator.MemoryProfile(
-            SaveAudioFormat.OPUS, cfg))
-        val frames = mutableListOf<ByteArray>()
-        whenever(session.offerFrame(any<ByteArray>(), any(), any(), any())).thenAnswer { call ->
-            val bytes = call.getArgument<ByteArray>(0)
-            val offset = call.getArgument<Int>(1)
-            val length = call.getArgument<Int>(2)
-            synchronized(frames) { frames += bytes.copyOfRange(offset, offset + length) }
-            MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
-        }
-        val coordinator = MemoryFormatSwitchCoordinator(session,
-            MemoryFormatSwitchCoordinator.SessionFactory { error("must keep existing worker") },
-            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
-                error("microphone recovery must not switch memory format")
-            }, {})
         val opens = AtomicInteger()
         val engine = engine({ _, _ -> if (opens.getAndIncrement() == 0) first else second })
-        engine.installMemoryCoordinator(coordinator)
         try {
-            engine.start(opusMemory = true)
-            await("both PCM blocks reached one Opus session") {
-                synchronized(frames) { frames.size == 2 }
+            engine.start()
+            assertTrue(secondReadEntered.await(5, TimeUnit.SECONDS))
+            engine.pause()
+            releaseSecondRead.countDown()
+            await("paused read did not erase the buffer") {
+                engine.state.value is CaptureState.Paused &&
+                    engine.snapshot(60_000)?.data?.contentEquals(before) == true
             }
-            assertArrayEquals(before + after,
-                synchronized(frames) { frames[0] + frames[1] })
-            assertTrue(coordinator.activeSession === session)
-            assertEquals(2, opens.get())
+            assertEquals(1, opens.get())
+            engine.resume()
+            await("resume reopened microphone") { engine.snapshot(60_000)?.data?.size == 8 }
+            assertArrayEquals(before + after, engine.snapshot(60_000)!!.data)
+            assertTrue(engine.state.value is CaptureState.Recording)
+        } finally {
+            releaseSecondRead.countDown()
+            engine.stop()
+        }
+    }
+
+    @Test fun oneFrameThenFailureDoesNotResetRetryBackoff() {
+        val first = recorder { AudioRecord.ERROR_DEAD_OBJECT }
+        val oneRead = AtomicInteger()
+        val flaky = recorder { dest -> if (oneRead.getAndIncrement() == 0) {
+            byteArrayOf(1, 2, 3, 4).copyInto(dest); 4
+        } else AudioRecord.ERROR_DEAD_OBJECT }
+        val steadyRead = AtomicInteger()
+        val steady = recorder { dest -> if (steadyRead.getAndIncrement() == 0) {
+            byteArrayOf(5, 6, 7, 8).copyInto(dest); 4
+        } else 0 }
+        val opens = AtomicInteger()
+        val delays = mutableListOf<Int>()
+        val engine = engine({ _, _ -> when (opens.getAndIncrement()) {
+            0 -> first
+            1 -> flaky
+            else -> steady
+        } }, retryMillis = { attempt -> synchronized(delays) { delays += attempt }; 0L })
+        try {
+            engine.start()
+            await("second recovery resumed") { engine.snapshot(60_000)?.data?.size == 8 }
+            assertEquals(listOf(2), synchronized(delays) { delays.toList() })
+            assertEquals(3, opens.get())
         } finally { engine.stop() }
+    }
+
+    @Test fun newlyAttachedInputWakesSlowRetryImmediately() {
+        val first = recorder { AudioRecord.ERROR_DEAD_OBJECT }
+        val enteredSlowRetry = CountDownLatch(1)
+        val bytes = byteArrayOf(2, 3, 4, 5)
+        val reads = AtomicInteger()
+        val restored = recorder { dest -> if (reads.getAndIncrement() == 0) {
+            bytes.copyInto(dest); bytes.size
+        } else 0 }
+        val opens = AtomicInteger()
+        val engine = engine({ _, _ -> when (opens.getAndIncrement()) {
+            0 -> first
+            in 1..5 -> throw IllegalStateException("absent")
+            else -> restored
+        } }, retryMillis = { attempt ->
+            if (attempt == 6) enteredSlowRetry.countDown()
+            if (attempt > 5) 5_000L else 0L
+        })
+        try {
+            engine.start()
+            assertTrue(enteredSlowRetry.await(5, TimeUnit.SECONDS))
+            assertTrue(engine.state.value is CaptureState.Recovering)
+            engine.notifyInputAvailable()
+            await("input-added event skipped the five-second wait") {
+                engine.snapshot(60_000)?.data?.size == bytes.size
+            }
+            assertArrayEquals(bytes, engine.snapshot(60_000)!!.data)
+        } finally { engine.stop() }
+    }
+
+    @Test fun disabledRecoveryKeepsMainReadBlockAndDoesNotReopen() {
+        val readSize = AtomicInteger()
+        val record = recorder { dest ->
+            readSize.set(dest.size)
+            AudioRecord.ERROR_DEAD_OBJECT
+        }
+        val opens = AtomicInteger()
+        val engine = AudioCaptureEngine(config = cfg,
+            minBufferSizeProvider = { 1_280 },
+            audioRecordFactory = { _, _ -> opens.incrementAndGet(); record },
+            recoveryEnabled = false,
+            captureNanoTime = System::nanoTime)
+        engine.start()
+        await("main read error remains terminal when recovery disabled") {
+            engine.state.value is CaptureState.Error
+        }
+        assertEquals(1_280, readSize.get())
+        assertEquals(1, opens.get())
+        engine.stop()
+    }
+
+    @Test fun disabledRecoveryStillPropagatesStartRecordingException() {
+        val record = recorder { 0 }
+        whenever(record.startRecording()).thenThrow(IllegalStateException("framework failure"))
+        val engine = AudioCaptureEngine(config = cfg,
+            minBufferSizeProvider = { 1_280 },
+            audioRecordFactory = { _, _ -> record },
+            recoveryEnabled = false)
+        assertTrue(runCatching { engine.start() }.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test fun returnNoticeRequiresAnExternalRouteBeforeTheFailure() {
+        val phone = AudioInputDescriptor(1, AudioDeviceInfo.TYPE_BUILTIN_MIC)
+        val headset = AudioInputDescriptor(2, AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        for (prior in listOf(phone, headset)) {
+            val first = recorder { AudioRecord.ERROR_DEAD_OBJECT }
+            val laterReads = AtomicInteger()
+            val second = recorder { dest -> if (laterReads.getAndIncrement() == 0) {
+                byteArrayOf(1, 2, 3, 4).copyInto(dest); 4
+            } else 0 }
+            val routed = mock<AudioDeviceInfo>()
+            whenever(routed.type).thenReturn(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+            whenever(second.routedDevice).thenReturn(routed)
+            val registry = AudioInputRegistry(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+            registry.updateDevices(listOf(phone, headset))
+            registry.actualRoute(prior)
+            val opens = AtomicInteger()
+            val engine = engine({ _, _ -> if (opens.getAndIncrement() == 0) first else second })
+            engine.installAudioInputRegistry(registry)
+            try {
+                engine.start()
+                await("replacement delivered PCM") { engine.snapshot(60_000)?.data?.size == 4 }
+                assertEquals(prior == headset, engine.inputReturnedToDevice.value)
+            } finally { engine.stop() }
+        }
+    }
+
+    @Test fun automaticMemoryCanCutDuringARecoveryAndContinueTheSession() {
+        val firstReads = AtomicInteger()
+        val first = recorder { dest -> if (firstReads.getAndIncrement() == 0) {
+            byteArrayOf(1, 2, 3, 4).copyInto(dest); 4
+        } else AudioRecord.ERROR_DEAD_OBJECT }
+        val opening = CountDownLatch(1)
+        val finishOpen = CountDownLatch(1)
+        val laterReads = AtomicInteger()
+        val second = recorder { dest -> if (laterReads.getAndIncrement() == 0) {
+            byteArrayOf(5, 6, 7, 8).copyInto(dest); 4
+        } else 0 }
+        val opens = AtomicInteger()
+        val engine = engine({ _, _ -> if (opens.getAndIncrement() == 0) first else {
+            opening.countDown()
+            check(finishOpen.await(5, TimeUnit.SECONDS))
+            second
+        } })
+        try {
+            engine.start(automaticMemory = true,
+                automaticCeilingBlocks = AutomaticMemoryPolicy.minimumBlocks(cfg.bytesPerSecond))
+            assertTrue(opening.await(5, TimeUnit.SECONDS))
+            assertTrue(engine.state.value is CaptureState.Recovering)
+            assertTrue(engine.automaticMemorySnapshot() != null)
+            assertTrue("cut remains available during input loss",
+                engine.cutAutomaticMemoryBlock() != null)
+            finishOpen.countDown()
+            await("capture resumed after automatic cut") {
+                engine.state.value is CaptureState.Recording &&
+                    engine.snapshot(60_000)?.data?.isNotEmpty() == true
+            }
+        } finally {
+            finishOpen.countDown()
+            engine.stop()
+        }
+    }
+
+    @Test fun retentionChangedDuringRecoveryUpdatesThePcmMemoryProfile() {
+        val next = cfg.copy(bufferDurationMinutes = 2)
+        val first = recorder { AudioRecord.ERROR_DEAD_OBJECT }
+        val entered = CountDownLatch(1)
+        val resumeOpen = CountDownLatch(1)
+        val laterReads = AtomicInteger()
+        val restored = recorder { dest -> if (laterReads.getAndIncrement() == 0) {
+            byteArrayOf(1, 2, 3, 4).copyInto(dest); 4
+        } else 0 }
+        val opens = AtomicInteger()
+        val engine = engine({ _, _ -> when (opens.getAndIncrement()) {
+            0 -> first
+            1 -> {
+                entered.countDown()
+                check(resumeOpen.await(5, TimeUnit.SECONDS))
+                throw IllegalStateException("first replacement unavailable")
+            }
+            else -> restored
+        } })
+        lateinit var pcm: PcmMemorySession
+        engine.installPcmCoordinatorFactory { ring ->
+            pcm = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.AAC, cfg), ring, mock<StreamingExportSink>())
+            MemoryFormatSwitchCoordinator(pcm,
+                MemoryFormatSwitchCoordinator.SessionFactory { error("no format turn") },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                    MemoryFormatSwitchCoordinator.PreparedInput(false)
+                }, {})
+        }
+        try {
+            engine.start()
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(engine.switchConfig(next) is SwitchConfigResult.Applied)
+            assertEquals(cfg, pcm.profile.config)
+            resumeOpen.countDown()
+            await("retention profile follows reopened recorder") {
+                engine.state.value is CaptureState.Recording && pcm.profile.config == next
+            }
+        } finally {
+            resumeOpen.countDown()
+            engine.stop()
+        }
     }
 }

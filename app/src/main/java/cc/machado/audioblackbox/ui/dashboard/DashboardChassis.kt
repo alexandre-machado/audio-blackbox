@@ -144,6 +144,7 @@ internal fun EngineChassisCard(
                 is CaptureStatus.Idle -> R.string.dashboard_status_idle
                 is CaptureStatus.Recording -> R.string.dashboard_status_recording
                 is CaptureStatus.Paused -> R.string.dashboard_status_paused
+                is CaptureStatus.Recovering -> R.string.audio_input_no_microphone_retrying
                 is CaptureStatus.Error -> R.string.dashboard_status_error
             },
         ),

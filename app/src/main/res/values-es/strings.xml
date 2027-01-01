@@ -124,7 +124,6 @@
     <string name="capture_error_read_bad_value">La grabadora de audio recibió parámetros no válidos. Desactiva y vuelve a activar la grabación para reintentarlo.</string>
     <string name="capture_error_read_dead_object">El servicio de audio del sistema dejó de responder. Desactiva y vuelve a activar la grabación, o reinicia el dispositivo.</string>
     <string name="capture_error_read_unknown_error">Se produjo un error inesperado en la grabación de audio. Desactiva y vuelve a activar la grabación para reintentarlo.</string>
-    <string name="capture_error_input_recovery_exhausted">El micrófono sigue sin estar disponible tras varios intentos. El audio anterior todavía se puede guardar.</string>
     <string name="capture_error_foreground_service_promotion_refused">Android ha rechazado iniciar la grabación en este momento. Abre la aplicación y vuelve a intentarlo.</string>
     <string name="capture_error_unexpected_capture_failure">La grabación se detuvo por un error inesperado. Desactiva y vuelve a activar la grabación para reintentarlo.</string>
 
@@ -474,4 +473,7 @@
     <string name="audio_input_previous_average">PROMEDIO ANTERIOR · %1$s&#160;dBFS · hace %2$d&#160;min</string>
     <string name="audio_input_bluetooth_warning">Un micrófono Bluetooth puede limitar la grabación a 16 kHz y reducir la calidad de la música en los auriculares.</string>
     <string name="audio_input_return_notice">El micrófono elegido dejó de estar disponible. Volvimos al micrófono del dispositivo.</string>
+    <string name="audio_input_no_microphone_title">Sin micrófono</string>
+    <string name="audio_input_retrying_sub">Reintentando</string>
+    <string name="audio_input_no_microphone_retrying">Sin micrófono · reintentando</string>
 </resources>

@@ -14,6 +14,7 @@ sealed interface CaptureStatus {
     data object Idle : CaptureStatus
     data object Recording : CaptureStatus
     data object Paused : CaptureStatus
+    data object Recovering : CaptureStatus
     data class Error(val reason: CaptureErrorReason, val message: String) : CaptureStatus
 }
 

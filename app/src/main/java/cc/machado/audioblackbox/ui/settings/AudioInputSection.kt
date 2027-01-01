@@ -45,6 +45,7 @@ internal fun AudioInputSection(
     levelFlow: StateFlow<Float>?,
     recording: Boolean,
     paused: Boolean,
+    noMicrophone: Boolean,
     returnedToDevice: Boolean,
 ) {
     val now by produceState(System.currentTimeMillis()) {
@@ -75,6 +76,7 @@ internal fun AudioInputSection(
                     !connected -> stringResource(R.string.audio_input_disconnected)
                     confirmed && paused -> stringResource(R.string.dashboard_status_paused)
                     confirmed && recording -> stringResource(R.string.audio_input_in_use)
+                    noMicrophone -> stringResource(R.string.audio_input_connected)
                     recording -> stringResource(R.string.audio_input_connected)
                     paused -> stringResource(R.string.audio_input_connected)
                     else -> stringResource(R.string.audio_input_recording_off)
@@ -117,6 +119,12 @@ internal fun AudioInputSection(
                 Text(stringResource(R.string.audio_input_return_notice),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         .testTag("audio_input_return_notice"),
+                    style = MaterialTheme.typography.bodySmall, color = CautionAmber)
+            }
+            if (noMicrophone) {
+                Text(stringResource(R.string.audio_input_no_microphone_retrying),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("audio_input_no_microphone"),
                     style = MaterialTheme.typography.bodySmall, color = CautionAmber)
             }
         }

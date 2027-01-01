@@ -26,10 +26,12 @@ class AudioInputMonitor private constructor(
     @Volatile private var closed = false
     @Volatile private var currentSessionId: Int? = null
     @Volatile var onRouteLost: ((Int) -> Unit)? = null
+    @Volatile var onInputAdded: (() -> Unit)? = null
     private var historyCheckpoint: ScheduledFuture<*>? = null
     private val callback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
             refreshDevices("added")
+            if (addedDevices.any { it.isSource }) onInputAdded?.invoke()
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
@@ -46,7 +48,7 @@ class AudioInputMonitor private constructor(
         history.load(registry::restoreHistory)
         historyCheckpoint = checkpoints.scheduleAtFixedRate({
             if (!closed) registry.persistActiveSnapshot()
-        }, 15, 15, TimeUnit.SECONDS)
+        }, 2, 2, TimeUnit.MINUTES)
         manager.registerAudioDeviceCallback(callback, handler)
         refreshDevices("initial")
     }
@@ -57,6 +59,7 @@ class AudioInputMonitor private constructor(
         historyCheckpoint?.cancel(false)
         historyCheckpoint = null
         onRouteLost = null
+        onInputAdded = null
         manager.unregisterAudioDeviceCallback(callback)
         currentSessionId = null
         registry.actualRoute(null)

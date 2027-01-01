@@ -191,6 +191,16 @@ class AudioInputRegistryTest {
         assertEquals(1, registry.state.value.devices.count { it.key.type == phone.type })
     }
 
+    @Test fun removalOfAnotherInputDoesNotSignalLossOfTheCurrentRoute() {
+        val anotherHeadset = AudioInputDescriptor(9,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET)
+        val registry = AudioInputRegistry(phone.type)
+        registry.updateDevices(listOf(phone, headset, anotherHeadset))
+        registry.actualRoute(headset)
+        assertNull(registry.removedActualType(listOf(anotherHeadset)))
+        assertEquals(headset.type, registry.removedActualType(listOf(headset)))
+    }
+
     @Test fun periodicCheckpointIncludesOnlyRealSamplesAndDoesNotEndTheUse() {
         val completed = mutableListOf<AudioInputEnergy>()
         val registry = AudioInputRegistry(phone.type, wallClockMillis = { 100L },

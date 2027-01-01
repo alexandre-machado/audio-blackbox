@@ -1173,6 +1173,7 @@ private fun previewState(
         is CaptureStatus.Idle -> CaptureState.Idle
         is CaptureStatus.Recording -> CaptureState.Recording
         is CaptureStatus.Paused -> CaptureState.Paused
+        is CaptureStatus.Recovering -> CaptureState.Recovering
         is CaptureStatus.Error -> CaptureState.Error(status.reason, status.message)
     },
     bufferedMillis = bufferedMillis,

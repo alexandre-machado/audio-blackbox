@@ -241,13 +241,13 @@ fun SettingsRoute(
         showAutomaticMemory = BuildConfig.IS_TEST_VERSION,
         automaticMemoryEnabled = automaticEnabled,
         automaticMemoryEditable = captureState !is CaptureState.Recording &&
-            captureState !is CaptureState.Paused &&
+            captureState !is CaptureState.Paused && captureState !is CaptureState.Recovering &&
             memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING,
         automaticCapacityMinutes = effectiveCapacity,
         automaticHistory = automaticHistory,
         automaticCutWarning = automaticCutWarning,
         automaticMemoryActive = captureState is CaptureState.Recording ||
-            captureState is CaptureState.Paused,
+            captureState is CaptureState.Paused || captureState is CaptureState.Recovering,
         onAutomaticMemoryChange = { RecorderService.setAutomaticMemoryEnabled(context, it) },
         measurementSnapshot = measurementSnapshot,
         measurementState = measurementState,
@@ -256,11 +256,13 @@ fun SettingsRoute(
         onStartLongMeasurement = { requestedLongRun = true },
         onCancelMeasurement = MemoryMeasurementController::cancel,
         showAudioInput = BuildConfig.IS_TEST_VERSION &&
-            (inputState.hasExternalInput || inputState.disconnected.isNotEmpty()),
+            (inputState.hasExternalInput || inputState.disconnected.isNotEmpty() ||
+                captureState is CaptureState.Recovering),
         audioInputState = inputState,
         audioInputLevelFlow = if (BuildConfig.IS_TEST_VERSION) RecorderService.inputLevel else null,
         audioInputRecording = captureState is CaptureState.Recording,
         audioInputPaused = captureState is CaptureState.Paused,
+        audioInputNoMicrophone = captureState is CaptureState.Recovering,
         audioInputReturnedToDevice = inputReturnedToDevice,
         modifier = modifier,
     )
@@ -322,6 +324,7 @@ fun SettingsScreen(
     audioInputLevelFlow: StateFlow<Float>? = null,
     audioInputRecording: Boolean = false,
     audioInputPaused: Boolean = false,
+    audioInputNoMicrophone: Boolean = false,
     audioInputReturnedToDevice: Boolean = false,
 ) {
     val editingEnabled = memoryNotice !=
@@ -364,6 +367,7 @@ fun SettingsScreen(
             levelFlow = audioInputLevelFlow,
             recording = audioInputRecording,
             paused = audioInputPaused,
+            noMicrophone = audioInputNoMicrophone,
             returnedToDevice = audioInputReturnedToDevice,
         )
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)

@@ -50,6 +50,8 @@ internal fun chassisStatus(status: CaptureStatus): ChassisStatus = when (status)
         ChassisStatus(R.string.dashboard_state_recording_title, R.string.dashboard_state_recording_sub, StatusTone.RECORDING)
     is CaptureStatus.Paused ->
         ChassisStatus(R.string.dashboard_state_paused_title, R.string.dashboard_state_paused_sub, StatusTone.PAUSED)
+    is CaptureStatus.Recovering ->
+        ChassisStatus(R.string.audio_input_no_microphone_title, R.string.audio_input_retrying_sub, StatusTone.PAUSED)
     is CaptureStatus.Idle ->
         ChassisStatus(R.string.dashboard_state_idle_title, R.string.dashboard_state_idle_sub, StatusTone.OFF)
     is CaptureStatus.Error ->
@@ -75,6 +77,7 @@ internal fun chassisStatus(status: CaptureStatus): ChassisStatus = when (status)
 internal fun statusExplanationRes(status: CaptureStatus, bufferedMillis: Long): Int = when (status) {
     is CaptureStatus.Recording -> R.string.dashboard_switch_warning
     is CaptureStatus.Paused -> R.string.dashboard_paused_explanation
+    is CaptureStatus.Recovering -> R.string.audio_input_no_microphone_retrying
     is CaptureStatus.Idle ->
         if (bufferedMillis == 0L) R.string.dashboard_idle_empty_explanation else R.string.dashboard_idle_explanation
     is CaptureStatus.Error -> status.reason.toUserMessageRes()
@@ -86,6 +89,7 @@ internal fun engineSwitchStateRes(status: CaptureStatus, switch: EngineSwitchUiS
     switch.pending && !switch.checked -> R.string.dashboard_engine_switch_state_starting
     switch.pending -> R.string.dashboard_engine_switch_state_stopping
     status is CaptureStatus.Paused -> R.string.dashboard_engine_switch_state_paused
+    status is CaptureStatus.Recovering -> R.string.audio_input_no_microphone_retrying
     status is CaptureStatus.Error -> R.string.dashboard_engine_switch_state_error
     switch.checked -> R.string.dashboard_engine_switch_state_on
     else -> R.string.dashboard_engine_switch_state_off

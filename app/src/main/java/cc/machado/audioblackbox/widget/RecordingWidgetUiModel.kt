@@ -78,6 +78,15 @@ object RecordingWidgetStateMapper {
             actionIsStop = true,
         )
 
+        is CaptureState.Recovering -> RecordingWidgetUiModel(
+            statusTextRes = R.string.audio_input_no_microphone_title,
+            annunciator = WidgetAnnunciator.CAUTION_AMBER,
+            actionButtonLabelRes = R.string.widget_action_stop,
+            actionButtonDescriptionRes = R.string.widget_action_stop_description,
+            rootContentDescriptionRes = R.string.audio_input_no_microphone_retrying,
+            actionIsStop = true,
+        )
+
         // Also reached by an OS-refused foreground-service promotion (issue #267/#275; PR #278
         // review, `@rev` finding 1): RecorderService.onStartCommand now catches the
         // SecurityException startForeground() can throw and reports it through

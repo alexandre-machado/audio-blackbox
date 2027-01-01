@@ -126,7 +126,6 @@
     <string name="capture_error_read_bad_value">O gravador de áudio recebeu parâmetros inválidos. Desligue e ligue a gravação novamente para tentar de novo.</string>
     <string name="capture_error_read_dead_object">O serviço de áudio do sistema parou de responder. Desligue e ligue a gravação novamente ou reinicie o aparelho.</string>
     <string name="capture_error_read_unknown_error">Ocorreu um erro inesperado na gravação de áudio. Desligue e ligue a gravação novamente para tentar de novo.</string>
-    <string name="capture_error_input_recovery_exhausted">O microfone continua indisponível após várias tentativas. O áudio anterior ainda pode ser salvo.</string>
     <string name="capture_error_foreground_service_promotion_refused">O Android recusou iniciar a gravação agora. Abra o aplicativo e tente novamente.</string>
     <string name="capture_error_unexpected_capture_failure">A gravação parou devido a um erro inesperado. Desligue e ligue a gravação novamente para tentar de novo.</string>
 
@@ -495,4 +494,7 @@
     <string name="audio_input_previous_average">MÉDIA ANTERIOR · %1$s&#160;dBFS · há %2$d&#160;min</string>
     <string name="audio_input_bluetooth_warning">O microfone Bluetooth pode limitar a gravação a 16 kHz e reduzir a qualidade da música no fone.</string>
     <string name="audio_input_return_notice">O microfone escolhido ficou indisponível. Voltamos ao microfone do aparelho.</string>
+    <string name="audio_input_no_microphone_title">Sem microfone</string>
+    <string name="audio_input_retrying_sub">Tentando de novo</string>
+    <string name="audio_input_no_microphone_retrying">Sem microfone · tentando de novo</string>
 </resources>

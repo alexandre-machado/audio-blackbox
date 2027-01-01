@@ -126,7 +126,6 @@
     <string name="capture_error_read_bad_value">L\'enregistreur audio a reçu des paramètres non valides. Désactivez puis réactivez l\'enregistrement pour réessayer.</string>
     <string name="capture_error_read_dead_object">Le service audio du système ne répond plus. Désactivez puis réactivez l\'enregistrement, ou redémarrez votre appareil.</string>
     <string name="capture_error_read_unknown_error">Une erreur inattendue s\'est produite pendant l\'enregistrement audio. Désactivez puis réactivez l\'enregistrement pour réessayer.</string>
-    <string name="capture_error_input_recovery_exhausted">Le microphone reste indisponible après plusieurs tentatives. L’audio déjà enregistré peut encore être sauvegardé.</string>
     <string name="capture_error_foreground_service_promotion_refused">Android a refusé de démarrer l\'enregistrement pour le moment. Ouvrez l\'application et réessayez.</string>
     <string name="capture_error_unexpected_capture_failure">L\'enregistrement s\'est arrêté à cause d\'une erreur inattendue. Désactivez puis réactivez l\'enregistrement pour réessayer.</string>
 
@@ -479,4 +478,7 @@
     <string name="audio_input_previous_average">MOYENNE PRÉCÉDENTE · %1$s&#160;dBFS · il y a %2$d&#160;min</string>
     <string name="audio_input_bluetooth_warning">Un microphone Bluetooth peut limiter l’enregistrement à 16 kHz et réduire la qualité de la musique dans le casque.</string>
     <string name="audio_input_return_notice">Le microphone choisi est devenu indisponible. Nous sommes revenus au microphone de l’appareil.</string>
+    <string name="audio_input_no_microphone_title">Aucun microphone</string>
+    <string name="audio_input_retrying_sub">Nouvelle tentative</string>
+    <string name="audio_input_no_microphone_retrying">Aucun microphone · nouvelle tentative</string>
 </resources>
