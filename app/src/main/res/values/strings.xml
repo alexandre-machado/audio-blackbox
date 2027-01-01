@@ -469,8 +469,9 @@
     <string name="settings_format_save_error">Could not save format.</string>
     <string name="memory_saving_to_switch">Saving audio before switching…</string>
     <string name="memory_switch_failed">Switch not completed. Try again.</string>
-    <string name="memory_encoder_failed">Opus failed. Save the available audio. The next recording will use AAC.</string>
-    <string name="memory_partial_file">An incomplete file may remain. Check Gallery.</string>
+    <string name="memory_encoder_failed">OGG format failed. Save the audio now; the next recording will use AAC.</string>
+    <string name="memory_partial_file">An incomplete file may remain. Check Recordings.</string>
+    <string name="memory_live_quality_blocked">End the Live recording before changing quality.</string>
     <string name="audio_format_opus_extension">Opus (.ogg)</string>
     <string name="audio_format_ogg_extension">Ogg (.ogg)</string>
     <string name="audio_format_ogg">Ogg</string>

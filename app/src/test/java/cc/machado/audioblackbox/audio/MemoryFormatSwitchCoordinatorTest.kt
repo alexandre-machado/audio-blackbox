@@ -91,6 +91,18 @@ class MemoryFormatSwitchCoordinatorTest {
         coordinator.routeFrame(coordinator.beginRead(), ByteArray(config.bytesPerSecond), 0, config.bytesPerSecond,
             0, 1_000_000_000L)
 
+    /** Oracle: failed deletion is distinguishable from a normal failed switch before the turn. */
+    @Test fun cleanupFailureBeforeTurnKeepsThePartialFileWarning() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        val coordinator = coordinator(old, next, mutableListOf())
+        oneSecond(coordinator)
+        old.saveAction = { _, _, _ -> SaveResult.Failed(SaveFailure.CLEANUP) }
+        assertEquals(SwitchResult.FailedBeforeTurn(Reason.CLEANUP),
+            coordinator.switchTo(next.profile, "blackbox_old.ogg"))
+        assertEquals(old, coordinator.activeSession)
+    }
+
     /** Oracle: Stop releases the staged microphone before a blocked old-file save finishes. */
     @Test fun stopCancelsBlockedSwitchWithoutWaitingForItsSave() {
         val old = FakeSession(profile(SaveAudioFormat.OPUS))

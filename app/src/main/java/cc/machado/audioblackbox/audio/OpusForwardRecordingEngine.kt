@@ -26,6 +26,7 @@ internal class OpusForwardRecordingEngine(
         { cc.machado.audioblackbox.billing.Entitlement.Unknown },
     private val freeCapMillis: Long = cc.machado.audioblackbox.export.liveRecordingCapMillis(),
     private val capturePaused: () -> Boolean = { false },
+    private val onSaveResult: (OpusMemorySave.Result) -> Unit = {},
 ) {
     private val lock = Any()
     private val _state = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
@@ -104,11 +105,14 @@ internal class OpusForwardRecordingEngine(
                                 null
                             }
                         }
+                    onSaveResult(result)
                     _state.value = when (result) {
                         is OpusMemorySave.Result.Saved -> ForwardRecordingState.Success(name,
                             bytesWritten, freeLimitReached.get())
                         is OpusMemorySave.Result.Failed -> ForwardRecordingState.Error(
-                            ForwardRecordingFailureReason.WRITE_FAILED,
+                            if (result.reason == OpusMemorySave.FailureReason.CLEANUP_FAILED)
+                                ForwardRecordingFailureReason.PARTIAL_FILE
+                            else ForwardRecordingFailureReason.WRITE_FAILED,
                             "Opus live recording failed: ${result.reason}")
                     }
                 } catch (failure: Throwable) {

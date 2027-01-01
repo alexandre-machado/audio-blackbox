@@ -420,8 +420,9 @@
     <string name="settings_format_save_error">Format konnte nicht gespeichert werden.</string>
     <string name="memory_saving_to_switch">Audio wird vor dem Wechsel gespeichert…</string>
     <string name="memory_switch_failed">Wechsel nicht abgeschlossen. Bitte erneut versuchen.</string>
-    <string name="memory_encoder_failed">Opus ist fehlgeschlagen. Verfügbares Audio speichern. Die nächste Aufnahme verwendet AAC.</string>
-    <string name="memory_partial_file">Eine unvollständige Datei könnte übrig sein. Galerie prüfen.</string>
+    <string name="memory_encoder_failed">Das OGG-Format ist fehlgeschlagen. Audio jetzt speichern; die nächste Aufnahme verwendet AAC.</string>
+    <string name="memory_partial_file">Eine unvollständige Datei könnte übrig sein. Unter Aufnahmen prüfen.</string>
+    <string name="memory_live_quality_blocked">Live-Aufnahme beenden, bevor die Qualität geändert wird.</string>
     <string name="audio_format_opus_extension">Opus (.ogg)</string>
     <string name="audio_format_ogg_extension">Ogg (.ogg)</string>
     <string name="audio_format_ogg">Ogg</string>

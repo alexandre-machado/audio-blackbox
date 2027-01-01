@@ -12,7 +12,7 @@ internal class MemoryFormatSwitchCoordinator(
     data class MemoryProfile(val format: SaveAudioFormat, val config: AudioConfig)
     enum class GapReason { MICROPHONE_RECREATED, INTERRUPTION }
     enum class OfferResult { ACCEPTED, REFUSED, GAP_REFUSED }
-    enum class SaveFailure { STORAGE, TIMEOUT, SESSION_RESET, ENCODER, OTHER }
+    enum class SaveFailure { STORAGE, TIMEOUT, SESSION_RESET, ENCODER, CLEANUP, OTHER }
     sealed interface SaveResult {
         data object Saved : SaveResult
         data class Failed(val reason: SaveFailure) : SaveResult
@@ -300,7 +300,8 @@ internal class MemoryFormatSwitchCoordinator(
             val boundary = turnedAt
             if (cancelRequested) return SwitchResult.FailedBeforeTurn(Reason.CANCELLED)
             if (boundary == null) return SwitchResult.FailedBeforeTurn(
-                if (activationFailed) Reason.PREPARE_INPUT
+                if (outcome == SaveResult.Failed(SaveFailure.CLEANUP)) Reason.CLEANUP
+                else if (activationFailed) Reason.PREPARE_INPUT
                 else if (sealFailed) Reason.OLD_SEAL else Reason.SAVE)
             if (!preferenceAttempted) {
                 preferenceAttempted = true

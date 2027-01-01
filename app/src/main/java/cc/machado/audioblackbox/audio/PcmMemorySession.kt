@@ -123,7 +123,8 @@ internal class PcmMemorySession(
             return MemoryFormatSwitchCoordinator.SaveResult.Saved
         } catch (_: Throwable) {
             runCatching { writer?.close() }
-            if (!turned) runCatching { target?.abortAndDelete() }
+            if (!turned && runCatching { target?.abortAndDelete() }.isFailure)
+                failure = MemoryFormatSwitchCoordinator.SaveFailure.CLEANUP
             return MemoryFormatSwitchCoordinator.SaveResult.Failed(failure)
         } finally {
             runCatching { writer?.close() }

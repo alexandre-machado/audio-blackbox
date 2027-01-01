@@ -47,7 +47,8 @@ class OpusForwardRecordingEngineTest {
         override fun close() = Unit
     }
 
-    private class FakeSink : StreamingExportSink {
+    private class FakeSink(private val failPrepare: Boolean = false,
+        private val failAbort: Boolean = false) : StreamingExportSink {
         val output = ByteArrayOutputStream()
         var prepared = false
         var finished = false
@@ -56,11 +57,34 @@ class OpusForwardRecordingEngineTest {
                 override val uri: Uri get() = error("not used")
                 override val fileDescriptor = FileDescriptor()
                 override val outputStream = output
-                override fun prepare() { prepared = true }
+                override fun prepare() {
+                    prepared = true
+                    if (failPrepare) error("prepare failed")
+                }
+                override fun abortAndDelete() { if (failAbort) error("cleanup failed") }
                 override fun finish() { finished = true }
                 override fun refinalizeMetadata() = Unit
                 override fun close() = Unit
             }
+    }
+
+    @Test(timeout = 10_000) fun liveReportsPartialFileWhenCleanupFails() {
+        val sink = FakeSink(failPrepare = true, failAbort = true)
+        val encoded = CountDownLatch(1)
+        val session = OpusMemorySession(
+            MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config), sink,
+            codecFactory = { FakeCodec { encoded.countDown() } },
+            workerNanoTime = System::nanoTime)
+        session.start()
+        val pcm = ByteArray(640)
+        assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+            session.offerFrame(pcm, 0, pcm.size, 1_000_000L))
+        assertTrue(encoded.await(5, TimeUnit.SECONDS))
+        val result = OpusForwardRecordingEngine(session, sink).start("blackbox_failed-live.ogg")
+        assertTrue("$result", result is ForwardRecordingState.Error &&
+            result.reason == cc.machado.audioblackbox.export.ForwardRecordingFailureReason.PARTIAL_FILE)
+        session.close()
+        assertTrue(session.discard())
     }
 
     @Test(timeout = 60_000) fun liveFileContainsPastAndCaptureThroughStop() {

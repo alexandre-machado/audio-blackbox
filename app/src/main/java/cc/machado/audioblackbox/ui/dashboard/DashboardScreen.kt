@@ -306,6 +306,8 @@ fun DashboardScreen(
                                     R.string.memory_encoder_failed
                                 cc.machado.audioblackbox.service.MemorySwitchNotice.PARTIAL_FILE ->
                                     R.string.memory_partial_file
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.LIVE_QUALITY_BLOCKED ->
+                                    R.string.memory_live_quality_blocked
                                 cc.machado.audioblackbox.service.MemorySwitchNotice.NONE ->
                                     error("unreachable")
                             }

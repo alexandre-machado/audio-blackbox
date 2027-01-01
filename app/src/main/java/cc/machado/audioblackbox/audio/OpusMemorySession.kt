@@ -23,6 +23,8 @@ internal class OpusMemorySession(
         RingBuffer(OPUS_TRANSITION_RING_BYTES, initialConfig = profile.config)
     }
     private val savedThrough = java.util.concurrent.atomic.AtomicLong(0L)
+    @Volatile var lastSwitchPrimingPacketsDropped: Long = 0L
+        private set
     fun updateManualRetention(config: AudioConfig): Boolean {
         check(!automaticMemory && config.sampleRateHz == profile.config.sampleRateHz &&
             config.channelCount == profile.config.channelCount)
@@ -126,12 +128,16 @@ internal class OpusMemorySession(
         return when (val result = OpusMemorySave(store, { worker.segments }, sink).save(
             displayName, sourceDrained, mustDrainToEos = true,
             freezeWhenCaughtUp = freezeWhenCaughtUp)) {
-            is OpusMemorySave.Result.Saved -> MemoryFormatSwitchCoordinator.SaveResult.Saved
+            is OpusMemorySave.Result.Saved -> {
+                lastSwitchPrimingPacketsDropped = result.primingPacketsDropped
+                MemoryFormatSwitchCoordinator.SaveResult.Saved
+            }
             is OpusMemorySave.Result.Failed -> MemoryFormatSwitchCoordinator.SaveResult.Failed(
                 when (result.reason) {
-                    OpusMemorySave.FailureReason.STORAGE,
-                    OpusMemorySave.FailureReason.CLEANUP_FAILED ->
+                    OpusMemorySave.FailureReason.STORAGE ->
                         MemoryFormatSwitchCoordinator.SaveFailure.STORAGE
+                    OpusMemorySave.FailureReason.CLEANUP_FAILED ->
+                        MemoryFormatSwitchCoordinator.SaveFailure.CLEANUP
                     OpusMemorySave.FailureReason.CATCH_UP_TIMEOUT ->
                         MemoryFormatSwitchCoordinator.SaveFailure.TIMEOUT
                     OpusMemorySave.FailureReason.SESSION_RESET ->

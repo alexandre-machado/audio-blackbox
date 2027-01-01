@@ -44,7 +44,8 @@ class PcmMemorySessionTest {
         override fun close() { isSessionClosed = true }
     }
 
-    private class FakeSink : StreamingExportSink {
+    private class FakeSink(private val failPrepare: Boolean = false,
+        private val failAbort: Boolean = false) : StreamingExportSink {
         var finished = false
         override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
             assertEquals("audio/aac", mimeType)
@@ -52,12 +53,25 @@ class PcmMemorySessionTest {
                 override val uri: Uri get() = error("not used")
                 override val fileDescriptor = FileDescriptor()
                 override val outputStream = ByteArrayOutputStream()
-                override fun prepare() = Unit
+                override fun prepare() { if (failPrepare) error("prepare failed") }
+                override fun abortAndDelete() { if (failAbort) error("cleanup failed") }
                 override fun finish() { finished = true }
                 override fun refinalizeMetadata() = Unit
                 override fun close() = Unit
             }
         }
+    }
+
+    @Test fun failedCleanupDuringSwitchIsReportedAsPartialFile() {
+        val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
+        val session = PcmMemorySession(
+            MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.AAC, config),
+            RingBuffer(32_000, initialConfig = config),
+            FakeSink(failPrepare = true, failAbort = true),
+            writerFactory = { _, _ -> FakeWriter() })
+        assertEquals(MemoryFormatSwitchCoordinator.SaveResult.Failed(
+            MemoryFormatSwitchCoordinator.SaveFailure.CLEANUP),
+            session.saveCatchingUp("blackbox_failed.aac", { false }) { null })
     }
 
     /** Oracle: the old file contains both sides of a live catch-up and the real pause interval. */
