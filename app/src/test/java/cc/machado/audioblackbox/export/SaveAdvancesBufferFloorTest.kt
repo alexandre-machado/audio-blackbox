@@ -322,14 +322,9 @@ class SaveAdvancesBufferFloorTest {
         // The floor cursor from the old stream (4000) lies past the restarted stream's write head,
         // so advanceExportFloor must ignore it rather than clamp it onto unsaved new audio.
         //
-        // The export's own outcome is pinned too (`@rev` L2 on PR #411), and it is the documented
-        // PRE-EXISTING positional-detection limit of ReadSinceResult.StreamReset (see its KDoc),
-        // not something this PR introduced or fixes: the drain's cursor 0 is still "valid" in the
-        // restarted stream, so it reads the 1000 new-stream bytes and then finds nothing more,
-        // and the save reports Success declaring 4000 bytes while committing a file that holds
-        // only those 1000 new-stream bytes. Unreachable in production today (AudioCaptureEngine
-        // never writes to a buffer again after clear()); the real fix is the generation counter
-        // tracked with #54. If that lands, this expectation should flip to STREAM_RESET.
+        // ReadSinceResult.StreamReset cannot recognize that cursor 0 now belongs to a new stream
+        // (the positional-detection limit tracked with #54). The bounded reader still proves that
+        // only 1000 of the 4000 planned bytes were read, so the partial file must be aborted.
         val ring = newRing()
         val sink = RecordingSink()
         var restart = true
@@ -343,13 +338,12 @@ class SaveAdvancesBufferFloorTest {
         })
         ring.write(pattern(4000, 1))
 
-        val newStream = pattern(1000, 60)
         val result = engine.export(WHOLE_BUFFER_MILLIS, minutesLabel = 1)
 
-        assertTrue("$result", result is ExportState.Success)
-        assertEquals(4000, (result as ExportState.Success).bytesWritten)
-        assertEquals(1, sink.committed.size)
-        assertArrayEquals(newStream, pcmOf(sink.committed.single()))
+        assertTrue("$result", result is ExportState.Error)
+        assertEquals(ExportFailureReason.WRITE_FAILED, (result as ExportState.Error).reason)
+        assertEquals(0, sink.committed.size)
+        assertEquals(1, sink.aborts)
         assertEquals(0L, ring.exportFloor())
         assertEquals(1000L, ring.bufferedBytes())
     }
