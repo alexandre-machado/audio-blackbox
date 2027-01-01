@@ -299,7 +299,7 @@ fun SettingsScreen(
             showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement,
             editingEnabled)
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat,
-            memoryNotice, onSelectSaveAudioFormat, editingEnabled)
+            memoryNotice, editingEnabled, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
         if (showAutomaticMemory) AutomaticMemorySection(

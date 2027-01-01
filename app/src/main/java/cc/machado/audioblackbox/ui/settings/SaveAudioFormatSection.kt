@@ -27,8 +27,8 @@ internal fun SaveAudioFormatSection(
     runningLiveFormat: SaveAudioFormat? = null,
     memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
         cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
-    onSelect: (SaveAudioFormat) -> Unit,
     editingEnabled: Boolean = true,
+    onSelect: (SaveAudioFormat) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     LaunchedEffect(editingEnabled) { if (!editingEnabled) expanded = false }
