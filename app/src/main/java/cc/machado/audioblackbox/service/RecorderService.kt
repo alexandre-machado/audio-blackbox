@@ -857,6 +857,11 @@ class RecorderService : Service() {
             return
         }
         lifecycle.start {
+            // Live must not attach to the old memory while a format/quality turn is saving it.
+            // The active switch already exposes the SAVING notice to the UI.
+            val memoryGateNeeded = BuildConfig.IS_TEST_VERSION && _memoryCoordinator != null
+            if (memoryGateNeeded && !memoryTransitionLock.tryLock()) return@start
+            try {
             val automatic = AutomaticMemoryPolicy.enabledForBuild(automaticMemoryEnabled.value, BuildConfig.IS_TEST_VERSION)
             val alreadyAutomatic = if (automatic) prepareAutomaticSessionStart() else false
             startCaptureForSelectedFormat(automatic, alreadyAutomatic)
@@ -908,6 +913,7 @@ class RecorderService : Service() {
                     live.start()
                 } else forwardRecordingEngine.start()
             }
+            } finally { if (memoryGateNeeded) memoryTransitionLock.unlock() }
         }
     }
 
