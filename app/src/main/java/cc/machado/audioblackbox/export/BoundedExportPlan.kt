@@ -225,8 +225,13 @@ object BoundedExportPlanner {
         val totalOutputBytes = trimmedSegments.sumOf { seg ->
             when (seg) {
                 is PlanSegment.Raw -> {
-                    val ms = millisFor(seg.length, seg.config.bytesPerSecond)
-                    alignDown(bytesFor(ms, targetConfig.bytesPerSecond), targetConfig.bytesPerFrame)
+                    if (seg.config.sampleRateHz == targetConfig.sampleRateHz &&
+                        seg.config.channelCount == targetConfig.channelCount) {
+                        seg.length
+                    } else {
+                        val ms = millisFor(seg.length, seg.config.bytesPerSecond)
+                        alignDown(bytesFor(ms, targetConfig.bytesPerSecond), targetConfig.bytesPerFrame)
+                    }
                 }
                 is PlanSegment.Silence -> seg.length
             }
@@ -367,6 +372,18 @@ class BoundedExportReader(
     // Cumulative bytes successfully read from the ring buffer across the whole drain so far (not
     // reset per segment) -- see CursorLapped's doc for why this is tracked.
     private var drainOffsetBytes: Long = 0L
+    private var endOfStreamSeen = false
+    private val plannedRawBytes = plan.segments.sumOf { segment ->
+        if (segment is PlanSegment.Raw) segment.length else 0L
+    }
+
+    /** A converted output length is an estimate; source completeness is byte-exact. */
+    fun verifyComplete() {
+        check(endOfStreamSeen && segmentIndex == plan.segments.size &&
+            drainOffsetBytes == plannedRawBytes) {
+            "Incomplete planned PCM source: read $drainOffsetBytes of $plannedRawBytes bytes"
+        }
+    }
 
     init {
         require(chunkSizeBytes > 0) { "chunkSizeBytes must be positive, was $chunkSizeBytes" }
@@ -443,6 +460,7 @@ class BoundedExportReader(
             return finalFlushed
         }
 
+        endOfStreamSeen = true
         return null
     }
 

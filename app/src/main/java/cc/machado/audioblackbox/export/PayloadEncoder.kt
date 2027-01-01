@@ -7,14 +7,20 @@ import java.io.OutputStream
  * A source of PCM chunks for the bounded/streaming encode path (issue #72). Repeated calls to
  * [nextChunk] must return every chunk of the payload in order, oldest first -- returning `null`
  * signals end of stream. Chunk sizes are the source's choice and may vary; the only contract is
- * that they arrive in order and the bytes across all chunks concatenate to exactly the
- * `totalPayloadBytes` declared to [PayloadEncoder.encode]. Implementations of this interface are
+ * that they arrive in order. [PayloadEncoder.encode]'s `totalPayloadBytes` is exact for an
+ * unchanged PCM format and an estimate after resampling; [PlannedPayloadChunkSource] verifies
+ * the planned source bytes independently of that estimate. Implementations of this interface are
  * expected to keep at most a small, bounded number of chunks live at once -- that bound, not the
  * interface itself, is what keeps a save from allocating a second copy of the whole retention
  * window (see [BoundedExportReader]).
  */
 fun interface PayloadChunkSource {
     fun nextChunk(): ByteArray?
+}
+
+/** The bounded reader can verify source bytes even when format conversion changes output size. */
+interface PlannedPayloadChunkSource : PayloadChunkSource {
+    fun verifySourceComplete()
 }
 
 /**
@@ -37,7 +43,7 @@ interface PayloadEncoder {
     val fileExtension: String
 
     /**
-     * Encodes [totalPayloadBytes] worth of raw little-endian PCM matching [config], pulled
+     * Encodes raw little-endian PCM matching [config], pulled
      * incrementally from [chunks], and writes the resulting file bytes to [out]. Implementations
      * must write every byte of the finished file to [out] themselves -- callers only close [out]
      * afterward -- and must throw on any failure rather than write a partial/corrupt file and
