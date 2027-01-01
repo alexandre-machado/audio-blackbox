@@ -17,6 +17,12 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import cc.machado.audioblackbox.service.applyServiceSilencingDecision
+import cc.machado.audioblackbox.service.decideServiceSilencing
+import cc.machado.audioblackbox.service.SilencingDecision
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /** A fake recorder drives the real capture loop and ring; no Android audio backend is needed. */
 class AudioInputRecoveryTest {
@@ -52,6 +58,10 @@ class AudioInputRecoveryTest {
         while (!condition() && System.nanoTime() < until) Thread.yield()
         assertTrue(message, condition())
     }
+    /** Observe the state transition itself; PCM bytes can be committed before Recording is set. */
+    private fun awaitRecording(engine: AudioCaptureEngine) = runBlocking {
+        withTimeout(5_000) { engine.state.first { it is CaptureState.Recording } }
+    }
 
     @Test fun negativeReadsReopenWithoutChangingTheSessionOrPriorBytes() {
         assertTrue(BuildConfig.IS_TEST_VERSION)
@@ -77,7 +87,7 @@ class AudioInputRecoveryTest {
                     engine.snapshot(60_000)?.data?.size == before.size + after.size
                 }
                 assertArrayEquals(before + after, engine.snapshot(60_000)!!.data)
-                assertTrue(engine.state.value is CaptureState.Recording)
+                awaitRecording(engine)
                 assertEquals(2, opens.get())
                 await("one report of the real gap") { synchronized(reports) { reports.size == 1 } }
                 assertTrue(reports.single().resumed)
@@ -120,7 +130,7 @@ class AudioInputRecoveryTest {
                     engine.snapshot(60_000)?.data?.size == 8
                 }
                 assertArrayEquals(before + after, engine.snapshot(60_000)!!.data)
-                assertTrue(engine.state.value is CaptureState.Recording)
+                awaitRecording(engine)
                 assertTrue("long outage must use slow retries", opens.get() > 6)
                 assertTrue(synchronized(delays) { delays.any { it >= 2_000L } })
                 assertTrue(engine.gaps.value.any { it.durationMillis >= missingMillis })
@@ -147,7 +157,7 @@ class AudioInputRecoveryTest {
             await("first open recovered") { engine.snapshot(60_000)?.data?.size == bytes.size }
             assertArrayEquals(bytes, engine.snapshot(60_000)!!.data)
             assertEquals(2, opens.get())
-            assertTrue(engine.state.value is CaptureState.Recording)
+            awaitRecording(engine)
         } finally { engine.stop() }
     }
 
@@ -256,7 +266,7 @@ class AudioInputRecoveryTest {
             assertArrayEquals(blocks[0] + blocks[1] + blocks[2],
                 engine.snapshot(60_000)!!.data)
             assertEquals(3, opens.get())
-            assertTrue(engine.state.value is CaptureState.Recording)
+            awaitRecording(engine)
         } finally { engine.stop() }
     }
 
@@ -417,10 +427,15 @@ class AudioInputRecoveryTest {
                     engine.snapshot(60_000)?.data?.contentEquals(before) == true
             }
             assertEquals(1, opens.get())
-            engine.resume()
+            await("paused recovery did not release microphone") { engine.audioSessionId == null }
+            assertEquals(SilencingDecision.NOT_CAPTURING,
+                decideServiceSilencing(CaptureState.Idle, null, emptyList()))
+            assertEquals(SilencingDecision.RESUME,
+                decideServiceSilencing(engine.state.value, engine.audioSessionId, emptyList()))
+            applyServiceSilencingDecision(engine, emptyList())
             await("resume reopened microphone") { engine.snapshot(60_000)?.data?.size == 8 }
             assertArrayEquals(before + after, engine.snapshot(60_000)!!.data)
-            assertTrue(engine.state.value is CaptureState.Recording)
+            awaitRecording(engine)
         } finally {
             releaseSecondRead.countDown()
             engine.stop()
@@ -614,6 +629,54 @@ class AudioInputRecoveryTest {
             }
         } finally {
             resumeOpen.countDown()
+            engine.stop()
+        }
+    }
+
+    @Test fun qualityChangedWhileReplacementOpensIsAppliedBeforeTheNextRead() {
+        val next = cfg.copy(sampleRateHz = 48_000)
+        val first = recorder { AudioRecord.ERROR_DEAD_OBJECT }
+        val releaseOldRead = CountDownLatch(1)
+        val oldQuality = recorder {
+            check(releaseOldRead.await(5, TimeUnit.SECONDS))
+            0
+        }
+        val newBytes = byteArrayOf(1, 2, 3, 4)
+        val newReads = AtomicInteger()
+        val newQuality = recorder { dest -> if (newReads.getAndIncrement() == 0) {
+            newBytes.copyInto(dest); newBytes.size
+        } else 0 }
+        val enteredOldOpen = CountDownLatch(1)
+        val finishOldOpen = CountDownLatch(1)
+        val opens = AtomicInteger()
+        val openedConfigs = mutableListOf<AudioConfig>()
+        val engine = engine({ config, _ ->
+            synchronized(openedConfigs) { openedConfigs += config }
+            when (opens.getAndIncrement()) {
+                0 -> first
+                1 -> {
+                    enteredOldOpen.countDown()
+                    check(finishOldOpen.await(5, TimeUnit.SECONDS))
+                    oldQuality
+                }
+                else -> newQuality
+            }
+        })
+        try {
+            engine.start()
+            assertTrue("replacement open was not reached", enteredOldOpen.await(5, TimeUnit.SECONDS))
+            assertTrue(engine.state.value is CaptureState.Recovering)
+            assertTrue(engine.switchConfig(next) is SwitchConfigResult.Applied)
+            finishOldOpen.countDown()
+            await("new quality did not deliver audio") {
+                engine.snapshot(60_000)?.data?.contentEquals(newBytes) == true
+            }
+            awaitRecording(engine)
+            assertEquals(listOf(cfg.sampleRateHz, cfg.sampleRateHz, next.sampleRateHz),
+                synchronized(openedConfigs) { openedConfigs.map { it.sampleRateHz } })
+        } finally {
+            finishOldOpen.countDown()
+            releaseOldRead.countDown()
             engine.stop()
         }
     }

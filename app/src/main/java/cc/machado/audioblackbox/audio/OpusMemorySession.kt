@@ -36,12 +36,11 @@ internal class OpusMemorySession(
         profile = profile.copy(config = config)
         return true
     }
-    private fun retentionFloor(headSample48k: Long): Long = if (automaticMemory) 0L else
-        (headSample48k - profile.config.bufferDurationMinutes * 60L * 48_000L).coerceAtLeast(0L)
+    private fun retentionFloor(): Long = if (automaticMemory) 0L else store.retentionFloorSample48k
     val minimumAudibleSample48k: Long get() = maxOf(saveFloorSample48k,
-        store.oldestAudibleSample48k, retentionFloor(store.endSample48k))
+        store.oldestAudibleSample48k, retentionFloor())
     fun liveStartFloor(): Long = maxOf(saveFloorSample48k,
-        store.oldestAudibleSample48k, retentionFloor(worker.captureEndSample48k))
+        store.oldestAudibleSample48k, retentionFloor())
     val saveFloorSample48k: Long get() = savedThrough.get()
     fun markSavedThrough(sample48k: Long) {
         savedThrough.updateAndGet { old -> maxOf(old, sample48k) }
@@ -57,7 +56,7 @@ internal class OpusMemorySession(
         nanoTime = workerNanoTime)
     override val retainedSamples48k: Long get() =
         (worker.captureEndSample48k - maxOf(store.oldestAudibleSample48k,
-            saveFloorSample48k, retentionFloor(worker.captureEndSample48k)))
+            saveFloorSample48k, retentionFloor()))
             .coerceAtLeast(0)
 
     /** UI duration comes from committed packet/gap timeline, never an assumed codec bitrate. */
@@ -99,7 +98,7 @@ internal class OpusMemorySession(
             else worker.captureEndSample48k
         return OpusMemorySave(store, { worker.segments }, sink).save(displayName,
             sourceDrained = { false }, minimumAudibleSample48k = maxOf(saveFloorSample48k,
-                store.oldestAudibleSample48k, retentionFloor(captureAtTap)),
+                store.oldestAudibleSample48k, retentionFloor()),
             onBytesWritten = onBytesWritten, onSavedAt = ::markSavedThrough) { copiedEnd ->
             if (copiedEnd >= captureAtTap - 1_920L) copiedEnd else null
         }

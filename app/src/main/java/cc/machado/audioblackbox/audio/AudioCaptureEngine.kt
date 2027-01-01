@@ -472,7 +472,8 @@ class AudioCaptureEngine(
             }
             (memoryCoordinator?.activeSession as? PcmMemorySession)?.prepareConfigChange(newConfig)
             activeConfig = newConfig
-            if (_state.value is CaptureState.Recording || _state.value is CaptureState.Paused) {
+            if (_state.value is CaptureState.Recording || _state.value is CaptureState.Paused ||
+                _state.value is CaptureState.Recovering) {
                 pendingConfigSwitch.set(newConfig)
             }
             return SwitchConfigResult.Applied

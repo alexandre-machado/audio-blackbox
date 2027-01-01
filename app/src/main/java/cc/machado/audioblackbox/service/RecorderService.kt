@@ -88,6 +88,22 @@ import kotlinx.coroutines.isActive
 enum class MemorySwitchNotice { NONE, SAVING, SWITCH_FAILED, ENCODER_FAILED, PARTIAL_FILE,
     LIVE_QUALITY_BLOCKED }
 
+/** A paused recovery has released AudioRecord, so it has no session id to give the framework.
+ * That is still an active recording session. The service owns the only pause path today: a
+ * microphone interruption. Idle/Error with no recorder must remain NOT_CAPTURING. */
+internal fun decideServiceSilencing(state: CaptureState, sessionId: Int?,
+    active: List<ActiveCapture>): SilencingDecision =
+    if (state is CaptureState.Paused && sessionId == null) SilencingDecision.RESUME
+    else MicrophoneSilencing.decide(sessionId, active)
+
+internal fun applyServiceSilencingDecision(engine: AudioCaptureEngine, active: List<ActiveCapture>) {
+    when (decideServiceSilencing(engine.state.value, engine.audioSessionId, active)) {
+        SilencingDecision.PAUSE -> engine.pause()
+        SilencingDecision.RESUME -> engine.resume()
+        SilencingDecision.NOT_CAPTURING -> Unit
+    }
+}
+
 class RecorderService : Service() {
     @Volatile private var inputMonitor: AudioInputMonitor? = null
     private var telemetryStartedAtMs = 0L
@@ -1085,11 +1101,7 @@ class RecorderService : Service() {
         map { ActiveCapture(sessionId = it.clientAudioSessionId, isSilenced = it.isClientSilenced) }
 
     private fun applySilencingDecision(active: List<ActiveCapture>) {
-        when (MicrophoneSilencing.decide(engine.audioSessionId, active)) {
-            SilencingDecision.PAUSE -> engine.pause()
-            SilencingDecision.RESUME -> engine.resume()
-            SilencingDecision.NOT_CAPTURING -> Unit
-        }
+        applyServiceSilencingDecision(engine, active)
     }
 
     /**
