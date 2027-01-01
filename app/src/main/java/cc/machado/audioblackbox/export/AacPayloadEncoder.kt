@@ -122,7 +122,7 @@ class AacPayloadEncoder(
                 out: OutputStream, isCancelled: () -> Boolean) {
                 check(!consumed && !closed)
                 consumed = true
-                encodeToFile(config, chunks, codec, muxer, isCancelled)
+                encodeToFile(config, chunks, codec, muxer, tempFile, isCancelled)
                 if (!isCancelled()) FileInputStream(tempFile).use { input -> input.copyTo(out) }
             }
 
@@ -140,11 +140,13 @@ class AacPayloadEncoder(
     }
 
     private fun encodeToFile(config: AudioConfig, chunks: PayloadChunkSource, codec: MediaCodec,
-        muxer: MediaMuxer, isCancelled: () -> Boolean) {
+        muxer: MediaMuxer, tempFile: File, isCancelled: () -> Boolean) {
         val bytesPerSecond = config.bytesPerSecond
         var muxerStarted = false
         var encodeFailure: Throwable? = null
         var cancelled = false
+        var firstSamplePtsUs: Long? = null
+        var lastSamplePtsUs = 0L
         try {
             var muxerTrackIndex = -1
             var totalBytesFed = 0L
@@ -234,6 +236,8 @@ class AacPayloadEncoder(
                             outputBuffer.position(bufferInfo.offset)
                             outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
                             muxer.writeSampleData(muxerTrackIndex, outputBuffer, bufferInfo)
+                            if (firstSamplePtsUs == null) firstSamplePtsUs = bufferInfo.presentationTimeUs
+                            lastSamplePtsUs = bufferInfo.presentationTimeUs
                         }
                         codec.releaseOutputBuffer(outputIndex, false)
                         if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -258,7 +262,19 @@ class AacPayloadEncoder(
             runCatching { muxer.release() }
             if (stopFailure != null) {
                 if (encodeFailure != null) encodeFailure.addSuppressed(stopFailure)
-                else if (!cancelled) throw IOException("Could not finalize AAC file", stopFailure)
+                else if (!cancelled) {
+                    val recovered = if (stopFailure is IllegalStateException) {
+                        val frameDurationUs = 1_024L * MICROS_PER_SECOND / config.sampleRateHz
+                        MuxerStopFailurePolicy.resolve(
+                            stopError = stopFailure,
+                            probe = Mp4OutputProbe.probe(tempFile, null),
+                            writtenSpanUs = maxOf(0L, lastSamplePtsUs - (firstSamplePtsUs ?: 0L)),
+                            frameDurationUs = frameDurationUs,
+                            diagnostics = "bounded AAC export",
+                        ) == null
+                    } else false
+                    if (!recovered) throw IOException("Could not finalize AAC file", stopFailure)
+                }
             }
         }
     }
