@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -156,18 +157,21 @@ private fun RowScope.NavTab(label: String, isSelected: Boolean, enlarged: Boolea
                 .padding(horizontal = if (enlarged) 16.dp else 6.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = label,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                color = if (hasUnseenNotices) CautionAmber else if (isSelected) FlightOrange else TextDim,
-                maxLines = if (enlarged) 1 else 2,
-                softWrap = !enlarged,
-                textAlign = TextAlign.Center,
-            )
-            if (hasUnseenNotices) Box(Modifier.align(Alignment.TopEnd).size(7.dp)
-                .background(CautionAmber, CircleShape).testTag("avionicsUnseenLamp"))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = label,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = if (hasUnseenNotices) CautionAmber else if (isSelected) FlightOrange else TextDim,
+                    maxLines = if (enlarged) 1 else 2,
+                    softWrap = !enlarged,
+                    textAlign = TextAlign.Center,
+                )
+                if (hasUnseenNotices) Box(Modifier.padding(start = 3.dp).offset(y = (-5).dp)
+                    .size(7.dp).background(CautionAmber, CircleShape)
+                    .testTag("avionicsUnseenLamp"))
+            }
         }
     }
 }

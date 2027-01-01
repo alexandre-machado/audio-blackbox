@@ -96,7 +96,6 @@ import cc.machado.audioblackbox.ui.theme.WarningRed
 import cc.machado.audioblackbox.ui.theme.WarningRedGlow
 import cc.machado.audioblackbox.notice.AppNotices
 import cc.machado.audioblackbox.notice.NoticeEntry
-import cc.machado.audioblackbox.ui.CockpitNoticeBanner
 import cc.machado.audioblackbox.ui.rememberNoticeBannerController
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -289,8 +288,6 @@ fun DashboardScreen(
                             ),
                             saveFormat = saveFormat,
                             onOpenTelemetry = onOpenTelemetry,
-                            noticeBanner = noticeBanner,
-                            onOpenNotices = onOpenNotices,
                             modifier = Modifier.zIndex(1f).spare(weight = 5f),
                         )
                     }
@@ -323,12 +320,13 @@ fun DashboardScreen(
                         }
                     }
                 }
-                SuccessNotice(
-                    successNotice,
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(horizontal = SCREEN_GUTTER)
-                        .padding(bottom = if (pinSave) 0.dp else SCREEN_GUTTER),
-                )
+                Column(Modifier.align(Alignment.BottomCenter)
+                    .padding(horizontal = SCREEN_GUTTER)
+                    .padding(bottom = if (pinSave) 0.dp else SCREEN_GUTTER)) {
+                    cc.machado.audioblackbox.ui.CockpitNoticeRegion(
+                        entry = noticeBanner, onView = onOpenNotices)
+                    SuccessNotice(successNotice)
+                }
             }
             if (pinSave) {
                 SaveAndLiveControls(
@@ -534,8 +532,6 @@ private fun EngineCard(
     gaugeLayout: GaugeLayout,
     saveFormat: SaveAudioFormat?,
     onOpenTelemetry: () -> Unit,
-    noticeBanner: NoticeEntry? = null,
-    onOpenNotices: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tagReturn = remember { RbfTagReturn() }
@@ -551,14 +547,6 @@ private fun EngineCard(
             saveFormat = saveFormat,
             onOpenTelemetry = onOpenTelemetry,
         )
-        if (noticeBanner != null) {
-            CockpitNoticeBanner(
-                entry = noticeBanner,
-                onView = onOpenNotices,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).zIndex(2f),
-            )
-        }
-
         // Standby / "REMOVE BEFORE FLIGHT" ribbon tag.
         //
         // Pulling the tag off arms the recorder (issue #284) by calling the very same

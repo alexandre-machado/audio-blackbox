@@ -54,4 +54,59 @@ class NoticeCenterTest {
         assertFalse(fourth.state.value.hasUnseen)
         assertEquals(1, fourth.state.value.entries.size)
     }
+
+    @Test fun genericLogCannotReplaceSpecificFailureInEitherArrivalOrder() {
+        for (types in listOf(listOf(NoticeType.SAVE_FAILED, NoticeType.ERROR_LOG),
+            listOf(NoticeType.ERROR_LOG, NoticeType.SAVE_FAILED))) {
+            val center = NoticeCenter(Store()) { 10_000L }
+            types.forEach { center.post(it) }
+            assertEquals(NoticeType.SAVE_FAILED, center.claimBanner()?.type)
+            assertEquals(2, center.state.value.entries.size)
+        }
+        var now = 10_000L
+        val center = NoticeCenter(Store()) { now }
+        center.post(NoticeType.SAVE_FAILED)
+        assertEquals(NoticeType.SAVE_FAILED, center.claimBanner()?.type)
+        now += 15_000L
+        center.post(NoticeType.ERROR_LOG)
+        assertNull("unread specific failure still outranks log", center.claimBanner())
+    }
+
+    @Test fun repeatedTypeUpdatesCardWithoutExtendingBannerUntilSixtySeconds() {
+        val store = Store()
+        var now = 1_000L
+        val center = NoticeCenter(store) { now }
+        center.post(NoticeType.MEMORY_CUT)
+        assertEquals(NoticeType.MEMORY_CUT, center.claimBanner()?.type)
+        now += 5_000L
+        center.post(NoticeType.MEMORY_CUT)
+        assertEquals(now, center.state.value.entries.single().atMillis)
+        assertNull(center.claimBanner())
+        val restarted = NoticeCenter(store) { now }
+        restarted.post(NoticeType.MEMORY_CUT)
+        assertNull(restarted.claimBanner())
+        now += 60_000L
+        restarted.post(NoticeType.MEMORY_CUT)
+        assertEquals(NoticeType.MEMORY_CUT, restarted.claimBanner()?.type)
+    }
+
+    @Test fun existingErrorLogIsReachableWithoutNewBannerOrLampAndClearsWithLog() {
+        val center = NoticeCenter(Store()) { 5_000L }
+        center.syncErrorLog(true)
+        assertEquals(NoticeType.ERROR_LOG, center.state.value.entries.single().type)
+        assertFalse(center.state.value.hasUnseen)
+        assertNull(center.claimBanner())
+        center.syncErrorLog(false)
+        assertTrue(center.state.value.entries.isEmpty())
+    }
+
+    @Test fun successfulRetryRemovesOnlyItsFailure() {
+        val center = NoticeCenter(Store()) { 5_000L }
+        center.post(NoticeType.SAVE_FAILED)
+        center.post(NoticeType.LIVE_FAILED)
+        center.acknowledge(NoticeType.SAVE_FAILED)
+        assertEquals(NoticeType.LIVE_FAILED, center.state.value.entries.single().type)
+        center.acknowledge(NoticeType.LIVE_FAILED)
+        assertTrue(center.state.value.entries.isEmpty())
+    }
 }

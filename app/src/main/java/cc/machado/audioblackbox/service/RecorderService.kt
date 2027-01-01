@@ -88,6 +88,28 @@ import kotlinx.coroutines.isActive
 enum class MemorySwitchNotice { NONE, SAVING, SWITCH_FAILED, ENCODER_FAILED, PARTIAL_FILE,
     LIVE_QUALITY_BLOCKED }
 
+internal fun recordSaveNotice(center: cc.machado.audioblackbox.notice.NoticeCenter,
+    state: ExportState, explainedByMemory: Set<String> = emptySet()) {
+    when (state) {
+        is ExportState.Success -> center.acknowledge(
+            cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED)
+        is ExportState.Error -> if (state.message !in explainedByMemory) center.post(
+            cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED, state.message)
+        else -> Unit
+    }
+}
+
+internal fun recordLiveNotice(center: cc.machado.audioblackbox.notice.NoticeCenter,
+    state: ForwardRecordingState) {
+    when (state) {
+        is ForwardRecordingState.Success -> center.acknowledge(
+            cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED)
+        is ForwardRecordingState.Error -> center.post(
+            cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED, state.message)
+        else -> Unit
+    }
+}
+
 class RecorderService : Service() {
     @Volatile private var inputMonitor: AudioInputMonitor? = null
     private var telemetryStartedAtMs = 0L
@@ -240,7 +262,7 @@ class RecorderService : Service() {
             cc.machado.audioblackbox.export.OpusEncoding.available(captureConfig)
         if (selected == SaveAudioFormat.OPUS && !opusReady) {
             _opusFallbackNextSession = false
-            _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
+            publishMemoryNotice(MemorySwitchNotice.ENCODER_FAILED)
             Log.w(TAG, "Opus encoder unavailable; this recording uses PCM memory")
         }
         if (opusReady) {
@@ -270,7 +292,7 @@ class RecorderService : Service() {
                 }
                 finishMemoryCleanup(coordinator)
                 _opusFallbackNextSession = true
-                _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
+                publishMemoryNotice(MemorySwitchNotice.ENCODER_FAILED)
             }
         }
         if (BuildConfig.IS_TEST_VERSION) engine.installMemoryCoordinator(null)
@@ -483,19 +505,6 @@ class RecorderService : Service() {
     override fun onCreate() {
         super.onCreate()
         val noticeCenter = cc.machado.audioblackbox.notice.AppNotices.initialize(applicationContext)
-        if (BuildConfig.IS_TEST_VERSION) serviceScope.launch {
-            var firstMemory = true
-            memoryNotice.collect { notice ->
-                if (firstMemory) { firstMemory = false; return@collect }
-                val type = when (notice) {
-                    MemorySwitchNotice.SWITCH_FAILED -> cc.machado.audioblackbox.notice.NoticeType.SWITCH_FAILED
-                    MemorySwitchNotice.ENCODER_FAILED -> cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED
-                    MemorySwitchNotice.PARTIAL_FILE -> cc.machado.audioblackbox.notice.NoticeType.PARTIAL_FILE
-                    else -> null
-                }
-                type?.let { noticeCenter.post(it) }
-            }
-        }
         if (BuildConfig.IS_TEST_VERSION) measurementContext = applicationContext
         _isServiceRunning.value = true
         serviceScope.launch(Dispatchers.IO) {
@@ -523,7 +532,7 @@ class RecorderService : Service() {
                         session.worker.status.failure != null) {
                         warnedSession = session
                         _opusFallbackNextSession = true
-                        _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
+                        publishMemoryNotice(MemorySwitchNotice.ENCODER_FAILED)
                         opusExportState.value = ExportState.Error(
                             cc.machado.audioblackbox.export.ExportFailureReason.WRITE_FAILED,
                             getString(cc.machado.audioblackbox.R.string.memory_encoder_failed))
@@ -608,8 +617,7 @@ class RecorderService : Service() {
                 expires = { it is ExportState.Success || it is ExportState.Error },
                 publish = { state ->
                     _exportState.value = state
-                    if (state is ExportState.Error) noticeCenter.post(
-                        cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED, state.message)
+                    recordSaveNotice(noticeCenter, state)
                     refreshNotification()
                 },
                 acknowledge = { exportEngine.acknowledgeTerminalState() },
@@ -621,8 +629,9 @@ class RecorderService : Service() {
                 publish = { state ->
                     if (_opusMemorySession != null || state !is ExportState.Idle) {
                         _exportState.value = state
-                        if (state is ExportState.Error) noticeCenter.post(
-                            cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED, state.message)
+                        recordSaveNotice(noticeCenter, state, setOf(
+                            getString(cc.machado.audioblackbox.R.string.memory_encoder_failed),
+                            getString(cc.machado.audioblackbox.R.string.memory_partial_file)))
                         refreshNotification()
                     }
                 },
@@ -643,8 +652,7 @@ class RecorderService : Service() {
                 },
                 publish = { state ->
                     _forwardRecordingState.value = state
-                    if (state is ForwardRecordingState.Error) noticeCenter.post(
-                        cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED, state.message)
+                    recordLiveNotice(noticeCenter, state)
                     refreshNotification()
                 },
                 acknowledge = { forwardRecordingEngine.acknowledgeTerminalState(it) },
@@ -964,11 +972,12 @@ class RecorderService : Service() {
                             },
                             publish = { state ->
                                 _forwardRecordingState.value = state
-                                if (state is ForwardRecordingState.Error) cc.machado.audioblackbox.notice.AppNotices.post(
-                                    cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED, state.message)
+                                cc.machado.audioblackbox.notice.AppNotices.current()?.let {
+                                    recordLiveNotice(it, state)
+                                }
                                 if (state is ForwardRecordingState.Error && state.reason ==
                                     cc.machado.audioblackbox.export.ForwardRecordingFailureReason.PARTIAL_FILE)
-                                    _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                                    publishMemoryNotice(MemorySwitchNotice.PARTIAL_FILE)
                                 refreshNotification()
                             },
                             acknowledge = { live.acknowledgeTerminalState(it) })
@@ -1022,7 +1031,7 @@ class RecorderService : Service() {
                         ExportState.Success(name, written.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
                     is OpusMemorySave.Result.Failed -> {
                         if (result.reason == OpusMemorySave.FailureReason.CLEANUP_FAILED)
-                            _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                            publishMemoryNotice(MemorySwitchNotice.PARTIAL_FILE)
                         ExportState.Error(cc.machado.audioblackbox.export.ExportFailureReason.WRITE_FAILED,
                             if (result.reason == OpusMemorySave.FailureReason.CLEANUP_FAILED)
                                 getString(cc.machado.audioblackbox.R.string.memory_partial_file)
@@ -1158,6 +1167,20 @@ class RecorderService : Service() {
         @Volatile private var cleanupScheduled: MemoryFormatSwitchCoordinator? = null
         private val _memoryNotice = MutableStateFlow(MemorySwitchNotice.NONE)
         val memoryNotice: StateFlow<MemorySwitchNotice> = _memoryNotice.asStateFlow()
+        /** Post at the occurrence, since StateFlow suppresses equal consecutive failures. */
+        internal fun publishMemoryNotice(value: MemorySwitchNotice,
+            center: cc.machado.audioblackbox.notice.NoticeCenter? =
+                cc.machado.audioblackbox.notice.AppNotices.current()) {
+            _memoryNotice.value = value
+            if (!BuildConfig.IS_TEST_VERSION) return
+            val type = when (value) {
+                MemorySwitchNotice.SWITCH_FAILED -> cc.machado.audioblackbox.notice.NoticeType.SWITCH_FAILED
+                MemorySwitchNotice.ENCODER_FAILED -> cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED
+                MemorySwitchNotice.PARTIAL_FILE -> cc.machado.audioblackbox.notice.NoticeType.PARTIAL_FILE
+                else -> null
+            }
+            type?.let { center?.post(it) }
+        }
         @Volatile private var _opusFallbackNextSession: Boolean = false
         // Process lifetime: old-instance cleanup and new-instance starts share one ordering.
         private val processCaptureCommands by lazy {
@@ -1465,7 +1488,7 @@ class RecorderService : Service() {
                     when (coordinator.retryRetainedOld(retryName)) {
                         is MemoryFormatSwitchCoordinator.RetryResult.Failed,
                         MemoryFormatSwitchCoordinator.RetryResult.PreferenceStillPending -> {
-                            _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                            publishMemoryNotice(MemorySwitchNotice.PARTIAL_FILE)
                             return false
                         }
                         else -> Unit
@@ -1494,19 +1517,19 @@ class RecorderService : Service() {
                     }
                     is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained -> {
                         _engine.adoptMemorySessionRing()
-                        _memoryNotice.value = MemorySwitchNotice.PARTIAL_FILE
+                        publishMemoryNotice(MemorySwitchNotice.PARTIAL_FILE)
                         false
                     }
                     is MemoryFormatSwitchCoordinator.SwitchResult.FailedBeforeTurn -> {
-                        _memoryNotice.value = if (result.reason ==
+                        publishMemoryNotice(if (result.reason ==
                             MemoryFormatSwitchCoordinator.Reason.CLEANUP)
-                            MemorySwitchNotice.PARTIAL_FILE else MemorySwitchNotice.SWITCH_FAILED
+                            MemorySwitchNotice.PARTIAL_FILE else MemorySwitchNotice.SWITCH_FAILED)
                         false
                     }
                 }
             } finally {
                 if (_memoryNotice.value == MemorySwitchNotice.SAVING)
-                    _memoryNotice.value = MemorySwitchNotice.SWITCH_FAILED
+                    publishMemoryNotice(MemorySwitchNotice.SWITCH_FAILED)
                 memoryTransitionLock.unlock()
             }
         }
@@ -1662,7 +1685,7 @@ class RecorderService : Service() {
             } finally {
                 if (lockNeeded) {
                     if (_memoryNotice.value == MemorySwitchNotice.SAVING)
-                        _memoryNotice.value = MemorySwitchNotice.SWITCH_FAILED
+                        publishMemoryNotice(MemorySwitchNotice.SWITCH_FAILED)
                     memoryTransitionLock.unlock()
                 }
             }
@@ -1735,14 +1758,14 @@ class RecorderService : Service() {
                     val result = coordinator.switchTo(next, name)
                     logSwitchTelemetry(switchStarted, result, oldOpus, null)
                     if (_memoryCoordinator !== coordinator || !_engine.isRunning()) return false
-                    _memoryNotice.value = when (result) {
+                    publishMemoryNotice(when (result) {
                         is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained ->
                             MemorySwitchNotice.PARTIAL_FILE
                         is MemoryFormatSwitchCoordinator.SwitchResult.FailedBeforeTurn ->
                             if (result.reason == MemoryFormatSwitchCoordinator.Reason.CLEANUP)
                                 MemorySwitchNotice.PARTIAL_FILE else MemorySwitchNotice.SWITCH_FAILED
                         else -> MemorySwitchNotice.NONE
-                    }
+                    })
                     if (result !is MemoryFormatSwitchCoordinator.SwitchResult.Switched &&
                         result !is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained &&
                         result !is MemoryFormatSwitchCoordinator.SwitchResult.AlreadySelected) return false

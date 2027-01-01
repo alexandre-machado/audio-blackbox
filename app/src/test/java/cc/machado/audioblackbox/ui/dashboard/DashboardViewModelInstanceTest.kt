@@ -229,6 +229,22 @@ class DashboardViewModelInstanceTest {
         job.cancel()
     }
 
+    @Test
+    fun `Avionics retry dispatches before the first buffer poll and still guards double tap`() = runTest(testDispatcher) {
+        var dispatched = 0
+        val vm = DashboardViewModel(
+            captureState = MutableStateFlow(CaptureState.Recording),
+            bufferedDurationMillisProvider = { 30 * 60_000L },
+            capacityMinutesFlow = MutableStateFlow(30),
+            exportState = MutableStateFlow(ExportState.Idle),
+            onSaveIntent = { dispatched++ },
+        )
+        // Initial uiState has not yet received the asynchronous buffer poll.
+        vm.retrySaveFromNotice()
+        vm.retrySaveFromNotice()
+        assertEquals(1, dispatched)
+    }
+
     // ---- dismissSaveNotice: clears the notice, and a later unrelated emission must not
     // resurrect it -- the exact sticky-state bug class from issue #30 / PR #28 round 3. ----
 

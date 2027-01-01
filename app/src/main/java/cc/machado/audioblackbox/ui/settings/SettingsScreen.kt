@@ -126,6 +126,10 @@ private fun String.keepUnitTogether(): String = replace(" kHz", "\u00a0kHz")
  * [cc.machado.audioblackbox.ui.FloatingBottomBar]'s class doc for why this screen does not take its
  * own `contentPadding` parameter for that.
  */
+internal fun formatRefusalNeedsInlineError(applied: Boolean,
+    noticesBefore: Map<NoticeType, Long>, noticesAfter: Map<NoticeType, Long>): Boolean =
+    !applied && noticesBefore == noticesAfter
+
 @Composable
 fun SettingsRoute(
     modifier: Modifier = Modifier,
@@ -211,7 +215,7 @@ fun SettingsRoute(
         onNoticesVisible = noticeCenter::markCardVisible,
         onAcknowledgeNotice = noticeCenter::acknowledge,
         onViewNoticeLog = { dashboardViewModel?.openErrorLog() },
-        onRetryNoticeSave = { dashboardViewModel?.requestSave() },
+        onRetryNoticeSave = { dashboardViewModel?.retrySaveFromNotice() },
         onRetryNoticeLive = { dashboardViewModel?.startForwardRecording() },
         saveAudioFormat = saveFormat,
         runningLiveFormat = runningLiveFormat,
@@ -224,11 +228,16 @@ fun SettingsRoute(
                 try {
                     if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
                         cc.machado.audioblackbox.service.RecorderService.engine.isRunning()) {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        val before = noticeCenter.state.value.entries.filter {
+                            it.type == NoticeType.SWITCH_FAILED || it.type == NoticeType.PARTIAL_FILE
+                        }.associate { it.type to it.atMillis }
+                        val applied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                             cc.machado.audioblackbox.service.RecorderService.switchMemoryFormat(selected)
                         }
-                        // The service publishes a SWITCH_FAILED notice on refusal.
-                        formatError = false
+                        val after = noticeCenter.state.value.entries.filter {
+                            it.type == NoticeType.SWITCH_FAILED || it.type == NoticeType.PARTIAL_FILE
+                        }.associate { it.type to it.atMillis }
+                        formatError = formatRefusalNeedsInlineError(applied, before, after)
                     } else {
                         formatPreferences.set(selected)
                         formatError = false
@@ -371,8 +380,14 @@ fun SettingsScreen(
     val editingEnabled = memoryNotice !=
         cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
     val scrollState = rememberScrollState()
+    var handledTopToken by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
     LaunchedEffect(scrollToTopToken) {
-        if (scrollToTopToken != 0) scrollState.scrollTo(0)
+        if (scrollToTopToken != 0 && scrollToTopToken != handledTopToken) {
+            scrollState.scrollTo(0)
+            handledTopToken = scrollToTopToken
+        }
     }
     var noticesViewport by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)

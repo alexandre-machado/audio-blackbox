@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -35,10 +37,15 @@ import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.notice.NoticeEntry
 import cc.machado.audioblackbox.notice.NoticeType
 import cc.machado.audioblackbox.ui.theme.CautionAmber
+import cc.machado.audioblackbox.ui.theme.CautionAmberDim
 import cc.machado.audioblackbox.ui.theme.CockpitBorder
 import cc.machado.audioblackbox.ui.theme.CockpitPanelRaised
 import cc.machado.audioblackbox.ui.theme.RADIUS_SM
 import cc.machado.audioblackbox.ui.theme.TextMuted
+import cc.machado.audioblackbox.ui.theme.AvionicsCard
+import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
+import cc.machado.audioblackbox.ui.theme.AvionicsTag
+import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import java.util.Date
 
 @Composable
@@ -53,16 +60,31 @@ private fun noticeText(entry: NoticeEntry): String = when (entry.type) {
 }
 
 @Composable
+fun CockpitNoticeRegion(entry: NoticeEntry?, onView: () -> Unit,
+    modifier: Modifier = Modifier) {
+    val announcement = entry?.let { stringResource(R.string.notice_banner_cd, bannerBody(it)) }
+    Box(modifier.fillMaxWidth().heightIn(min = 1.dp)
+        .then(if (entry == null) Modifier.testTag("cockpitNoticeRegion") else Modifier)
+        .semantics(mergeDescendants = entry != null) {
+            liveRegion = LiveRegionMode.Polite
+            if (announcement != null) contentDescription = announcement
+        }) {
+        if (entry != null) CockpitNoticeBanner(entry, onView)
+    }
+}
+
+@Composable
+private fun bannerBody(entry: NoticeEntry): String =
+    if (entry.type == NoticeType.ENCODER_FAILED || entry.type == NoticeType.SAVE_FAILED)
+        noticeText(entry) else stringResource(R.string.notice_new_in_avionics)
+
+@Composable
 fun CockpitNoticeBanner(entry: NoticeEntry, onView: () -> Unit, modifier: Modifier = Modifier) {
-    val ownText = entry.type == NoticeType.ENCODER_FAILED ||
-        entry.type == NoticeType.SAVE_FAILED
-    val body = if (ownText) noticeText(entry) else stringResource(R.string.notice_new_in_avionics)
+    val body = bannerBody(entry)
     val action = stringResource(R.string.notice_view)
-    val announcement = stringResource(R.string.notice_banner_cd, body)
     Surface(
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
             .testTag("cockpitNoticeBanner")
-            .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = announcement }
             .clickable(onClick = onView),
         color = CockpitPanelRaised,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(RADIUS_SM),
@@ -92,37 +114,37 @@ fun AvionicsNoticesCard(
     modifier: Modifier = Modifier,
 ) {
     if (entries.isEmpty()) return
-    Surface(
-        modifier = modifier.fillMaxWidth().testTag("avionicsNoticesCard"),
-        color = CockpitPanelRaised,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(RADIUS_SM),
-        border = androidx.compose.foundation.BorderStroke(1.dp, CockpitBorder),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.notice_title_count, entries.size),
-                color = CautionAmber, style = MaterialTheme.typography.titleMedium)
-            entries.forEach { entry ->
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(noticeText(entry), style = MaterialTheme.typography.bodyMedium)
-                    val context = LocalContext.current
+    AvionicsCard(modifier = modifier.fillMaxWidth().testTag("avionicsNoticesCard")) {
+        AvionicsCardHeaderBar(label = stringResource(R.string.notice_title), tag = {
+            AvionicsTag(entries.size.toString(), color = CautionAmber,
+                containerColor = CautionAmberDim)
+        })
+        entries.forEach { entry ->
+            InstrumentWell(modifier = Modifier.padding(bottom = 8.dp), spacing = 4.dp) {
+                Text(noticeText(entry), style = MaterialTheme.typography.bodyMedium)
+                val context = LocalContext.current
+                FlowRow(horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.Center) {
                     Text(DateFormat.getMediumDateFormat(context).format(Date(entry.atMillis)) + " · " +
                         DateFormat.getTimeFormat(context).format(Date(entry.atMillis)),
                         color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (entry.type == NoticeType.ERROR_LOG) {
-                            OutlinedButton(onClick = onViewLog) { Text(stringResource(R.string.notice_view_log)) }
-                        }
-                        if (entry.type == NoticeType.SAVE_FAILED) {
-                            OutlinedButton(onClick = onRetrySave) { Text(stringResource(R.string.dashboard_error_action_retry)) }
-                        }
-                        if (entry.type == NoticeType.LIVE_FAILED) {
-                            OutlinedButton(onClick = onRetryLive) { Text(stringResource(R.string.dashboard_error_action_retry)) }
-                        }
-                        OutlinedButton(onClick = { onAcknowledge(entry.type) }) {
-                            Text(stringResource(R.string.notice_understood))
-                        }
+                    val action = when (entry.type) {
+                        NoticeType.ERROR_LOG -> stringResource(R.string.notice_view_log)
+                        NoticeType.SAVE_FAILED, NoticeType.LIVE_FAILED ->
+                            stringResource(R.string.dashboard_error_action_retry)
+                        else -> stringResource(R.string.notice_understood)
                     }
+                    val click = when (entry.type) {
+                        NoticeType.ERROR_LOG -> onViewLog
+                        NoticeType.SAVE_FAILED -> onRetrySave
+                        NoticeType.LIVE_FAILED -> onRetryLive
+                        else -> ({ onAcknowledge(entry.type) })
+                    }
+                    Text(action, color = CautionAmber, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .wrapContentHeight(Alignment.CenterVertically)
+                            .clickable(onClick = click))
                 }
             }
         }

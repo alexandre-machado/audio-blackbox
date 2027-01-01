@@ -42,6 +42,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -89,6 +90,44 @@ class ScreenshotCaptureTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    @Test fun bannerLiveRegionExistsBeforeTextAndChangesWhenNoticeArrives() {
+        var entry by mutableStateOf<cc.machado.audioblackbox.notice.NoticeEntry?>(null)
+        composeRule.setContent {
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                CockpitNoticeRegion(entry, onView = {})
+            }
+        }
+        val region = composeRule.onNodeWithTag("cockpitNoticeRegion")
+        assertEquals(LiveRegionMode.Polite,
+            region.fetchSemanticsNode().config[SemanticsProperties.LiveRegion])
+        composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
+        composeRule.runOnIdle { entry = cc.machado.audioblackbox.notice.NoticeEntry(
+            cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT, 1_000L, true) }
+        composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
+        assertEquals(LiveRegionMode.Polite,
+            composeRule.onNodeWithTag("cockpitNoticeBanner").fetchSemanticsNode()
+                .config[SemanticsProperties.LiveRegion])
+    }
+
+    @Test fun existingLogKeepsViewLogActionWithoutAcknowledgement() {
+        var views = 0
+        var acknowledgements = 0
+        composeRule.setContent {
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                AvionicsNoticesCard(listOf(cc.machado.audioblackbox.notice.NoticeEntry(
+                    cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG, 1_000L, false)),
+                    onAcknowledge = { acknowledgements++ }, onViewLog = { views++ },
+                    onRetrySave = {}, onRetryLive = {})
+            }
+        }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.notice_view_log))
+            .performClick()
+        assertEquals(1, views)
+        assertEquals(0, acknowledgements)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.notice_understood))
+            .assertDoesNotExist()
+    }
+
     @Test
     fun tappingCockpitBannerOpensAvionics() {
         val entry = cc.machado.audioblackbox.notice.NoticeEntry(
@@ -132,7 +171,8 @@ class ScreenshotCaptureTest {
             override fun load() = value
             override fun save(value: cc.machado.audioblackbox.notice.StoredNotices) { this.value = value }
         }
-        val center = cc.machado.audioblackbox.notice.NoticeCenter(store)
+        var now = 1_000_000L
+        val center = cc.machado.audioblackbox.notice.NoticeCenter(store) { now }
         var selected by mutableStateOf(true)
         var taps by mutableStateOf(0)
         composeRule.mainClock.autoAdvance = false
@@ -149,14 +189,18 @@ class ScreenshotCaptureTest {
             AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
         composeRule.runOnIdle { center.post(cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT) }
         composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
         composeRule.mainClock.advanceTimeBy(timeout(6_000) + 100)
         composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
 
         for (urgent in listOf(cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED,
             cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED)) {
-            composeRule.runOnIdle { center.post(urgent) }
+            composeRule.runOnIdle { now += 61_000L; center.post(urgent) }
             composeRule.mainClock.advanceTimeByFrame()
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
             composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
             composeRule.mainClock.advanceTimeBy(timeout(10_000) - 100)
             composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
@@ -164,8 +208,14 @@ class ScreenshotCaptureTest {
             composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
         }
 
-        composeRule.runOnIdle { center.post(cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG) }
+        composeRule.runOnIdle {
+            now += 61_000L
+            center.markCardVisible()
+            center.post(cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG)
+        }
         composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("cockpitNoticeBanner").performClick()
         assertEquals(1, taps)
         composeRule.runOnIdle { selected = false }
@@ -202,7 +252,7 @@ class ScreenshotCaptureTest {
             cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG,
             cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG,
         )
-        for (small in listOf(true, false)) for (font in listOf(1f, 2f)) {
+        for (small in listOf(true, false)) for (font in listOf(1f, 1.3f, 2f)) {
             composeRule.runOnIdle { compact = small; scale = font; notice = null }
             composeRule.mainClock.advanceTimeByFrame()
             val baseline = tags.map { tag -> composeRule.onNodeWithTag(tag, useUnmergedTree = true)
@@ -213,6 +263,12 @@ class ScreenshotCaptureTest {
                 val actual = tags.map { tag -> composeRule.onNodeWithTag(tag, useUnmergedTree = true)
                     .getUnclippedBoundsInRoot() }
                 assertEquals("$small/$font/$type moved panel or controls", baseline, actual)
+                if (small) {
+                    val banner = composeRule.onNodeWithTag("cockpitNoticeBanner", useUnmergedTree = true)
+                        .assertIsDisplayed().getUnclippedBoundsInRoot()
+                    assertTrue("$font/$type banner is outside compact viewport",
+                        banner.top >= 0.dp && banner.bottom <= 640.dp)
+                }
             }
         }
     }
@@ -242,7 +298,8 @@ class ScreenshotCaptureTest {
                             "own-text" -> second
                             else -> null
                         },
-                        unseenNotices = scenario == "lamp-only",
+                        unseenNotices = scenario == "lamp-only" || scenario == "generic" ||
+                            scenario == "own-text",
                         noticeEntries = if (scenario == "avionics-two") listOf(second, first)
                             else emptyList(),
                     )
@@ -256,7 +313,7 @@ class ScreenshotCaptureTest {
                 composeRule.mainClock.advanceTimeBy(ANIMATION_SETTLE_MILLIS)
                 if (state == "generic" || state == "own-text")
                     composeRule.onNodeWithTag("cockpitNoticeBanner").assertIsDisplayed()
-                if (state == "lamp-only")
+                if (state == "lamp-only" || state == "generic" || state == "own-text")
                     composeRule.onNodeWithTag("avionicsUnseenLamp", useUnmergedTree = true).assertExists()
                 if (state == "avionics-two")
                     composeRule.onNodeWithTag("avionicsNoticesCard").assertIsDisplayed()

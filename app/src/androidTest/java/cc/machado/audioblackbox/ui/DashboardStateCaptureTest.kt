@@ -70,9 +70,17 @@ class DashboardStateCaptureTest {
                 Configuration(base.resources.configuration).apply { setLocale(locale.value) })
             CompositionLocalProvider(LocalContext provides localized,
                 LocalConfiguration provides localized.resources.configuration) {
-                HarnessApp(Destination.DASHBOARD,
-                    dashboardUiState = state(CaptureState.Recording, 2),
-                    memoryNotice = notice.value)
+                val entryType = when (notice.value) {
+                    MemorySwitchNotice.SWITCH_FAILED -> cc.machado.audioblackbox.notice.NoticeType.SWITCH_FAILED
+                    MemorySwitchNotice.ENCODER_FAILED -> cc.machado.audioblackbox.notice.NoticeType.ENCODER_FAILED
+                    MemorySwitchNotice.PARTIAL_FILE -> cc.machado.audioblackbox.notice.NoticeType.PARTIAL_FILE
+                    else -> null
+                }
+                HarnessApp(Destination.SETTINGS, memoryNotice = notice.value,
+                    noticeEntries = entryType?.let {
+                        listOf(cc.machado.audioblackbox.notice.NoticeEntry(it,
+                            1_735_689_600_000L, unseen = false))
+                    } ?: emptyList())
             }
         }
         val dir = File(base.filesDir, "screenshots")

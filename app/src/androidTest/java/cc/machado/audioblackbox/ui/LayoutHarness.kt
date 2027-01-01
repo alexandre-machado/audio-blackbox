@@ -93,6 +93,7 @@ internal fun HarnessApp(
                     onDecrement = {},
                     onIncrement = {},
                     onAcknowledgeClampNotice = {},
+                    memoryNotice = memoryNotice,
                     notices = noticeEntries,
                 )
             }

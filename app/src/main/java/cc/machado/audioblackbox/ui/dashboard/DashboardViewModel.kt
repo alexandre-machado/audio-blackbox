@@ -474,8 +474,13 @@ class DashboardViewModel(
      *
      * Clears any previously dismissed outcome so this new export's own Success/Error is
      * guaranteed to be shown once it lands. */
-    fun requestSave() {
-        if (uiState.value.bufferedMillis <= 0L) return
+    fun requestSave() = dispatchSave(requireBufferedUi = true)
+
+    /** Avionics may open before this ViewModel's first buffer poll; service validates the retry. */
+    fun retrySaveFromNotice() = dispatchSave(requireBufferedUi = false)
+
+    private fun dispatchSave(requireBufferedUi: Boolean) {
+        if (requireBufferedUi && uiState.value.bufferedMillis <= 0L) return
         // Only a running export blocks. The service keeps a finished one for a few seconds, and Save
         // already looks armed by then, so refusing here would silently drop the tap.
         if (saveDispatchPending || exportState.value is ExportState.Exporting) return
@@ -585,7 +590,10 @@ class DashboardViewModel(
     // `withContext(Dispatchers.IO)` is this call site's job, not that function's.
     private val errorLogEntriesFlow: Flow<List<ErrorLogEntry>> = flow {
         while (true) {
-            emit(errorLogReader())
+            val entries = errorLogReader()
+            cc.machado.audioblackbox.notice.AppNotices.current()
+                ?.syncErrorLog(entries.isNotEmpty())
+            emit(entries)
             delay(errorLogPollMillis)
         }
     }

@@ -141,7 +141,7 @@ internal fun SaveAudioFormatSection(
                     modifier = Modifier.testTag("memorySwitchNotice")
                         .semantics { liveRegion = LiveRegionMode.Polite })
             }
-            if (failed && memoryNotice == cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
+            if (failed) {
                 Text(stringResource(R.string.settings_format_save_error), color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

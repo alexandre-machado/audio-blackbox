@@ -473,6 +473,7 @@
     <string name="audio_input_previous_average">MEDIA PRECEDENTE · %1$s&#160;dBFS · %2$d&#160;min fa</string>
     <string name="audio_input_bluetooth_warning">Un microfono Bluetooth può limitare la registrazione a 16 kHz e ridurre la qualità della musica nelle cuffie.</string>
     <string name="notice_title_count">Avvisi · %1$d</string>
+    <string name="notice_title">Avvisi</string>
     <string name="notice_new_in_avionics">Nuovo avviso in Avionica</string>
     <string name="notice_view">VEDI</string>
     <string name="notice_understood">CAPITO</string>
