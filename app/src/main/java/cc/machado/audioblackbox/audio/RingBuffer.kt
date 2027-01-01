@@ -40,6 +40,8 @@ sealed interface ReadSinceResult {
         val startCursor: Long,
         val nextCursor: Long,
         val remainingBytes: Long,
+        /** Format of [bytes], sampled under the same lock as the payload. */
+        val format: AudioConfig? = null,
     ) : ReadSinceResult {
         override fun toString(): String =
             "Data(bytes=${bytes.size}, startCursor=$startCursor, nextCursor=$nextCursor, " +
@@ -1102,6 +1104,7 @@ class RingBuffer(
                 startCursor = cursor,
                 nextCursor = nextCursor,
                 remainingBytes = totalWritten - nextCursor,
+                format = formatAtLocked(cursor),
             )
         }
     }

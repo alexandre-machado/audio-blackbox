@@ -25,12 +25,17 @@ internal fun SaveAudioFormatSection(
     opusAvailable: Boolean?,
     failed: Boolean,
     runningLiveFormat: SaveAudioFormat? = null,
+    memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
+        cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
+    editingEnabled: Boolean = true,
     onSelect: (SaveAudioFormat) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(editingEnabled) { if (!editingEnabled) expanded = false }
     AvionicsCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+            ExposedDropdownMenuBox(expanded = expanded,
+                onExpandedChange = { expanded = editingEnabled && it }) {
                 OutlinedTextField(
                     value = when (selected) {
                         SaveAudioFormat.AAC -> stringResource(R.string.settings_format_aac)
@@ -39,6 +44,7 @@ internal fun SaveAudioFormatSection(
                     },
                     onValueChange = {},
                     readOnly = true,
+                    enabled = editingEnabled,
                     shape = RoundedCornerShape(RADIUS_SM),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = CockpitSlate,
@@ -110,7 +116,27 @@ internal fun SaveAudioFormatSection(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            if (failed) {
+            if (memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
+                val message = when (memoryNotice) {
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING ->
+                        R.string.memory_saving_to_switch
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.SWITCH_FAILED ->
+                        R.string.memory_switch_failed
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.ENCODER_FAILED ->
+                        R.string.memory_encoder_failed
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.PARTIAL_FILE ->
+                        R.string.memory_partial_file
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.LIVE_QUALITY_BLOCKED ->
+                        R.string.memory_live_quality_blocked
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.NONE -> error("unreachable")
+                }
+                Text(stringResource(message), color = if (memoryNotice ==
+                    cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING) TextMuted else
+                    MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("memorySwitchNotice")
+                        .semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            if (failed && memoryNotice == cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
                 Text(stringResource(R.string.settings_format_save_error), color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }

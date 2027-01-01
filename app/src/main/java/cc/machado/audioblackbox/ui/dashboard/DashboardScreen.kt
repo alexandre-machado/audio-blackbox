@@ -113,6 +113,8 @@ fun DashboardRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val automaticCutWarning by cc.machado.audioblackbox.service.RecorderService.automaticCutWarning
         .collectAsStateWithLifecycle()
+    val memoryNotice by cc.machado.audioblackbox.service.RecorderService.memoryNotice
+        .collectAsStateWithLifecycle()
     val automaticMemoryEnabled by cc.machado.audioblackbox.service.RecorderService.automaticMemoryEnabled
         .collectAsStateWithLifecycle()
     val (proState, onPurchase) = cc.machado.audioblackbox.ui.rememberProPurchase()
@@ -125,6 +127,8 @@ fun DashboardRoute(
     DashboardScreen(
         uiState = uiState,
         automaticCutWarning = automaticCutWarning,
+        memoryNotice = if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) memoryNotice else
+            cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
         automaticMemoryEnabled = cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION && automaticMemoryEnabled,
         gauges = gauges,
         saveFormat = saveFormat,
@@ -182,6 +186,8 @@ fun DashboardScreen(
     onOpenTelemetry: () -> Unit = {},
     automaticCutWarning: Boolean = false,
     automaticMemoryEnabled: Boolean = false,
+    memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
+        cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
 ) {
     // Responsive pinning (AB-2212-02): at normal text on a phone-sized viewport Save and Live sit
     // fixed just above the tabs and only the engine panel scrolls. As available height shrinks
@@ -290,6 +296,26 @@ fun DashboardScreen(
                                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             else Modifier.clearAndSetSemantics { }),
                         )
+                        if (memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.NONE) {
+                            val message = when (memoryNotice) {
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING ->
+                                    R.string.memory_saving_to_switch
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.SWITCH_FAILED ->
+                                    R.string.memory_switch_failed
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.ENCODER_FAILED ->
+                                    R.string.memory_encoder_failed
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.PARTIAL_FILE ->
+                                    R.string.memory_partial_file
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.LIVE_QUALITY_BLOCKED ->
+                                    R.string.memory_live_quality_blocked
+                                cc.machado.audioblackbox.service.MemorySwitchNotice.NONE ->
+                                    error("unreachable")
+                            }
+                            Text(stringResource(message), color = CautionAmber,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.fillMaxWidth().testTag("memorySwitchNotice")
+                                    .semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                         if (pinLive) errorLogCard()
                     }
                     // Save (primary) with Live (secondary) below it, outside the chassis (issue #543).

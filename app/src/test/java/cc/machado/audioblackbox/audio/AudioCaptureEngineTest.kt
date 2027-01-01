@@ -1,11 +1,13 @@
 package cc.machado.audioblackbox.audio
 
 import android.media.AudioRecord
+import cc.machado.audioblackbox.settings.SaveAudioFormat
 import java.util.Arrays
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -29,6 +31,57 @@ import org.mockito.kotlin.whenever
  * to be reliable in practice" approach as [RingBufferTest]'s concurrent writer/reader test.
  */
 class AudioCaptureEngineTest {
+
+    @Test fun `staged microphone is released once when capture stops before handoff`() {
+        val current = fakeAudioRecord()
+        val staged = fakeAudioRecord()
+        val initial = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
+            bufferDurationMinutes = 1)
+        val next = AudioConfig(sampleRateHz = 48_000, channelCount = 1,
+            bufferDurationMinutes = 1)
+        val engine = AudioCaptureEngine(config = initial,
+            minBufferSizeProvider = { 4_096 },
+            audioRecordFactory = { config, _ -> if (config == initial) current else staged })
+        engine.start()
+        val input = engine.prepareMemoryInputTransition(initial, next)
+        assertTrue(input.activate())
+        engine.stop()
+        assertTrue(runCatching { input.commitTurn() }.isFailure)
+        input.release()
+        verify(staged).release()
+    }
+
+    @Test fun `failed PCM start consumes its factory before a later Opus start`() {
+        val initial = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
+            bufferDurationMinutes = 1)
+        val session = mock<MemoryFormatSwitchCoordinator.MemorySession>()
+        whenever(session.profile).thenReturn(MemoryFormatSwitchCoordinator.MemoryProfile(
+            SaveAudioFormat.OPUS, initial))
+        val coordinator = MemoryFormatSwitchCoordinator(session,
+            MemoryFormatSwitchCoordinator.SessionFactory { session },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false)
+            }, {})
+        var minBuffer = 0
+        var pcmFactoryCalls = 0
+        val record = fakeAudioRecord()
+        val engine = AudioCaptureEngine(config = initial,
+            minBufferSizeProvider = { minBuffer },
+            audioRecordFactory = { _, _ -> record },
+            captureFailureLogger = { _, _ -> })
+        engine.installPcmCoordinatorFactory { pcmFactoryCalls++; coordinator }
+        engine.start()
+        assertTrue(engine.state.value is CaptureState.Error)
+        assertEquals(1, pcmFactoryCalls)
+        engine.installMemoryCoordinator(coordinator)
+        minBuffer = 4_096
+        try {
+            engine.start(opusMemory = true)
+            assertEquals("Opus must not invoke a stale PCM coordinator factory", 1, pcmFactoryCalls)
+        } finally {
+            engine.stop()
+        }
+    }
 
     @Test fun `automatic mode refuses a ceiling below five minutes before creating AudioRecord`() {
         val factory = mock<(AudioConfig, Int) -> AudioRecord>()

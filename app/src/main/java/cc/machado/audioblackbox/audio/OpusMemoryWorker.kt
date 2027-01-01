@@ -82,6 +82,7 @@ internal class OpusMemoryWorker(
     val segments: List<Segment> get() = synchronized(segmentRecords) {
         if (store.sessionGeneration != sessionGeneration) emptyList() else segmentRecords.toList()
     }
+    val captureEndSample48k: Long get() = queue.lastCaptureSample48k
     fun snapshotPendingPcm(): List<OpusPcmQueue.PendingPcm> {
         check(fatalFailure != null || done || (thread != null && terminated.count == 0L) || stopRequested && thread == null) {
             "Pending PCM is still owned by the codec worker"
@@ -100,6 +101,10 @@ internal class OpusMemoryWorker(
         lastOfferResult = result
         return result
     }
+
+    /** A real missing interval in the capture timeline, with no fabricated audio bytes. */
+    fun offerGap(durationSamples48k: Long,
+        reason: OpusPacketBlockStore.GapReason): Boolean = queue.offerGap(durationSamples48k, reason)
 
     fun start() {
         check(thread == null)
@@ -334,7 +339,8 @@ internal class OpusMemoryWorker(
             return
         }
         pendingGapEnd48k = captureEndSample48k
-        val result = store.appendGap(samples48k, OpusPacketBlockStore.GapReason.PACKET_REFUSED,
+        val reason = queue.reasonForGap(store.endSample48k, captureEndSample48k)
+        val result = store.appendGap(samples48k, reason,
             expectedGeneration = sessionGeneration)
         if (result != OpusPacketBlockStore.AppendResult.ADDED) {
             lastStoreRefusal = result

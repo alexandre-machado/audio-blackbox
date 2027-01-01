@@ -354,6 +354,13 @@ class SettingsViewModel(
             if (generation == editGeneration) resetPending()
         } else {
             _retentionApplyTarget.value = null
+            // A format handoff rejects concurrent edits. The SAVING notice already explains
+            // the refusal; do not keep this edit pending or mislabel it as a resize failure.
+            if (RecorderService.memoryNotice.value ==
+                cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING) {
+                if (generation == editGeneration) resetPending()
+                return
+            }
             pendingWasRefused = generation == editGeneration
             val refusal = RecorderService.resizeRefusalFlow.value
             RecorderService.acknowledgeResizeRefusal()

@@ -47,6 +47,8 @@ internal fun HarnessApp(
     dashboardUiState: cc.machado.audioblackbox.ui.dashboard.DashboardUiState = dashboardFixture(),
     galleryUiState: cc.machado.audioblackbox.ui.gallery.GalleryUiState = galleryFixture(),
     proState: ProCardState = ProCardState(),
+    memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
+        cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
 ) {
     var selected by rememberSaveable { mutableStateOf(initialDestination) }
     AudioBlackboxTheme {
@@ -66,6 +68,7 @@ internal fun HarnessApp(
                     onDismissForwardNotice = {},
                     gauges = SAMPLE_GAUGES,
                     saveFormat = cc.machado.audioblackbox.settings.SaveAudioFormat.AAC,
+                    memoryNotice = memoryNotice,
                 )
                 Destination.GALLERY -> cc.machado.audioblackbox.ui.gallery.GalleryScreen(
                     uiState = galleryUiState,

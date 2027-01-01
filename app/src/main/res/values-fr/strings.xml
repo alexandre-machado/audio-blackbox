@@ -423,6 +423,11 @@
     <string name="settings_format_opus_live">Attendez la fin de l’enregistrement pour écouter un fichier Opus. Si l’application se ferme de façon inattendue, l’audio déjà enregistré peut être récupérable, mais la fin peut être perdue et certains lecteurs peuvent ne pas ouvrir le fichier.</string>
     <string name="settings_format_opus_unavailable">Opus indisponible sur cet appareil.</string>
     <string name="settings_format_save_error">Impossible de sauvegarder le format.</string>
+    <string name="memory_saving_to_switch">Enregistrement de l’audio avant le changement…</string>
+    <string name="memory_switch_failed">Le changement a échoué. Réessayez.</string>
+    <string name="memory_encoder_failed">Le format OGG a échoué. Enregistrez l’audio maintenant ; le prochain enregistrement utilisera AAC.</string>
+    <string name="memory_partial_file">Un fichier incomplet peut rester. Vérifiez dans Archives.</string>
+    <string name="memory_live_quality_blocked">Terminez l’enregistrement en direct avant de changer la qualité.</string>
     <string name="audio_format_opus_extension">Opus (.ogg)</string>
     <string name="audio_format_ogg_extension">Ogg (.ogg)</string>
     <string name="audio_format_ogg">Ogg</string>

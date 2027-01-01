@@ -35,6 +35,12 @@ internal class OpusPcmQueue(
     private var count = 0
     private var submitted = 0
     private var capturedFrames = 0L
+    private var captureGapSamples48k = 0L
+    private val explicitGapStarts = LongArray(32)
+    private val explicitGapEnds = LongArray(32)
+    private val explicitGapReasons = arrayOfNulls<OpusPacketBlockStore.GapReason>(32)
+    private var explicitGapHead = 0
+    private var explicitGapCount = 0
     private var acceptedFrames = 0L
     private var lastAcceptedEnd48k = 0L
     private var admission = Admission.OPEN
@@ -46,13 +52,13 @@ internal class OpusPcmQueue(
     val pendingFrames: Long get() = synchronized(lock) {
         (0 until count).sumOf { slots[(head + it) % slots.size].length / config.bytesPerFrame.toLong() }
     }
-    val lastCaptureSample48k: Long get() = synchronized(lock) { to48k(capturedFrames) }
+    val lastCaptureSample48k: Long get() = synchronized(lock) { captureEnd48k() }
     val acceptedCaptureEndSample48k: Long get() = synchronized(lock) { lastAcceptedEnd48k }
     val trailingGapSamples48k: Long get() = synchronized(lock) {
-        to48k(capturedFrames) - lastAcceptedEnd48k
+        captureEnd48k() - lastAcceptedEnd48k
     }
     fun unacceptedTailEnd(afterProcessedSample48k: Long): Long? = synchronized(lock) {
-        val end = to48k(capturedFrames)
+        val end = captureEnd48k()
         if (lastAcceptedEnd48k <= afterProcessedSample48k && end > afterProcessedSample48k) end else null
     }
 
@@ -81,7 +87,7 @@ internal class OpusPcmQueue(
                 Admission.OPEN -> error("unreachable")
             }
             val startFrame = capturedFrames
-            val start = to48k(startFrame)
+            val start = captureEnd48k()
             val coalescingTail = if (count > submitted) slots[(head + count - 1) % slots.size]
                 .takeIf { it.endSample48k == start && it.length < slotBytes }
                 else null
@@ -100,7 +106,7 @@ internal class OpusPcmQueue(
                 coalescingTail.length += size
                 copied += size
                 acceptedFrames += size / config.bytesPerFrame
-                coalescingTail.endSample48k = to48k(startFrame + copied / config.bytesPerFrame)
+                coalescingTail.endSample48k = captureSample48k(startFrame + copied / config.bytesPerFrame)
                 coalescingTail.audioEndSample48k = to48k(acceptedFrames)
                 coalescingTail.captureEndNanos = captureEndNanos -
                     (length - copied).toLong() / config.bytesPerFrame * 1_000_000_000L / config.sampleRateHz
@@ -110,26 +116,57 @@ internal class OpusPcmQueue(
                 val size = minOf(slotBytes, length - copied)
                 System.arraycopy(source, offset + copied, slot.bytes, 0, size)
                 slot.length = size
-                slot.startSample48k = to48k(startFrame + copied / config.bytesPerFrame)
+                slot.startSample48k = captureSample48k(startFrame + copied / config.bytesPerFrame)
                 copied += size
-                slot.endSample48k = to48k(startFrame + copied / config.bytesPerFrame)
+                slot.endSample48k = captureSample48k(startFrame + copied / config.bytesPerFrame)
                 acceptedFrames += size / config.bytesPerFrame
                 slot.audioEndSample48k = to48k(acceptedFrames)
                 slot.captureEndNanos = captureEndNanos -
                     (length - copied).toLong() / config.bytesPerFrame * 1_000_000_000L / config.sampleRateHz
                 count++
             }
-            lastAcceptedEnd48k = to48k(capturedFrames)
+            lastAcceptedEnd48k = captureEnd48k()
             lock.notifyAll()
             return OfferResult.ADDED
         }
+    }
+
+    /** Account for microphone downtime without inventing PCM or blocking the capture thread. */
+    fun offerGap(durationSamples48k: Long, reason: OpusPacketBlockStore.GapReason): Boolean = synchronized(lock) {
+        if (durationSamples48k < 0 || admission != Admission.OPEN) return@synchronized false
+        if (durationSamples48k == 0L) return@synchronized true
+        if (explicitGapCount == explicitGapReasons.size) return@synchronized false
+        val index = (explicitGapHead + explicitGapCount) % explicitGapReasons.size
+        explicitGapStarts[index] = captureEnd48k()
+        captureGapSamples48k += durationSamples48k
+        explicitGapEnds[index] = captureEnd48k()
+        explicitGapReasons[index] = reason
+        explicitGapCount++
+        lock.notifyAll()
+        true
+    }
+
+    /** Resolve one exact missing interval without confusing it with queue overflow. */
+    fun reasonForGap(startSample48k: Long, endSample48k: Long): OpusPacketBlockStore.GapReason = synchronized(lock) {
+        while (explicitGapCount > 0) {
+            val index = explicitGapHead
+            if (explicitGapEnds[index] > endSample48k) break
+            val matches = explicitGapStarts[index] == startSample48k &&
+                explicitGapEnds[index] == endSample48k
+            val reason = explicitGapReasons[index]
+            explicitGapReasons[index] = null
+            explicitGapHead = (explicitGapHead + 1) % explicitGapReasons.size
+            explicitGapCount--
+            if (matches && reason != null) return@synchronized reason
+        }
+        OpusPacketBlockStore.GapReason.PACKET_REFUSED
     }
 
     /** The same lock as offer fixes the last frame admitted to this encoder session. */
     fun sealForFinish(): Boundary = synchronized(lock) {
         if (admission == Admission.OPEN) admission = Admission.FINISHING
         lock.notifyAll()
-        Boundary(to48k(capturedFrames), lastAcceptedEnd48k)
+        Boundary(captureEnd48k(), lastAcceptedEnd48k)
     }
 
     fun stopAdmission(reason: OfferResult): Boundary = synchronized(lock) {
@@ -141,7 +178,7 @@ internal class OpusPcmQueue(
             else -> error("invalid terminal admission state")
         }
         lock.notifyAll()
-        Boundary(to48k(capturedFrames), lastAcceptedEnd48k)
+        Boundary(captureEnd48k(), lastAcceptedEnd48k)
     }
 
     /** The slot stays occupied until matching encoded packets have reached the store. */
@@ -186,7 +223,8 @@ internal class OpusPcmQueue(
     fun clear() = synchronized(lock) {
         slots.forEach { Arrays.fill(it.bytes, 0); it.length = 0 }
         head = 0; count = 0; submitted = 0
-        capturedFrames = 0; acceptedFrames = 0; lastAcceptedEnd48k = 0
+        capturedFrames = 0; captureGapSamples48k = 0; acceptedFrames = 0; lastAcceptedEnd48k = 0
+        explicitGapReasons.fill(null); explicitGapHead = 0; explicitGapCount = 0
         admission = Admission.DISCARDED
         lock.notifyAll()
     }
@@ -194,6 +232,8 @@ internal class OpusPcmQueue(
     fun wake() = synchronized(lock) { lock.notifyAll() }
 
     private fun to48k(frames: Long): Long = frames * 48_000L / config.sampleRateHz
+    private fun captureSample48k(frames: Long): Long = to48k(frames) + captureGapSamples48k
+    private fun captureEnd48k(): Long = captureSample48k(capturedFrames)
 
     companion object { const val DEFAULT_CAPACITY_BYTES = 512 * 1024 }
 }

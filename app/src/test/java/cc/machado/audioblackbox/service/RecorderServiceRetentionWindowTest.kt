@@ -2,6 +2,7 @@ package cc.machado.audioblackbox.service
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,6 +22,12 @@ import org.junit.Test
  * `audioRecordFactory` seam specifically because it does call `start()`).
  */
 class RecorderServiceRetentionWindowTest {
+    @Test fun aacSettingsUseTheInPlacePathWhileOpusUsesTheCoordinator() {
+        assertFalse(RecorderService.routeSettingsThroughCoordinator(
+            cc.machado.audioblackbox.settings.SaveAudioFormat.AAC))
+        assertTrue(RecorderService.routeSettingsThroughCoordinator(
+            cc.machado.audioblackbox.settings.SaveAudioFormat.OPUS))
+    }
 
     // Issue #298: RecorderService's ceiling is now DeviceMemoryBudget-derived from this JVM's own
     // (huge, 4g -- see app/build.gradle.kts) test heap by default, which would make every value

@@ -112,6 +112,7 @@ fun SettingsRoute(
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
     val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
     val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
+    val memoryNotice by RecorderService.memoryNotice.collectAsStateWithLifecycle()
     val automaticHistory by RecorderService.automaticCapacityHistory.collectAsStateWithLifecycle()
     val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
     LaunchedEffect(context) {
@@ -163,11 +164,21 @@ fun SettingsRoute(
         runningLiveFormat = runningLiveFormat,
         opusAvailable = opusAvailable,
         formatError = formatError,
+        memoryNotice = if (BuildConfig.IS_TEST_VERSION) memoryNotice else
+            cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
         onSelectSaveAudioFormat = { selected ->
             coroutineScope.launch {
                 try {
-                    formatPreferences.set(selected)
-                    formatError = false
+                    if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
+                        cc.machado.audioblackbox.service.RecorderService.engine.isRunning()) {
+                        val applied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            cc.machado.audioblackbox.service.RecorderService.switchMemoryFormat(selected)
+                        }
+                        formatError = !applied
+                    } else {
+                        formatPreferences.set(selected)
+                        formatError = false
+                    }
                 } catch (e: java.io.IOException) { formatError = true }
             }
         },
@@ -200,7 +211,9 @@ fun SettingsRoute(
         showMeasurement = BuildConfig.IS_TEST_VERSION,
         showAutomaticMemory = BuildConfig.IS_TEST_VERSION,
         automaticMemoryEnabled = automaticEnabled,
-        automaticMemoryEditable = captureState !is CaptureState.Recording && captureState !is CaptureState.Paused,
+        automaticMemoryEditable = captureState !is CaptureState.Recording &&
+            captureState !is CaptureState.Paused &&
+            memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING,
         automaticCapacityMinutes = effectiveCapacity,
         automaticHistory = automaticHistory,
         automaticCutWarning = automaticCutWarning,
@@ -243,6 +256,8 @@ fun SettingsScreen(
     saveAudioFormat: SaveAudioFormat? = SaveAudioFormat.AAC,
     opusAvailable: Boolean? = null,
     formatError: Boolean = false,
+    memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
+        cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
     runningLiveFormat: SaveAudioFormat? = null,
     onSelectSaveAudioFormat: (SaveAudioFormat) -> Unit = {},
     proState: cc.machado.audioblackbox.ui.ProCardState = cc.machado.audioblackbox.ui.ProCardState(),
@@ -263,6 +278,8 @@ fun SettingsScreen(
     onStartLongMeasurement: () -> Unit = {},
     onCancelMeasurement: () -> Unit = {},
 ) {
+    val editingEnabled = memoryNotice !=
+        cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -276,15 +293,18 @@ fun SettingsScreen(
         QualityPresetSection(
             presets = uiState.qualityPresets,
             onSelectQualityPreset = onSelectQualityPreset,
+            editingEnabled = editingEnabled,
         )
         RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit,
-            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement)
-        SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat, onSelectSaveAudioFormat)
+            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement,
+            editingEnabled)
+        SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat,
+            memoryNotice, editingEnabled, onSelectSaveAudioFormat)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
         if (showAutomaticMemory) AutomaticMemorySection(
             enabled = automaticMemoryEnabled,
-            editable = automaticMemoryEditable,
+            editable = automaticMemoryEditable && editingEnabled,
             capacityMinutes = automaticCapacityMinutes,
             history = automaticHistory,
             cutWarning = automaticCutWarning,
@@ -343,6 +363,7 @@ private fun RetentionStepperSection(
     automaticEnabled: Boolean,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
+    editingEnabled: Boolean = true,
 ) {
     val decrementCd = stringResource(R.string.settings_retention_decrement_cd)
     val incrementCd = stringResource(R.string.settings_retention_increment_cd)
@@ -412,13 +433,13 @@ private fun RetentionStepperSection(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onDecrement, enabled = !automaticEnabled && stepper.canDecrement,
+                        onClick = onDecrement, enabled = editingEnabled && !automaticEnabled && stepper.canDecrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = decrementCd },
                     ) { Text("−") }
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onIncrement, enabled = !automaticEnabled && stepper.canIncrement,
+                        onClick = onIncrement, enabled = editingEnabled && !automaticEnabled && stepper.canIncrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = incrementCd },
                     ) { Text("+") }
@@ -434,6 +455,7 @@ private fun RetentionStepperSection(
 private fun QualityPresetSection(
     presets: List<QualityPresetOption>,
     onSelectQualityPreset: (QualityPreset) -> Unit,
+    editingEnabled: Boolean = true,
 ) {
     val selectedOption = presets.firstOrNull { it.isSelected }
     // Single source of truth for this label (issue #334): QualityPreset.specLabelRes(), the same
@@ -475,7 +497,9 @@ private fun QualityPresetSection(
                 InstrumentWell(
                     selected = isSelected,
                     spacing = 4.dp,
-                    modifier = Modifier.clickable { onSelectQualityPreset(option.preset) },
+                    modifier = Modifier.clickable(enabled = editingEnabled) {
+                        onSelectQualityPreset(option.preset)
+                    },
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),

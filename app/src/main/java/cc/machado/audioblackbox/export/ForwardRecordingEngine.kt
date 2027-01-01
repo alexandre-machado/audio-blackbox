@@ -63,6 +63,8 @@ enum class ForwardRecordingFailureReason {
 
     /** Writing to the streaming writer or sink threw. */
     WRITE_FAILED,
+    /** An incomplete live file could not be removed after a failed write. */
+    PARTIAL_FILE,
 
     /** A forward recording session is already running on this engine. */
     FORWARD_RECORDING_ALREADY_IN_PROGRESS,

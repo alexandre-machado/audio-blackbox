@@ -439,6 +439,11 @@
     <string name="settings_format_opus_live">Para ouvir a gravação em Opus, aguarde o término. Se o app fechar inesperadamente, o trecho já salvo pode ser recuperado, mas o final pode se perder e alguns players podem não abrir o arquivo.</string>
     <string name="settings_format_opus_unavailable">Opus indisponível neste aparelho.</string>
     <string name="settings_format_save_error">Não foi possível salvar o formato.</string>
+    <string name="memory_saving_to_switch">Salvando o áudio antes da troca…</string>
+    <string name="memory_switch_failed">A troca não foi feita. Tente de novo.</string>
+    <string name="memory_encoder_failed">O formato OGG falhou. Salve o áudio agora; a próxima gravação usará AAC.</string>
+    <string name="memory_partial_file">Pode ter sobrado um arquivo incompleto. Confira em Gravações.</string>
+    <string name="memory_live_quality_blocked">Encerre a gravação Ao vivo antes de mudar a qualidade.</string>
     <string name="audio_format_opus_extension">Opus (.ogg)</string>
     <string name="audio_format_ogg_extension">Ogg (.ogg)</string>
     <string name="audio_format_ogg">Ogg</string>
