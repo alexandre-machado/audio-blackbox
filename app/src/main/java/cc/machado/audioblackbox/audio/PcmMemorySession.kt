@@ -23,6 +23,9 @@ internal class PcmMemorySession(
     private var accountedConfig = profile.config
     private var accountedFrames = 0L
     private var completedSamples48k = 0L
+    @Volatile private var completedFormatSegments = 0
+    override val catchUpRoundingTolerance48k: Long
+        get() = completedFormatSegments.coerceAtMost(16).toLong()
     fun prepareConfigChange(config: AudioConfig) {
         preparedProfile = profile.copy(config = config)
     }
@@ -33,6 +36,7 @@ internal class PcmMemorySession(
                     accountedConfig.channelCount != it.config.channelCount ||
                     accountedConfig.encoding != it.config.encoding) {
                     completedSamples48k += accountedFrames * 48_000L / accountedConfig.sampleRateHz
+                    completedFormatSegments++
                     accountedFrames = 0L
                     accountedConfig = it.config
                 }

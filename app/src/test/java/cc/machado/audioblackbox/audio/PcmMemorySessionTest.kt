@@ -13,6 +13,91 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmMemorySessionTest {
+    /**
+     * Oracle: irregular microphone reads across two format boundaries must still let the AAC
+     * saver catch the capture head. A zero-tolerance comparison fails for this fixed seed.
+     */
+    @Test fun seededIrregularQualitySequencesCatchUpWithoutAcceptingAShortRead() {
+        val seed = 0x311208
+        val random = kotlin.random.Random(seed)
+        val configs = listOf(AudioConfig(16_000, 1), AudioConfig(32_000, 1),
+            AudioConfig(44_100, 2))
+        repeat(200) { case ->
+            val sequence = List(3) { configs[(case + it) % configs.size] }
+            val target = sequence.last()
+            val ring = RingBuffer(768 * 1024, initialConfig = sequence.first())
+            var writtenBytes = 0L
+            val writer = object : StreamingAudioWriter {
+                override var totalBytesWritten = 0L
+                override var isSessionFinished = false
+                override var isSessionClosed = false
+                override fun write(pcmData: ByteArray, offset: Int, length: Int) {
+                    writtenBytes += length
+                    totalBytesWritten += length
+                }
+                override fun writeGap(gapDurationMillis: Long) = Unit
+                override fun finish() { isSessionFinished = true }
+                override fun close() { isSessionClosed = true }
+            }
+            val old = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.AAC, sequence.first()), ring, FakeSink(),
+                writerFactory = { _, config -> assertEquals(target, config); writer })
+            val nextProfile = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, target)
+            val next = object : MemoryFormatSwitchCoordinator.MemorySession {
+                override val profile = nextProfile
+                override val retainedSamples48k = 0L
+                override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+                    captureEndNanos: Long) = MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+                override fun offerGap(durationSamples48k: Long,
+                    reason: MemoryFormatSwitchCoordinator.GapReason) = true
+                override fun sealAt(captureEndSample48k: Long) = true
+                override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+                    freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+                override fun isDrained() = true
+                override fun close() = Unit
+                override fun discard() = true
+            }
+            val coordinator = MemoryFormatSwitchCoordinator(old,
+                MemoryFormatSwitchCoordinator.SessionFactory { next },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                    MemoryFormatSwitchCoordinator.PreparedInput(false) }, {})
+            var expectedSeconds = 0.0
+            var now = 0L
+            sequence.forEachIndexed { segment, config ->
+                if (segment > 0) {
+                    old.prepareConfigChange(config)
+                    ring.setFormat(config)
+                    old.onCaptureConfigChanged()
+                }
+                repeat(10 + random.nextInt(15)) { block ->
+                    val bytes = (if ((block + case) % 2 == 0) 3_584 else 7_168)
+                        .coerceAtMost(config.bytesPerSecond / 4)
+                    val aligned = bytes / config.bytesPerFrame * config.bytesPerFrame
+                    val pcm = ByteArray(aligned)
+                    val duration = aligned.toLong() / config.bytesPerFrame * 1_000_000_000L /
+                        config.sampleRateHz
+                    val result = coordinator.routeFrame(coordinator.beginRead(), pcm, 0, pcm.size,
+                        now, now + duration)
+                    assertTrue("seed=$seed case=$case segment=$segment block=$block: $result",
+                        result is MemoryFormatSwitchCoordinator.FrameResult.Routed)
+                    now += duration
+                    expectedSeconds += aligned.toDouble() / config.bytesPerSecond
+                }
+                if (segment == 1 && case % 3 == 0) {
+                    assertTrue(coordinator.recordInterruption(4_800L))
+                    expectedSeconds += 0.1
+                }
+            }
+            val before = coordinator.capturedSamples48k
+            assertTrue("seed=$seed case=$case retained too short", before >= 48_000L)
+            assertEquals("seed=$seed case=$case", MemoryFormatSwitchCoordinator.SwitchResult.Switched(
+                before, true), coordinator.switchTo(nextProfile, "seeded_$case.aac"))
+            assertTrue("seed=$seed case=$case converted file empty", writtenBytes > 0)
+            assertTrue("seed=$seed case=$case duration", kotlin.math.abs(
+                before / 48_000.0 - expectedSeconds) < 0.001)
+        }
+    }
+
     /** Three PCM formats and a pause stay in one save, with capture after both changes. */
     @Test fun twoQualityChangesThenPauseStillSaveTheWholeTimeline() {
         val profiles = listOf(AudioConfig(16_000, 1), AudioConfig(32_000, 1),

@@ -23,6 +23,8 @@ class MemoryFormatSwitchCoordinatorTest {
         MemoryProfile(format, config)
 
     private class FakeSession(override val profile: MemoryProfile) : MemorySession {
+        var roundingTolerance = 0L
+        override val catchUpRoundingTolerance48k: Long get() = roundingTolerance
         var acceptedFrames = 0
         var acceptedSamples48k = 0L
         private var totalInputFrames = 0L
@@ -90,6 +92,21 @@ class MemoryFormatSwitchCoordinatorTest {
     private fun oneSecond(coordinator: MemoryFormatSwitchCoordinator, config: AudioConfig = mono16) =
         coordinator.routeFrame(coordinator.beginRead(), ByteArray(config.bytesPerSecond), 0, config.bytesPerSecond,
             0, 1_000_000_000L)
+
+    @Test fun roundingToleranceDoesNotAcceptARealShortRead() {
+        val old = FakeSession(profile(SaveAudioFormat.AAC)).apply { roundingTolerance = 2 }
+        val next = FakeSession(profile(SaveAudioFormat.OPUS))
+        val coordinator = coordinator(old, next, mutableListOf())
+        oneSecond(coordinator)
+        old.saveAction = { _, _, freeze ->
+            assertEquals(null, freeze(47_997L)) // three samples missing, tolerance is two
+            SaveResult.Failed(SaveFailure.SESSION_RESET)
+        }
+        assertEquals(SwitchResult.FailedBeforeTurn(Reason.SAVE),
+            coordinator.switchTo(next.profile, "short_read.aac"))
+        assertEquals(old, coordinator.activeSession)
+        assertEquals(null, old.sealedAt)
+    }
 
     /** Oracle: failed deletion is distinguishable from a normal failed switch before the turn. */
     @Test fun cleanupFailureBeforeTurnKeepsThePartialFileWarning() {

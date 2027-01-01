@@ -23,6 +23,8 @@ internal class MemoryFormatSwitchCoordinator(
         val profile: MemoryProfile
         /** Audible samples currently retained, excluding capture already lapped or cut. */
         val retainedSamples48k: Long
+        /** At most one 48 kHz sample of floor-rounding loss per prior PCM format segment. */
+        val catchUpRoundingTolerance48k: Long get() = 0L
         fun offerFrame(pcm: ByteArray, offset: Int, length: Int, captureEndNanos: Long): OfferResult
         fun offerGap(durationSamples48k: Long, reason: GapReason): Boolean
         /** Seal admission at [captureEndSample48k]; must not wait for codec or disk. */
@@ -294,7 +296,8 @@ internal class MemoryFormatSwitchCoordinator(
                 old.saveCatchingUp(oldDisplayName, old::isDrained) { copiedEnd ->
                     if (cancelRequested) error("Memory switch cancelled by Stop")
                     val closeEnough = synchronized(lock) {
-                        val encoderDelay = if (old.profile.format == SaveAudioFormat.OPUS) 1_920L else 0L
+                        val encoderDelay = if (old.profile.format == SaveAudioFormat.OPUS) 1_920L
+                            else old.catchUpRoundingTolerance48k
                         active.session === old && copiedEnd >= active.capturedSamples48k - encoderDelay
                     }
                     if (!closeEnough) return@saveCatchingUp null
@@ -303,7 +306,8 @@ internal class MemoryFormatSwitchCoordinator(
                         if (turnedAt != null) return@synchronized turnedAt
                         // 44.1 kHz Opus can hold 1,272 samples until EOS; the worker
                         // drains this bounded lookahead after the atomic seal.
-                        val encoderDelay = if (old.profile.format == SaveAudioFormat.OPUS) 1_920L else 0L
+                        val encoderDelay = if (old.profile.format == SaveAudioFormat.OPUS) 1_920L
+                            else old.catchUpRoundingTolerance48k
                         if (active.session !== old ||
                             copiedEnd < active.capturedSamples48k - encoderDelay)
                             return@synchronized null
