@@ -58,11 +58,13 @@ import cc.machado.audioblackbox.ui.settings.SettingsScreen
 import org.junit.Assume.assumeTrue
 import java.util.Locale
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Renders each destination on the CI emulator and writes a PNG of it, so a reviewer can *look* at
@@ -355,45 +357,103 @@ class ScreenshotCaptureTest {
     }
 
     @Test
+    fun audioLevelIsCollectedOnlyWhileTheConfirmedMeterIsVisible() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        val phone = cc.machado.audioblackbox.audio.AudioInputKey(
+            1, android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC, 1)
+        val headset = cc.machado.audioblackbox.audio.AudioInputKey(
+            2, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 2)
+        val state = cc.machado.audioblackbox.audio.AudioInputState(
+            devices = listOf(
+                cc.machado.audioblackbox.audio.AudioInputDevice(phone, null),
+                cc.machado.audioblackbox.audio.AudioInputDevice(headset, null)),
+            actual = headset, hasExternalInput = true)
+        val level = MutableStateFlow(0.3f)
+        var shown by mutableStateOf(false)
+        composeRule.setContent {
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                SettingsScreen(settingsFixture(), {}, {}, {}, {},
+                    showAudioInput = shown, audioInputState = state,
+                    audioInputLevelFlow = level, audioInputRecording = true)
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(0, level.subscriptionCount.value)
+        composeRule.runOnIdle { shown = true }
+        composeRule.onNodeWithTag("audio_input_card").assertExists()
+        composeRule.waitForIdle()
+        assertEquals(1, level.subscriptionCount.value)
+        composeRule.runOnIdle { shown = false }
+        composeRule.waitForIdle()
+        assertEquals(0, level.subscriptionCount.value)
+    }
+
+    @Test
     fun capturesReadOnlyAudioInputCardInApprovedLocales() {
         assumeTrue(BuildConfig.IS_TEST_VERSION)
         val builtIn = cc.machado.audioblackbox.audio.AudioInputKey(
             1, android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC, 1)
         val headset = cc.machado.audioblackbox.audio.AudioInputKey(
             2, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 2)
+        val prior = cc.machado.audioblackbox.audio.AudioInputEnergy(
+            32768.0 * 32768.0 * 100.0 * 0.01, 100, System.currentTimeMillis() - 60_000)
         val devices = listOf(
             cc.machado.audioblackbox.audio.AudioInputDevice(builtIn,
-                cc.machado.audioblackbox.audio.AudioInputEnergy(
-                    32768.0 * 32768.0 * 100.0 * 0.01, 100, System.currentTimeMillis() - 60_000)),
+                prior),
             cc.machado.audioblackbox.audio.AudioInputDevice(headset, null),
         )
-        val state = cc.machado.audioblackbox.audio.AudioInputState(
-            devices = devices, actual = headset, hasExternalInput = true)
         var localeTag by mutableStateOf("pt-BR")
         var widthDp by mutableStateOf(360)
+        var fontScale by mutableStateOf(1f)
+        var scenario by mutableStateOf("in-use")
         composeRule.setContent {
-            val localized = remember(localeTag) { localizedContext(localeTag, fontScale = 1.3f) }
+            val localized = remember(localeTag, fontScale) {
+                localizedContext(localeTag, fontScale = fontScale)
+            }
             val density = LocalDensity.current
+            val state = when (scenario) {
+                "disconnected" -> cc.machado.audioblackbox.audio.AudioInputState(
+                    devices = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, null)),
+                    disconnected = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(headset, prior)),
+                    actual = builtIn)
+                else -> cc.machado.audioblackbox.audio.AudioInputState(
+                    devices = devices, actual = headset, hasExternalInput = true)
+            }
             CompositionLocalProvider(
                 LocalContext provides localized,
                 LocalConfiguration provides localized.resources.configuration,
-                LocalDensity provides Density(density.density, 1.3f),
+                LocalDensity provides Density(density.density, fontScale),
             ) {
                 cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
                     Box(Modifier.width(widthDp.dp).height(900.dp)
                         .background(CockpitSlate).testTag("audio_input_capture_viewport")) {
                         SettingsScreen(settingsFixture(), {}, {}, {}, {},
                             showAudioInput = true, audioInputState = state,
-                            audioInputLevel = 0.35f, audioInputRecording = true)
+                            audioInputLevel = 0.35f,
+                            audioInputRecording = scenario != "paused",
+                            audioInputPaused = scenario == "paused")
                     }
                 }
             }
         }
         for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) {
-            for (width in listOf(360, 412)) {
-                composeRule.runOnIdle { localeTag = tag; widthDp = width }
-                composeRule.onNodeWithTag("audio_input_card").performScrollTo().assertIsDisplayed()
-                capture("11-audio-input-$tag-$width-font130", "audio_input_capture_viewport")
+            for (width in listOf(360, 412)) for (scale in listOf(1f, 1.3f)) {
+                for (stateName in listOf("in-use", "disconnected", "paused")) {
+                    composeRule.runOnIdle {
+                        localeTag = tag; widthDp = width; fontScale = scale; scenario = stateName
+                    }
+                    composeRule.onNodeWithTag("audio_input_card").performScrollTo().assertIsDisplayed()
+                    if (stateName == "disconnected") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.audio_input_disconnected)).assertExists()
+                    }
+                    if (stateName == "paused") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.dashboard_status_paused)).assertExists()
+                    }
+                    capture("11-audio-input-$tag-$width-font${(scale * 100).toInt()}-$stateName",
+                        "audio_input_capture_viewport")
+                }
             }
         }
     }

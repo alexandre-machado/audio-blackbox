@@ -463,6 +463,12 @@ class RecorderService : Service() {
         activeInputRegistry = monitor.registry
         engine.installAudioInputRegistry(monitor.registry)
         serviceScope.launch { monitor.registry.state.collect { _audioInputState.value = it } }
+        serviceScope.launch {
+            recorderRevision.collect {
+                monitor.refreshRoute(if (captureState.value is CaptureState.Recording ||
+                    captureState.value is CaptureState.Paused) engine.audioSessionId else null)
+            }
+        }
         monitor.refreshRoute(if (captureState.value is CaptureState.Recording ||
             captureState.value is CaptureState.Paused) engine.audioSessionId else null)
     }
@@ -1230,6 +1236,8 @@ class RecorderService : Service() {
         @Volatile private var activeInputRegistry: AudioInputRegistry? = null
         private val _audioInputState = MutableStateFlow(AudioInputState())
         val audioInputState: StateFlow<AudioInputState> = _audioInputState.asStateFlow()
+        private val _recorderRevision = MutableStateFlow(0L)
+        private val recorderRevision: StateFlow<Long> = _recorderRevision.asStateFlow()
 
         // Forwarded mirror of whatever `_engine.state` currently is (issue #45), re-subscribed by
         // `attachEngineForwarding` every time `_engine` is replaced. Every caller that used to read
@@ -1264,12 +1272,17 @@ class RecorderService : Service() {
         // its own. Unconfined just means "run the forwarding on whatever thread the source engine's
         // state actually changed on", which is exactly what happens anyway.
         private val forwardingScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        private var recorderForwardingJob: Job? = null
 
         init {
             attachEngineForwarding(_engine)
         }
 
         private fun attachEngineForwarding(newEngine: AudioCaptureEngine) {
+            recorderForwardingJob?.cancel()
+            if (BuildConfig.IS_TEST_VERSION) recorderForwardingJob = forwardingScope.launch {
+                newEngine.recorderRevision.collect { _recorderRevision.value += 1 }
+            }
             engineForwardingJob?.cancel()
             engineForwardingJob = forwardingScope.launch {
                 newEngine.state.collect { state ->

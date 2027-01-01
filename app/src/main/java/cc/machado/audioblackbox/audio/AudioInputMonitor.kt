@@ -16,7 +16,9 @@ class AudioInputMonitor private constructor(
     private val context: Context,
     private val manager: AudioManager,
 ) {
-    val registry = AudioInputRegistry(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+    private val history = AudioInputHistoryStore.forContext(context)
+    val registry = AudioInputRegistry(AudioDeviceInfo.TYPE_BUILTIN_MIC,
+        onCompleted = history::save)
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var closed = false
     @Volatile private var currentSessionId: Int? = null
@@ -33,6 +35,7 @@ class AudioInputMonitor private constructor(
 
     fun start() {
         check(!closed)
+        history.load(registry::restoreHistory)
         manager.registerAudioDeviceCallback(callback, handler)
         refreshDevices("initial")
     }
@@ -101,9 +104,7 @@ class AudioInputMonitor private constructor(
     }
 
     private fun diagnostic(detail: String) {
-        Log.i(TAG, detail)
-        runCatching { AudioInputDiagnostics.append(context, detail) }
-            .onFailure { Log.w(TAG, "Could not append audio input diagnostic", it) }
+        AudioInputDiagnostics.append(context, detail)
     }
 
     companion object {

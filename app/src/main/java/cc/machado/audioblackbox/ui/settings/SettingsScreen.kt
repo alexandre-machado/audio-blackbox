@@ -88,9 +88,9 @@ import cc.machado.audioblackbox.settings.SaveAudioFormat
 import cc.machado.audioblackbox.settings.SaveAudioFormatPreferences
 import kotlinx.coroutines.flow.catch
 import androidx.compose.runtime.DisposableEffect
-import cc.machado.audioblackbox.audio.AudioInputDevice
 import cc.machado.audioblackbox.audio.AudioInputState
 import cc.machado.audioblackbox.audio.AudioInputMonitorOwner
+import kotlinx.coroutines.flow.StateFlow
 
 /** Test tag on the "Support the project" row (issue #444). */
 const val SETTINGS_SUPPORT_ROW_TEST_TAG = "settings_support_row"
@@ -131,31 +131,22 @@ fun SettingsRoute(
     val memoryNotice by RecorderService.memoryNotice.collectAsStateWithLifecycle()
     val automaticHistory by RecorderService.automaticCapacityHistory.collectAsStateWithLifecycle()
     val effectiveCapacity by RecorderService.effectiveCapacityMinutesFlow.collectAsStateWithLifecycle()
-    val inputMonitor = androidx.compose.runtime.remember(context) {
-        if (BuildConfig.IS_TEST_VERSION) AudioInputMonitorOwner.acquire(context) else null
-    }
-    DisposableEffect(inputMonitor) {
-        onDispose { inputMonitor?.let(AudioInputMonitorOwner::release) }
-    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val inputMonitor = if (BuildConfig.IS_TEST_VERSION) rememberStartedResource(
+        lifecycle = lifecycle, key = context,
+        acquire = { AudioInputMonitorOwner.acquire(context) },
+        release = AudioInputMonitorOwner::release,
+    ) else null
     val inputState = if (inputMonitor != null) {
         val state by inputMonitor.registry.state.collectAsStateWithLifecycle()
         state
     } else AudioInputState()
-    val inputLevel by RecorderService.inputLevel.collectAsStateWithLifecycle()
-    var lastExternalInputs by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf<List<AudioInputDevice>>(emptyList())
-    }
-    LaunchedEffect(inputState.devices) {
-        val current = inputState.devices.filter { it.key.type != android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC }
-        if (current.isNotEmpty()) lastExternalInputs = current
-    }
     LaunchedEffect(context) {
         if (BuildConfig.IS_TEST_VERSION) RecorderService.loadAutomaticMemoryPreference(context)
     }
     val measurementState by MemoryMeasurementController.state.collectAsStateWithLifecycle()
     var measurementSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<MemoryMeasurementRunner.Snapshot?>(null) }
     var requestedLongRun by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(BuildConfig.IS_TEST_VERSION, lifecycle) {
         if (BuildConfig.IS_TEST_VERSION) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -261,11 +252,11 @@ fun SettingsRoute(
         onStartLongMeasurement = { requestedLongRun = true },
         onCancelMeasurement = MemoryMeasurementController::cancel,
         showAudioInput = BuildConfig.IS_TEST_VERSION &&
-            (inputState.hasExternalInput || lastExternalInputs.isNotEmpty()),
+            (inputState.hasExternalInput || inputState.disconnected.isNotEmpty()),
         audioInputState = inputState,
-        lastExternalInputs = lastExternalInputs,
-        audioInputLevel = inputLevel,
+        audioInputLevelFlow = if (BuildConfig.IS_TEST_VERSION) RecorderService.inputLevel else null,
         audioInputRecording = captureState is CaptureState.Recording,
+        audioInputPaused = captureState is CaptureState.Paused,
         modifier = modifier,
     )
     requestedLongRun?.let { longRun ->
@@ -322,9 +313,10 @@ fun SettingsScreen(
     onCancelMeasurement: () -> Unit = {},
     showAudioInput: Boolean = false,
     audioInputState: AudioInputState = AudioInputState(),
-    lastExternalInputs: List<AudioInputDevice> = emptyList(),
     audioInputLevel: Float = 0f,
+    audioInputLevelFlow: StateFlow<Float>? = null,
     audioInputRecording: Boolean = false,
+    audioInputPaused: Boolean = false,
 ) {
     val editingEnabled = memoryNotice !=
         cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
@@ -362,9 +354,10 @@ fun SettingsScreen(
             memoryNotice, editingEnabled, onSelectSaveAudioFormat)
         if (showAudioInput) AudioInputSection(
             state = audioInputState,
-            lastExternalInputs = lastExternalInputs,
             level = audioInputLevel,
+            levelFlow = audioInputLevelFlow,
             recording = audioInputRecording,
+            paused = audioInputPaused,
         )
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)

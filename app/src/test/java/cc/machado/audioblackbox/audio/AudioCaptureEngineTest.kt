@@ -3,6 +3,8 @@ package cc.machado.audioblackbox.audio
 import android.media.AudioRecord
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import java.util.Arrays
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -31,6 +33,33 @@ import org.mockito.kotlin.whenever
  * to be reliable in practice" approach as [RingBufferTest]'s concurrent writer/reader test.
  */
 class AudioCaptureEngineTest {
+
+    @Test fun `quality switch signals the route only after a replacement AudioRecord opens`() {
+        val initial = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
+            bufferDurationMinutes = 1)
+        val next = AudioConfig(sampleRateHz = 48_000, channelCount = 1,
+            bufferDurationMinutes = 1)
+        val oldRecord = fakeAudioRecord()
+        val newRecord = fakeAudioRecord()
+        val replacementOpened = CountDownLatch(1)
+        val engine = AudioCaptureEngine(config = initial,
+            minBufferSizeProvider = { 4_096 },
+            audioRecordFactory = { config, _ ->
+                if (config == initial) oldRecord else newRecord.also { replacementOpened.countDown() }
+            })
+        try {
+            engine.start()
+            assertEquals(1L, engine.recorderRevision.value)
+            assertTrue(engine.switchConfig(next) is SwitchConfigResult.Applied)
+            assertTrue("replacement AudioRecord did not open", replacementOpened.await(5, TimeUnit.SECONDS))
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (engine.recorderRevision.value < 2L && System.nanoTime() < deadline) Thread.yield()
+            assertEquals("new route must be queried after the quality switch", 2L,
+                engine.recorderRevision.value)
+        } finally {
+            engine.stop()
+        }
+    }
 
     @Test fun `staged microphone is released once when capture stops before handoff`() {
         val current = fakeAudioRecord()

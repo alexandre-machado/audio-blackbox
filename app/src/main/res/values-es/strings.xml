@@ -470,6 +470,6 @@
     <string name="audio_input_disconnected">Desconectado</string>
     <string name="audio_input_recording_off">Disponible · grabación detenida</string>
     <string name="audio_input_no_history">Sin medición anterior</string>
-    <string name="audio_input_previous_average">PROMEDIO ANTERIOR · %1$s dBFS · hace %2$d&#160;min</string>
+    <string name="audio_input_previous_average">PROMEDIO ANTERIOR · %1$s&#160;dBFS · hace %2$d&#160;min</string>
     <string name="audio_input_bluetooth_warning">Un micrófono Bluetooth puede limitar la grabación a 16 kHz y reducir la calidad de la música en los auriculares.</string>
 </resources>

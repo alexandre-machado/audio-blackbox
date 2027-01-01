@@ -4,18 +4,20 @@ import android.media.AudioDeviceInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.audio.AudioInputDevice
@@ -25,19 +27,24 @@ import cc.machado.audioblackbox.ui.dashboard.SegmentRow
 import cc.machado.audioblackbox.ui.dashboard.VuRack
 import cc.machado.audioblackbox.ui.theme.AvionicsCard
 import cc.machado.audioblackbox.ui.theme.AvionicsCardHeaderBar
+import cc.machado.audioblackbox.ui.theme.AvionicsGreen
+import cc.machado.audioblackbox.ui.theme.CautionAmber
 import cc.machado.audioblackbox.ui.theme.CockpitRivetBorder
 import cc.machado.audioblackbox.ui.theme.InstrumentWell
 import cc.machado.audioblackbox.ui.theme.TextDim
 import cc.machado.audioblackbox.ui.theme.TextMuted
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.roundToInt
 
 /** Read-only part 1: only an AudioRecord route confirmation can display "in use". */
 @Composable
 internal fun AudioInputSection(
     state: AudioInputState,
-    lastExternalInputs: List<AudioInputDevice>,
     level: Float,
+    levelFlow: StateFlow<Float>?,
     recording: Boolean,
+    paused: Boolean,
 ) {
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -45,41 +52,53 @@ internal fun AudioInputSection(
             delay(60_000)
         }
     }
+    val rows = state.devices + state.disconnected
     val connectedKeys = state.devices.map { it.key }.toSet()
-    val disconnected = lastExternalInputs.filter { it.key !in connectedKeys }
-    val rows = state.devices + disconnected
     AvionicsCard(modifier = Modifier.fillMaxWidth().testTag("audio_input_card")) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AvionicsCardHeaderBar(stringResource(R.string.audio_input_title))
-            Text(stringResource(R.string.audio_input_automatic),
-                style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.audio_input_automatic_description),
-                style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            InstrumentWell(modifier = Modifier.testTag("audio_input_automatic_row"),
+                spacing = 4.dp, verticalPadding = 6.dp) {
+                Text(stringResource(R.string.audio_input_automatic),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.audio_input_automatic_description),
+                    style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            }
             rows.forEach { device ->
-                HorizontalDivider(color = CockpitRivetBorder)
                 val connected = device.key in connectedKeys
-                val active = connected && state.actual == device.key && recording
+                val confirmed = connected && state.actual == device.key
+                val active = confirmed && (recording || paused)
                 val name = inputName(device.key.type)
                 val status = when {
                     !connected -> stringResource(R.string.audio_input_disconnected)
-                    active -> stringResource(R.string.audio_input_in_use)
+                    confirmed && paused -> stringResource(R.string.dashboard_status_paused)
+                    confirmed && recording -> stringResource(R.string.audio_input_in_use)
                     recording -> stringResource(R.string.audio_input_connected)
+                    paused -> stringResource(R.string.audio_input_connected)
                     else -> stringResource(R.string.audio_input_recording_off)
                 }
-                InstrumentWell(modifier = Modifier.testTag("audio_input_row_${device.key.type}_${device.key.id}")) {
-                    Text(name, style = MaterialTheme.typography.titleSmall)
-                    Text(status, style = MaterialTheme.typography.bodySmall, color = TextMuted,
+                InstrumentWell(modifier = Modifier.testTag("audio_input_row_${device.key.type}_${device.key.id}"),
+                    selected = active, spacing = 4.dp, verticalPadding = 6.dp) {
+                    Text(name, style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold)
+                    Text(status, style = MaterialTheme.typography.bodySmall,
+                        color = if (paused && confirmed) CautionAmber else if (active) AvionicsGreen else TextMuted,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     if (active) {
-                        VuRack(level)
+                        if (levelFlow != null) {
+                            val liveLevel by levelFlow.collectAsStateWithLifecycle()
+                            VuRack(if (paused) 0f else liveLevel)
+                        } else VuRack(if (paused) 0f else level)
                     } else {
                         val energy = device.previousEnergy
                         Text(if (energy == null) stringResource(R.string.audio_input_no_history) else {
                             val minutes = ((now - energy.collectedAtMillis).coerceAtLeast(0L) / 60_000L)
                             stringResource(R.string.audio_input_previous_average,
-                                "%.1f".format(java.util.Locale.ROOT, energy.dbfs()),
+                                energy.dbfs().roundToInt().toString(),
                                 minutes)
-                        }, style = MaterialTheme.typography.bodySmall, color = TextDim)
+                        }, style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace, color = TextMuted)
                         val lit = energy?.let {
                             (((it.dbfs() - AudioLevel.MIN_DBFS) / -AudioLevel.MIN_DBFS) * 20)
                                 .toInt().coerceIn(0, 20)
@@ -91,7 +110,7 @@ internal fun AudioInputSection(
             if (rows.any { it.key.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
                         it.key.type == AudioDeviceInfo.TYPE_BLE_HEADSET }) {
                 Text(stringResource(R.string.audio_input_bluetooth_warning),
-                    style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                    style = MaterialTheme.typography.bodySmall, color = CautionAmber)
             }
         }
     }
