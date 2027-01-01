@@ -460,6 +460,7 @@ class RecorderService : Service() {
         if (!BuildConfig.IS_TEST_VERSION || inputMonitor != null) return
         val monitor = AudioInputMonitorOwner.acquire(applicationContext) ?: return
         inputMonitor = monitor
+        monitor.onRouteLost = { type -> engine.notifyInputRouteLost(type) }
         activeInputRegistry = monitor.registry
         engine.installAudioInputRegistry(monitor.registry)
         serviceScope.launch { monitor.registry.state.collect { _audioInputState.value = it } }
@@ -475,6 +476,7 @@ class RecorderService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.IS_TEST_VERSION) recoveryApplicationContext = applicationContext
         if (BuildConfig.IS_TEST_VERSION) measurementContext = applicationContext
         _isServiceRunning.value = true
         serviceScope.launch(Dispatchers.IO) {
@@ -718,6 +720,7 @@ class RecorderService : Service() {
     override fun onDestroy() {
         if (BuildConfig.IS_TEST_VERSION) measurementContext = null
         val closingMonitor = inputMonitor
+        closingMonitor?.onRouteLost = null
         closingMonitor?.let(AudioInputMonitorOwner::release)
         inputMonitor = null
         if (closingMonitor != null && activeInputRegistry === closingMonitor.registry) {
@@ -1230,14 +1233,32 @@ class RecorderService : Service() {
         // PR #57, item 2): `engine` is read from multiple threads, and only the writer
         // (`rebuildEngineIfIdle`) being single does not give readers on other threads a visibility
         // guarantee over a plain `var`.
-        @Volatile
-        private var _engine = AudioCaptureEngine(config = _captureConfig)
+        @Volatile private var recoveryApplicationContext: Context? = null
+        private fun captureEngine(config: AudioConfig) = AudioCaptureEngine(
+            config = config,
+            recoveryEnabled = BuildConfig.IS_TEST_VERSION,
+            recoveryAllowed = {
+                recoveryApplicationContext?.let { context ->
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                } ?: false
+            },
+            recoveryLogger = { report ->
+                recoveryApplicationContext?.let { context ->
+                    cc.machado.audioblackbox.measurement.AudioInputDiagnostics.append(
+                        context, report.diagnostic())
+                }
+            },
+        )
+        @Volatile private var _engine = captureEngine(_captureConfig)
         val engine: AudioCaptureEngine get() = _engine
         @Volatile private var activeInputRegistry: AudioInputRegistry? = null
         private val _audioInputState = MutableStateFlow(AudioInputState())
         val audioInputState: StateFlow<AudioInputState> = _audioInputState.asStateFlow()
         private val _recorderRevision = MutableStateFlow(0L)
         private val recorderRevision: StateFlow<Long> = _recorderRevision.asStateFlow()
+        private val _inputReturnedToDevice = MutableStateFlow(false)
+        val inputReturnedToDevice: StateFlow<Boolean> = _inputReturnedToDevice.asStateFlow()
 
         // Forwarded mirror of whatever `_engine.state` currently is (issue #45), re-subscribed by
         // `attachEngineForwarding` every time `_engine` is replaced. Every caller that used to read
@@ -1273,12 +1294,18 @@ class RecorderService : Service() {
         // state actually changed on", which is exactly what happens anyway.
         private val forwardingScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         private var recorderForwardingJob: Job? = null
+        private var inputReturnForwardingJob: Job? = null
 
         init {
             attachEngineForwarding(_engine)
         }
 
         private fun attachEngineForwarding(newEngine: AudioCaptureEngine) {
+            inputReturnForwardingJob?.cancel()
+            _inputReturnedToDevice.value = false
+            if (BuildConfig.IS_TEST_VERSION) inputReturnForwardingJob = forwardingScope.launch {
+                newEngine.inputReturnedToDevice.collect { _inputReturnedToDevice.value = it }
+            }
             recorderForwardingJob?.cancel()
             if (BuildConfig.IS_TEST_VERSION) recorderForwardingJob = forwardingScope.launch {
                 newEngine.recorderRevision.collect { _recorderRevision.value += 1 }
@@ -1812,7 +1839,7 @@ class RecorderService : Service() {
             if (_captureState.value !is CaptureState.Idle) return false
             val newConfig = newPreset.config(bufferDurationMinutes = newBufferDurationMinutes)
             _captureConfig = newConfig
-            _engine = AudioCaptureEngine(config = newConfig)
+            _engine = captureEngine(newConfig)
             if (BuildConfig.IS_TEST_VERSION) _engine.installAudioInputRegistry(activeInputRegistry)
             attachEngineForwarding(_engine)
             _bufferDurationMinutesFlow.value = newBufferDurationMinutes

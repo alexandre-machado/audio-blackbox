@@ -124,6 +124,7 @@
     <string name="capture_error_read_bad_value">Der Audiorekorder hat ungültige Parameter erhalten. Schalte die Aufnahme aus und wieder ein, um es erneut zu versuchen.</string>
     <string name="capture_error_read_dead_object">Der Audiodienst des Systems reagiert nicht mehr. Schalte die Aufnahme aus und wieder ein oder starte dein Gerät neu.</string>
     <string name="capture_error_read_unknown_error">Bei der Audioaufnahme ist ein unerwarteter Fehler aufgetreten. Schalte die Aufnahme aus und wieder ein, um es erneut zu versuchen.</string>
+    <string name="capture_error_input_recovery_exhausted">Das Mikrofon ist nach mehreren Versuchen nicht verfügbar. Das zuvor aufgenommene Audio kann noch gespeichert werden.</string>
     <string name="capture_error_foreground_service_promotion_refused">Android hat den Start der Aufnahme gerade abgelehnt. Öffne die App und versuche es erneut.</string>
     <string name="capture_error_unexpected_capture_failure">Die Aufnahme wurde wegen eines unerwarteten Fehlers beendet. Schalte die Aufnahme aus und wieder ein, um es erneut zu versuchen.</string>
 
@@ -472,4 +473,5 @@
     <string name="audio_input_no_history">Keine frühere Messung</string>
     <string name="audio_input_previous_average">FRÜHERER MITTELWERT · %1$s&#160;dBFS · vor %2$d&#160;Min.</string>
     <string name="audio_input_bluetooth_warning">Ein Bluetooth-Mikrofon kann die Aufnahme auf 16 kHz begrenzen und die Musikqualität im Kopfhörer verringern.</string>
+    <string name="audio_input_return_notice">Das gewählte Mikrofon ist nicht verfügbar. Wir sind zum Gerätemikrofon zurückgekehrt.</string>
 </resources>

@@ -144,6 +144,7 @@
     <string name="capture_error_read_bad_value">The audio recorder received invalid parameters. Turn recording off and on again to retry.</string>
     <string name="capture_error_read_dead_object">The system audio service stopped responding. Turn recording off and on again, or restart your device.</string>
     <string name="capture_error_read_unknown_error">An unexpected audio recording error occurred. Turn recording off and on again to retry.</string>
+    <string name="capture_error_input_recovery_exhausted">The microphone is unavailable after several attempts. Your earlier audio is still available to save.</string>
     <string name="capture_error_foreground_service_promotion_refused">Android refused to start recording right now. Open the app and try again.</string>
     <string name="capture_error_unexpected_capture_failure">Recording stopped because of an unexpected error. Turn recording off and on again to retry.</string>
 
@@ -521,4 +522,5 @@
     <string name="audio_input_no_history">No previous reading</string>
     <string name="audio_input_previous_average">PREVIOUS AVERAGE · %1$s&#160;dBFS · %2$d&#160;min ago</string>
     <string name="audio_input_bluetooth_warning">A Bluetooth microphone may limit recording to 16 kHz and reduce music quality in your headphones.</string>
+    <string name="audio_input_return_notice">The selected microphone became unavailable. We returned to the device microphone.</string>
 </resources>

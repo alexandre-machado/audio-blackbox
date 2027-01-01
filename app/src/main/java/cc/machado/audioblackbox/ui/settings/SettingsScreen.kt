@@ -141,6 +141,10 @@ fun SettingsRoute(
         val state by inputMonitor.registry.state.collectAsStateWithLifecycle()
         state
     } else AudioInputState()
+    val inputReturnedToDevice = if (BuildConfig.IS_TEST_VERSION) {
+        val returned by RecorderService.inputReturnedToDevice.collectAsStateWithLifecycle()
+        returned
+    } else false
     LaunchedEffect(context) {
         if (BuildConfig.IS_TEST_VERSION) RecorderService.loadAutomaticMemoryPreference(context)
     }
@@ -257,6 +261,7 @@ fun SettingsRoute(
         audioInputLevelFlow = if (BuildConfig.IS_TEST_VERSION) RecorderService.inputLevel else null,
         audioInputRecording = captureState is CaptureState.Recording,
         audioInputPaused = captureState is CaptureState.Paused,
+        audioInputReturnedToDevice = inputReturnedToDevice,
         modifier = modifier,
     )
     requestedLongRun?.let { longRun ->
@@ -317,6 +322,7 @@ fun SettingsScreen(
     audioInputLevelFlow: StateFlow<Float>? = null,
     audioInputRecording: Boolean = false,
     audioInputPaused: Boolean = false,
+    audioInputReturnedToDevice: Boolean = false,
 ) {
     val editingEnabled = memoryNotice !=
         cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
@@ -358,6 +364,7 @@ fun SettingsScreen(
             levelFlow = audioInputLevelFlow,
             recording = audioInputRecording,
             paused = audioInputPaused,
+            returnedToDevice = audioInputReturnedToDevice,
         )
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)

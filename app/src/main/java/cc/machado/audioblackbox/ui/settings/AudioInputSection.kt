@@ -45,6 +45,7 @@ internal fun AudioInputSection(
     levelFlow: StateFlow<Float>?,
     recording: Boolean,
     paused: Boolean,
+    returnedToDevice: Boolean,
 ) {
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -110,6 +111,12 @@ internal fun AudioInputSection(
             if (rows.any { it.key.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
                         it.key.type == AudioDeviceInfo.TYPE_BLE_HEADSET }) {
                 Text(stringResource(R.string.audio_input_bluetooth_warning),
+                    style = MaterialTheme.typography.bodySmall, color = CautionAmber)
+            }
+            if (returnedToDevice && state.actual?.type == AudioDeviceInfo.TYPE_BUILTIN_MIC) {
+                Text(stringResource(R.string.audio_input_return_notice),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("audio_input_return_notice"),
                     style = MaterialTheme.typography.bodySmall, color = CautionAmber)
             }
         }

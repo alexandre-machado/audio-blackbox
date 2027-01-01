@@ -179,6 +179,35 @@ class AudioInputRegistryTest {
         assertFalse(registry.state.value.hasExternalInput)
     }
 
+    @Test fun twoInternalMicrophonesUseOneCardRowAndEitherRouteConfirmsIt() {
+        val otherMic = AudioInputDescriptor(2, phone.type)
+        val registry = AudioInputRegistry(phone.type)
+        registry.updateDevices(listOf(otherMic, phone, headset))
+        assertEquals(1, registry.state.value.devices.count { it.key.type == phone.type })
+        registry.actualRoute(otherMic)
+        assertEquals(phone.id, registry.state.value.actual?.id)
+        registry.forgetDevices(listOf(otherMic))
+        registry.updateDevices(listOf(phone, headset))
+        assertEquals(1, registry.state.value.devices.count { it.key.type == phone.type })
+    }
+
+    @Test fun periodicCheckpointIncludesOnlyRealSamplesAndDoesNotEndTheUse() {
+        val completed = mutableListOf<AudioInputEnergy>()
+        val registry = AudioInputRegistry(phone.type, wallClockMillis = { 100L },
+            onCompleted = { _, energy -> completed += energy })
+        registry.updateDevices(listOf(phone, headset))
+        registry.actualRoute(headset)
+        registry.recordPcm(registry.readToken(), pcm(1000, 1000), 0, 4)
+        registry.persistActiveSnapshot()
+        assertEquals(1, completed.size)
+        assertEquals(2L, completed.single().sampleCount)
+        assertEquals(headset.type, registry.state.value.actual?.type)
+        registry.recordPcm(registry.readToken(), pcm(0, 0), 0, 4)
+        registry.actualRoute(phone)
+        assertEquals(4L, completed.last().sampleCount)
+        assertEquals(2_000_000.0, completed.last().sumSquares, 0.0)
+    }
+
     private fun pcm(vararg samples: Int): ByteArray = ByteArray(samples.size * 2).also { bytes ->
         for ((index, sample) in samples.withIndex()) {
             bytes[index * 2] = sample.toByte()

@@ -124,6 +124,7 @@
     <string name="capture_error_read_bad_value">Il registratore audio ha ricevuto parametri non validi. Disattiva e riattiva la registrazione per riprovare.</string>
     <string name="capture_error_read_dead_object">Il servizio audio di sistema ha smesso di rispondere. Disattiva e riattiva la registrazione oppure riavvia il dispositivo.</string>
     <string name="capture_error_read_unknown_error">Si è verificato un errore imprevisto durante la registrazione audio. Disattiva e riattiva la registrazione per riprovare.</string>
+    <string name="capture_error_input_recovery_exhausted">Il microfono non è disponibile dopo diversi tentativi. L’audio registrato prima può ancora essere salvato.</string>
     <string name="capture_error_foreground_service_promotion_refused">Android ha rifiutato di avviare la registrazione in questo momento. Apri l\'app e riprova.</string>
     <string name="capture_error_unexpected_capture_failure">La registrazione si è interrotta per un errore imprevisto. Disattiva e riattiva la registrazione per riprovare.</string>
 
@@ -472,4 +473,5 @@
     <string name="audio_input_no_history">Nessuna misurazione precedente</string>
     <string name="audio_input_previous_average">MEDIA PRECEDENTE · %1$s&#160;dBFS · %2$d&#160;min fa</string>
     <string name="audio_input_bluetooth_warning">Un microfono Bluetooth può limitare la registrazione a 16 kHz e ridurre la qualità della musica nelle cuffie.</string>
+    <string name="audio_input_return_notice">Il microfono scelto non è più disponibile. Siamo tornati al microfono del dispositivo.</string>
 </resources>

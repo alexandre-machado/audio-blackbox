@@ -412,7 +412,7 @@ class ScreenshotCaptureTest {
             }
             val density = LocalDensity.current
             val state = when (scenario) {
-                "disconnected" -> cc.machado.audioblackbox.audio.AudioInputState(
+                "disconnected", "returned" -> cc.machado.audioblackbox.audio.AudioInputState(
                     devices = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, null)),
                     disconnected = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(headset, prior)),
                     actual = builtIn)
@@ -431,14 +431,15 @@ class ScreenshotCaptureTest {
                             showAudioInput = true, audioInputState = state,
                             audioInputLevel = 0.35f,
                             audioInputRecording = scenario != "paused",
-                            audioInputPaused = scenario == "paused")
+                            audioInputPaused = scenario == "paused",
+                            audioInputReturnedToDevice = scenario == "returned")
                     }
                 }
             }
         }
         for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) {
             for (width in listOf(360, 412)) for (scale in listOf(1f, 1.3f)) {
-                for (stateName in listOf("in-use", "disconnected", "paused")) {
+                for (stateName in listOf("in-use", "disconnected", "paused", "returned")) {
                     composeRule.runOnIdle {
                         localeTag = tag; widthDp = width; fontScale = scale; scenario = stateName
                     }
@@ -450,6 +451,10 @@ class ScreenshotCaptureTest {
                     if (stateName == "paused") {
                         composeRule.onNodeWithText(localizedContext(tag).getString(
                             R.string.dashboard_status_paused)).assertExists()
+                    }
+                    if (stateName == "returned") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.audio_input_return_notice)).assertExists()
                     }
                     capture("11-audio-input-$tag-$width-font${(scale * 100).toInt()}-$stateName",
                         "audio_input_capture_viewport")
