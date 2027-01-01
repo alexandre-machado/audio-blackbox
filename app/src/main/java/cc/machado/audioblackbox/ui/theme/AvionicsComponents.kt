@@ -97,9 +97,13 @@ fun AvionicsCardHeaderBar(
     modifier: Modifier = Modifier,
     tag: (@Composable () -> Unit)? = null,
     labelColor: Color = TextMuted,
+    consistentHeight: Boolean = false,
 ) {
+    val minimumHeight = (40f * maxOf(1f, LocalDensity.current.fontScale)).dp
     FlowRow(
-        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp),
+        modifier = modifier.fillMaxWidth()
+            .then(if (consistentHeight) Modifier.heightIn(min = minimumHeight) else Modifier)
+            .padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
@@ -124,6 +128,7 @@ fun AvionicsTag(
     color: Color = FlightOrange,
     containerColor: Color = FlightOrangeContainer,
     borderColor: Color = color.copy(alpha = 0.35f),
+    preserveUnitCase: Boolean = false,
 ) {
     Surface(
         modifier = modifier,
@@ -132,7 +137,8 @@ fun AvionicsTag(
         border = BorderStroke(1.dp, borderColor),
     ) {
         Text(
-            text = text.uppercase(),
+            text = if (preserveUnitCase) text.uppercase().replace(" KHZ", "\u00a0kHz")
+                else text.uppercase(),
             fontFamily = FontFamily.Monospace,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,

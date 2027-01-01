@@ -36,6 +36,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -129,6 +138,7 @@ class ScreenshotCaptureTest {
                                 showAutomaticMemory = true,
                                 automaticMemoryEnabled = enabled,
                                 automaticMemoryEditable = !enabled,
+                                automaticMemoryActive = enabled,
                                 automaticCapacityMinutes = if (cut) 5 else 20,
                                 automaticHistory = history,
                                 automaticCutWarning = cut)
@@ -152,11 +162,11 @@ class ScreenshotCaptureTest {
                         cut = state.cut; history = state.history
                     }
                     composeRule.onNodeWithTag("automatic_memory_section").performScrollTo().assertIsDisplayed()
-                    val bounds = composeRule.onNodeWithTag("automatic_memory_section").getUnclippedBoundsInRoot()
+                    val bounds = composeRule.onNodeWithTag("retention_well").getUnclippedBoundsInRoot()
                     val height = bounds.bottom - bounds.top
                     if (state.name == "recording-empty") normalHeight = height
                     if (state.name == "recording" || state.name == "cut")
-                        assertTrue("$tag/$dark: history or warning changed Settings card height", height == normalHeight)
+                        assertTrue("$tag/$dark: history or warning changed retention well height", height == normalHeight)
                     if (state.cut) composeRule.onNodeWithTag("automatic_memory_warning")
                         .performScrollTo().assertIsDisplayed()
                     capture("09-automatic-settings-$tag-${if (dark) "dark" else "light"}-${state.name}")
@@ -168,6 +178,157 @@ class ScreenshotCaptureTest {
     private data class AutomaticSettingsCapture(
         val name: String, val enabled: Boolean, val cut: Boolean, val history: Pair<Int, Int>?,
     )
+
+    @Test
+    fun capturesUnifiedRetentionAtPhoneWidthsAndRestoresManualValue() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        var localeTag by mutableStateOf("pt-BR")
+        var widthDp by mutableStateOf(360)
+        var fontScale by mutableStateOf(1f)
+        var enabled by mutableStateOf(false)
+        var active by mutableStateOf(false)
+        var cut by mutableStateOf(false)
+        var showAutomatic by mutableStateOf(true)
+        composeRule.setContent {
+            val localized = remember(localeTag, fontScale) {
+                localizedContext(localeTag, fontScale = fontScale)
+            }
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration,
+                LocalDensity provides Density(density.density, fontScale),
+            ) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    Box(
+                        Modifier.width(widthDp.dp).height(720.dp)
+                            .background(CockpitSlate).testTag("settings_capture_viewport"),
+                    ) {
+                        SettingsScreen(
+                            settingsFixture(), {}, {}, {}, {},
+                            showAutomaticMemory = showAutomatic,
+                            automaticMemoryEnabled = enabled,
+                            automaticMemoryEditable = !active,
+                            automaticMemoryActive = active,
+                            automaticCapacityMinutes = if (cut) 5 else 20,
+                            automaticHistory = 10 to 20,
+                            automaticCutWarning = cut,
+                            onAutomaticMemoryChange = { enabled = it },
+                        )
+                    }
+                }
+            }
+        }
+        val states = listOf("manual", "stopped", "recording", "cut")
+        for (tag in listOf("pt-BR", "en-US", "de-DE")) {
+            for (width in listOf(360, 412)) {
+                var manualWellHeight = 0.dp
+                var manualToggleOffset = 0.dp
+                for (state in states) {
+                    composeRule.runOnIdle {
+                        localeTag = tag; widthDp = width; fontScale = 1f
+                        enabled = state != "manual"; active = state == "recording" || state == "cut"
+                        cut = state == "cut"; showAutomatic = true
+                    }
+                    composeRule.onNodeWithTag("automatic_memory_section").performScrollTo()
+                    val well = composeRule.onNodeWithTag("retention_well")
+                    well.assertIsDisplayed()
+                    val bounds = well.getUnclippedBoundsInRoot()
+                    val toggleBounds = composeRule.onNodeWithTag("automatic_memory_toggle_row")
+                        .getUnclippedBoundsInRoot()
+                    val cardTop = composeRule.onNodeWithTag("automatic_memory_section")
+                        .getUnclippedBoundsInRoot().top
+                    val toggleOffset = toggleBounds.top - cardTop
+                    val toggle = composeRule.onNodeWithTag("automatic_memory_toggle_row")
+                    toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+                    if (state == "manual") toggle.assertIsOff() else toggle.assertIsOn()
+                    if (active) toggle.assertIsNotEnabled()
+                    val describedState = toggle.fetchSemanticsNode()
+                        .config[SemanticsProperties.StateDescription]
+                    val stateName = localizedContext(tag).getString(
+                        if (state == "manual") R.string.automatic_memory_switch_off
+                        else R.string.automatic_memory_switch_on)
+                    assertTrue("$tag/$width: switch did not announce $stateName",
+                        describedState.contains(stateName))
+                    if (active) assertTrue("$tag/$width: locked switch did not explain why",
+                        describedState.contains(localizedContext(tag).getString(
+                            R.string.automatic_memory_locked)))
+                    assertTrue("$tag/$width: switch must precede the well",
+                        toggleBounds.bottom <= bounds.top)
+                    val height = bounds.bottom - bounds.top
+                    if (state == "manual") {
+                        manualWellHeight = height
+                        manualToggleOffset = toggleOffset
+                    } else {
+                        assertTrue("$tag/$width: $state well changed height from manual",
+                            height == manualWellHeight)
+                        assertTrue("$tag/$width: $state switch moved from manual",
+                            toggleOffset == manualToggleOffset)
+                    }
+                    if (state == "manual") {
+                        val limitBounds = composeRule.onNodeWithTag("retention_limit_notice")
+                            .getUnclippedBoundsInRoot()
+                        assertTrue("$tag/$width: manual limit must follow the well",
+                            limitBounds.top >= bounds.bottom)
+                    } else composeRule.onNodeWithTag("retention_limit_notice").assertDoesNotExist()
+                    capture("10-retention-$tag-$width-$state", "settings_capture_viewport")
+                    if (tag == "pt-BR" && width == 412 && state == "manual") {
+                        capture("10-retention-full-pt-BR-after")
+                    }
+                }
+            }
+        }
+        var manualLargeFontHeight = 0.dp
+        var manualLargeFontToggleOffset = 0.dp
+        for (state in states) {
+            composeRule.runOnIdle {
+                localeTag = "pt-BR"; widthDp = 360; fontScale = 1.3f
+                enabled = state != "manual"; active = state == "recording" || state == "cut"
+                cut = state == "cut"
+            }
+            composeRule.onNodeWithTag("automatic_memory_section").performScrollTo()
+            val bounds = composeRule.onNodeWithTag("retention_well").getUnclippedBoundsInRoot()
+            val height = bounds.bottom - bounds.top
+            val toggleOffset = composeRule.onNodeWithTag("automatic_memory_toggle_row")
+                .getUnclippedBoundsInRoot().top - composeRule.onNodeWithTag("automatic_memory_section")
+                .getUnclippedBoundsInRoot().top
+            if (state == "manual") {
+                manualLargeFontHeight = height
+                manualLargeFontToggleOffset = toggleOffset
+            } else {
+                assertTrue("pt-BR/360/130%: $state well changed height", height == manualLargeFontHeight)
+                assertTrue("pt-BR/360/130%: $state switch moved from manual",
+                    toggleOffset == manualLargeFontToggleOffset)
+            }
+            capture("10-retention-pt-BR-360-font130-$state", "settings_capture_viewport")
+        }
+        composeRule.runOnIdle {
+            localeTag = "pt-BR"; widthDp = 360; fontScale = 1f
+            enabled = false; active = true; cut = false
+        }
+        composeRule.onNodeWithTag("automatic_memory_toggle_row").assertIsOff().assertIsNotEnabled()
+        val lockedState = composeRule.onNodeWithTag("automatic_memory_toggle_row")
+            .fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertTrue("locked off switch did not announce its state", lockedState.contains(
+            localizedContext("pt-BR").getString(R.string.automatic_memory_switch_off)))
+        assertTrue("locked off switch did not announce why", lockedState.contains(
+            localizedContext("pt-BR").getString(R.string.automatic_memory_locked)))
+        capture("10-retention-pt-BR-360-manual-locked", "settings_capture_viewport")
+        composeRule.runOnIdle { active = false }
+        composeRule.onNodeWithTag("automatic_memory_toggle_row")
+            .performScrollTo().assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertTrue("toggle did not enable automatic retention", enabled) }
+        composeRule.onNodeWithTag("automatic_memory_toggle_row")
+            .performScrollTo().assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertFalse("toggle did not disable automatic retention", enabled) }
+        composeRule.onNodeWithText("45\u00a0min", useUnmergedTree = true).assertExists()
+
+        // The release build passes showAutomaticMemory=false; even stale enabled state cannot
+        // change its card or expose the test-only switch.
+        composeRule.runOnIdle { showAutomatic = false; enabled = true }
+        composeRule.onNodeWithTag("automatic_memory_switch").assertDoesNotExist()
+        composeRule.onNodeWithText("45\u00a0min", useUnmergedTree = true).assertExists()
+    }
 
     @Test
     fun automaticHistoryKeepsCardHeightInEveryLocaleAtLargeFontScale() {
@@ -189,6 +350,7 @@ class ScreenshotCaptureTest {
                             showAutomaticMemory = true,
                             automaticMemoryEnabled = true,
                             automaticMemoryEditable = false,
+                            automaticMemoryActive = true,
                             automaticCapacityMinutes = 20,
                             automaticHistory = history)
                     }
@@ -200,12 +362,12 @@ class ScreenshotCaptureTest {
                 var expectedHeight = 0.dp
                 for ((index, value) in listOf(null, 10 to 20, 20 to 20).withIndex()) {
                     composeRule.runOnIdle { localeTag = tag; fontScale = scale; history = value }
-                    val section = composeRule.onNodeWithTag("automatic_memory_section")
+                    val section = composeRule.onNodeWithTag("retention_well")
                     section.performScrollTo().assertIsDisplayed()
                     val bounds = section.getUnclippedBoundsInRoot()
                     val height = bounds.bottom - bounds.top
                     if (index == 0) expectedHeight = height
-                    else assertTrue("$tag at ${scale}x: history changed card height", height == expectedHeight)
+                    else assertTrue("$tag at ${scale}x: history changed well height", height == expectedHeight)
                 }
             }
         }
@@ -438,8 +600,9 @@ class ScreenshotCaptureTest {
         composeRule.onNode(hasText(composeRule.activity.getString(R.string.nav_settings_label)) and hasClickAction())
 
     /** Returns the PNG bytes written, so a caller can compare two captures without re-reading them. */
-    private fun capture(name: String): ByteArray {
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+    private fun capture(name: String, nodeTag: String? = null): ByteArray {
+        val bitmap = (if (nodeTag == null) composeRule.onRoot()
+            else composeRule.onNodeWithTag(nodeTag)).captureToImage().asAndroidBitmap()
         assertTrue("captured a zero-sized bitmap for $name", bitmap.width > 0 && bitmap.height > 0)
 
         // The app's internal files dir, pulled with `adb exec-out run-as` by the tier script: it

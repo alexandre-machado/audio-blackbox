@@ -67,6 +67,7 @@ class RetentionLimitNoticeTest {
             .getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }
         val ceiling = compose.activity.getString(
             R.string.settings_retention_ceiling, stepper.maxSelectableMinutes)
+            .replace(" min", "\u00a0min")
         assertEquals(listOf(ceiling, compose.activity.getString(
             R.string.settings_retention_clamp_notice_body, 30, 15)), announced())
         compose.runOnIdle { limit.value = null }

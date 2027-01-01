@@ -305,6 +305,9 @@
     <string name="automatic_memory_label">AUTOMATISCHER SPEICHER · TESTVERSION</string>
     <string name="automatic_memory_option">Automatische Aufnahmedauer</string>
     <string name="automatic_memory_active">Während der Aufnahme aktiv</string>
+    <string name="automatic_memory_auto_label">AUTO</string>
+    <string name="automatic_memory_switch_on">Ein</string>
+    <string name="automatic_memory_switch_off">Aus</string>
     <string name="automatic_memory_explanation">Speichert so viel Audio, wie der Speicher erlaubt, mindestens 5 Minuten. Benötigt das Telefon Speicher, wird das älteste Audio gelöscht.</string>
     <string name="automatic_memory_capacity">Jetzt verfügbar: %1$d Min.</string>
     <string name="automatic_memory_history_range">In den letzten 7 Tagen: %1$d bis %2$d Min.</string>

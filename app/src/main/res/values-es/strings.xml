@@ -305,6 +305,9 @@
     <string name="automatic_memory_label">MEMORIA AUTOMÁTICA · VERSIÓN DE PRUEBA</string>
     <string name="automatic_memory_option">Tiempo de grabación automático</string>
     <string name="automatic_memory_active">Activa durante la grabación</string>
+    <string name="automatic_memory_auto_label">AUTO</string>
+    <string name="automatic_memory_switch_on">Activada</string>
+    <string name="automatic_memory_switch_off">Desactivada</string>
     <string name="automatic_memory_explanation">Guarda tanto audio como permita la memoria, nunca menos de 5 minutos. Si el teléfono necesita memoria, se borra el audio más antiguo.</string>
     <string name="automatic_memory_capacity">Caben ahora: %1$d min</string>
     <string name="automatic_memory_history_range">En los últimos 7 días: de %1$d a %2$d min</string>

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -27,7 +26,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -41,13 +39,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.Font
@@ -62,6 +58,7 @@ import cc.machado.audioblackbox.R
 import cc.machado.audioblackbox.ui.forwardActionResources
 import cc.machado.audioblackbox.ui.theme.AvionicsGreen
 import cc.machado.audioblackbox.ui.theme.AvionicsGreenDim
+import cc.machado.audioblackbox.ui.theme.AvionicsKeySwitch
 import cc.machado.audioblackbox.ui.theme.CautionAmber
 import cc.machado.audioblackbox.ui.theme.CockpitFrameOff
 import cc.machado.audioblackbox.ui.theme.CockpitPanelRaised
@@ -112,33 +109,10 @@ internal fun EngineKeySwitch(
         StatusTone.OFF, StatusTone.ERROR -> TextMuted
     }
     val track = if (tone == StatusTone.RECORDING) AvionicsGreenDim else CockpitPanelRaised
-    val shape = RoundedCornerShape(4.dp)
-    Box(
-        modifier = modifier
-            .size(width = 68.dp, height = 48.dp) // 48dp touch target, fixed by the reference key.
-            .alpha(if (enabled) 1f else 0.5f)
-            .clip(shape)
-            .background(track)
-            .border(2.dp, border, shape)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
-            .semantics {
-                contentDescription = label
-                stateDescription = stateText
-            }
-            .padding(horizontal = 5.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 26.dp, height = 32.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(TextStencil)
-                .drawBehind {
-                    val shade = 5.dp.toPx()
-                    drawRect(TextMuted, topLeft = Offset(0f, size.height - shade), size = Size(size.width, shade))
-                },
-        )
-    }
+    AvionicsKeySwitch(
+        checked = checked, enabled = enabled, borderColor = border, trackColor = track,
+        label = label, stateText = stateText, onToggle = onToggle, modifier = modifier,
+    )
 }
 
 /**
