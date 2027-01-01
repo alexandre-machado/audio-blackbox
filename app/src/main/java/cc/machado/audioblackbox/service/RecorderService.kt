@@ -226,6 +226,8 @@ class RecorderService : Service() {
         if (engine.isRunning()) return
         if (BuildConfig.IS_TEST_VERSION && !clearPreviousMemoryBeforeStart()) return
         telemetryStartedAtMs = 0L
+        lastLoggedDiscardedFrames = 0L
+        lastDiscardWarningAtMs = 0L
         val selected = if (BuildConfig.IS_TEST_VERSION)
             kotlinx.coroutines.runBlocking { SaveAudioFormatPreferences(applicationContext).current() }
         else SaveAudioFormat.AAC

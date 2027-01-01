@@ -136,10 +136,10 @@ internal class PcmMemorySession(
                 }
                 val maxRead = if (nextGap == null) 64 * 1024 else
                     minOf(64L * 1024, nextGap.first - cursor).toInt().coerceAtLeast(1)
-                val nextConfig = ring.formatAt(cursor)
                 val read = ring.readSince(cursor, maxRead)
                 when (read) {
                     is ReadSinceResult.Data -> if (read.bytes.isNotEmpty()) {
+                        val nextConfig = checkNotNull(read.format)
                         if (sourceConfig != nextConfig) {
                             val former = sourceConfig
                             if (former != null) {

@@ -27,6 +27,21 @@ class RingBufferReadSinceTest {
      */
     private val ample = 1 shl 20
 
+    @Test fun `payload carries the format sampled with its bytes`() {
+        val voice = AudioConfig(16_000, 1)
+        val music = AudioConfig(44_100, 2)
+        val buffer = RingBuffer(capacityBytes = 1024, initialConfig = voice)
+        buffer.write(ByteArray(32) { 1 })
+        buffer.setFormat(music)
+        buffer.write(ByteArray(64) { 2 })
+        val first = buffer.readSince(0, ample) as ReadSinceResult.Data
+        assertEquals(voice, first.format)
+        assertEquals(32, first.bytes.size)
+        val second = buffer.readSince(first.nextCursor, ample) as ReadSinceResult.Data
+        assertEquals(music, second.format)
+        assertEquals(64, second.bytes.size)
+    }
+
     @Test
     fun `successive reads threading the returned cursor reconstruct the stream gap-free and in order`() {
         // Oracle: fails if readSince ever skips, repeats or reorders bytes across calls -- i.e. if
