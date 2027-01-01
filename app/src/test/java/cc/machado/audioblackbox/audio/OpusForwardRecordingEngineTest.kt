@@ -133,7 +133,9 @@ class OpusForwardRecordingEngineTest {
         assertTrue(session.discard())
     }
 
-    @Test(timeout = 5_000) fun pausedLiveStopDoesNotWaitForTheCodecTail() {
+    @Test(timeout = 10_000) fun pausedOrFailedMicrophoneLiveStopFinishesTheFile() {
+        for (captureState in listOf(CaptureState.Paused,
+            CaptureState.Error(CaptureErrorReason.READ_DEAD_OBJECT, "microphone failed"))) {
         val sink = FakeSink()
         val encodedFrame = AtomicReference<CountDownLatch>()
         val session = OpusMemorySession(
@@ -149,12 +151,13 @@ class OpusForwardRecordingEngineTest {
                 session.offerFrame(pcm, 0, pcm.size, 1_000_000L + index))
             assertTrue(latch.await(2, TimeUnit.SECONDS))
         }
-        val live = OpusForwardRecordingEngine(session, sink, captureNotRecording = { true })
+        val live = OpusForwardRecordingEngine(session, sink, captureState = { captureState })
         val started = live.start("blackbox_paused-live.ogg")
         assertTrue("$started", started is ForwardRecordingState.Recording)
         assertTrue(live.stop() is ForwardRecordingState.Success)
         assertTrue(sink.finished)
         session.close()
         assertTrue(session.discard())
+        }
     }
 }

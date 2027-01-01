@@ -864,7 +864,7 @@ class RecorderService : Service() {
                     if (!OpusForwardRecordingEngine.canStartAnother(opusLive)) return@start
                     val live = OpusForwardRecordingEngine(session, opusSink,
                         monotonicNanos = android.os.SystemClock::elapsedRealtimeNanos,
-                        captureNotRecording = { engine.state.value !is CaptureState.Recording },
+                        captureState = { engine.state.value },
                         onSaveResult = { result ->
                             runCatching {
                                 cc.machado.audioblackbox.measurement.MemoryMeasurementLog.append(

@@ -13,11 +13,82 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmMemorySessionTest {
+    /** Three PCM formats and a pause stay in one save, with capture after both changes. */
+    @Test fun twoQualityChangesThenPauseStillSaveTheWholeTimeline() {
+        val profiles = listOf(AudioConfig(16_000, 1), AudioConfig(32_000, 1),
+            AudioConfig(44_100, 2))
+        for (rotation in profiles.indices) {
+            val sequence = List(3) { profiles[(rotation + it) % profiles.size] }
+            val targetConfig = sequence.last()
+            var written = 0L
+            var gapMillis = 0L
+            val writer = object : StreamingAudioWriter {
+                override var totalBytesWritten = 0L
+                override var isSessionFinished = false
+                override var isSessionClosed = false
+                override fun write(pcmData: ByteArray, offset: Int, length: Int) {
+                    written += length
+                    totalBytesWritten += length
+                }
+                override fun writeGap(gapDurationMillis: Long) { gapMillis += gapDurationMillis }
+                override fun finish() { isSessionFinished = true }
+                override fun close() { isSessionClosed = true }
+            }
+            val ring = RingBuffer(512 * 1024, initialConfig = sequence.first())
+            val old = PcmMemorySession(MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.AAC, sequence.first()), ring, FakeSink(),
+                writerFactory = { _, config -> assertEquals(targetConfig, config); writer })
+            val nextProfile = MemoryFormatSwitchCoordinator.MemoryProfile(
+                SaveAudioFormat.OPUS, targetConfig)
+            val next = object : MemoryFormatSwitchCoordinator.MemorySession {
+                override val profile = nextProfile
+                override val retainedSamples48k = 0L
+                override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+                    captureEndNanos: Long) = MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+                override fun offerGap(durationSamples48k: Long,
+                    reason: MemoryFormatSwitchCoordinator.GapReason) = true
+                override fun sealAt(captureEndSample48k: Long) = true
+                override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+                    freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+                override fun isDrained() = true
+                override fun close() = Unit
+                override fun discard() = true
+            }
+            val coordinator = MemoryFormatSwitchCoordinator(old,
+                MemoryFormatSwitchCoordinator.SessionFactory { next },
+                MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                    MemoryFormatSwitchCoordinator.PreparedInput(false) }, {})
+            for (index in sequence.indices) {
+                val config = sequence[index]
+                if (index > 0) {
+                    old.prepareConfigChange(config)
+                    ring.setFormat(config)
+                    old.onCaptureConfigChanged()
+                }
+                val frame = tone(config)
+                assertTrue(coordinator.routeFrame(coordinator.beginRead(), frame, 0, frame.size,
+                    index * 1_000_000_000L, (index + 1L) * 1_000_000_000L) is
+                    MemoryFormatSwitchCoordinator.FrameResult.Routed)
+            }
+            assertTrue(coordinator.recordInterruption(4_800L))
+            assertEquals(MemoryFormatSwitchCoordinator.SwitchResult.Switched(148_800L, true),
+                coordinator.switchTo(nextProfile, "three_profiles.aac"))
+            assertEquals(100L, gapMillis)
+            assertTrue("three seconds converted at ${targetConfig.sampleRateHz} Hz: $written",
+                kotlin.math.abs(written - 3L * targetConfig.bytesPerSecond) <=
+                    targetConfig.bytesPerFrame * 12L)
+        }
+    }
+
     /** The switch saves both PCM formats at the target rate, with the original 440 Hz pitch. */
     @Test fun aacToOggAfterQualityChangeConvertsEachSegmentInBothDirections() {
-        val low = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
-        val high = AudioConfig(sampleRateHz = 44_100, channelCount = 2)
-        for ((firstConfig, secondConfig) in listOf(high to low, low to high)) {
+        val profiles = listOf(
+            AudioConfig(sampleRateHz = 16_000, channelCount = 1),
+            AudioConfig(sampleRateHz = 32_000, channelCount = 1),
+            AudioConfig(sampleRateHz = 44_100, channelCount = 2),
+        )
+        for (firstConfig in profiles) for (secondConfig in profiles) {
+            if (firstConfig == secondConfig) continue
             val output = ByteArrayOutputStream()
             val writer = object : StreamingAudioWriter {
                 override var totalBytesWritten = 0L
@@ -108,12 +179,13 @@ class PcmMemorySessionTest {
 
     /** A config change must still admit the microphone frames that follow it. */
     @Test fun coordinatorKeepsPcmAfterMinutesAndQualityChanges() {
-        for (newConfig in listOf(
-            AudioConfig(sampleRateHz = 16_000, bufferDurationMinutes = 35),
-            AudioConfig(sampleRateHz = 32_000, bufferDurationMinutes = 30),
-        )) {
-            val initial = AudioConfig(sampleRateHz = 16_000, bufferDurationMinutes = 30)
-            val ring = RingBuffer(128 * 1024, initialConfig = initial)
+        val profiles = listOf(AudioConfig(16_000, 1), AudioConfig(32_000, 1),
+            AudioConfig(44_100, 2))
+        for (initial in profiles) for (newConfig in profiles.map {
+            it.copy(bufferDurationMinutes = 30)
+        } + initial.copy(bufferDurationMinutes = 35)) {
+            if (initial == newConfig) continue
+            val ring = RingBuffer(512 * 1024, initialConfig = initial)
             val session = PcmMemorySession(
                 MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.AAC, initial),
                 ring, FakeSink(), writerFactory = { _, _ -> FakeWriter() })

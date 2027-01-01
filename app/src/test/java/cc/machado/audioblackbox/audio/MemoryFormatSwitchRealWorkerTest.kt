@@ -18,6 +18,7 @@ class MemoryFormatSwitchRealWorkerTest {
     @Test fun opusToAacTurnsAtEncoderDelayAndSavesDrainedTail() {
         for ((config, codecDelay) in listOf(
             AudioConfig(16_000, 1) to 312,
+            AudioConfig(32_000, 1) to 312,
             AudioConfig(44_100, 1) to 1_272,
         )) {
         val oldProfile = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config)

@@ -1,22 +1,46 @@
 package cc.machado.audioblackbox.audio
 
+import android.net.Uri
 import cc.machado.audioblackbox.audio.MemoryFormatSwitchCoordinator.MemoryProfile
 import cc.machado.audioblackbox.settings.SaveAudioFormat
 import cc.machado.audioblackbox.export.StreamingExportSink
+import cc.machado.audioblackbox.export.StreamingExportTarget
 import cc.machado.audioblackbox.export.OpusEncoding
+import cc.machado.audioblackbox.export.OpusMemorySave
+import cc.machado.audioblackbox.export.OggTestParser
+import java.io.ByteArrayOutputStream
+import java.io.FileDescriptor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
 
 class OpusManualRetentionTest {
+    private class CapturingSink : StreamingExportSink {
+        val bytes = ByteArrayOutputStream()
+        override fun openStreaming(displayName: String, mimeType: String): StreamingExportTarget {
+            assertEquals("audio/ogg", mimeType)
+            return object : StreamingExportTarget {
+                override val uri: Uri get() = error("unused")
+                override val fileDescriptor = FileDescriptor()
+                override val outputStream = bytes
+                override fun prepare() = Unit
+                override fun finish() = Unit
+                override fun refinalizeMetadata() = Unit
+                override fun abortAndDelete() = Unit
+                override fun close() = Unit
+            }
+        }
+    }
+
     /** A manual minutes change must keep accepting packets through the real coordinator. */
     @Test fun coordinatorKeepsOpusPacketsAfterMinutesChangeAtEveryQuality() {
         for ((rate, channels) in listOf(16_000 to 1, 32_000 to 1, 44_100 to 2)) {
             val config = AudioConfig(sampleRateHz = rate, channelCount = channels,
                 bufferDurationMinutes = 5)
+            val sink = CapturingSink()
             val session = OpusMemorySession(MemoryProfile(SaveAudioFormat.OPUS, config),
-                mock<StreamingExportSink>(),
+                sink,
                 totalCeilingBytes = OpusMemorySession.manualTotalBudget(config),
                 codecFactory = { source -> object : OpusCodecSession {
                     override val outputChannels = source.channelCount
@@ -47,6 +71,10 @@ class OpusManualRetentionTest {
             }
             assertEquals(20L, session.store.nextPacketSequence)
             assertEquals(0L, coordinator.totalDiscardedMicrophoneFrames)
+            assertTrue(session.saveCurrent("blackbox_manual_minutes.ogg") is
+                OpusMemorySave.Result.Saved)
+            assertEquals(19_200L, OggTestParser.parse(sink.bytes.toByteArray())
+                .pages.last().granule)
         }
     }
 
