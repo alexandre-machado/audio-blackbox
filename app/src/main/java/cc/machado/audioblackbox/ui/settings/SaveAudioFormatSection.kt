@@ -28,11 +28,14 @@ internal fun SaveAudioFormatSection(
     memoryNotice: cc.machado.audioblackbox.service.MemorySwitchNotice =
         cc.machado.audioblackbox.service.MemorySwitchNotice.NONE,
     onSelect: (SaveAudioFormat) -> Unit,
+    editingEnabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(editingEnabled) { if (!editingEnabled) expanded = false }
     AvionicsCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+            ExposedDropdownMenuBox(expanded = expanded,
+                onExpandedChange = { expanded = editingEnabled && it }) {
                 OutlinedTextField(
                     value = when (selected) {
                         SaveAudioFormat.AAC -> stringResource(R.string.settings_format_aac)
@@ -41,6 +44,7 @@ internal fun SaveAudioFormatSection(
                     },
                     onValueChange = {},
                     readOnly = true,
+                    enabled = editingEnabled,
                     shape = RoundedCornerShape(RADIUS_SM),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = CockpitSlate,

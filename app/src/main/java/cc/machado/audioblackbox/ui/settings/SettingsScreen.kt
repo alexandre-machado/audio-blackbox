@@ -211,7 +211,9 @@ fun SettingsRoute(
         showMeasurement = BuildConfig.IS_TEST_VERSION,
         showAutomaticMemory = BuildConfig.IS_TEST_VERSION,
         automaticMemoryEnabled = automaticEnabled,
-        automaticMemoryEditable = captureState !is CaptureState.Recording && captureState !is CaptureState.Paused,
+        automaticMemoryEditable = captureState !is CaptureState.Recording &&
+            captureState !is CaptureState.Paused &&
+            memoryNotice != cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING,
         automaticCapacityMinutes = effectiveCapacity,
         automaticHistory = automaticHistory,
         automaticCutWarning = automaticCutWarning,
@@ -276,6 +278,8 @@ fun SettingsScreen(
     onStartLongMeasurement: () -> Unit = {},
     onCancelMeasurement: () -> Unit = {},
 ) {
+    val editingEnabled = memoryNotice !=
+        cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -289,16 +293,18 @@ fun SettingsScreen(
         QualityPresetSection(
             presets = uiState.qualityPresets,
             onSelectQualityPreset = onSelectQualityPreset,
+            editingEnabled = editingEnabled,
         )
         RetentionStepperSection(uiState.retentionStepper, uiState.retentionLimit,
-            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement)
+            showAutomaticMemory && automaticMemoryEnabled, onDecrement, onIncrement,
+            editingEnabled)
         SaveAudioFormatSection(saveAudioFormat, opusAvailable, formatError, runningLiveFormat,
-            memoryNotice, onSelectSaveAudioFormat)
+            memoryNotice, onSelectSaveAudioFormat, editingEnabled)
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)
         if (showAutomaticMemory) AutomaticMemorySection(
             enabled = automaticMemoryEnabled,
-            editable = automaticMemoryEditable,
+            editable = automaticMemoryEditable && editingEnabled,
             capacityMinutes = automaticCapacityMinutes,
             history = automaticHistory,
             cutWarning = automaticCutWarning,
@@ -357,6 +363,7 @@ private fun RetentionStepperSection(
     automaticEnabled: Boolean,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
+    editingEnabled: Boolean = true,
 ) {
     val decrementCd = stringResource(R.string.settings_retention_decrement_cd)
     val incrementCd = stringResource(R.string.settings_retention_increment_cd)
@@ -426,13 +433,13 @@ private fun RetentionStepperSection(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onDecrement, enabled = !automaticEnabled && stepper.canDecrement,
+                        onClick = onDecrement, enabled = editingEnabled && !automaticEnabled && stepper.canDecrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = decrementCd },
                     ) { Text("−") }
                     OutlinedButton(
                         shape = RoundedCornerShape(RADIUS_SM),
-                        onClick = onIncrement, enabled = !automaticEnabled && stepper.canIncrement,
+                        onClick = onIncrement, enabled = editingEnabled && !automaticEnabled && stepper.canIncrement,
                         modifier = Modifier.heightIn(min = 48.dp)
                             .semantics { contentDescription = incrementCd },
                     ) { Text("+") }
@@ -448,6 +455,7 @@ private fun RetentionStepperSection(
 private fun QualityPresetSection(
     presets: List<QualityPresetOption>,
     onSelectQualityPreset: (QualityPreset) -> Unit,
+    editingEnabled: Boolean = true,
 ) {
     val selectedOption = presets.firstOrNull { it.isSelected }
     // Single source of truth for this label (issue #334): QualityPreset.specLabelRes(), the same
@@ -489,7 +497,9 @@ private fun QualityPresetSection(
                 InstrumentWell(
                     selected = isSelected,
                     spacing = 4.dp,
-                    modifier = Modifier.clickable { onSelectQualityPreset(option.preset) },
+                    modifier = Modifier.clickable(enabled = editingEnabled) {
+                        onSelectQualityPreset(option.preset)
+                    },
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),

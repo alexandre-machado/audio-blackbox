@@ -1070,7 +1070,7 @@ class RecorderService : Service() {
         @Volatile private var _opusMemorySession: OpusMemorySession? = null
         @Volatile private var opusLive: OpusForwardRecordingEngine? = null
         @Volatile private var _memoryCoordinator: MemoryFormatSwitchCoordinator? = null
-        private val memoryTransitionLock = Any()
+        private val memoryTransitionLock = java.util.concurrent.locks.ReentrantLock()
         private val memoryCleanupLock = Any()
         @Volatile private var cleanupScheduled: MemoryFormatSwitchCoordinator? = null
         private val _memoryNotice = MutableStateFlow(MemorySwitchNotice.NONE)
@@ -1357,11 +1357,14 @@ class RecorderService : Service() {
         /** Called off the UI thread. Preference persistence belongs to the atomic turn. */
         fun switchMemoryFormat(format: SaveAudioFormat): Boolean {
             if (!BuildConfig.IS_TEST_VERSION) return false
-            synchronized(memoryTransitionLock) {
+            if (!memoryTransitionLock.tryLock()) return false
+            try {
                 val coordinator = _memoryCoordinator ?: return false
                 if (!_engine.isRunning() || opusLive?.isActive == true ||
                     _forwardRecordingState.value is ForwardRecordingState.Recording)
                     return false
+                if (_engine.activeConfig.sampleRateHz != _captureConfig.sampleRateHz ||
+                    _engine.activeConfig.channelCount != _captureConfig.channelCount) return false
                 if (coordinator.hasRetainedOldMemory || coordinator.pendingPreferenceProfile != null) {
                     val retryName = ForwardRecordingEngine.generateDisplayName(java.util.Date(),
                         if (coordinator.profile.format == SaveAudioFormat.OPUS) "aac" else "ogg")
@@ -1407,7 +1410,7 @@ class RecorderService : Service() {
                         false
                     }
                 }
-            }
+            } finally { memoryTransitionLock.unlock() }
         }
 
         private val _exportProgress = MutableStateFlow<Int?>(null)
@@ -1553,6 +1556,18 @@ class RecorderService : Service() {
             newBufferDurationMinutes: Int = _captureConfig.bufferDurationMinutes,
             newPreset: QualityPreset = _qualityPresetFlow.value,
         ): Boolean {
+            val lockNeeded = BuildConfig.IS_TEST_VERSION && _engine.isRunning() &&
+                _memoryCoordinator != null
+            if (lockNeeded && !memoryTransitionLock.tryLock()) return false
+            try {
+                return switchSettingsInsideTransition(newBufferDurationMinutes, newPreset)
+            } finally { if (lockNeeded) memoryTransitionLock.unlock() }
+        }
+
+        private fun switchSettingsInsideTransition(
+            newBufferDurationMinutes: Int,
+            newPreset: QualityPreset,
+        ): Boolean {
             val automaticActive = _automaticMemoryEnabled.value &&
                 (_engine.automaticMemorySnapshot() != null || _opusMemorySession != null)
             if (automaticActive && newBufferDurationMinutes != _captureConfig.bufferDurationMinutes) return false
@@ -1586,7 +1601,7 @@ class RecorderService : Service() {
             if (BuildConfig.IS_TEST_VERSION && _engine.isRunning() &&
                 _memoryCoordinator?.profile?.format?.let(
                     ::routeSettingsThroughCoordinator) == true) {
-                synchronized(memoryTransitionLock) {
+                run {
                     val coordinator = _memoryCoordinator ?: return false
                     val activeOpus = coordinator.activeSession as? OpusMemorySession
                     if (activeOpus != null &&
