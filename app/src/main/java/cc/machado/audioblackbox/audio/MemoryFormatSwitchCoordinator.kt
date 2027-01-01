@@ -48,10 +48,24 @@ internal class MemoryFormatSwitchCoordinator(
         private val commitTurnAction: () -> Unit = {},
         private val releaseAction: () -> Unit = {},
     ) {
-        fun activate(): Boolean = activateAction()
+        private val stateLock = Any()
+        private var released = false
+        private var committed = false
+        fun activate(): Boolean = synchronized(stateLock) {
+            if (released) false else activateAction()
+        }
         /** Only an atomic handoff; no microphone call or allocation under capture's lock. */
-        fun commitTurn() = commitTurnAction()
-        fun release() = releaseAction()
+        fun commitTurn() = synchronized(stateLock) {
+            check(!released) { "Prepared microphone was released" }
+            commitTurnAction()
+            committed = true
+        }
+        fun release() = synchronized(stateLock) {
+            if (!released) {
+                released = true
+                if (!committed) releaseAction()
+            }
+        }
     }
     /** Stage the new AudioRecord off capture; failure here must leave the old route running. */
     fun interface InputTransitionFactory {
@@ -65,7 +79,7 @@ internal class MemoryFormatSwitchCoordinator(
         data class OldMemoryRetained(val boundarySample48k: Long, val reason: Reason) : SwitchResult
     }
     enum class Reason { PREPARE_SESSION, PREPARE_INPUT, OLD_SEAL, SAVE, PREFERENCE, CLEANUP,
-        RETAINED_OLD_MEMORY, SWITCH_IN_PROGRESS }
+        RETAINED_OLD_MEMORY, SWITCH_IN_PROGRESS, CANCELLED }
     sealed interface FrameResult {
         data class Routed(val profile: MemoryProfile, val endSample48k: Long) : FrameResult
         data class Refused(val profile: MemoryProfile, val reason: OfferResult) : FrameResult
@@ -95,6 +109,8 @@ internal class MemoryFormatSwitchCoordinator(
     private var pendingPreference: MemoryProfile? = null
     private var switching = false
     private var retrying = false
+    @Volatile private var cancelRequested = false
+    @Volatile private var preparedInputInFlight: PreparedInput? = null
     private var pendingMicrophoneGap = false
     private var lastOldFrameEndNanos: Long? = null
     private var lastFrameEndNanos: Long? = null
@@ -109,6 +125,12 @@ internal class MemoryFormatSwitchCoordinator(
     val savingToSwitch: Boolean get() = synchronized(lock) { switching }
     val totalMicrophoneGapSamples48k: Long get() = synchronized(lock) { microphoneGapSamples48k }
     val totalInterruptionGapSamples48k: Long get() = synchronized(lock) { interruptionGapSamples48k }
+
+    /** Stop never waits for a disk write: reject a late turn and release its staged microphone. */
+    fun requestStop() {
+        cancelRequested = true
+        preparedInputInFlight?.release()
+    }
 
     /** Capture this before starting a blocking microphone read, not after it returns. */
     fun beginRead(): ReadIdentity = synchronized(lock) { active.readIdentity }
@@ -187,6 +209,7 @@ internal class MemoryFormatSwitchCoordinator(
     fun switchTo(next: MemoryProfile, oldDisplayName: String): SwitchResult {
         val old: MemorySession
         synchronized(lock) {
+            if (cancelRequested) return SwitchResult.FailedBeforeTurn(Reason.CANCELLED)
             if (retained != null || pendingPreference != null)
                 return SwitchResult.FailedBeforeTurn(Reason.RETAINED_OLD_MEMORY)
             if (switching) return SwitchResult.FailedBeforeTurn(Reason.SWITCH_IN_PROGRESS)
@@ -204,12 +227,16 @@ internal class MemoryFormatSwitchCoordinator(
         try {
             replacement = try { sessions.prepare(next) }
             catch (_: Throwable) { return SwitchResult.FailedBeforeTurn(Reason.PREPARE_SESSION) }
+            if (cancelRequested) return SwitchResult.FailedBeforeTurn(Reason.CANCELLED)
             if (replacement.profile != next)
                 return SwitchResult.FailedBeforeTurn(Reason.PREPARE_SESSION)
             val prepared = try { inputs.prepare(old.profile, next).also { preparedInput = it } }
             catch (_: Throwable) { return SwitchResult.FailedBeforeTurn(Reason.PREPARE_INPUT) }
+            preparedInputInFlight = prepared
+            if (cancelRequested) return SwitchResult.FailedBeforeTurn(Reason.CANCELLED)
             var inputActivated = false
             fun activateForTurn(): Boolean {
+                if (cancelRequested) return false
                 if (inputActivated) return true
                 val activated = try { prepared.activate() } catch (_: Throwable) { false }
                 if (activated) inputActivated = true else activationFailed = true
@@ -219,13 +246,13 @@ internal class MemoryFormatSwitchCoordinator(
             // A subsecond old session has no useful file. Decide under the same frame lock so
             // another frame cannot cross the one-second boundary while the decision is made.
             val shortCandidate = synchronized(lock) {
-                active.session === old && old.retainedSamples48k < 48_000L
+                !cancelRequested && active.session === old && old.retainedSamples48k < 48_000L
             }
             if (shortCandidate && !activateForTurn())
                 return SwitchResult.FailedBeforeTurn(Reason.PREPARE_INPUT)
             var attemptedShort = false
             synchronized(lock) {
-                if (active.session === old && old.retainedSamples48k < 48_000L) {
+                if (!cancelRequested && active.session === old && old.retainedSamples48k < 48_000L) {
                     attemptedShort = true
                     turnedAt = turnLocked(old, checkNotNull(replacement), prepared,
                         active.capturedSamples48k)
@@ -248,6 +275,7 @@ internal class MemoryFormatSwitchCoordinator(
 
             val outcome = try {
                 old.saveCatchingUp(oldDisplayName, old::isDrained) { copiedEnd ->
+                    if (cancelRequested) error("Memory switch cancelled by Stop")
                     val closeEnough = synchronized(lock) {
                         val encoderDelay = if (old.profile.format == SaveAudioFormat.OPUS) 1_920L else 0L
                         active.session === old && copiedEnd >= active.capturedSamples48k - encoderDelay
@@ -270,6 +298,7 @@ internal class MemoryFormatSwitchCoordinator(
                 }
             } catch (_: Throwable) { SaveResult.Failed(SaveFailure.OTHER) }
             val boundary = turnedAt
+            if (cancelRequested) return SwitchResult.FailedBeforeTurn(Reason.CANCELLED)
             if (boundary == null) return SwitchResult.FailedBeforeTurn(
                 if (activationFailed) Reason.PREPARE_INPUT
                 else if (sealFailed) Reason.OLD_SEAL else Reason.SAVE)
@@ -297,6 +326,7 @@ internal class MemoryFormatSwitchCoordinator(
                 else retainOld(old, boundary, Reason.SAVE, true)
         } finally {
             synchronized(lock) { switching = false }
+            preparedInputInFlight = null
             if (turnedAt == null) {
                 runCatching { preparedInput?.release() }
                 runCatching { replacement?.close() }
@@ -393,14 +423,17 @@ internal class MemoryFormatSwitchCoordinator(
 
     private fun turnLocked(old: MemorySession, replacement: MemorySession,
         input: PreparedInput, boundary: Long): Long? {
+        if (cancelRequested) return null
         // Allocate both records before sealing, so OOM cannot strand sealed old audio.
         val nextActive = Active(replacement)
         val oldRetained = Retained(old, boundary, true)
         val sealed = try { old.sealAt(boundary) } catch (_: Throwable) { false }
         if (!sealed) return null
+        // A concurrent Stop may have released the staged input. Never publish a replacement
+        // whose microphone handoff was refused.
+        input.commitTurn()
         retained = oldRetained
         active = nextActive
-        input.commitTurn()
         pendingMicrophoneGap = input.microphoneRecreated
         lastOldFrameEndNanos = lastFrameEndNanos
         return boundary

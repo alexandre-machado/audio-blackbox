@@ -146,7 +146,7 @@ class AudioCaptureEngine(
     private val lock = Any()
 
     private var audioRecord: AudioRecord? = null
-    private var captureThread: Thread? = null
+    @Volatile private var captureThread: Thread? = null
 
     // Written only inside `synchronized(lock)` (start()/captureLoop's finally), but read from
     // arbitrary caller threads by snapshot() without taking `lock` (export/UI call this from
@@ -226,13 +226,26 @@ class AudioCaptureEngine(
 
     private val pendingConfigSwitch = java.util.concurrent.atomic.AtomicReference<AudioConfig?>(null)
     private class PreparedMemoryMic(val record: AudioRecord, val config: AudioConfig,
-        val scratch: ByteArray)
+        val scratch: ByteArray) {
+        private val released = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun releaseOnce() {
+            if (released.compareAndSet(false, true)) {
+                runCatching { record.stop() }
+                runCatching { record.release() }
+            }
+        }
+    }
     private val pendingMemoryMic = java.util.concurrent.atomic.AtomicReference<PreparedMemoryMic?>(null)
+    private val memoryMicAdmissionOpen = java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun releasePendingMemoryMic() {
+        pendingMemoryMic.getAndSet(null)?.releaseOnce()
+    }
 
     @SuppressLint("MissingPermission")
     internal fun prepareMemoryInputTransition(old: AudioConfig, next: AudioConfig):
         MemoryFormatSwitchCoordinator.PreparedInput {
         check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        check(memoryMicAdmissionOpen.get()) { "Capture is no longer accepting microphones" }
         if (old.sampleRateHz == next.sampleRateHz && old.channelCount == next.channelCount)
             return MemoryFormatSwitchCoordinator.PreparedInput(false)
         val minSize = minBufferSizeProvider(next)
@@ -250,8 +263,17 @@ class AudioCaptureEngine(
                     prepared.recordingState == AudioRecord.RECORDSTATE_RECORDING
                 } catch (_: Throwable) { false }
             },
-            commitTurnAction = { pendingMemoryMic.set(mic) },
-            releaseAction = { runCatching { prepared.stop() }; prepared.release() })
+            commitTurnAction = {
+                check(memoryMicAdmissionOpen.get() && !stopRequested && captureThread?.isAlive == true) {
+                    "Capture thread is no longer accepting microphones"
+                }
+                check(pendingMemoryMic.compareAndSet(null, mic)) { "Microphone handoff already pending" }
+                if (!memoryMicAdmissionOpen.get() || stopRequested) {
+                    pendingMemoryMic.compareAndSet(mic, null)
+                    error("Capture stopped during microphone handoff")
+                }
+            },
+            releaseAction = { mic.releaseOnce() })
     }
 
     /** Active capture configuration (may be updated across presets without resetting buffer, issue #194). */
@@ -426,6 +448,8 @@ class AudioCaptureEngine(
                 is CaptureState.Recording, is CaptureState.Paused -> return
                 else -> Unit
             }
+            releasePendingMemoryMic()
+            val preparedPcmFactory = pcmCoordinatorFactory.also { pcmCoordinatorFactory = null }
 
             val currentCfg = activeConfig
             if (automaticMemory && automaticCeilingBlocks < AutomaticMemoryPolicy.minimumBlocks(currentCfg.bytesPerSecond)) {
@@ -460,8 +484,8 @@ class AudioCaptureEngine(
                 return
             }
             if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION &&
-                pcmCoordinatorFactory != null) {
-                memoryCoordinator = try { checkNotNull(pcmCoordinatorFactory).invoke(buffer) }
+                !opusMemory && preparedPcmFactory != null) {
+                memoryCoordinator = try { preparedPcmFactory.invoke(buffer) }
                 catch (failure: Throwable) {
                     buffer.clear()
                     _state.value = CaptureState.Error(CaptureErrorReason.BUFFER_ALLOCATION_FAILED,
@@ -521,7 +545,7 @@ class AudioCaptureEngine(
             automaticMemorySession = automaticMemory
             opusMemorySession = opusMemory
             audioRecord = record
-            pendingMemoryMic.set(null)
+            memoryMicAdmissionOpen.set(true)
             stopRequested = false
             paused = false
             _inputLevel.value = 0f
@@ -577,6 +601,8 @@ class AudioCaptureEngine(
      * the thread may still be mid-cleanup), so it is safe to assume no leak immediately after
      * this returns. */
     fun stop() {
+        memoryMicAdmissionOpen.set(false)
+        releasePendingMemoryMic()
         var threadToJoin: Thread? = null
         var wasError = false
         var myGeneration = -1L
@@ -606,6 +632,7 @@ class AudioCaptureEngine(
         // Joined outside the lock: the capture thread's cleanup below acquires `lock` itself,
         // and joining while holding it would deadlock.
         threadToJoin?.join()
+        releasePendingMemoryMic()
         if (wasError) {
             synchronized(lock) {
                 // Only stamp Idle if no newer start() has superseded this session in the
@@ -817,10 +844,8 @@ class AudioCaptureEngine(
                 // bytesRead == 0: nothing available yet, loop again.
             }
         } finally {
-            pendingMemoryMic.getAndSet(null)?.let { prepared ->
-                runCatching { prepared.record.stop() }
-                runCatching { prepared.record.release() }
-            }
+            memoryMicAdmissionOpen.set(false)
+            releasePendingMemoryMic()
             // "Stop means stop": zero the raw PCM this session buffered, regardless of whether a
             // newer session has already superseded this thread -- it's this thread's own buffer,
             // never shared, so clearing it is always safe (see PR #20 review, finding 3).

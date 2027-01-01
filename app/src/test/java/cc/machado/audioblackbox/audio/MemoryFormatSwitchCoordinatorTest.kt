@@ -91,6 +91,48 @@ class MemoryFormatSwitchCoordinatorTest {
         coordinator.routeFrame(coordinator.beginRead(), ByteArray(config.bytesPerSecond), 0, config.bytesPerSecond,
             0, 1_000_000_000L)
 
+    /** Oracle: Stop releases the staged microphone before a blocked old-file save finishes. */
+    @Test fun stopCancelsBlockedSwitchWithoutWaitingForItsSave() {
+        val old = FakeSession(profile(SaveAudioFormat.OPUS))
+        val next = FakeSession(profile(SaveAudioFormat.AAC))
+        val enteredSave = CountDownLatch(1)
+        val allowSaveToFinish = CountDownLatch(1)
+        val releasedInput = CountDownLatch(1)
+        val commits = mutableListOf<MemoryProfile>()
+        old.saveAction = { _, _, _ ->
+            enteredSave.countDown()
+            assertTrue(allowSaveToFinish.await(5, TimeUnit.SECONDS))
+            SaveResult.Saved
+        }
+        val coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(true,
+                    releaseAction = { releasedInput.countDown() })
+            }, commits::add)
+        oneSecond(coordinator)
+        val pool = Executors.newSingleThreadExecutor()
+        try {
+            val result = pool.submit<SwitchResult> {
+                coordinator.switchTo(next.profile, "blackbox_switch.ogg")
+            }
+            assertTrue(enteredSave.await(5, TimeUnit.SECONDS))
+            coordinator.requestStop()
+            assertEquals(0L, releasedInput.count)
+            assertFalse("Stop must not wait for the disk writer", coordinator.discardAll())
+            allowSaveToFinish.countDown()
+            assertEquals(SwitchResult.FailedBeforeTurn(Reason.CANCELLED),
+                result.get(5, TimeUnit.SECONDS))
+            assertTrue(coordinator.discardAll())
+            assertTrue(old.closed && old.discarded)
+            assertTrue(next.closed && next.discarded)
+            assertTrue(commits.isEmpty())
+        } finally {
+            allowSaveToFinish.countDown()
+            pool.shutdownNow()
+        }
+    }
+
     @Test fun userStopClosesAndErasesActiveMemory() {
         val old = FakeSession(profile(SaveAudioFormat.OPUS))
         val coordinator = coordinator(old, FakeSession(profile(SaveAudioFormat.AAC)), mutableListOf())

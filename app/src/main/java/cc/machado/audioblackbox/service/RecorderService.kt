@@ -157,6 +157,41 @@ class RecorderService : Service() {
     private val opusExportState = MutableStateFlow<ExportState>(ExportState.Idle)
     private val opusSink by lazy { MediaStoreSink(applicationContext) }
 
+    private fun finishMemoryCleanup(coordinator: MemoryFormatSwitchCoordinator) {
+        if (_memoryCoordinator === coordinator) _memoryCoordinator = null
+        if (_opusMemorySession === coordinator.activeSession) _opusMemorySession = null
+    }
+
+    private fun scheduleMemoryCleanup(coordinator: MemoryFormatSwitchCoordinator) {
+        synchronized(memoryCleanupLock) {
+            if (cleanupScheduled === coordinator) return
+            cleanupScheduled = coordinator
+        }
+        Thread({
+            try {
+                while (!coordinator.discardAll())
+                    java.util.concurrent.locks.LockSupport.parkNanos(1_000_000_000L)
+                finishMemoryCleanup(coordinator)
+            } finally {
+                synchronized(memoryCleanupLock) {
+                    if (cleanupScheduled === coordinator) cleanupScheduled = null
+                }
+            }
+        }, "Opus-memory-cleanup").apply { isDaemon = true; start() }
+    }
+
+    /** A read error has already ended capture, but its codec may still own the old memory. */
+    private fun clearPreviousMemoryBeforeStart(): Boolean {
+        val previous = _memoryCoordinator ?: return true
+        previous.requestStop()
+        if (!previous.discardAll()) {
+            scheduleMemoryCleanup(previous)
+            return false
+        }
+        finishMemoryCleanup(previous)
+        return true
+    }
+
     private fun memoryCoordinator(initial: MemoryFormatSwitchCoordinator.MemorySession,
         automatic: Boolean): MemoryFormatSwitchCoordinator {
         val preferences = SaveAudioFormatPreferences(applicationContext)
@@ -199,6 +234,7 @@ class RecorderService : Service() {
     /** Capture admission runs on the process queue, before the AudioRecord thread starts. */
     private fun startCaptureForSelectedFormat(automatic: Boolean, alreadyAutomatic: Boolean) {
         if (engine.isRunning()) return
+        if (BuildConfig.IS_TEST_VERSION && !clearPreviousMemoryBeforeStart()) return
         telemetryStartedAtMs = 0L
         val selected = if (BuildConfig.IS_TEST_VERSION)
             kotlinx.coroutines.runBlocking { SaveAudioFormatPreferences(applicationContext).current() }
@@ -229,8 +265,12 @@ class RecorderService : Service() {
                 engine.start(opusMemory = true)
                 if (engine.isRunning()) return
                 session.close()
-                if (!session.discard()) Log.w(TAG, "Opus worker still owns the failed session")
-                _opusMemorySession = null
+                if (!session.discard()) {
+                    Log.w(TAG, "Opus worker still owns the failed session")
+                    scheduleMemoryCleanup(coordinator)
+                    return
+                }
+                finishMemoryCleanup(coordinator)
                 _opusFallbackNextSession = true
                 _memoryNotice.value = MemorySwitchNotice.ENCODER_FAILED
             }
@@ -276,18 +316,14 @@ class RecorderService : Service() {
     private val lifecycle by lazy {
         RecorderLifecycle(captureCommands, captureOwnership,
             stopCapture = {
-                synchronized(memoryTransitionLock) {
-                    engine.stop()
-                    val coordinator = _memoryCoordinator
-                    if (coordinator != null && !coordinator.discardAll()) {
-                        Thread({
-                            while (!coordinator.discardAll())
-                                java.util.concurrent.locks.LockSupport.parkNanos(1_000_000_000L)
-                        }, "Opus-memory-cleanup").apply { isDaemon = true; start() }
-                    }
-                    _memoryCoordinator = null
-                    _opusMemorySession = null
+                val coordinator = _memoryCoordinator
+                coordinator?.requestStop()
+                engine.stop()
+                if (coordinator != null) {
+                    if (coordinator.discardAll()) finishMemoryCleanup(coordinator)
+                    else scheduleMemoryCleanup(coordinator)
                 }
+                _opusMemorySession = null
                 opusLive = null
             },
             stopForward = { if (_opusMemorySession != null) opusLive?.stop()
@@ -1015,6 +1051,8 @@ class RecorderService : Service() {
         @Volatile private var _opusMemorySession: OpusMemorySession? = null
         @Volatile private var _memoryCoordinator: MemoryFormatSwitchCoordinator? = null
         private val memoryTransitionLock = Any()
+        private val memoryCleanupLock = Any()
+        @Volatile private var cleanupScheduled: MemoryFormatSwitchCoordinator? = null
         private val _memoryNotice = MutableStateFlow(MemorySwitchNotice.NONE)
         val memoryNotice: StateFlow<MemorySwitchNotice> = _memoryNotice.asStateFlow()
         @Volatile private var _opusFallbackNextSession: Boolean = false
@@ -1321,7 +1359,9 @@ class RecorderService : Service() {
                 val name = ForwardRecordingEngine.generateDisplayName(java.util.Date(), oldExtension)
                     .replace("_forward.", "_switch.")
                 _memoryNotice.value = MemorySwitchNotice.SAVING
-                return when (coordinator.switchTo(next, name)) {
+                val result = coordinator.switchTo(next, name)
+                if (_memoryCoordinator !== coordinator || !_engine.isRunning()) return false
+                return when (result) {
                     is MemoryFormatSwitchCoordinator.SwitchResult.AlreadySelected -> {
                         _memoryNotice.value = MemorySwitchNotice.NONE
                         true
@@ -1520,6 +1560,7 @@ class RecorderService : Service() {
                         .replace("_forward.", "_switch.")
                     _memoryNotice.value = MemorySwitchNotice.SAVING
                     val result = coordinator.switchTo(next, name)
+                    if (_memoryCoordinator !== coordinator || !_engine.isRunning()) return false
                     _memoryNotice.value = when (result) {
                         is MemoryFormatSwitchCoordinator.SwitchResult.OldMemoryRetained ->
                             MemorySwitchNotice.PARTIAL_FILE
