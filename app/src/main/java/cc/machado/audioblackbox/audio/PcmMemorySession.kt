@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 
 /** PCM side of a test-version memory handoff. The normal AAC exporter reads this same ring. */
 internal class PcmMemorySession(
-    override val profile: MemoryFormatSwitchCoordinator.MemoryProfile,
+    @Volatile override var profile: MemoryFormatSwitchCoordinator.MemoryProfile,
     val ring: RingBuffer,
     private val sink: StreamingExportSink,
     val automaticMemory: Boolean = false,
@@ -18,6 +18,13 @@ internal class PcmMemorySession(
 ) : MemoryFormatSwitchCoordinator.MemorySession {
     init { require(profile.format == SaveAudioFormat.AAC) }
     private val signal = java.lang.Object()
+    @Volatile private var preparedProfile: MemoryFormatSwitchCoordinator.MemoryProfile? = null
+    fun prepareConfigChange(config: AudioConfig) {
+        preparedProfile = profile.copy(config = config)
+    }
+    fun onCaptureConfigChanged() {
+        preparedProfile?.let { profile = it; preparedProfile = null }
+    }
     @Volatile private var sealed = false
     private var gapCursor = LongArray(INITIAL_GAPS)
     private var gapSamples = LongArray(INITIAL_GAPS)
@@ -64,8 +71,12 @@ internal class PcmMemorySession(
         try {
             var cursor = ring.oldestCursor()
             var gapIndex = 0
+            var copiedGapSamples48k = 0L
             synchronized(signal) {
-                while (gapIndex < gapCount && gapCursor[gapIndex] < cursor) gapIndex++
+                while (gapIndex < gapCount && gapCursor[gapIndex] < cursor) {
+                    copiedGapSamples48k += gapSamples[gapIndex]
+                    gapIndex++
+                }
             }
             val startNanos = System.nanoTime()
             target = sink.openStreaming(displayName, "audio/aac")
@@ -77,6 +88,7 @@ internal class PcmMemorySession(
                 }
                 if (nextGap != null && nextGap.first <= cursor) {
                     writer.writeGap(nextGap.second / 48L)
+                    copiedGapSamples48k += nextGap.second
                     gapIndex++
                     continue
                 }
@@ -95,7 +107,7 @@ internal class PcmMemorySession(
                     }
                 }
                 val copiedSamples = cursor / profile.config.bytesPerFrame * 48_000L /
-                    profile.config.sampleRateHz
+                    profile.config.sampleRateHz + copiedGapSamples48k
                 val fixed = freezeWhenCaughtUp(copiedSamples)
                 if (fixed != null) { turned = true; break }
                 if (System.nanoTime() - startNanos >= TimeUnit.SECONDS.toNanos(30)) {

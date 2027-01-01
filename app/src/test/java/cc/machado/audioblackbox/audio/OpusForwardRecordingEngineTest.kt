@@ -29,6 +29,23 @@ class OpusForwardRecordingEngineTest {
         override fun finish(packet: (ByteArray) -> Unit) = Unit
         override fun close() = Unit
     }
+    private class DelayedCodec(private val onFeed: () -> Unit) : OpusCodecSession {
+        override val preSkipSamples48k = 0
+        override val outputChannels = 1
+        private var pending: ByteArray? = null
+        override fun feed(pcm: ByteArray, offset: Int, length: Int,
+            packet: (ByteArray) -> Unit) {
+            pending?.let(packet)
+            pending = byteArrayOf(0xf8.toByte(), 0x11, 0x22)
+            onFeed()
+        }
+        override fun poll(packet: (ByteArray) -> Unit) = Unit
+        override fun finish(packet: (ByteArray) -> Unit) {
+            pending?.let(packet)
+            pending = null
+        }
+        override fun close() = Unit
+    }
 
     private class FakeSink : StreamingExportSink {
         val output = ByteArrayOutputStream()
@@ -66,12 +83,20 @@ class OpusForwardRecordingEngineTest {
         }
         val live = OpusForwardRecordingEngine(session, sink)
         assertTrue(live.start("blackbox_live.ogg") is ForwardRecordingState.Recording)
+        assertTrue(live.isActive)
+        assertFalse("a second touch must not create another live worker",
+            OpusForwardRecordingEngine.canStartAnother(live))
+        assertTrue(live.blocksCaptureFormatChange(config,
+            AudioConfig(sampleRateHz = 32_000, channelCount = 1)))
         val laterLatch = CountDownLatch(1)
         encodedFrame.set(laterLatch)
         assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
             session.offerFrame(pcm, 0, pcm.size, 2_000_000))
         assertTrue(laterLatch.await(5, TimeUnit.SECONDS))
         val result = live.stop()
+        assertTrue(OpusForwardRecordingEngine.canStartAnother(live))
+        assertFalse(live.blocksCaptureFormatChange(config,
+            AudioConfig(sampleRateHz = 32_000, channelCount = 1)))
         assertTrue(result is ForwardRecordingState.Success)
         assertTrue(sink.prepared && sink.finished)
         assertTrue((result as ForwardRecordingState.Success).bytesWritten > 0)
@@ -80,6 +105,31 @@ class OpusForwardRecordingEngineTest {
             13, packets.size)
         assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[2])
         assertArrayEquals(byteArrayOf(0xf8.toByte(), 0x11, 0x22), packets[12])
+        session.close()
+        assertTrue(session.discard())
+    }
+
+    @Test(timeout = 5_000) fun pausedLiveStopDoesNotWaitForTheCodecTail() {
+        val sink = FakeSink()
+        val encodedFrame = AtomicReference<CountDownLatch>()
+        val session = OpusMemorySession(
+            MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config), sink,
+            codecFactory = { DelayedCodec { encodedFrame.get()?.countDown() } },
+            workerNanoTime = System::nanoTime)
+        session.start()
+        val pcm = ByteArray(640)
+        repeat(10) { index ->
+            val latch = CountDownLatch(1)
+            encodedFrame.set(latch)
+            assertEquals(MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED,
+                session.offerFrame(pcm, 0, pcm.size, 1_000_000L + index))
+            assertTrue(latch.await(2, TimeUnit.SECONDS))
+        }
+        val live = OpusForwardRecordingEngine(session, sink, capturePaused = { true })
+        val started = live.start("blackbox_paused-live.ogg")
+        assertTrue("$started", started is ForwardRecordingState.Recording)
+        assertTrue(live.stop() is ForwardRecordingState.Success)
+        assertTrue(sink.finished)
         session.close()
         assertTrue(session.discard())
     }

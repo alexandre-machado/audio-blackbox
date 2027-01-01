@@ -25,6 +25,7 @@ internal class OpusForwardRecordingEngine(
     private val entitlement: () -> cc.machado.audioblackbox.billing.Entitlement =
         { cc.machado.audioblackbox.billing.Entitlement.Unknown },
     private val freeCapMillis: Long = cc.machado.audioblackbox.export.liveRecordingCapMillis(),
+    private val capturePaused: () -> Boolean = { false },
 ) {
     private val lock = Any()
     private val _state = MutableStateFlow<ForwardRecordingState>(ForwardRecordingState.Idle)
@@ -63,7 +64,7 @@ internal class OpusForwardRecordingEngine(
                     var bytesWritten = 0L
                     val result = OpusMemorySave(session.store, { session.worker.segments }, sink)
                         .save(name, sourceDrained = { false }, followUntilStopped = true,
-                            minimumAudibleSample48k = session.saveFloorSample48k,
+                            minimumAudibleSample48k = session.liveStartFloor(),
                             onSavedAt = session::markSavedThrough,
                             onPrepared = {
                                 if (timedOut.get()) throw IOException("Opus live preparation timed out")
@@ -90,7 +91,7 @@ internal class OpusForwardRecordingEngine(
                                 freeRemainingMillis = remaining?.coerceAtLeast(0L)?.let {
                                     ((it + 999L) / 1000L) * 1000L })
                             if (remaining != null && remaining <= 0L &&
-                                stopAtSample48k.compareAndSet(-1, session.worker.captureEndSample48k)) {
+                                stopAtSample48k.compareAndSet(-1, stopTargetSample48k())) {
                                 freeLimitReached.set(true)
                                 stopDeadlineNanos.set(monotonicNanos() + TimeUnit.SECONDS.toNanos(30))
                             }
@@ -122,7 +123,7 @@ internal class OpusForwardRecordingEngine(
         }
         if (!ready.await(10, TimeUnit.SECONDS)) {
             timedOut.set(true)
-            stopAtSample48k.compareAndSet(-1, session.worker.captureEndSample48k)
+            stopAtSample48k.compareAndSet(-1, stopTargetSample48k())
             session.store.wakeReaders()
             return ForwardRecordingState.Error(ForwardRecordingFailureReason.SINK_OPEN_FAILED,
                 "Opus live recording did not open in time").also { _state.value = it }
@@ -132,10 +133,21 @@ internal class OpusForwardRecordingEngine(
 
     fun stop(): ForwardRecordingState {
         val running = synchronized(lock) { thread } ?: return _state.value
-        stopAtSample48k.compareAndSet(-1, session.worker.captureEndSample48k)
+        stopAtSample48k.compareAndSet(-1, stopTargetSample48k())
         stopDeadlineNanos.set(monotonicNanos() + TimeUnit.SECONDS.toNanos(30))
         session.store.wakeReaders()
         running.join()
         return _state.value
     }
+
+    val isActive: Boolean get() = synchronized(lock) { thread != null }
+    fun blocksCaptureFormatChange(current: AudioConfig, next: AudioConfig): Boolean = isActive &&
+        (current.sampleRateHz != next.sampleRateHz || current.channelCount != next.channelCount)
+
+    companion object {
+        fun canStartAnother(current: OpusForwardRecordingEngine?): Boolean = current?.isActive != true
+    }
+
+    private fun stopTargetSample48k(): Long = (session.worker.captureEndSample48k -
+        if (capturePaused()) 1_920L else 0L).coerceAtLeast(0L)
 }

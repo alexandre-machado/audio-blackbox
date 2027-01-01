@@ -12,7 +12,9 @@ import java.util.concurrent.TimeUnit
  */
 internal class OpusPacketBlockStore(
     private val blockSizeBytes: Int = DEFAULT_BLOCK_BYTES,
-    private val maxBytes: Long = DEFAULT_MAX_BYTES,
+    private var maxBytes: Long = DEFAULT_MAX_BYTES,
+    private val allowCeilingGrowth: Boolean = false,
+    initialRetentionSamples48k: Long? = null,
     private val encoderDelaySamples48k: Int = 0,
     private val cutPreRollSamples48k: Int = 0,
     private val saveReserveBytes: Long = DEFAULT_SAVE_RESERVE_BYTES,
@@ -116,6 +118,7 @@ internal class OpusPacketBlockStore(
         require(blockSizeBytes > 0 && allocationPageBytes > 0)
         require(encoderDelaySamples48k in 0..65_535 && cutPreRollSamples48k in 0..65_535)
         require(saveReserveBytes >= 0)
+        require(initialRetentionSamples48k == null || initialRetentionSamples48k > 0)
         require(pinIdleTimeoutNanos > 0)
         // Two blocks are needed so an unpinned writer can always roll over. The reserve is part
         // of maxBytes, not an extra allocation outside the advertised ceiling.
@@ -133,6 +136,7 @@ internal class OpusPacketBlockStore(
     private var audibleStart48k = encoderDelaySamples48k.toLong()
     private var entryCount = 0L
     private var effectiveCeilingBytes = maxBytes
+    private var retentionSamples48k: Long? = initialRetentionSamples48k
     private var pressureHoldUntilNanos = Long.MIN_VALUE
     private var latestCut: CutReport? = null
     private var pendingPressureCut = false
@@ -160,6 +164,7 @@ internal class OpusPacketBlockStore(
 
     /** Shrink immediately; growth after a pressure cut waits for the monotonic hold period. */
     fun adjustCeiling(requestedBytes: Long, underPressure: Boolean = false): CeilingAdjustment = synchronized(lock) {
+        if (allowCeilingGrowth && requestedBytes > maxBytes) maxBytes = requestedBytes
         val target = requestedBytes.coerceIn(minimumCeilingBytes, maxBytes)
         val now = nanoTime()
         if (target > effectiveCeilingBytes && now < pressureHoldUntilNanos)
@@ -190,6 +195,13 @@ internal class OpusPacketBlockStore(
             else CutReason.CONFIGURATION,
             beforeBytes, beforeStart, removed) else null
         CeilingAdjustment(effectiveCeilingBytes, cut, false, blocked)
+    }
+
+    /** Manual retention advances the audible floor and erases complete unpinned old blocks. */
+    fun setRetentionSamples(samples48k: Long) = synchronized(lock) {
+        require(samples48k > 0)
+        retentionSamples48k = samples48k
+        applyDurationFloorLocked()
     }
 
     /** Wait for a catch-up item without polling; a reset invalidates the old cursor. */
@@ -242,6 +254,7 @@ internal class OpusPacketBlockStore(
             val block = blocks.peekLast()!!
             block.entries[block.entries.lastIndex] = tail.copy(endSample48k = tail.endSample48k + durationSamples48k)
             nextSample48k += durationSamples48k
+            applyDurationFloorLocked()
             return@synchronized AppendResult.ADDED
         }
         appendLocked(null, durationSamples48k, reason, 0L)
@@ -263,6 +276,7 @@ internal class OpusPacketBlockStore(
         }
         tail.entries[tail.entries.lastIndex] = last.copy(endSample48k = captureEndSample48k)
         nextSample48k = captureEndSample48k
+        applyDurationFloorLocked()
         AppendResult.ADDED
     }
 
@@ -324,7 +338,28 @@ internal class OpusPacketBlockStore(
             else if (prepared == null && recycled != null && beforeBytes + additional <= limit)
                 CutReason.ALLOCATION_FAILURE else CutReason.CAPACITY,
             beforeBytes, beforeStart, drops)
+        applyDurationFloorLocked()
         return AppendResult.ADDED
+    }
+
+    private fun applyDurationFloorLocked() {
+        val retention = retentionSamples48k ?: return
+        val floor = (nextSample48k - retention).coerceAtLeast(0L)
+        if (floor <= audibleStart48k) return
+        val beforeBytes = budgetedBytesLocked()
+        val beforeStart = audibleStart48k
+        audibleStart48k = floor
+        var removed = 0
+        while (blocks.size > 1) {
+            val oldest = blocks.peekFirst() ?: break
+            val lastEnd = oldest.entries.lastOrNull()?.endSample48k ?: break
+            if (lastEnd > floor - cutPreRollSamples48k) break
+            if (isPinnedLocked(oldest) && !evictStalePinBlockingLocked(oldest)) break
+            removeOldestBlockLocked()
+            removed++
+        }
+        if (removed > 0) recordCutLocked(CutReason.CONFIGURATION, beforeBytes, beforeStart,
+            removed)
     }
 
     /** Explicit pressure cut. The detailed cut result and adjustable ceiling belong to PR 3. */

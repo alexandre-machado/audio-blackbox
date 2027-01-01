@@ -153,7 +153,6 @@ class RecorderService : Service() {
         telemetryLastAppCpuMs = appCpu
         telemetryLastCodecCpuMs = codecCpu
     }
-    private var opusLive: OpusForwardRecordingEngine? = null
     private val opusExportState = MutableStateFlow<ExportState>(ExportState.Idle)
     private val opusSink by lazy { MediaStoreSink(applicationContext) }
 
@@ -202,8 +201,9 @@ class RecorderService : Service() {
                         check(cc.machado.audioblackbox.export.OpusEncoding.available(next.config))
                         val ceiling = if (automatic) minOf(32L * 1024 * 1024,
                             automaticCeilings(0L).binding.toLong() * AutomaticMemoryPolicy.BLOCK_BYTES)
-                        else 32L * 1024 * 1024
-                        OpusMemorySession(next, opusSink, totalCeilingBytes = ceiling)
+                        else OpusMemorySession.manualTotalBudget(next.config)
+                        OpusMemorySession(next, opusSink, totalCeilingBytes = ceiling,
+                            automaticMemory = automatic)
                             .also { it.bridgeRing; it.start() }
                     }
                     SaveAudioFormat.AAC -> {
@@ -250,9 +250,10 @@ class RecorderService : Service() {
             val profile = MemoryFormatSwitchCoordinator.MemoryProfile(selected, captureConfig)
             val totalCeiling = if (automatic) minOf(32L * 1024 * 1024,
                 automaticCeilings(0L).binding.toLong() * AutomaticMemoryPolicy.BLOCK_BYTES)
-            else 32L * 1024 * 1024
+            else OpusMemorySession.manualTotalBudget(captureConfig)
             val session = try {
-                OpusMemorySession(profile, opusSink, totalCeilingBytes = totalCeiling).also { it.start() }
+                OpusMemorySession(profile, opusSink, totalCeilingBytes = totalCeiling,
+                    automaticMemory = automatic).also { it.start() }
             } catch (failure: Throwable) {
                 _opusFallbackNextSession = true
                 Log.e(TAG, "Opus memory could not start; retaining the PCM path", failure)
@@ -866,8 +867,10 @@ class RecorderService : Service() {
             if (engine.isRunning()) {
                 val session = _opusMemorySession
                 if (session != null) {
+                    if (!OpusForwardRecordingEngine.canStartAnother(opusLive)) return@start
                     val live = OpusForwardRecordingEngine(session, opusSink,
                         monotonicNanos = android.os.SystemClock::elapsedRealtimeNanos,
+                        capturePaused = { engine.state.value is CaptureState.Paused },
                         entitlement = {
                             (application as? cc.machado.audioblackbox.AudioBlackboxApplication)
                                 ?.proEntitlementRepository?.entitlement?.value
@@ -1049,6 +1052,7 @@ class RecorderService : Service() {
 
     companion object {
         @Volatile private var _opusMemorySession: OpusMemorySession? = null
+        @Volatile private var opusLive: OpusForwardRecordingEngine? = null
         @Volatile private var _memoryCoordinator: MemoryFormatSwitchCoordinator? = null
         private val memoryTransitionLock = Any()
         private val memoryCleanupLock = Any()
@@ -1549,9 +1553,35 @@ class RecorderService : Service() {
                 return false
             }
             val newConfig = newPreset.config(bufferDurationMinutes = newBufferDurationMinutes)
-            if (BuildConfig.IS_TEST_VERSION && _engine.isRunning() && _memoryCoordinator != null) {
+            // An Opus Live file follows its current worker. A codec-quality turn would seal and
+            // discard that worker under the file; refuse the setting before touching either one.
+            if (BuildConfig.IS_TEST_VERSION && _memoryCoordinator?.profile?.format ==
+                SaveAudioFormat.OPUS && opusLive?.blocksCaptureFormatChange(
+                    _captureConfig, newConfig) == true) {
+                _memoryNotice.value = MemorySwitchNotice.SWITCH_FAILED
+                return false
+            }
+            if (BuildConfig.IS_TEST_VERSION && _engine.isRunning() &&
+                _memoryCoordinator?.profile?.format?.let(
+                    ::routeSettingsThroughCoordinator) == true) {
                 synchronized(memoryTransitionLock) {
                     val coordinator = _memoryCoordinator ?: return false
+                    val activeOpus = coordinator.activeSession as? OpusMemorySession
+                    if (activeOpus != null &&
+                        coordinator.profile.config.sampleRateHz == newConfig.sampleRateHz &&
+                        coordinator.profile.config.channelCount == newConfig.channelCount) {
+                        val previous = activeOpus.profile.config
+                        if (!automaticActive && !activeOpus.updateManualRetention(newConfig)) return false
+                        if (_engine.switchConfig(newConfig) !is SwitchConfigResult.Applied) {
+                            if (!automaticActive) activeOpus.updateManualRetention(previous)
+                            return false
+                        }
+                        _captureConfig = newConfig
+                        _bufferDurationMinutesFlow.value = newBufferDurationMinutes
+                        if (!automaticActive) _effectiveCapacityMinutesFlow.value = newBufferDurationMinutes
+                        _qualityPresetFlow.value = newPreset
+                        return true
+                    }
                     val next = MemoryFormatSwitchCoordinator.MemoryProfile(
                         coordinator.profile.format, newConfig)
                     val oldExtension = if (coordinator.profile.format == SaveAudioFormat.OPUS)
@@ -1601,6 +1631,9 @@ class RecorderService : Service() {
                 }
             }
         }
+
+        internal fun routeSettingsThroughCoordinator(format: SaveAudioFormat): Boolean =
+            format == SaveAudioFormat.OPUS
 
         /**
          * Switches the active quality preset dynamically (issue #194).

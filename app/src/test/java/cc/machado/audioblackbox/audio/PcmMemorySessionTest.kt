@@ -8,10 +8,28 @@ import cc.machado.audioblackbox.settings.SaveAudioFormat
 import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmMemorySessionTest {
+    @Test fun aacSettingsChangeKeepsTheSameMemoryAndAllBufferedPcm() {
+        val old = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
+        val next = AudioConfig(sampleRateHz = 32_000, channelCount = 1)
+        val ring = RingBuffer(64 * 1024, initialConfig = old)
+        val session = PcmMemorySession(
+            MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.AAC, old),
+            ring, FakeSink(), writerFactory = { _, _ -> FakeWriter() })
+        session.offerFrame(ByteArray(3_200), 0, 3_200, 1)
+        session.prepareConfigChange(next)
+        ring.setFormat(next)
+        session.onCaptureConfigChanged()
+        session.offerFrame(ByteArray(4_096), 0, 4_096, 2)
+        assertSame(ring, session.ring)
+        assertEquals(7_296L, ring.bufferedBytes())
+        assertEquals(next, session.profile.config)
+        assertEquals(2, ring.activeSegments().size)
+    }
     private class FakeWriter : StreamingAudioWriter {
         val events = mutableListOf<String>()
         override var totalBytesWritten = 0L
@@ -62,7 +80,7 @@ class PcmMemorySessionTest {
                 session.offerFrame(second, 0, second.size, 2L)
                 null
             } else {
-                assertEquals(9_600L, end)
+                assertEquals("the interruption advances the captured timeline", 14_400L, end)
                 session.sealAt(end)
                 end
             }
@@ -72,5 +90,44 @@ class PcmMemorySessionTest {
         assertTrue(writer.isSessionFinished && sink.finished)
         session.close()
         assertTrue(session.discard())
+    }
+
+    /** Oracle: a paused AAC session crosses the real coordinator turn into OGG with its gap intact. */
+    @Test fun aacToOggAfterInterruptionSavesTheOldTimeline() {
+        val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1)
+        val writer = FakeWriter()
+        val sink = FakeSink()
+        val old = PcmMemorySession(
+            MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.AAC, config),
+            RingBuffer(64_000, initialConfig = config), sink, writerFactory = { _, _ -> writer })
+        val nextProfile = MemoryFormatSwitchCoordinator.MemoryProfile(SaveAudioFormat.OPUS, config)
+        val next = object : MemoryFormatSwitchCoordinator.MemorySession {
+            override val profile = nextProfile
+            override val retainedSamples48k = 0L
+            override fun offerFrame(pcm: ByteArray, offset: Int, length: Int,
+                captureEndNanos: Long) = MemoryFormatSwitchCoordinator.OfferResult.ACCEPTED
+            override fun offerGap(durationSamples48k: Long,
+                reason: MemoryFormatSwitchCoordinator.GapReason) = true
+            override fun sealAt(captureEndSample48k: Long) = true
+            override fun saveCatchingUp(displayName: String, sourceDrained: () -> Boolean,
+                freezeWhenCaughtUp: (Long) -> Long?) = MemoryFormatSwitchCoordinator.SaveResult.Saved
+            override fun isDrained() = true
+            override fun close() = Unit
+            override fun discard() = true
+        }
+        val committed = mutableListOf<MemoryFormatSwitchCoordinator.MemoryProfile>()
+        val coordinator = MemoryFormatSwitchCoordinator(old,
+            MemoryFormatSwitchCoordinator.SessionFactory { next },
+            MemoryFormatSwitchCoordinator.InputTransitionFactory { _, _ ->
+                MemoryFormatSwitchCoordinator.PreparedInput(false) }, committed::add)
+        val pcm = ByteArray(config.bytesPerSecond) { 3 }
+        coordinator.routeFrame(coordinator.beginRead(), pcm, 0, pcm.size,
+            0L, 1_000_000_000L)
+        assertTrue(coordinator.recordInterruption(4_800))
+        assertEquals(MemoryFormatSwitchCoordinator.SwitchResult.Switched(52_800L, true),
+            coordinator.switchTo(nextProfile, "blackbox_before_ogg.aac"))
+        assertEquals(listOf("pcm:3:32000", "gap:100"), writer.events)
+        assertEquals(listOf(nextProfile), committed)
+        assertTrue(sink.finished)
     }
 }

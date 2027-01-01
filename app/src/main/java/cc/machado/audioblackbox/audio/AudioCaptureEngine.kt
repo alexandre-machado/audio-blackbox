@@ -393,6 +393,7 @@ class AudioCaptureEngine(
                     return SwitchConfigResult.BufferResizeRefused(outcome)
                 }
             }
+            (memoryCoordinator?.activeSession as? PcmMemorySession)?.prepareConfigChange(newConfig)
             activeConfig = newConfig
             if (_state.value is CaptureState.Recording || _state.value is CaptureState.Paused) {
                 pendingConfigSwitch.set(newConfig)
@@ -772,6 +773,8 @@ class AudioCaptureEngine(
                                         }
                                         scratch = ByteArray(newMinBufferSize)
                                         buffer.setFormat(targetConfig)
+                                        (memoryCoordinator?.activeSession as? PcmMemorySession)
+                                            ?.onCaptureConfigChanged()
                                         currentConfig = targetConfig
                                     } else {
                                         newRecord.release()
@@ -784,6 +787,8 @@ class AudioCaptureEngine(
                             }
                         }
                     } else {
+                        (memoryCoordinator?.activeSession as? PcmMemorySession)
+                            ?.onCaptureConfigChanged()
                         currentConfig = targetConfig
                     }
                 }
