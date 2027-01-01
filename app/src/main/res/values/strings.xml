@@ -519,6 +519,6 @@
     <string name="audio_input_disconnected">Disconnected</string>
     <string name="audio_input_recording_off">Available · recording off</string>
     <string name="audio_input_no_history">No previous reading</string>
-    <string name="audio_input_previous_average">PREVIOUS AVERAGE · %1$s dBFS · %2$d min ago</string>
+    <string name="audio_input_previous_average">PREVIOUS AVERAGE · %1$s dBFS · %2$d&#160;min ago</string>
     <string name="audio_input_bluetooth_warning">A Bluetooth microphone may limit recording to 16 kHz and reduce music quality in your headphones.</string>
 </resources>

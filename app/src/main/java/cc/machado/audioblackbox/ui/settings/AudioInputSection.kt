@@ -78,7 +78,7 @@ internal fun AudioInputSection(
                             val minutes = ((now - energy.collectedAtMillis).coerceAtLeast(0L) / 60_000L)
                             stringResource(R.string.audio_input_previous_average,
                                 "%.1f".format(java.util.Locale.ROOT, energy.dbfs()),
-                                minutes.coerceAtLeast(1L))
+                                minutes)
                         }, style = MaterialTheme.typography.bodySmall, color = TextDim)
                         val lit = energy?.let {
                             (((it.dbfs() - AudioLevel.MIN_DBFS) / -AudioLevel.MIN_DBFS) * 20)

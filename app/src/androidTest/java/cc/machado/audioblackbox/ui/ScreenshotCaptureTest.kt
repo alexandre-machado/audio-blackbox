@@ -364,7 +364,7 @@ class ScreenshotCaptureTest {
         val devices = listOf(
             cc.machado.audioblackbox.audio.AudioInputDevice(builtIn,
                 cc.machado.audioblackbox.audio.AudioInputEnergy(
-                    32768.0 * 32768.0 * 100.0 * 0.01, 100, System.currentTimeMillis())),
+                    32768.0 * 32768.0 * 100.0 * 0.01, 100, System.currentTimeMillis() - 60_000)),
             cc.machado.audioblackbox.audio.AudioInputDevice(headset, null),
         )
         val state = cc.machado.audioblackbox.audio.AudioInputState(

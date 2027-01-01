@@ -475,6 +475,6 @@
     <string name="audio_input_disconnected">Déconnecté</string>
     <string name="audio_input_recording_off">Disponible · enregistrement arrêté</string>
     <string name="audio_input_no_history">Aucune mesure précédente</string>
-    <string name="audio_input_previous_average">MOYENNE PRÉCÉDENTE · %1$s dBFS · il y a %2$d min</string>
+    <string name="audio_input_previous_average">MOYENNE PRÉCÉDENTE · %1$s dBFS · il y a %2$d&#160;min</string>
     <string name="audio_input_bluetooth_warning">Un microphone Bluetooth peut limiter l’enregistrement à 16 kHz et réduire la qualité de la musique dans le casque.</string>
 </resources>
