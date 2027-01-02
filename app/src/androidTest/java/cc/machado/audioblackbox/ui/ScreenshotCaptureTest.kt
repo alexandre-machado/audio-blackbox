@@ -98,16 +98,22 @@ class ScreenshotCaptureTest {
                 CockpitNoticeRegion(entry, onView = {})
             }
         }
-        val region = composeRule.onNodeWithTag("cockpitNoticeRegion")
+        val region = composeRule.onNodeWithTag("cockpitNoticeRegion", useUnmergedTree = true)
         assertEquals(LiveRegionMode.Polite,
             region.fetchSemanticsNode().config[SemanticsProperties.LiveRegion])
+        region.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         composeRule.onNodeWithTag("cockpitNoticeBanner").assertDoesNotExist()
         composeRule.runOnIdle { entry = cc.machado.audioblackbox.notice.NoticeEntry(
             cc.machado.audioblackbox.notice.NoticeType.MEMORY_CUT, 1_000L, true) }
         composeRule.onNodeWithTag("cockpitNoticeBanner").assertExists()
         assertEquals(LiveRegionMode.Polite,
-            composeRule.onNodeWithTag("cockpitNoticeBanner").fetchSemanticsNode()
+            composeRule.onNodeWithTag("cockpitNoticeRegion", useUnmergedTree = true)
+                .fetchSemanticsNode()
                 .config[SemanticsProperties.LiveRegion])
+        assertEquals(listOf(composeRule.activity.getString(R.string.notice_banner_cd,
+            composeRule.activity.getString(R.string.notice_new_in_avionics))),
+            composeRule.onNodeWithTag("cockpitNoticeRegion", useUnmergedTree = true)
+                .fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
     }
 
     @Test fun existingLogKeepsViewLogActionWithoutAcknowledgement() {
@@ -127,6 +133,31 @@ class ScreenshotCaptureTest {
         assertEquals(0, acknowledgements)
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.notice_understood))
             .assertDoesNotExist()
+    }
+
+    @Test fun failedSaveAndLiveCanBeRetriedOrAcknowledged() {
+        var type by mutableStateOf(cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED)
+        var retries = 0
+        var acknowledged: cc.machado.audioblackbox.notice.NoticeType? = null
+        composeRule.setContent {
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                AvionicsNoticesCard(listOf(cc.machado.audioblackbox.notice.NoticeEntry(
+                    type, 1_000L, false)),
+                    onAcknowledge = { acknowledged = it }, onViewLog = {},
+                    onRetrySave = { retries++ }, onRetryLive = { retries++ })
+            }
+        }
+        for (kind in listOf(cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED,
+                cc.machado.audioblackbox.notice.NoticeType.LIVE_FAILED)) {
+            composeRule.runOnIdle { type = kind; retries = 0; acknowledged = null }
+            composeRule.onNodeWithText(composeRule.activity.getString(
+                R.string.dashboard_error_action_retry)).performClick()
+            assertEquals("$kind retry", 1, retries)
+            assertEquals("$kind retry must preserve notice", null, acknowledged)
+            composeRule.onNodeWithText(composeRule.activity.getString(R.string.notice_understood))
+                .performClick()
+            assertEquals(kind, acknowledged)
+        }
     }
 
     @Test
@@ -815,13 +846,14 @@ class ScreenshotCaptureTest {
         composeRule.mainClock.autoAdvance = false
         var localeTag by mutableStateOf("pt-BR")
         var widthDp by mutableStateOf(360)
+        var fontScale by mutableStateOf(1f)
         var recovering by mutableStateOf(false)
         composeRule.setContent {
-            val localized = remember(localeTag) { localizedContext(localeTag, fontScale = 1.3f) }
+            val localized = remember(localeTag, fontScale) { localizedContext(localeTag, fontScale = fontScale) }
             val density = LocalDensity.current
             CompositionLocalProvider(LocalContext provides localized,
                 LocalConfiguration provides localized.resources.configuration,
-                LocalDensity provides Density(density.density, 1.3f)) {
+                LocalDensity provides Density(density.density, fontScale)) {
                 cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
                     Box(Modifier.width(widthDp.dp).height(800.dp)
                         .background(CockpitSlate).testTag("no_microphone_cockpit_viewport")) {
@@ -839,26 +871,45 @@ class ScreenshotCaptureTest {
                 }
             }
         }
-        for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) for (width in listOf(360, 412)) {
-            composeRule.runOnIdle { localeTag = tag; widthDp = width; recovering = false }
+        val positionTags = listOf(
+            cc.machado.audioblackbox.ui.dashboard.CHASSIS_PLATE_TEST_TAG,
+            cc.machado.audioblackbox.ui.dashboard.SAVE_FRAME_TEST_TAG,
+            cc.machado.audioblackbox.ui.dashboard.FORWARD_START_BUTTON_TEST_TAG,
+        )
+        fun positions() = positionTags.map { tag ->
+            composeRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        }
+        for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) for (width in listOf(360, 412))
+            for (scale in listOf(1f, 1.3f)) {
+            composeRule.runOnIdle {
+                localeTag = tag; widthDp = width; fontScale = scale; recovering = false
+            }
             composeRule.mainClock.advanceTimeByFrame()
             val normalBounds = composeRule.onNodeWithTag(
                 cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG,
                 useUnmergedTree = true).getUnclippedBoundsInRoot()
             val normalHeight = normalBounds.bottom - normalBounds.top
+            val normalPositions = positions()
             composeRule.runOnIdle { recovering = true }
             composeRule.mainClock.advanceTimeByFrame()
             val recoveryBounds = composeRule.onNodeWithTag(
                 cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG,
                 useUnmergedTree = true).getUnclippedBoundsInRoot()
             val recoveryHeight = recoveryBounds.bottom - recoveryBounds.top
-            assertTrue("$tag/$width: no-microphone state changed status well height",
+            assertTrue("$tag/$width/$scale: no-microphone state changed status well height",
                 recoveryHeight == normalHeight)
-            assertTrue("$tag/$width: no-microphone text missing",
+            assertEquals("$tag/$width/$scale: no-microphone state moved panel or controls",
+                normalPositions, positions())
+            assertTrue("$tag/$width/$scale: no-microphone text missing",
                 composeRule.onAllNodesWithText(localizedContext(tag).getString(
                     R.string.audio_input_no_microphone_title), substring = true)
                     .fetchSemanticsNodes().isNotEmpty())
-            capture("12-no-microphone-cockpit-$tag-$width-font130",
+            composeRule.onNodeWithText(localizedContext(tag).getString(
+                R.string.dashboard_switch_warning), useUnmergedTree = true).assertExists()
+            composeRule.onNodeWithText(localizedContext(tag).getString(
+                R.string.audio_input_no_microphone_retrying), useUnmergedTree = true)
+                .assertDoesNotExist()
+            if (scale == 1.3f) capture("12-no-microphone-cockpit-$tag-$width-font130",
                 "no_microphone_cockpit_viewport")
         }
     }

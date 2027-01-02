@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
@@ -64,7 +62,7 @@ fun CockpitNoticeRegion(entry: NoticeEntry?, onView: () -> Unit,
     modifier: Modifier = Modifier) {
     val announcement = entry?.let { stringResource(R.string.notice_banner_cd, bannerBody(it)) }
     Box(modifier.fillMaxWidth().heightIn(min = 1.dp)
-        .then(if (entry == null) Modifier.testTag("cockpitNoticeRegion") else Modifier)
+        .testTag("cockpitNoticeRegion")
         .semantics(mergeDescendants = entry != null) {
             liveRegion = LiveRegionMode.Polite
             if (announcement != null) contentDescription = announcement
@@ -104,7 +102,6 @@ fun CockpitNoticeBanner(entry: NoticeEntry, onView: () -> Unit, modifier: Modifi
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 fun AvionicsNoticesCard(
     entries: List<NoticeEntry>,
     onAcknowledge: (NoticeType) -> Unit,
@@ -123,30 +120,37 @@ fun AvionicsNoticesCard(
             InstrumentWell(modifier = Modifier.padding(bottom = 8.dp), spacing = 4.dp) {
                 Text(noticeText(entry), style = MaterialTheme.typography.bodyMedium)
                 val context = LocalContext.current
-                FlowRow(horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.Center) {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
                     Text(DateFormat.getMediumDateFormat(context).format(Date(entry.atMillis)) + " · " +
                         DateFormat.getTimeFormat(context).format(Date(entry.atMillis)),
-                        color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                    val action = when (entry.type) {
-                        NoticeType.ERROR_LOG -> stringResource(R.string.notice_view_log)
-                        NoticeType.SAVE_FAILED, NoticeType.LIVE_FAILED ->
-                            stringResource(R.string.dashboard_error_action_retry)
-                        else -> stringResource(R.string.notice_understood)
+                        color = TextMuted, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) {
+                        if (entry.type == NoticeType.ERROR_LOG) {
+                            NoticeAction(stringResource(R.string.notice_view_log), onViewLog)
+                        } else {
+                            if (entry.type == NoticeType.SAVE_FAILED || entry.type == NoticeType.LIVE_FAILED) {
+                                NoticeAction(stringResource(R.string.dashboard_error_action_retry),
+                                    if (entry.type == NoticeType.SAVE_FAILED) onRetrySave else onRetryLive)
+                            }
+                            NoticeAction(stringResource(R.string.notice_understood)) {
+                                onAcknowledge(entry.type)
+                            }
+                        }
                     }
-                    val click = when (entry.type) {
-                        NoticeType.ERROR_LOG -> onViewLog
-                        NoticeType.SAVE_FAILED -> onRetrySave
-                        NoticeType.LIVE_FAILED -> onRetryLive
-                        else -> ({ onAcknowledge(entry.type) })
-                    }
-                    Text(action, color = CautionAmber, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .wrapContentHeight(Alignment.CenterVertically)
-                            .clickable(onClick = click))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun NoticeAction(label: String, onClick: () -> Unit) {
+    Text(label, color = CautionAmber, fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .clickable(onClick = onClick))
 }

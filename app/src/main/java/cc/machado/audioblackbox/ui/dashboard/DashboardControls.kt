@@ -435,7 +435,7 @@ internal fun SaveAndLiveControls(
         ?.takeIf { it < FREE_CAP_WARNING_MILLIS }
         ?.let { formatMillisAsClock(it) }
     val liveCaption = if (uiState.captureStatus is CaptureStatus.Recovering) {
-        stringResource(R.string.audio_input_no_microphone_retrying)
+        stringResource(R.string.audio_input_no_microphone_title)
     } else if (freeRemainingClock != null) {
         stringResource(R.string.pro_remaining, freeRemainingClock)
     } else if (elapsedClock != null) {
@@ -446,7 +446,7 @@ internal fun SaveAndLiveControls(
     // The elapsed clock is announced through the live button's own live region (PR #343 round 2);
     // a plain Compose semantics liveRegion, unrelated to the RemoteViews restriction of #291.
     val liveCd = if (uiState.captureStatus is CaptureStatus.Recovering) {
-        stringResource(R.string.audio_input_no_microphone_retrying) + " · " +
+        stringResource(R.string.audio_input_no_microphone_title) + " · " +
             stringResource(liveAction.contentDescription)
     } else if (elapsedClock != null) {
         stringResource(
