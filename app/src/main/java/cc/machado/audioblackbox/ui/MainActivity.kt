@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cc.machado.audioblackbox.notice.AppNotices
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cc.machado.audioblackbox.R
@@ -134,6 +136,9 @@ class MainActivity : ComponentActivity() {
                 // the content it insets to be siblings passed to it directly, not nested inside a
                 // Box the way the previous, buggy layout had it.
                 var selectedDestination by rememberSaveable { mutableStateOf(Destination.DASHBOARD) }
+                var settingsTopRequest by rememberSaveable { mutableStateOf(0) }
+                val noticeCenter = remember { AppNotices.initialize(applicationContext) }
+                val noticeSnapshot by noticeCenter.state.collectAsStateWithLifecycle()
                 val destinations = remember { Destination.entries }
                 val pagerState = rememberPagerState(
                     initialPage = selectedDestination.ordinal,
@@ -165,6 +170,7 @@ class MainActivity : ComponentActivity() {
                     selectedDestination = selectedDestination,
                     onSelectDestination = goTo,
                     showBottomBar = stepState == OnboardingStep.DONE,
+                    hasUnseenNotices = noticeSnapshot.hasUnseen,
                 ) {
                     if (stepState == OnboardingStep.DONE) {
                         val stopEngine: () -> Unit = {
@@ -208,6 +214,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        val dashboardViewModel: DashboardViewModel = viewModel(factory = dashboardViewModelFactory)
                         // Issue #73: the retention control moved off the dashboard into its own
                         // Settings screen/ViewModel -- only SettingsViewModel needs
                         // retentionWindowPreferences now, DashboardViewModel no longer touches it.
@@ -240,12 +247,20 @@ class MainActivity : ComponentActivity() {
                         ) { page ->
                             when (destinations[page]) {
                                 Destination.DASHBOARD -> DashboardRoute(
-                                    viewModel = viewModel(factory = dashboardViewModelFactory),
+                                    viewModel = dashboardViewModel,
                                     onOpenTelemetry = { goTo(Destination.SETTINGS) },
+                                    onOpenNotices = {
+                                        settingsTopRequest++
+                                        goTo(Destination.SETTINGS)
+                                    },
+                                    isSelected = selectedDestination == Destination.DASHBOARD,
                                 )
                                 Destination.GALLERY -> GalleryRoute(viewModel = galleryViewModel)
                                 Destination.SETTINGS -> SettingsRoute(
                                     viewModel = viewModel(factory = settingsViewModelFactory),
+                                    dashboardViewModel = dashboardViewModel,
+                                    isSelected = selectedDestination == Destination.SETTINGS,
+                                    scrollToTopToken = settingsTopRequest,
                                 )
                             }
                         }

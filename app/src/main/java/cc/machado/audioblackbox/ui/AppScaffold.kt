@@ -50,6 +50,7 @@ fun AppScaffold(
     onSelectDestination: (Destination) -> Unit,
     showBottomBar: Boolean,
     modifier: Modifier = Modifier,
+    hasUnseenNotices: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     LiftOverlayHost(modifier) {
@@ -59,6 +60,7 @@ fun AppScaffold(
                     FloatingBottomBar(
                         selected = selectedDestination,
                         onSelect = onSelectDestination,
+                        hasUnseenNotices = hasUnseenNotices,
                         // Flat and flush with the bottom edge; the bar pads its own content by the
                         // navigation-bar insets, and Scaffold reserves its measured height.
                         modifier = Modifier.padding(BOTTOM_BAR_MARGIN),

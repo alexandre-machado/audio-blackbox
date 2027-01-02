@@ -589,7 +589,7 @@ class DashboardV3Test {
      * without overriding a user who scrolls back up afterwards.
      */
     @Test
-    fun saveErrorsBecomeVisibleWithoutManualScrolling() {
+    fun saveErrorsDoNotAddLayoutContent() {
         val systemBarInsets = 24.dp + 48.dp
         state.value = fixture(CaptureState.Paused, 18)
         setPhone(width = 360.dp, height = 780.dp - systemBarInsets, fitToDevice = true)
@@ -616,32 +616,20 @@ class DashboardV3Test {
             }
             composeRule.waitForIdle()
 
-            val rootTop = composeRule.onRoot().getUnclippedBoundsInRoot().top
-            // Reset to Idle, then enter Save Error: title and all four action buttons must be whole.
+            // A Save failure is now published to Aviônicos by the service. Cockpit must not grow.
             composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18) }
             composeRule.waitForIdle()
+            val baseline = listOf(SAVE_FRAME_TEST_TAG, FORWARD_START_BUTTON_TEST_TAG).map {
+                composeRule.onScreenTag(it).getUnclippedBoundsInRoot()
+            }
             composeRule.runOnIdle { state.value = fixture(CaptureState.Paused, 18, save = errorState) }
             composeRule.waitForIdle()
             composeRule.onScreenTag(SUCCESS_NOTICE_TEST_TAG).assertDoesNotExist()
-            val visibleBottomError = minOf(
-                composeRule.onScreenTag(SAVE_FRAME_TEST_TAG).getUnclippedBoundsInRoot().top,
-                scrollViewportBottom(),
-            )
-            for (text in listOf(
-                str(R.string.dashboard_save_error_title),
-                str(R.string.dashboard_error_action_copy),
-                str(R.string.dashboard_error_action_share),
-                str(R.string.dashboard_save_notice_dismiss),
-                str(R.string.dashboard_error_action_retry),
-            )) {
-                val node = composeRule.onNodeWithText(text)
-                node.assertIsDisplayed()
-                val bounds = node.getUnclippedBoundsInRoot()
-                assertTrue(
-                    "$case / error: \"$text\" not whole above Save: $bounds, visibleBottom=$visibleBottomError",
-                    bounds.top >= rootTop && bounds.bottom <= visibleBottomError,
-                )
+            composeRule.onNodeWithText(str(R.string.dashboard_save_error_title)).assertDoesNotExist()
+            val after = listOf(SAVE_FRAME_TEST_TAG, FORWARD_START_BUTTON_TEST_TAG).map {
+                composeRule.onScreenTag(it).getUnclippedBoundsInRoot()
             }
+            assertEquals("$case: Save failure moved Cockpit controls", baseline, after)
 
             // Scrolling back up must survive later recompositions with the same outcome.
             composeRule.onNodeWithText(str(R.string.app_name)).performScrollTo()
@@ -667,16 +655,6 @@ class DashboardV3Test {
             R.string.dashboard_forward_success_title to fixture(
                 CaptureState.Paused, 18,
                 forward = ForwardRecordingUiState.Success("live.aac", 4_096L, freeLimitReached = true),
-            ),
-            R.string.dashboard_forward_error_title to fixture(
-                CaptureState.Paused, 18,
-                forward = ForwardRecordingUiState.Error(
-                    reason = ForwardRecordingFailureReason.CAPTURE_NOT_ACTIVE,
-                    message = "Capture is not active",
-                    timestampMillis = 1_755_000_000_000L,
-                    capacityMillis = 30 * 60_000L,
-                    qualityPreset = QualityPreset.DEFAULT,
-                ),
             ),
         )
         fun headerTop() = composeRule.onNodeWithText(str(R.string.app_name)).getUnclippedBoundsInRoot().top

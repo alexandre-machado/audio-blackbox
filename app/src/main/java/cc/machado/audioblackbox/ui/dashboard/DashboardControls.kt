@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -262,6 +263,7 @@ internal fun SaveHazardButton(
 internal fun LiveKeyButton(
     label: String,
     caption: String,
+    captionVariants: List<String>,
     pulsing: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
@@ -313,12 +315,12 @@ internal fun LiveKeyButton(
                             color = TextStencil,
                         )
                     }
-                    Text(
-                        text = caption,
+                    ReservedLiveCaption(
+                        caption = caption,
+                        variants = captionVariants,
+                        largeText = true,
                         modifier = Modifier.fillMaxWidth(),
-                        onTextLayout = onCaptionLayout,
-                        fontSize = 13.sp,
-                        color = TextSoft,
+                        onCaptionLayout = onCaptionLayout,
                     )
                 }
             } else {
@@ -345,19 +347,52 @@ internal fun LiveKeyButton(
                             color = TextStencil,
                         )
                     }
-                    Text(
-                        text = caption,
+                    ReservedLiveCaption(
+                        caption = caption,
+                        variants = captionVariants,
+                        largeText = false,
                         modifier = Modifier.weight(0.7f),
-                        onTextLayout = onCaptionLayout,
-                        fontSize = 13.sp,
-                        // Two lines fit the key's minimum height, so Save sits at the same place in
-                        // every language and leaves the instruments the same room.
-                        lineHeight = 17.sp,
-                        textAlign = TextAlign.End,
-                        color = TextSoft,
+                        onCaptionLayout = onCaptionLayout,
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReservedLiveCaption(
+    caption: String,
+    variants: List<String>,
+    largeText: Boolean,
+    modifier: Modifier,
+    onCaptionLayout: ((TextLayoutResult) -> Unit)?,
+) {
+    val measurer = rememberTextMeasurer()
+    val style = if (largeText) LocalTextStyle.current.copy(fontSize = 13.sp)
+        else LocalTextStyle.current.copy(fontSize = 13.sp, lineHeight = 17.sp,
+            textAlign = TextAlign.End)
+    BoxWithConstraints(modifier) {
+        val captionWidth = with(LocalDensity.current) { maxWidth.roundToPx() }
+        val measureConstraints = Constraints(maxWidth = captionWidth)
+        val reservedLines = variants.maxOf { variant ->
+            measurer.measure(variant, style, constraints = measureConstraints).lineCount
+        }
+        val currentLines = measurer.measure(caption, style,
+            constraints = measureConstraints).lineCount
+        Box(Modifier.fillMaxWidth()) {
+            // The invisible text reserves the same lines in every state. Keep only the visible
+            // caption in the semantics tree and align a short caption within that reservation.
+            Text(caption, Modifier.fillMaxWidth().clearAndSetSemantics {},
+                style = style, minLines = reservedLines, color = Color.Transparent)
+            Text(caption,
+                modifier = Modifier.fillMaxWidth().align(when {
+                    largeText && currentLines == 1 -> Alignment.CenterStart
+                    largeText -> Alignment.TopStart
+                    currentLines == 1 -> Alignment.CenterEnd
+                    else -> Alignment.TopEnd
+                }),
+                onTextLayout = onCaptionLayout, style = style, color = TextSoft)
         }
     }
 }
@@ -435,7 +470,7 @@ internal fun SaveAndLiveControls(
         ?.takeIf { it < FREE_CAP_WARNING_MILLIS }
         ?.let { formatMillisAsClock(it) }
     val liveCaption = if (uiState.captureStatus is CaptureStatus.Recovering) {
-        stringResource(R.string.audio_input_no_microphone_retrying)
+        stringResource(R.string.audio_input_no_microphone_title)
     } else if (freeRemainingClock != null) {
         stringResource(R.string.pro_remaining, freeRemainingClock)
     } else if (elapsedClock != null) {
@@ -443,10 +478,16 @@ internal fun SaveAndLiveControls(
     } else {
         stringResource(R.string.dashboard_panel_live_caption_idle)
     }
+    val liveCaptionVariants = listOf(
+        stringResource(R.string.dashboard_panel_live_caption_idle),
+        stringResource(R.string.audio_input_no_microphone_title),
+        stringResource(R.string.dashboard_panel_live_caption_recording, "9999:59"),
+        stringResource(R.string.pro_remaining, "9999:59"),
+    )
     // The elapsed clock is announced through the live button's own live region (PR #343 round 2);
     // a plain Compose semantics liveRegion, unrelated to the RemoteViews restriction of #291.
     val liveCd = if (uiState.captureStatus is CaptureStatus.Recovering) {
-        stringResource(R.string.audio_input_no_microphone_retrying) + " · " +
+        stringResource(R.string.audio_input_no_microphone_title) + " · " +
             stringResource(liveAction.contentDescription)
     } else if (elapsedClock != null) {
         stringResource(
@@ -488,6 +529,7 @@ internal fun SaveAndLiveControls(
         if (showLive) LiveKeyButton(
             label = stringResource(liveAction.label),
             caption = liveCaption,
+            captionVariants = liveCaptionVariants,
             pulsing = isForwardRecording && uiState.captureStatus !is CaptureStatus.Recovering,
             contentDescription = liveCd,
             onClick = if (isForwardRecording) onStopForwardRecording else onStartForwardRecording,

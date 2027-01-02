@@ -77,7 +77,7 @@ internal fun chassisStatus(status: CaptureStatus): ChassisStatus = when (status)
 internal fun statusExplanationRes(status: CaptureStatus, bufferedMillis: Long): Int = when (status) {
     is CaptureStatus.Recording -> R.string.dashboard_switch_warning
     is CaptureStatus.Paused -> R.string.dashboard_paused_explanation
-    is CaptureStatus.Recovering -> R.string.audio_input_no_microphone_retrying
+    is CaptureStatus.Recovering -> R.string.dashboard_switch_warning
     is CaptureStatus.Idle ->
         if (bufferedMillis == 0L) R.string.dashboard_idle_empty_explanation else R.string.dashboard_idle_explanation
     is CaptureStatus.Error -> status.reason.toUserMessageRes()

@@ -472,6 +472,14 @@
     <string name="audio_input_no_history">Keine frühere Messung</string>
     <string name="audio_input_previous_average">FRÜHERER MITTELWERT · %1$s&#160;dBFS · vor %2$d&#160;Min.</string>
     <string name="audio_input_bluetooth_warning">Ein Bluetooth-Mikrofon kann die Aufnahme auf 16 kHz begrenzen und die Musikqualität im Kopfhörer verringern.</string>
+    <string name="notice_title_count">Hinweise · %1$d</string>
+    <string name="notice_title">Hinweise</string>
+    <string name="notice_new_in_avionics">Neuer Hinweis in Avionik</string>
+    <string name="notice_view">ANSEHEN</string>
+    <string name="notice_understood">VERSTANDEN</string>
+    <string name="notice_view_log">PROTOKOLL ANSEHEN</string>
+    <string name="notice_nav_unseen_cd">Avionik, ungelesene Hinweise</string>
+    <string name="notice_banner_cd">Hinweis: %1$s. In Avionik ansehen</string>
     <string name="audio_input_return_notice">Das gewählte Mikrofon ist nicht verfügbar. Wir sind zum Gerätemikrofon zurückgekehrt.</string>
     <string name="audio_input_no_microphone_title">Kein Mikrofon</string>
     <string name="audio_input_retrying_sub">Erneuter Versuch</string>

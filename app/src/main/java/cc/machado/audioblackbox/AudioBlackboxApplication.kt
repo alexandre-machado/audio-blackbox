@@ -65,6 +65,7 @@ class AudioBlackboxApplication : Application() {
         // process start, mirrors `PreloadedRetentionWindow` above: a plain, `Application.onCreate`
         // -written holder is the only context-bearing thing guaranteed to run first.
         ErrorLogFileHolder.file = java.io.File(applicationContext.filesDir, "export_errors.log")
+        cc.machado.audioblackbox.notice.AppNotices.initialize(applicationContext)
 
         installCrashLogHandler()
         Thread({

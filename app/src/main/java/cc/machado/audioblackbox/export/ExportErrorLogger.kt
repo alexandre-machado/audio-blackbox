@@ -188,6 +188,9 @@ private fun writeEntrySync(entry: PendingWrite) {
         PrintWriter(FileWriter(file, true)).use { pw ->
             pw.println(line)
         }
+        if (entry.severity != ErrorLogSeverity.AUDIT)
+            cc.machado.audioblackbox.notice.AppNotices.post(
+                cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG)
     } catch (e: Exception) {
         // Suppress logging failures to avoid crashing the exporter
     } finally {
@@ -401,6 +404,8 @@ internal fun writeCrashLogEntrySync(
         PrintWriter(FileWriter(file, true)).use { pw2 ->
             pw2.println(line)
         }
+        cc.machado.audioblackbox.notice.AppNotices.post(
+            cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG)
         true
     } catch (e: Exception) {
         false
