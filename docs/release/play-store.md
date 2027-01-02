@@ -184,6 +184,9 @@ buildTypes {
    production, dispatch `android.yml` with `track=internal` and `final_candidate=true`: it uploads
    to the internal track without syncing the store listing or updating the site, and rejects
    other tracks or `sync_only=true`.
+   Never promote a candidate in Play Console: it would skip the store listing and the site. Always
+   ship with `track=production`. The next merge to `main` replaces the candidate on the internal
+   track, so hold merges until it is installed and check that its version name has no `-test`.
 2. **R8/minification (#416).** Release builds now enable `isMinifyEnabled` and
    `isShrinkResources`, using `proguard-android-optimize.txt` and the app's
    `proguard-rules.pro`. Debug unit tests do not validate a minified release artifact.

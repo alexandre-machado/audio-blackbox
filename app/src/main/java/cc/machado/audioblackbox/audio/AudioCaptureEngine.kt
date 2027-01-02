@@ -830,6 +830,18 @@ class AudioCaptureEngine(
         }
     }
 
+    /** Reports test-only automatic Opus admission refusal through the existing allocation error path. */
+    internal fun reportBufferAllocationRefused(message: String) {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        synchronized(lock) {
+            when (_state.value) {
+                is CaptureState.Recording, is CaptureState.Paused, is CaptureState.Recovering -> return
+                else -> _state.value = CaptureState.Error(
+                    CaptureErrorReason.BUFFER_ALLOCATION_FAILED, message)
+            }
+        }
+    }
+
     /** Stops capture and releases `AudioRecord`. No-op if already [CaptureState.Idle]. Blocks
      * until the capture thread has fully exited (including the [CaptureState.Error] case, where
      * the thread may still be mid-cleanup), so it is safe to assume no leak immediately after

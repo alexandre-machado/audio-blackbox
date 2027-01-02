@@ -79,4 +79,17 @@ internal object AutomaticMemoryPolicy {
         reclaim()
         return sample()
     }
+
+    /** Opus automatic admission enforces its five-minute floor, reclaiming once on a dirty heap. */
+    fun admissionCeilingBytes(
+        minimumBytes: Long,
+        maxBytes: Long,
+        sample: () -> Long,
+        reclaim: () -> Unit,
+    ): Long {
+        val first = sample().coerceIn(0L, maxBytes)
+        if (first >= minimumBytes) return first
+        reclaim()
+        return sample().coerceIn(0L, maxBytes)
+    }
 }
