@@ -266,6 +266,8 @@ class DashboardViewModelInstanceTest {
         assertEquals(false, canRetrySaveFromNotice(capture.value, buffered))
         buffered = 60_000L
         assertEquals(true, canRetrySaveFromNotice(capture.value, buffered))
+        assertEquals(true, canRetrySaveFromNotice(CaptureState.Paused, buffered))
+        assertEquals(true, canRetrySaveFromNotice(CaptureState.Recovering, buffered))
         vm.retrySaveFromNotice()
         assertEquals(1, dispatched)
     }

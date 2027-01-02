@@ -9,7 +9,6 @@ import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.AudioConfig
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ErrorLogEntry
-import cc.machado.audioblackbox.export.ErrorLogSeverity
 import cc.machado.audioblackbox.notice.NoticeCenter
 import cc.machado.audioblackbox.export.ExportState
 import cc.machado.audioblackbox.export.ForwardRecordingState
@@ -605,7 +604,7 @@ class DashboardViewModel(
         while (true) {
             val entries = errorLogReader()
             noticeCenterProvider()
-                ?.syncErrorLog(entries.any { it.severity == ErrorLogSeverity.ERROR })
+                ?.syncErrorLog(ErrorLogUiState(entries).hasCrashOrErrorEntries)
             emit(entries)
             delay(errorLogPollMillis)
         }
