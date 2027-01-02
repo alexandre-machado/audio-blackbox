@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {chmodSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {parse} from 'yaml';
 const source=readFileSync(new URL('../../.github/workflows/site.yml',import.meta.url),'utf8');
 const workflow=parse(source);
@@ -53,7 +56,103 @@ test('only a successful production release dispatched from main publishes the si
   assert.equal(job.steps.length,1);
   // The names the release script relies on.
   assert.match(android['run-name'],/· \$\{\{ github\.event_name == 'pull_request' && 'checks' \|\| \(inputs\.sync_only && 'listing sync' \|\| \(inputs\.track/);
+  assert.ok(android['run-name'].includes("${{ inputs.final_candidate && ' final candidate' || '' }}"));
   assert.ok(android.jobs['deploy-playstore'].steps.some(s=>s.name==='Upload to Google Play'));
   // A draft, halted or staged production release must not end in "· production".
   assert.ok(android['run-name'].trim().endsWith("${{ inputs.status && inputs.status != 'completed' && format(' ({0})', inputs.status) || '' }}"));
+});
+test('internal final_candidate builds the final bundle without touching the listing or site',()=>{
+  // Oracle: flipping AB_TEST_VERSION, letting final_candidate reach the store listing, allowing
+  // invalid track/sync_only combinations, or interpolating inputs directly in run: fails.
+  const android=parse(readFileSync(new URL('../../.github/workflows/android.yml',import.meta.url),'utf8'));
+  assert.deepEqual(android.on.workflow_dispatch.inputs.final_candidate,{
+    description:'Build the final store version for the internal track only (no listing change)',
+    required:false,
+    default:false,
+    type:'boolean',
+  });
+  assert.equal(
+    android.env.AB_TEST_VERSION,
+    "${{ !(github.event_name == 'workflow_dispatch' && (inputs.track == 'production' || (inputs.track == 'internal' && inputs.final_candidate))) }}",
+  );
+  // Never interpolate workflow_dispatch inputs directly inside any run: script.
+  for(const [jobId,job] of Object.entries(android.jobs)) {
+    for(const step of job.steps) {
+      assert.doesNotMatch(step.run??'',/\$\{\{\s*(inputs|github\.event\.inputs)\./,`${jobId}/${step.name}`);
+    }
+  }
+  const deploySteps=android.jobs['deploy-playstore'].steps;
+  for(const name of ['Set up Python','Sync Store Listing Metadata']) {
+    const step=deploySteps.find(s=>s.name===name);
+    assert.ok(step,name);
+    assert.equal(step.if,"${{ !inputs.final_candidate && (inputs.track == 'production' || inputs.sync_only) }}");
+  }
+  for(const jobId of ['build','instrumented-tests','deploy-playstore']) {
+    const first=android.jobs[jobId].steps[0];
+    assert.equal(first.name,'Validate dispatch inputs',jobId);
+    assert.equal(first.if,"${{ github.event_name == 'workflow_dispatch' }}",jobId);
+    assert.equal(first.env.PLAY_TRACK,'${{ inputs.track }}',jobId);
+    assert.equal(first.env.FINAL_CANDIDATE,'${{ inputs.final_candidate }}',jobId);
+    assert.equal(first.env.SYNC_ONLY,'${{ inputs.sync_only }}',jobId);
+  }
+  const buildStep=deploySteps.find(s=>s.name==='Build Release Bundle');
+  assert.ok(buildStep);
+  assert.equal(buildStep.env.EVENT_NAME,'${{ github.event_name }}');
+  assert.equal(buildStep.env.PLAY_TRACK,'${{ inputs.track }}');
+  assert.equal(buildStep.env.FINAL_CANDIDATE,'${{ inputs.final_candidate }}');
+  assert.equal(buildStep.env.SYNC_ONLY,'${{ inputs.sync_only }}');
+  assert.doesNotMatch(buildStep.run,/\$\{\{/);
+  const validateScript=deploySteps[0].run;
+  const runBash=(script,env,cwd)=>{
+    try {
+      execFileSync('bash',['-euo','pipefail','-c',script],{cwd,env:{PATH:process.env.PATH,...env},stdio:'pipe'});
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // Validate dispatch inputs rejects invalid final_candidate combinations and accepts valid ones.
+  for(const valid of [
+    {PLAY_TRACK:'internal',FINAL_CANDIDATE:'false',SYNC_ONLY:'false'},
+    {PLAY_TRACK:'internal',FINAL_CANDIDATE:'true',SYNC_ONLY:'false'},
+    {PLAY_TRACK:'production',FINAL_CANDIDATE:'false',SYNC_ONLY:'false'},
+    {PLAY_TRACK:'internal',FINAL_CANDIDATE:'false',SYNC_ONLY:'true'},
+    {PLAY_TRACK:'production',FINAL_CANDIDATE:'false',SYNC_ONLY:'true'},
+  ]) assert.equal(runBash(validateScript,valid),true,JSON.stringify(valid));
+  for(const invalid of [
+    {PLAY_TRACK:'alpha',FINAL_CANDIDATE:'true',SYNC_ONLY:'false'},
+    {PLAY_TRACK:'beta',FINAL_CANDIDATE:'true',SYNC_ONLY:'false'},
+    {PLAY_TRACK:'production',FINAL_CANDIDATE:'true',SYNC_ONLY:'false'},
+    {PLAY_TRACK:'internal',FINAL_CANDIDATE:'true',SYNC_ONLY:'true'},
+    {PLAY_TRACK:'production',FINAL_CANDIDATE:'true',SYNC_ONLY:'true'},
+  ]) assert.equal(runBash(validateScript,invalid),false,JSON.stringify(invalid));
+  // Build Release Bundle enforces AB_TEST_VERSION and rejects invalid combinations before gradlew runs.
+  const dir=mkdtempSync(join(tmpdir(),'abb-workflow-test-'));
+  try {
+    const marker=join(dir,'gradlew-ran');
+    writeFileSync(join(dir,'gradlew'),`#!/usr/bin/env bash\ntouch "${marker}"\n`);
+    chmodSync(join(dir,'gradlew'),0o755);
+    const cases=[
+      {name:'push main',env:{EVENT_NAME:'push',PLAY_TRACK:'',FINAL_CANDIDATE:'',SYNC_ONLY:'',AB_TEST_VERSION:'true'},ok:true},
+      {name:'push main wrong flag',env:{EVENT_NAME:'push',PLAY_TRACK:'',FINAL_CANDIDATE:'',SYNC_ONLY:'',AB_TEST_VERSION:'false'},ok:false},
+      {name:'dispatch internal',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'internal',FINAL_CANDIDATE:'false',SYNC_ONLY:'false',AB_TEST_VERSION:'true'},ok:true},
+      {name:'dispatch internal wrong flag',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'internal',FINAL_CANDIDATE:'false',SYNC_ONLY:'false',AB_TEST_VERSION:'false'},ok:false},
+      {name:'dispatch internal final candidate',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'internal',FINAL_CANDIDATE:'true',SYNC_ONLY:'false',AB_TEST_VERSION:'false'},ok:true},
+      {name:'dispatch internal final candidate wrong flag',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'internal',FINAL_CANDIDATE:'true',SYNC_ONLY:'false',AB_TEST_VERSION:'true'},ok:false},
+      {name:'dispatch production',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'production',FINAL_CANDIDATE:'false',SYNC_ONLY:'false',AB_TEST_VERSION:'false'},ok:true},
+      {name:'dispatch production wrong flag',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'production',FINAL_CANDIDATE:'false',SYNC_ONLY:'false',AB_TEST_VERSION:'true'},ok:false},
+      {name:'invalid final candidate on production',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'production',FINAL_CANDIDATE:'true',SYNC_ONLY:'false',AB_TEST_VERSION:'false'},ok:false},
+      {name:'invalid final candidate on alpha',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'alpha',FINAL_CANDIDATE:'true',SYNC_ONLY:'false',AB_TEST_VERSION:'true'},ok:false},
+      {name:'invalid final candidate with sync_only',env:{EVENT_NAME:'workflow_dispatch',PLAY_TRACK:'internal',FINAL_CANDIDATE:'true',SYNC_ONLY:'true',AB_TEST_VERSION:'false'},ok:false},
+    ];
+    for(const c of cases) {
+      rmSync(marker,{force:true});
+      assert.equal(runBash(buildStep.run,c.env,dir),c.ok,c.name);
+      let ran=false;
+      try { readFileSync(marker); ran=true; } catch {}
+      assert.equal(ran,c.ok,`${c.name}: gradlew invocation mismatch`);
+    }
+  } finally {
+    rmSync(dir,{recursive:true,force:true});
+  }
 });
