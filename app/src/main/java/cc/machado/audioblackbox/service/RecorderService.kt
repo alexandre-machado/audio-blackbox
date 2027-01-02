@@ -1532,7 +1532,7 @@ class RecorderService : Service() {
             )
             if (_engine.automaticMemorySnapshot() == null) {
                 _effectiveCapacityMinutesFlow.value = if (_automaticMemoryEnabled.value) {
-                    AutomaticMemoryPolicy.MIN_MINUTES
+                    _opusMemorySession?.capacityMinutes ?: AutomaticMemoryPolicy.MIN_MINUTES
                 } else _captureConfig.bufferDurationMinutes
             }
             if (BuildConfig.IS_TEST_VERSION) refreshAutomaticCapacityHistory(context)

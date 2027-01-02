@@ -82,12 +82,16 @@ internal class OpusAutomaticMemoryManager(private val port: Port) {
             else -> liveTotalBytes
         }
         val shrinking = targetBytes < liveTotalBytes
+        // Audio already saved is no longer offered to the user, so dropping it loses nothing.
+        val firstAudibleBefore = live.minimumAudibleSample48k
         val adjustment = live.adjustTotalCeiling(targetBytes, underPressure = shrinking)
-        val lostAudio = (adjustment.cut?.durationLostSamples48k ?: 0L) > 0L
+        val lostAudio = adjustment.cut != null && live.minimumAudibleSample48k > firstAudibleBefore
         if (lostAudio) {
             warning.recordCut(1)
             port.notifyMemoryCut()
         }
+        // A format switch may have replaced the session meanwhile: its capacity is the new one's.
+        if (port.session() !== live) return null
         val afterTotalBytes = live.currentTotalCeilingBytes
         val afterBlocks = blocksFor(afterTotalBytes, block)
         port.publishWarning(warning.update(nowMs, assessment.headroomCeiling, afterBlocks, forceOneBlock))

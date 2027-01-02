@@ -263,6 +263,25 @@ class OpusAutomaticMemoryManagerTest {
         assertEquals(expectedMinutes, observation?.minutes)
     }
 
+    /** Oracle: a pressure cut that only drops audio the user already saved is not a loss, so it
+     * neither warns nor posts a notice, although the ceiling still shrinks. */
+    @Test fun pressureCutOfAlreadySavedAudioDoesNotWarn() {
+        val session = automaticSession(QualityPreset.VOICE)
+        appendNominalMinutes(session, 16)
+        session.markSavedThrough(session.store.endSample48k)
+        val port = FakePort(session).apply {
+            heapCeiling = 64
+            systemCeiling = 5
+            playCeiling = 64
+        }
+
+        OpusAutomaticMemoryManager(port).manageAutomaticMemory(forcePressure = false, nowMs = 5_000L)
+        assertTrue("the cut must really happen", session.store.totalCutDurationSamples48k > 0L)
+        assertEquals(5L * AutomaticMemoryPolicy.BLOCK_BYTES, session.currentTotalCeilingBytes)
+        assertFalse(port.warning)
+        assertEquals(0, port.memoryCutNotices)
+    }
+
     /** Oracle: periodic poll during a measurement detects genuine system RAM pressure, cancels the
      * measurement, and trims only to the persistent post-measurement system ceiling. */
     @Test fun realSystemPressureDuringMeasurementCancelsAndCutsOnlyPersistentShortfall() {
