@@ -21,5 +21,11 @@ class OpusMemoryBuildGateTest {
         } catch (_: IllegalStateException) {
             // The actual start route has an independent gate.
         }
+        try {
+            engine.reportBufferAllocationRefused("test")
+            fail("Final build accepted test-only Opus admission refusal seam")
+        } catch (_: IllegalStateException) {
+            // The Opus admission error seam is test-only too.
+        }
     }
 }

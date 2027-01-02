@@ -484,4 +484,7 @@
     <string name="audio_input_no_microphone_title">Nessun microfono</string>
     <string name="audio_input_retrying_sub">Nuovo tentativo</string>
     <string name="audio_input_no_microphone_retrying">Nessun microfono · nuovo tentativo</string>
+    <string name="audio_input_applies_immediately">Si applica subito, anche durante la registrazione.</string>
+    <string name="audio_input_connecting">Connessione…</string>
+    <string name="audio_input_disconnected_returns">Disconnesso · ritorna alla riconnessione</string>
 </resources>

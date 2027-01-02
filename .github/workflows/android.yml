@@ -206,6 +206,22 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
+      - name: Lint
+        run: ./gradlew lintDebug --no-daemon
+
+      # PR build above exercises the test version. Compile and test the default-off
+      # final variant too, so both sides of the shared marker are checked before merge. The whole
+      # unit suite runs here: a final dispatch runs it too, and must not fail for the first time there.
+      - name: Verify final-version gate
+        env:
+          AB_TEST_VERSION: "false"
+        run: |
+          ./gradlew testDebugUnitTest minifyReleaseWithR8 --no-daemon
+          # A Class: entry alone means only members were pruned. The bare class
+          # entry below proves the runner itself was removed in the final pass.
+          grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
+          grep -Eqx '[[:space:]]*.*MemoryMeasurementSection\(.*\)' app/build/outputs/mapping/release/usage.txt
+
       # Issue #345: a Gradle console failure only ever prints `file:line` (e.g.
       # "AssertionError at CaptureFormatLabelTest.kt:130") -- the assertion message, which
       # usually carries the actual diagnosable state (`got $result`), lives only in the JUnit
@@ -223,22 +239,6 @@ jobs:
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Lint
-        run: ./gradlew lintDebug --no-daemon
-
-      # PR build above exercises the test version. Compile and test the default-off
-      # final variant too, so both sides of the shared marker are checked before merge. The whole
-      # unit suite runs here: a final dispatch runs it too, and must not fail for the first time there.
-      - name: Verify final-version gate
-        env:
-          AB_TEST_VERSION: "false"
-        run: |
-          ./gradlew testDebugUnitTest minifyReleaseWithR8 --no-daemon
-          # A Class: entry alone means only members were pruned. The bare class
-          # entry below proves the runner itself was removed in the final pass.
-          grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
-          grep -Eqx '[[:space:]]*.*MemoryMeasurementSection\(.*\)' app/build/outputs/mapping/release/usage.txt
 
       - name: Upload lint report
         if: always()

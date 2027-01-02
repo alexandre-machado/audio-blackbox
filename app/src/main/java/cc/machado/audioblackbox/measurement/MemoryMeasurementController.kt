@@ -12,6 +12,8 @@ object MemoryMeasurementController {
     data class State(val running: Boolean = false, val progress: String = "", val summary: String = "")
     private val mutableState = MutableStateFlow(State())
     val state = mutableState.asStateFlow()
+    private val activityGenerationCounter = java.util.concurrent.atomic.AtomicLong(0L)
+    val activityGeneration: Long get() = activityGenerationCounter.get()
     private var runner: MemoryMeasurementRunner? = null
 
     @Synchronized private fun getRunner(context: Context): MemoryMeasurementRunner =
@@ -37,8 +39,12 @@ object MemoryMeasurementController {
         mutableState.value = State(running = true, progress = "…", summary = previous.summary)
         val started = active.start(longRun,
             progress = { message -> mutableState.value = mutableState.value.copy(progress = message) },
-            done = { _ -> mutableState.value = State(summary = active.lastSummary()) },
+            done = { _ ->
+                activityGenerationCounter.incrementAndGet()
+                mutableState.value = State(summary = active.lastSummary())
+            },
         )
+        if (started) activityGenerationCounter.incrementAndGet()
         if (!started) refresh(context)
         return started
     }

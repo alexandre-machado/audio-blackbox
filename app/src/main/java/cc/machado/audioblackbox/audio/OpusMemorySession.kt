@@ -46,9 +46,13 @@ internal class OpusMemorySession(
         savedThrough.updateAndGet { old -> maxOf(old, sample48k) }
     }
 
-    val store = OpusPacketBlockStore(maxBytes = totalCeilingBytes -
-        OpusPcmQueue.DEFAULT_CAPACITY_BYTES - OPUS_TRANSITION_RING_BYTES,
-        allowCeilingGrowth = !automaticMemory,
+    private val initialStoreMaxBytes: Long = (if (automaticMemory) {
+        totalCeilingBytes.coerceIn(minimumAutomaticTotalBudget(profile.config),
+            AUTOMATIC_MAX_TOTAL_BYTES)
+    } else totalCeilingBytes) - OpusPcmQueue.DEFAULT_CAPACITY_BYTES - OPUS_TRANSITION_RING_BYTES
+
+    val store = OpusPacketBlockStore(maxBytes = initialStoreMaxBytes,
+        allowCeilingGrowth = true,
         initialRetentionSamples48k = if (automaticMemory) null else
             profile.config.bufferDurationMinutes * 60L * 48_000L,
         cutPreRollSamples48k = 3_840, nanoTime = workerNanoTime)
@@ -66,20 +70,31 @@ internal class OpusMemorySession(
             .coerceAtLeast(0) / 48L
     val totalBudgetedBytes: Long get() = store.budgetedBytes +
         OpusPcmQueue.DEFAULT_CAPACITY_BYTES + OPUS_TRANSITION_RING_BYTES
+    val currentTotalCeilingBytes: Long get() = store.ceilingBytes +
+        OpusPcmQueue.DEFAULT_CAPACITY_BYTES + OPUS_TRANSITION_RING_BYTES
+    val capacityMinutes: Int get() =
+        estimatedCapacityMinutes(profile.config, currentTotalCeilingBytes)
 
     /** Service's automatic governor supplies a heap/system/Play ceiling in total bytes. */
-    fun adjustTotalCeiling(requestedTotalBytes: Long, underPressure: Boolean) =
-        store.adjustCeiling(requestedTotalBytes - OpusPcmQueue.DEFAULT_CAPACITY_BYTES -
+    fun adjustTotalCeiling(requestedTotalBytes: Long, underPressure: Boolean):
+        OpusPacketBlockStore.CeilingAdjustment {
+        val bounded = if (automaticMemory) requestedTotalBytes.coerceIn(
+            minimumAutomaticTotalBudget(profile.config), AUTOMATIC_MAX_TOTAL_BYTES)
+        else requestedTotalBytes
+        return store.adjustCeiling(bounded - OpusPcmQueue.DEFAULT_CAPACITY_BYTES -
             OPUS_TRANSITION_RING_BYTES,
             underPressure)
+    }
 
     fun start() = worker.start()
 
     companion object {
-        /** The manual window sizes memory from selected time and codec bitrate, with VBR headroom. */
-        fun manualTotalBudget(config: AudioConfig): Long {
+        const val AUTOMATIC_MAX_TOTAL_BYTES = OpusPacketBlockStore.DEFAULT_MAX_BYTES
+
+        private fun totalBudgetForMinutes(config: AudioConfig, minutes: Int): Long {
+            require(minutes > 0)
             val bitrate = OpusEncoding.bitrate(config)
-            val seconds = config.bufferDurationMinutes * 60L
+            val seconds = minutes * 60L
             val packets = seconds * 50L // The encoder emits 20 ms packets.
             val nominalPacketBytes = (bitrate + 399) / 400
             val nominalStoreBytes = OpusPacketBlockStore.nominalPacketBudget(
@@ -89,6 +104,31 @@ internal class OpusMemorySession(
             // Add VBR headroom and the save reserve before accounting for PCM staging.
             return nominalStoreBytes + encodedBytes / 4L + 1024L * 1024L +
                 OpusPcmQueue.DEFAULT_CAPACITY_BYTES + OPUS_TRANSITION_RING_BYTES
+        }
+
+        /** The manual window sizes memory from selected time and codec bitrate, with VBR headroom. */
+        fun manualTotalBudget(config: AudioConfig): Long =
+            totalBudgetForMinutes(config, config.bufferDurationMinutes)
+
+        /** Mandatory five-minute floor for automatic Opus sessions, matching PCM's five-minute rule. */
+        fun minimumAutomaticTotalBudget(config: AudioConfig): Long =
+            totalBudgetForMinutes(config, AutomaticMemoryPolicy.MIN_MINUTES)
+
+        /** Whole minutes fitting inside [totalCeilingBytes] under the conservative VBR budget. */
+        fun estimatedCapacityMinutes(config: AudioConfig, totalCeilingBytes: Long): Int {
+            if (totalCeilingBytes < totalBudgetForMinutes(config, 1)) return 0
+            var low = 1
+            var high = 120
+            while (totalBudgetForMinutes(config, high) <= totalCeilingBytes && high < 10_000) {
+                low = high
+                high *= 2
+            }
+            while (low < high) {
+                val mid = (low + high + 1) ushr 1
+                if (totalBudgetForMinutes(config, mid) <= totalCeilingBytes) low = mid
+                else high = mid - 1
+            }
+            return low
         }
     }
 

@@ -643,7 +643,8 @@ class ScreenshotCaptureTest {
             cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
                 SettingsScreen(settingsFixture(), {}, {}, {}, {},
                     showAudioInput = shown, audioInputState = state,
-                    audioInputLevelFlow = level, audioInputRecording = true)
+                    audioInputLevelFlow = level, audioInputRecording = true,
+                    onSelectAudioInput = {})
             }
         }
         composeRule.waitForIdle()
@@ -685,10 +686,28 @@ class ScreenshotCaptureTest {
                     devices = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, null)),
                     disconnected = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(headset, prior)),
                     actual = builtIn)
+                "connecting" -> cc.machado.audioblackbox.audio.AudioInputState(
+                    devices = devices,
+                    selectedType = android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                    requested = headset,
+                    requestedAvailable = true,
+                    pendingConfirmation = true,
+                    actual = builtIn,
+                    hasExternalInput = true)
+                "chosen-disconnected" -> cc.machado.audioblackbox.audio.AudioInputState(
+                    devices = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, null)),
+                    disconnected = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(headset, prior)),
+                    selectedType = android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                    actual = builtIn)
                 "no-microphone" -> cc.machado.audioblackbox.audio.AudioInputState(
                     devices = devices, actual = null, hasExternalInput = true)
                 else -> cc.machado.audioblackbox.audio.AudioInputState(
-                    devices = devices, actual = headset, hasExternalInput = true)
+                    devices = devices,
+                    selectedType = android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                    requested = headset,
+                    requestedAvailable = true,
+                    actual = headset,
+                    hasExternalInput = true)
             }
             CompositionLocalProvider(
                 LocalContext provides localized,
@@ -704,22 +723,31 @@ class ScreenshotCaptureTest {
                             audioInputRecording = scenario != "paused" && scenario != "no-microphone",
                             audioInputPaused = scenario == "paused",
                             audioInputNoMicrophone = scenario == "no-microphone",
-                            audioInputReturnedToDevice = scenario == "returned")
+                            audioInputReturnedToDevice = scenario == "returned",
+                            onSelectAudioInput = {})
                     }
                 }
             }
         }
         for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) {
             for (width in listOf(360, 412)) for (scale in listOf(1f, 1.3f)) {
-                for (stateName in listOf("in-use", "disconnected", "paused", "returned",
-                        "no-microphone")) {
+                for (stateName in listOf("in-use", "connecting", "disconnected",
+                        "chosen-disconnected", "paused", "returned", "no-microphone")) {
                     composeRule.runOnIdle {
                         localeTag = tag; widthDp = width; fontScale = scale; scenario = stateName
                     }
                     composeRule.onNodeWithTag("audio_input_card").performScrollTo().assertIsDisplayed()
+                    if (stateName == "connecting") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.audio_input_connecting)).assertExists()
+                    }
                     if (stateName == "disconnected") {
                         composeRule.onNodeWithText(localizedContext(tag).getString(
                             R.string.audio_input_disconnected)).assertExists()
+                    }
+                    if (stateName == "chosen-disconnected") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.audio_input_disconnected_returns)).assertExists()
                     }
                     if (stateName == "paused") {
                         composeRule.onNodeWithText(localizedContext(tag).getString(
@@ -738,6 +766,98 @@ class ScreenshotCaptureTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun tappingAudioInputRowWhileRecordingSelectsAndKeepsRowHeightStable() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        val builtIn = cc.machado.audioblackbox.audio.AudioInputKey(
+            1, android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC, 1)
+        val headset = cc.machado.audioblackbox.audio.AudioInputKey(
+            2, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 2)
+        val wired = cc.machado.audioblackbox.audio.AudioInputKey(
+            3, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, 3)
+        val prior = cc.machado.audioblackbox.audio.AudioInputEnergy(
+            32768.0 * 32768.0 * 100.0 * 0.01, 100, System.currentTimeMillis() - 60_000)
+        var state by mutableStateOf(
+            cc.machado.audioblackbox.audio.AudioInputState(
+                devices = listOf(
+                    cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, null),
+                    cc.machado.audioblackbox.audio.AudioInputDevice(headset, prior),
+                ),
+                disconnected = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(wired, prior)),
+                selectedType = null,
+                actual = builtIn,
+                hasExternalInput = true,
+            ),
+        )
+        val selectedCalls = mutableListOf<Int?>()
+        composeRule.setContent {
+            cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                Box(Modifier.width(360.dp).height(900.dp).background(CockpitSlate)) {
+                    SettingsScreen(
+                        settingsFixture(), {}, {}, {}, {},
+                        showAudioInput = true,
+                        audioInputState = state,
+                        audioInputLevel = 0.4f,
+                        audioInputRecording = true,
+                        onSelectAudioInput = { choice ->
+                            selectedCalls += choice
+                            state = state.copy(
+                                selectedType = choice,
+                                requested = if (choice == headset.type) headset else null,
+                                requestedAvailable = choice == headset.type,
+                                pendingConfirmation = choice == headset.type,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        val autoTag = "audio_input_automatic_row"
+        val btTag = "audio_input_row_${headset.type}_${headset.id}"
+        val wiredTag = "audio_input_row_${wired.type}_${wired.id}"
+
+        composeRule.onNodeWithTag(autoTag).performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        val autoBounds = composeRule.onNodeWithTag(autoTag).getUnclippedBoundsInRoot()
+        assertTrue((autoBounds.bottom - autoBounds.top) >= 48.dp)
+
+        // Unselected disconnected row has no radio role and no click action.
+        composeRule.onNodeWithTag(wiredTag).performScrollTo()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+            .assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsActions.OnClick))
+
+        // Tap Bluetooth row during recording: enters Connecting… without showing In use.
+        composeRule.onNodeWithTag(btTag).performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf<Int?>(headset.type), selectedCalls)
+        composeRule.onNodeWithTag(btTag)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        val connectingBounds = composeRule.onNodeWithTag(btTag).getUnclippedBoundsInRoot()
+        assertTrue((connectingBounds.bottom - connectingBounds.top) >= 48.dp)
+
+        // Confirm route: Bluetooth transitions from Connecting… to In use with identical height.
+        composeRule.runOnIdle {
+            state = state.copy(
+                devices = listOf(
+                    cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, prior),
+                    cc.machado.audioblackbox.audio.AudioInputDevice(headset, null),
+                ),
+                pendingConfirmation = false,
+                actual = headset,
+            )
+        }
+        composeRule.waitForIdle()
+        val inUseBounds = composeRule.onNodeWithTag(btTag).getUnclippedBoundsInRoot()
+        assertEquals(
+            (connectingBounds.bottom - connectingBounds.top).value,
+            (inUseBounds.bottom - inUseBounds.top).value,
+            0.5f,
+        )
     }
 
     @Test

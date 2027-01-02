@@ -16,6 +16,7 @@ import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.OpusEncoding
 import cc.machado.audioblackbox.export.StreamingOpusWriter
 import cc.machado.audioblackbox.service.RecorderService
+import cc.machado.audioblackbox.service.diagnosticCaptureState
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -113,7 +114,10 @@ class MemoryMeasurementRunner(
                 RecorderService.captureState.collect { current ->
                     if (current != previous && current !is CaptureState.Recording) {
                         captureFaults.incrementAndGet()
-                        runCatching { MemoryMeasurementLog.append(context, "capture transition=$current") }
+                        runCatching {
+                            MemoryMeasurementLog.append(context,
+                                "capture transition=${diagnosticCaptureState(current)}")
+                        }
                     }
                     previous = current
                 }
@@ -166,7 +170,7 @@ class MemoryMeasurementRunner(
     private fun runShort(lines: MutableList<String>, progress: (String) -> Unit, gapProbe: CaptureGapProbe) {
         val started = SystemClock.elapsedRealtime()
         val captureAtStart = RecorderService.captureState.value
-        lines += "Capture at start: ${captureAtStart.javaClass.simpleName}"
+        lines += "Capture at start: ${diagnosticCaptureState(captureAtStart)}"
         val before = settledFootprint()
         val captureGrowth = captureGrowth()
         lines += "RSS anonymous+swap before=${footprintText(before)}"
@@ -192,7 +196,7 @@ class MemoryMeasurementRunner(
         lines += "Return with GC: median=${withGc.medianText()} worst=${withGc.maxOrNull().latencyText()}; valid trials=${withGc.size}/3"
         lines += "Invalid attempts=$invalidAttempts; up to two retries per trial."
         lines += "RSS anonymous+swap after=${footprintText(footprint())}"
-        lines += "Capture at end: ${RecorderService.captureState.value}"
+        lines += "Capture at end: ${diagnosticCaptureState(RecorderService.captureState.value)}"
         val gaps = gapProbe.result()
         lines += if (gaps.measured) "Audio gaps estimate=${gaps.estimatedMissingMs} ms; longest write stall=${gaps.longestStallMs} ms"
             else "Audio gaps: not measured (recording inactive or cursor unavailable)"
@@ -351,7 +355,7 @@ class MemoryMeasurementRunner(
                     footprint()?.let { peak = maxOf(peak ?: it, it) }
                     val allocated = candidate.size.toLong() * MemoryMeasurementPolicy.CHUNK_BYTES
                     val validity = MemoryMeasurementPolicy.loadValidity(allocated, baseline, peak)
-                    lines += "Long attempt $attempt: allocated=${candidate.size} MiB; RSS baseline=${footprintText(baseline)} peak=${footprintText(peak)} rise=${MemoryMeasurementPolicy.risePercent(allocated, baseline, peak)?.let { "$it%" } ?: "unavailable"}; load=$validity; capture at start=$initialCapture"
+                    lines += "Long attempt $attempt: allocated=${candidate.size} MiB; RSS baseline=${footprintText(baseline)} peak=${footprintText(peak)} rise=${MemoryMeasurementPolicy.risePercent(allocated, baseline, peak)?.let { "$it%" } ?: "unavailable"}; load=$validity; capture at start=${diagnosticCaptureState(initialCapture)}"
                     logNew(lines)
                     if (stopReason == null && validity == MemoryMeasurementPolicy.LoadValidity.VALID) {
                         heldChunks = candidate
@@ -387,7 +391,7 @@ class MemoryMeasurementRunner(
                 val state = RecorderService.captureState.value
                 val elapsedMs = SystemClock.elapsedRealtime() - start
                 val minute = elapsedMs / 60_000
-                lines += "minute=$minute elapsed=$elapsedMs ms RSS anonymous+swap=${footprintText(footprint())} RAM available=${mib(system.availMem)} MiB battery=${batteryPercent()}% capture=$state"
+                lines += "minute=$minute elapsed=$elapsedMs ms RSS anonymous+swap=${footprintText(footprint())} RAM available=${mib(system.availMem)} MiB battery=${batteryPercent()}% capture=${diagnosticCaptureState(state)}"
                 logNew(lines)
                 val summary = context.getString(R.string.memory_long_summary, minute.toInt(), footprintText(footprint()), batteryPercent())
                 progress(summary)

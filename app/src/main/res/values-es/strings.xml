@@ -484,4 +484,7 @@
     <string name="audio_input_no_microphone_title">Sin micrófono</string>
     <string name="audio_input_retrying_sub">Reintentando</string>
     <string name="audio_input_no_microphone_retrying">Sin micrófono · reintentando</string>
+    <string name="audio_input_applies_immediately">Se aplica al instante, incluso grabando.</string>
+    <string name="audio_input_connecting">Conectando…</string>
+    <string name="audio_input_disconnected_returns">Desconectado · vuelve al reconectar</string>
 </resources>

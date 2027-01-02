@@ -489,4 +489,7 @@
     <string name="audio_input_no_microphone_title">Aucun microphone</string>
     <string name="audio_input_retrying_sub">Nouvelle tentative</string>
     <string name="audio_input_no_microphone_retrying">Aucun microphone · nouvelle tentative</string>
+    <string name="audio_input_applies_immediately">S’applique immédiatement, même pendant l’enregistrement.</string>
+    <string name="audio_input_connecting">Connexion…</string>
+    <string name="audio_input_disconnected_returns">Déconnecté · revient à la reconnexion</string>
 </resources>

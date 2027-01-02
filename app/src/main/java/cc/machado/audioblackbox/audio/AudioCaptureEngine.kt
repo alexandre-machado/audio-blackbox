@@ -177,6 +177,7 @@ class AudioCaptureEngine(
     private val _inputReturnedToDevice = MutableStateFlow(false)
     val inputReturnedToDevice: StateFlow<Boolean> = _inputReturnedToDevice.asStateFlow()
     @Volatile private var audioInputRegistry: AudioInputRegistry? = null
+    @Volatile private var preferredInputBeforeStart: ((AudioRecord, String) -> Unit)? = null
     private val pendingRouteLoss = AtomicReference<Int?>(null)
     private val inputAvailableNotice = java.util.concurrent.atomic.AtomicBoolean(false)
     private val recoveryWait = Object()
@@ -202,11 +203,45 @@ class AudioCaptureEngine(
         audioInputRegistry = registry
     }
 
+    internal fun installPreferredInputBeforeStart(applier: ((AudioRecord, String) -> Unit)?) {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION || applier == null)
+        preferredInputBeforeStart = applier
+    }
+
+    private fun applyPreferredInputBeforeStart(record: AudioRecord, trigger: String) {
+        if (!cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) return
+        preferredInputBeforeStart?.invoke(record, trigger)
+    }
+
+    /**
+     * Applies a preferred input device directly on the currently open AudioRecord without
+     * reopening it or touching the capture session. Runs off the capture thread and takes no
+     * lock the capture loop waits on.
+     */
+    internal fun setPreferredInputDevice(device: AudioDeviceInfo?): AudioInputApplyResult {
+        if (!cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) {
+            return AudioInputApplyResult.NoActiveRecorder
+        }
+        val record = audioRecord ?: return AudioInputApplyResult.NoActiveRecorder
+        return try {
+            AudioInputApplyResult.Applied(record.setPreferredDevice(device))
+        } catch (failure: Throwable) {
+            AudioInputApplyResult.Failed(failure.javaClass.simpleName)
+        }
+    }
+
+    internal fun currentAudioRecord(): AudioRecord? =
+        if (cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION) audioRecord else null
+
+    internal fun clearInputReturnedToDevice() {
+        _inputReturnedToDevice.value = false
+    }
+
     // Guards state transitions and the fields below. Only `write()`-equivalent work (the
     // capture loop's read/write) happens outside this lock, on the dedicated capture thread.
     private val lock = Any()
 
-    private var audioRecord: AudioRecord? = null
+    @Volatile private var audioRecord: AudioRecord? = null
     @Volatile private var captureThread: Thread? = null
 
     // Written only inside `synchronized(lock)` (start()/captureLoop's finally), but read from
@@ -332,6 +367,7 @@ class AudioCaptureEngine(
         return MemoryFormatSwitchCoordinator.PreparedInput(true,
             activateAction = {
                 try {
+                    applyPreferredInputBeforeStart(prepared, "memory_transition")
                     prepared.startRecording()
                     prepared.recordingState == AudioRecord.RECORDSTATE_RECORDING
                 } catch (_: Throwable) { false }
@@ -607,6 +643,7 @@ class AudioCaptureEngine(
                 try {
                     opening = audioRecordFactory(currentCfg, minBufferSize)
                     if (opening.state == AudioRecord.STATE_INITIALIZED) {
+                        applyPreferredInputBeforeStart(opening, AudioInputRouteController.TRIGGER_START)
                         startingRecord = true
                         opening.startRecording()
                         if (opening.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
@@ -717,6 +754,7 @@ class AudioCaptureEngine(
             try {
                 candidate = audioRecordFactory(target, minimum)
                 if (candidate.state != AudioRecord.STATE_INITIALIZED) continue
+                applyPreferredInputBeforeStart(candidate, AudioInputRouteController.TRIGGER_RECOVERY)
                 candidate.startRecording()
                 if (candidate.recordingState != AudioRecord.RECORDSTATE_RECORDING) continue
                 if (stopRequested) return null
@@ -826,6 +864,18 @@ class AudioCaptureEngine(
             when (_state.value) {
                 is CaptureState.Recording, is CaptureState.Paused, is CaptureState.Recovering -> return
                 else -> _state.value = CaptureState.Error(reason, message)
+            }
+        }
+    }
+
+    /** Reports test-only automatic Opus admission refusal through the existing allocation error path. */
+    internal fun reportBufferAllocationRefused(message: String) {
+        check(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
+        synchronized(lock) {
+            when (_state.value) {
+                is CaptureState.Recording, is CaptureState.Paused, is CaptureState.Recovering -> return
+                else -> _state.value = CaptureState.Error(
+                    CaptureErrorReason.BUFFER_ALLOCATION_FAILED, message)
             }
         }
     }
@@ -1075,6 +1125,7 @@ class AudioCaptureEngine(
                             try {
                                 val newRecord = audioRecordFactory(targetConfig, newMinBufferSize)
                                 if (newRecord.state == AudioRecord.STATE_INITIALIZED) {
+                                    applyPreferredInputBeforeStart(newRecord, "quality_switch")
                                     newRecord.startRecording()
                                     if (newRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                                         try {

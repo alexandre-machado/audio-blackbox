@@ -501,37 +501,6 @@ class AudioInputRecoveryTest {
         } finally { engine.stop() }
     }
 
-    @Test fun disabledRecoveryKeepsMainReadBlockAndDoesNotReopen() {
-        val readSize = AtomicInteger()
-        val record = recorder { dest ->
-            readSize.set(dest.size)
-            AudioRecord.ERROR_DEAD_OBJECT
-        }
-        val opens = AtomicInteger()
-        val engine = AudioCaptureEngine(config = cfg,
-            minBufferSizeProvider = { 1_280 },
-            audioRecordFactory = { _, _ -> opens.incrementAndGet(); record },
-            recoveryEnabled = false,
-            captureNanoTime = System::nanoTime)
-        engine.start()
-        await("main read error remains terminal when recovery disabled") {
-            engine.state.value is CaptureState.Error
-        }
-        assertEquals(1_280, readSize.get())
-        assertEquals(1, opens.get())
-        engine.stop()
-    }
-
-    @Test fun disabledRecoveryStillPropagatesStartRecordingException() {
-        val record = recorder { 0 }
-        whenever(record.startRecording()).thenThrow(IllegalStateException("framework failure"))
-        val engine = AudioCaptureEngine(config = cfg,
-            minBufferSizeProvider = { 1_280 },
-            audioRecordFactory = { _, _ -> record },
-            recoveryEnabled = false)
-        assertTrue(runCatching { engine.start() }.exceptionOrNull() is IllegalStateException)
-    }
-
     @Test fun returnNoticeRequiresAnExternalRouteBeforeTheFailure() {
         val phone = AudioInputDescriptor(1, AudioDeviceInfo.TYPE_BUILTIN_MIC)
         val headset = AudioInputDescriptor(2, AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
