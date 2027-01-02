@@ -90,6 +90,25 @@ class NoticeCenterTest {
         assertEquals(NoticeType.MEMORY_CUT, restarted.claimBanner()?.type)
     }
 
+    @Test fun saveAndLiveFailuresShowEveryNewBannerWhileOtherTypesKeepCooldown() {
+        for (type in listOf(NoticeType.SAVE_FAILED, NoticeType.LIVE_FAILED)) {
+            var now = 1_000L
+            val center = NoticeCenter(Store()) { now }
+            center.post(type)
+            assertEquals(type, center.claimBanner()?.type)
+            now += 10_000L
+            center.post(type)
+            assertEquals(type, center.claimBanner()?.type)
+        }
+        var now = 1_000L
+        val center = NoticeCenter(Store()) { now }
+        center.post(NoticeType.SWITCH_FAILED)
+        assertEquals(NoticeType.SWITCH_FAILED, center.claimBanner()?.type)
+        now += 10_000L
+        center.post(NoticeType.SWITCH_FAILED)
+        assertNull(center.claimBanner())
+    }
+
     @Test fun existingErrorLogIsReachableWithoutNewBannerOrLampAndClearsWithLog() {
         val center = NoticeCenter(Store()) { 5_000L }
         center.syncErrorLog(true)

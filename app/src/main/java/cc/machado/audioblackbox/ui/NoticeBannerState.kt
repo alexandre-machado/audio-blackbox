@@ -21,7 +21,7 @@ class NoticeBannerController internal constructor() {
 }
 
 internal fun baseNoticeDurationMillis(type: NoticeType): Int = when (type) {
-    NoticeType.ENCODER_FAILED, NoticeType.SAVE_FAILED -> 10_000
+    NoticeType.ENCODER_FAILED, NoticeType.PARTIAL_FILE, NoticeType.SAVE_FAILED -> 10_000
     else -> 6_000
 }
 

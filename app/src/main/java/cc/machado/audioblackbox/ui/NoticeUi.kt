@@ -73,7 +73,8 @@ fun CockpitNoticeRegion(entry: NoticeEntry?, onView: () -> Unit,
 
 @Composable
 private fun bannerBody(entry: NoticeEntry): String =
-    if (entry.type == NoticeType.ENCODER_FAILED || entry.type == NoticeType.SAVE_FAILED)
+    if (entry.type == NoticeType.ENCODER_FAILED || entry.type == NoticeType.PARTIAL_FILE ||
+        entry.type == NoticeType.SAVE_FAILED)
         noticeText(entry) else stringResource(R.string.notice_new_in_avionics)
 
 @Composable
@@ -108,6 +109,7 @@ fun AvionicsNoticesCard(
     onViewLog: () -> Unit,
     onRetrySave: () -> Unit,
     onRetryLive: () -> Unit,
+    canRetrySave: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     if (entries.isEmpty()) return
@@ -131,7 +133,8 @@ fun AvionicsNoticesCard(
                         if (entry.type == NoticeType.ERROR_LOG) {
                             NoticeAction(stringResource(R.string.notice_view_log), onViewLog)
                         } else {
-                            if (entry.type == NoticeType.SAVE_FAILED || entry.type == NoticeType.LIVE_FAILED) {
+                            if ((entry.type == NoticeType.SAVE_FAILED && canRetrySave) ||
+                                entry.type == NoticeType.LIVE_FAILED) {
                                 NoticeAction(stringResource(R.string.dashboard_error_action_retry),
                                     if (entry.type == NoticeType.SAVE_FAILED) onRetrySave else onRetryLive)
                             }

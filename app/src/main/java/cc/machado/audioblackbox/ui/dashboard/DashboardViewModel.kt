@@ -9,6 +9,7 @@ import cc.machado.audioblackbox.audio.CaptureState
 import cc.machado.audioblackbox.audio.AudioConfig
 import cc.machado.audioblackbox.audio.QualityPreset
 import cc.machado.audioblackbox.export.ErrorLogEntry
+import cc.machado.audioblackbox.notice.NoticeCenter
 import cc.machado.audioblackbox.export.ExportState
 import cc.machado.audioblackbox.export.ForwardRecordingState
 import cc.machado.audioblackbox.export.clearErrorLog
@@ -48,6 +49,11 @@ data class ForwardErrorSnapshot(
     val capacityMillis: Long,
     val qualityPreset: QualityPreset,
 )
+
+/** A saved notice may outlive its recording; retry only when there is audio to save. */
+fun canRetrySaveFromNotice(captureState: CaptureState, bufferedMillis: Long): Boolean =
+    bufferedMillis > 0L && (captureState is CaptureState.Recording ||
+        captureState is CaptureState.Paused || captureState is CaptureState.Recovering)
 
 /**
  * Maps [RecorderService]'s observable engine/export state onto [DashboardUiState] and dispatches
@@ -112,6 +118,9 @@ class DashboardViewModel(
     // "parse the log off the main thread" behavior via the default here.
     private val errorLogReader: suspend () -> List<ErrorLogEntry> = {
         withContext(Dispatchers.IO) { readErrorLog(errorLogFileProvider(), crashLogFileProvider()) }
+    },
+    private val noticeCenterProvider: () -> NoticeCenter? = {
+        cc.machado.audioblackbox.notice.AppNotices.current()
     },
     // Mirrors `errorLogReader`'s testability reasoning above, for the "Clear log" action's delete.
     // Issue #371: clears both files -- the modal presents crash entries as part of the same list,
@@ -476,8 +485,11 @@ class DashboardViewModel(
      * guaranteed to be shown once it lands. */
     fun requestSave() = dispatchSave(requireBufferedUi = true)
 
-    /** Avionics may open before this ViewModel's first buffer poll; service validates the retry. */
-    fun retrySaveFromNotice() = dispatchSave(requireBufferedUi = false)
+    /** Check the live capture and buffer, since a durable notice may outlive its recording. */
+    fun retrySaveFromNotice() {
+        if (!canRetrySaveFromNotice(captureState.value, bufferedDurationMillisProvider() ?: 0L)) return
+        dispatchSave(requireBufferedUi = false)
+    }
 
     private fun dispatchSave(requireBufferedUi: Boolean) {
         if (requireBufferedUi && uiState.value.bufferedMillis <= 0L) return
@@ -591,8 +603,8 @@ class DashboardViewModel(
     private val errorLogEntriesFlow: Flow<List<ErrorLogEntry>> = flow {
         while (true) {
             val entries = errorLogReader()
-            cc.machado.audioblackbox.notice.AppNotices.current()
-                ?.syncErrorLog(entries.isNotEmpty())
+            noticeCenterProvider()
+                ?.syncErrorLog(ErrorLogUiState(entries).hasCrashOrErrorEntries)
             emit(entries)
             delay(errorLogPollMillis)
         }

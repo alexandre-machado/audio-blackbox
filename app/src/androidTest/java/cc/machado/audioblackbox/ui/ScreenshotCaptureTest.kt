@@ -144,7 +144,8 @@ class ScreenshotCaptureTest {
                 AvionicsNoticesCard(listOf(cc.machado.audioblackbox.notice.NoticeEntry(
                     type, 1_000L, false)),
                     onAcknowledge = { acknowledged = it }, onViewLog = {},
-                    onRetrySave = { retries++ }, onRetryLive = { retries++ })
+                    onRetrySave = { retries++ }, onRetryLive = { retries++ },
+                    canRetrySave = true)
             }
         }
         for (kind in listOf(cc.machado.audioblackbox.notice.NoticeType.SAVE_FAILED,

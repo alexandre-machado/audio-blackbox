@@ -58,7 +58,8 @@ class NoticeCenter(
             ?: Long.MIN_VALUE) + 1L)
         val entry = NoticeEntry(type, now, unseen = true, detail = detail)
         val current = _state.value
-        val inCooldown = current.lastShownAt[type]?.let { now >= it && now - it < 60_000L } == true
+        val inCooldown = type != NoticeType.SAVE_FAILED && type != NoticeType.LIVE_FAILED &&
+            current.lastShownAt[type]?.let { now >= it && now - it < 60_000L } == true
         val specific = setOf(NoticeType.SAVE_FAILED, NoticeType.LIVE_FAILED,
             NoticeType.ENCODER_FAILED)
         val specificPending = current.pendingBanner?.type in specific

@@ -150,6 +150,7 @@ fun SettingsRoute(
     }
     val errorLogUiState by errorLogFlow.collectAsStateWithLifecycle()
     val captureState by RecorderService.captureState.collectAsStateWithLifecycle()
+    val retrySaveState = dashboardViewModel?.uiState?.collectAsStateWithLifecycle()?.value
     val automaticEnabled by RecorderService.automaticMemoryEnabled.collectAsStateWithLifecycle()
     val automaticCutWarning by RecorderService.automaticCutWarning.collectAsStateWithLifecycle()
     val memoryNotice by RecorderService.memoryNotice.collectAsStateWithLifecycle()
@@ -220,6 +221,10 @@ fun SettingsRoute(
         onAcknowledgeNotice = noticeCenter::acknowledge,
         onViewNoticeLog = { dashboardViewModel?.openErrorLog() },
         onRetryNoticeSave = { dashboardViewModel?.retrySaveFromNotice() },
+        canRetryNoticeSave = retrySaveState?.let {
+            cc.machado.audioblackbox.ui.dashboard.canRetrySaveFromNotice(
+                captureState, it.bufferedMillis)
+        } == true,
         onRetryNoticeLive = { dashboardViewModel?.startForwardRecording() },
         saveAudioFormat = saveFormat,
         runningLiveFormat = runningLiveFormat,
@@ -382,6 +387,7 @@ fun SettingsScreen(
     onAcknowledgeNotice: (NoticeType) -> Unit = {},
     onViewNoticeLog: () -> Unit = {},
     onRetryNoticeSave: () -> Unit = {},
+    canRetryNoticeSave: Boolean = false,
     onRetryNoticeLive: () -> Unit = {},
     audioInputNoMicrophone: Boolean = false,
     audioInputReturnedToDevice: Boolean = false,
@@ -425,6 +431,7 @@ fun SettingsScreen(
             onAcknowledge = onAcknowledgeNotice,
             onViewLog = onViewNoticeLog,
             onRetrySave = onRetryNoticeSave,
+            canRetrySave = canRetryNoticeSave,
             onRetryLive = onRetryNoticeLive,
             modifier = Modifier.onGloballyPositioned { coords ->
                 noticesCardBounds = coords.boundsInWindow()
