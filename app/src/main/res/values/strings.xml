@@ -533,4 +533,7 @@
     <string name="audio_input_no_microphone_title">No microphone</string>
     <string name="audio_input_retrying_sub">Retrying</string>
     <string name="audio_input_no_microphone_retrying">No microphone · retrying</string>
+    <string name="audio_input_applies_immediately">Applies right away, even while recording.</string>
+    <string name="audio_input_connecting">Connecting…</string>
+    <string name="audio_input_disconnected_returns">Disconnected · returns when reconnected</string>
 </resources>

@@ -266,6 +266,7 @@ class RecorderService : Service() {
     /** Capture admission runs on the process queue, before the AudioRecord thread starts. */
     private fun startCaptureForSelectedFormat(automatic: Boolean, alreadyAutomatic: Boolean) {
         if (engine.isRunning()) return
+        if (BuildConfig.IS_TEST_VERSION) inputMonitor?.ensurePreferenceLoadedSync()
         if (BuildConfig.IS_TEST_VERSION && !clearPreviousMemoryBeforeStart()) return
         memoryModeTelemetry.reset()
         lastPcmCutReason = "NONE"
@@ -542,19 +543,30 @@ class RecorderService : Service() {
         inputMonitor = monitor
         monitor.onRouteLost = { type -> engine.notifyInputRouteLost(type) }
         monitor.onInputAdded = { engine.notifyInputAvailable() }
+        monitor.applyPreferredDevice = { device -> engine.setPreferredInputDevice(device) }
+        monitor.isCaptureRecording = { engine.state.value is CaptureState.Recording }
+        monitor.clearReturnNotice = { engine.clearInputReturnedToDevice() }
         activeInputRegistry = monitor.registry
+        activePreferredInputBeforeStart = { record, trigger ->
+            monitor.applyPreferenceBeforeStart(record, trigger)
+        }
         engine.installAudioInputRegistry(monitor.registry)
+        engine.installPreferredInputBeforeStart(activePreferredInputBeforeStart)
         serviceScope.launch { monitor.registry.state.collect { _audioInputState.value = it } }
         serviceScope.launch {
             recorderRevision.collect {
-                monitor.refreshRoute(if (captureState.value is CaptureState.Recording ||
+                val active = captureState.value is CaptureState.Recording ||
                     captureState.value is CaptureState.Paused ||
-                    captureState.value is CaptureState.Recovering) engine.audioSessionId else null)
+                    captureState.value is CaptureState.Recovering
+                monitor.attachActiveRecorder(if (active) engine.currentAudioRecord() else null)
+                monitor.refreshRoute(if (active) engine.audioSessionId else null)
             }
         }
-        monitor.refreshRoute(if (captureState.value is CaptureState.Recording ||
+        val active = captureState.value is CaptureState.Recording ||
             captureState.value is CaptureState.Paused ||
-            captureState.value is CaptureState.Recovering) engine.audioSessionId else null)
+            captureState.value is CaptureState.Recovering
+        monitor.attachActiveRecorder(if (active) engine.currentAudioRecord() else null)
+        monitor.refreshRoute(if (active) engine.audioSessionId else null)
     }
 
     override fun onCreate() {
@@ -609,11 +621,26 @@ class RecorderService : Service() {
         // reconciles the notification with whatever engine.state already is at the moment this
         // collector attaches.
         serviceScope.launch {
+            var previousCaptureState: CaptureState = captureState.value
             captureState.collect { current ->
-                if (BuildConfig.IS_TEST_VERSION) inputMonitor?.refreshRoute(
-                    if (current is CaptureState.Recording || current is CaptureState.Paused ||
-                        current is CaptureState.Recovering)
-                        engine.audioSessionId else null)
+                if (BuildConfig.IS_TEST_VERSION) {
+                    val active = current is CaptureState.Recording || current is CaptureState.Paused ||
+                        current is CaptureState.Recovering
+                    if (!active || current is CaptureState.Paused) {
+                        inputMonitor?.routeController?.onCaptureInactive()
+                    }
+                    if (!active) {
+                        inputMonitor?.attachActiveRecorder(null)
+                    } else {
+                        inputMonitor?.attachActiveRecorder(engine.currentAudioRecord())
+                    }
+                    inputMonitor?.refreshRoute(if (active) engine.audioSessionId else null)
+                    if ((previousCaptureState is CaptureState.Paused ||
+                            previousCaptureState is CaptureState.Recovering) && current is CaptureState.Recording) {
+                        inputMonitor?.routeController?.onCaptureResumed()
+                    }
+                }
+                previousCaptureState = current
                 refreshNotification()
             }
         }
@@ -810,12 +837,14 @@ class RecorderService : Service() {
     override fun onDestroy() {
         if (BuildConfig.IS_TEST_VERSION) measurementContext = null
         val closingMonitor = inputMonitor
-        closingMonitor?.onRouteLost = null
+        closingMonitor?.detachService()
         closingMonitor?.let(AudioInputMonitorOwner::release)
         inputMonitor = null
         if (closingMonitor != null && activeInputRegistry === closingMonitor.registry) {
             activeInputRegistry = null
+            activePreferredInputBeforeStart = null
             engine.installAudioInputRegistry(null)
+            engine.installPreferredInputBeforeStart(null)
             _audioInputState.value = AudioInputState()
         }
         audioManager.unregisterAudioRecordingCallback(recordingCallback)
@@ -1366,6 +1395,7 @@ class RecorderService : Service() {
         @Volatile private var _engine = captureEngine(_captureConfig)
         val engine: AudioCaptureEngine get() = _engine
         @Volatile private var activeInputRegistry: AudioInputRegistry? = null
+        @Volatile private var activePreferredInputBeforeStart: ((android.media.AudioRecord, String) -> Unit)? = null
         private val _audioInputState = MutableStateFlow(AudioInputState())
         val audioInputState: StateFlow<AudioInputState> = _audioInputState.asStateFlow()
         private val _recorderRevision = MutableStateFlow(0L)
@@ -1967,7 +1997,10 @@ class RecorderService : Service() {
             val newConfig = newPreset.config(bufferDurationMinutes = newBufferDurationMinutes)
             _captureConfig = newConfig
             _engine = captureEngine(newConfig)
-            if (BuildConfig.IS_TEST_VERSION) _engine.installAudioInputRegistry(activeInputRegistry)
+            if (BuildConfig.IS_TEST_VERSION) {
+                _engine.installAudioInputRegistry(activeInputRegistry)
+                _engine.installPreferredInputBeforeStart(activePreferredInputBeforeStart)
+            }
             attachEngineForwarding(_engine)
             _bufferDurationMinutesFlow.value = newBufferDurationMinutes
             if (!_automaticMemoryEnabled.value) _effectiveCapacityMinutesFlow.value = newBufferDurationMinutes

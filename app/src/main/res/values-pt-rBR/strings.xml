@@ -505,4 +505,7 @@
     <string name="audio_input_no_microphone_title">Sem microfone</string>
     <string name="audio_input_retrying_sub">Tentando de novo</string>
     <string name="audio_input_no_microphone_retrying">Sem microfone · tentando de novo</string>
+    <string name="audio_input_applies_immediately">Vale na hora, mesmo gravando.</string>
+    <string name="audio_input_connecting">Conectando…</string>
+    <string name="audio_input_disconnected_returns">Desconectado · volta quando reconectar</string>
 </resources>

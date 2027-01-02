@@ -484,4 +484,7 @@
     <string name="audio_input_no_microphone_title">Kein Mikrofon</string>
     <string name="audio_input_retrying_sub">Erneuter Versuch</string>
     <string name="audio_input_no_microphone_retrying">Kein Mikrofon · erneuter Versuch</string>
+    <string name="audio_input_applies_immediately">Gilt sofort, auch während der Aufnahme.</string>
+    <string name="audio_input_connecting">Verbinden…</string>
+    <string name="audio_input_disconnected_returns">Getrennt · kehrt beim erneuten Verbinden zurück</string>
 </resources>

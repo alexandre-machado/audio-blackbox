@@ -298,15 +298,20 @@ fun SettingsRoute(
         onStartShortMeasurement = { requestedLongRun = false },
         onStartLongMeasurement = { requestedLongRun = true },
         onCancelMeasurement = MemoryMeasurementController::cancel,
-        showAudioInput = BuildConfig.IS_TEST_VERSION &&
-            (inputState.hasExternalInput || inputState.disconnected.isNotEmpty() ||
-                captureState is CaptureState.Recovering),
+        showAudioInput = shouldShowAudioInputCard(
+            isTestVersion = BuildConfig.IS_TEST_VERSION,
+            state = inputState,
+            recovering = captureState is CaptureState.Recovering,
+        ),
         audioInputState = inputState,
         audioInputLevelFlow = if (BuildConfig.IS_TEST_VERSION) RecorderService.inputLevel else null,
         audioInputRecording = captureState is CaptureState.Recording,
         audioInputPaused = captureState is CaptureState.Paused,
         audioInputNoMicrophone = captureState is CaptureState.Recovering,
-        audioInputReturnedToDevice = inputReturnedToDevice,
+        audioInputReturnedToDevice = inputReturnedToDevice || inputState.routeFallbackNotice,
+        onSelectAudioInput = { type ->
+            if (BuildConfig.IS_TEST_VERSION) inputMonitor?.selectInputType(type)
+        },
         modifier = modifier,
     )
     if (errorLogUiState.isModalOpen && dashboardViewModel != null) {
@@ -391,6 +396,7 @@ fun SettingsScreen(
     onRetryNoticeLive: () -> Unit = {},
     audioInputNoMicrophone: Boolean = false,
     audioInputReturnedToDevice: Boolean = false,
+    onSelectAudioInput: (Int?) -> Unit = {},
 ) {
     val editingEnabled = memoryNotice !=
         cc.machado.audioblackbox.service.MemorySwitchNotice.SAVING
@@ -468,6 +474,7 @@ fun SettingsScreen(
             paused = audioInputPaused,
             noMicrophone = audioInputNoMicrophone,
             returnedToDevice = audioInputReturnedToDevice,
+            onSelectInput = onSelectAudioInput,
         )
         AudioSpecsSection(selectedPreset = uiState.selectedPreset, saveAudioFormat = saveAudioFormat)
         ConsumptionTelemetrySection(telemetry = uiState.telemetry)

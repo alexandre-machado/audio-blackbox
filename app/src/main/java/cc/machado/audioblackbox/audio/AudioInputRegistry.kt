@@ -38,14 +38,24 @@ data class AudioInputState(
     val devices: List<AudioInputDevice> = emptyList(),
     /** A removed external input remains visible until another of its type appears. */
     val disconnected: List<AudioInputDevice> = emptyList(),
-    /** Null requests the Android default. Part 1 never changes this value. */
+    /** Persisted user choice: null means Automatic; otherwise a usable AudioDeviceInfo type. */
+    val selectedType: Int? = null,
+    /** Unambiguous requested device key, or null for Automatic / disconnected / ambiguous. */
     val requested: AudioInputKey? = null,
     val requestedAvailable: Boolean = false,
+    /** True only while a preferred route was requested on a live recorder and awaits confirmation. */
+    val pendingConfirmation: Boolean = false,
+    /** True after a confirmation timeout cleared the preference back to the system default. */
+    val routeFallbackNotice: Boolean = false,
     /** Confirmed from the active recorder, never inferred from [requested]. */
     val actual: AudioInputKey? = null,
     val routeUnresolved: Boolean = false,
     val hasExternalInput: Boolean = false,
-)
+) {
+    /** True when the saved choice is a specific input type that is not currently connected. */
+    val selectedDisconnected: Boolean
+        get() = selectedType != null && devices.none { it.key.type == selectedType }
+}
 
 /**
  * Pure device/route state and energy history. Framework discovery and diagnostics live outside
@@ -78,7 +88,10 @@ class AudioInputRegistry(
     private var discoveredBuiltIns = emptySet<AudioInputDescriptor>()
     private var periodSquares = 0.0
     private var periodSamples = 0L
+    private var selectedType: Int? = null
     private var requestedKey: AudioInputKey? = null
+    private var pendingConfirmation = false
+    private var routeFallbackNotice = false
     private var reportedDescriptor: AudioInputDescriptor? = null
     private var actualDescriptor: AudioInputDescriptor? = null
     private var routeUnresolved = false
@@ -161,6 +174,7 @@ class AudioInputRegistry(
             reportedDescriptor = null
         actualDescriptor = reportedDescriptor?.let(::normaliseBuiltIn)?.takeIf { it in connected }
         routeUnresolved = reportedDescriptor != null && actualDescriptor == null
+        refreshSelectedRequestedLocked()
         activateConfirmed()
         publish()
     }
@@ -181,8 +195,44 @@ class AudioInputRegistry(
         if (reportedDescriptor in removed) reportedDescriptor = null
         actualDescriptor = reportedDescriptor?.let(::normaliseBuiltIn)?.takeIf { it in connected }
         routeUnresolved = reportedDescriptor != null && actualDescriptor == null
+        refreshSelectedRequestedLocked()
         activateConfirmed()
         publish()
+    }
+
+    /** Records a persisted type choice and resolves it only when unambiguous in [connected]. */
+    fun selectType(type: Int?) = synchronized(lock) {
+        selectedType = type?.takeIf { isUsableType(it, builtInMicType) }
+        requestedKey = resolvePreferredDescriptorLocked()?.let(connected::get)?.key
+        publish()
+    }
+
+    fun setPendingConfirmation(pending: Boolean) = synchronized(lock) {
+        if (pendingConfirmation == pending) return@synchronized
+        pendingConfirmation = pending
+        publish()
+    }
+
+    fun setRouteFallbackNotice(visible: Boolean) = synchronized(lock) {
+        if (routeFallbackNotice == visible) return@synchronized
+        routeFallbackNotice = visible
+        publish()
+    }
+
+    /** Returns the connected descriptor for [selectedType] only when exactly one input matches. */
+    fun resolvePreferredDescriptor(): AudioInputDescriptor? = synchronized(lock) {
+        resolvePreferredDescriptorLocked()
+    }
+
+    private fun resolvePreferredDescriptorLocked(): AudioInputDescriptor? {
+        val chosen = selectedType ?: return null
+        return connected.keys.filter { it.type == chosen }.singleOrNull()
+    }
+
+    private fun refreshSelectedRequestedLocked() {
+        if (selectedType != null) {
+            requestedKey = resolvePreferredDescriptorLocked()?.let(connected::get)?.key
+        }
     }
 
     /** Records a request separately; it never makes the route appear confirmed. */
@@ -237,13 +287,24 @@ class AudioInputRegistry(
 
     private fun publish() {
         val actual = actualDescriptor?.let(connected::get)?.key
+        val disconnectedDevices = disconnectedByType.values.map { it.copy(
+            previousEnergy = historyByType[it.key.type]) }.toMutableList()
+        val chosen = selectedType
+        if (chosen != null && connected.keys.none { it.type == chosen } &&
+            chosen !in disconnectedByType) {
+            // Keep a persisted choice visible across process restarts while it is absent.
+            disconnectedDevices += AudioInputDevice(
+                AudioInputKey(-chosen, chosen, 0L), historyByType[chosen])
+        }
         _state.value = AudioInputState(
             devices = connected.values.map { AudioInputDevice(it.key,
                 if (it.key == actual) null else historyByType[it.key.type]) },
-            disconnected = disconnectedByType.values.map { it.copy(
-                previousEnergy = historyByType[it.key.type]) },
+            disconnected = disconnectedDevices,
+            selectedType = chosen,
             requested = requestedKey,
             requestedAvailable = requestedKey != null && connected.values.any { it.key == requestedKey },
+            pendingConfirmation = pendingConfirmation,
+            routeFallbackNotice = routeFallbackNotice,
             actual = actual,
             routeUnresolved = routeUnresolved,
             hasExternalInput = connected.keys.any { isExternalType(it.type) },
@@ -256,7 +317,7 @@ class AudioInputRegistry(
             type == AudioDeviceInfo.TYPE_USB_HEADSET || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
             type == AudioDeviceInfo.TYPE_BLE_HEADSET
 
-        private fun isUsableType(type: Int, builtInMicType: Int) =
+        internal fun isUsableType(type: Int, builtInMicType: Int) =
             type == builtInMicType || isExternalType(type)
     }
 }
