@@ -357,8 +357,7 @@ internal fun AudioInputSection(
                 Text(stringResource(R.string.audio_input_bluetooth_warning),
                     style = MaterialTheme.typography.bodySmall, color = CautionAmber)
             }
-            if (returnedToDevice && (state.actual?.type == AudioDeviceInfo.TYPE_BUILTIN_MIC ||
-                        state.routeFallbackNotice)) {
+            if (showsReturnNotice(state, returnedToDevice)) {
                 Text(stringResource(R.string.audio_input_return_notice),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         .testTag("audio_input_return_notice"),
@@ -373,6 +372,10 @@ internal fun AudioInputSection(
         }
     }
 }
+
+/** The text says the device microphone is recording, so the confirmed route must agree. */
+internal fun showsReturnNotice(state: AudioInputState, returnedToDevice: Boolean): Boolean =
+    returnedToDevice && state.actual?.type == AudioDeviceInfo.TYPE_BUILTIN_MIC
 
 @Composable
 private fun statusLabel(status: AudioInputRowStatus): String = stringResource(when (status) {

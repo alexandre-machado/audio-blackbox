@@ -8,6 +8,7 @@ import cc.machado.audioblackbox.ui.settings.AudioInputRowStatus
 import cc.machado.audioblackbox.ui.settings.audioInputRowStatus
 import cc.machado.audioblackbox.ui.settings.isAudioInputRowSelected
 import cc.machado.audioblackbox.ui.settings.shouldShowAudioInputCard
+import cc.machado.audioblackbox.ui.settings.showsReturnNotice
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
@@ -652,7 +653,8 @@ class AudioInputSelectionTest {
             firstOrder.verify(first).setPreferredDevice(wired)
             firstOrder.verify(first).startRecording()
 
-            verify(second, never()).setPreferredDevice(any())
+            verify(second, never()).setPreferredDevice(wired)
+            verify(second, times(1)).setPreferredDevice(phone)
             assertTrue("the owner sees the return notice", registry.state.value.routeFallbackNotice)
             assertEquals(AudioDeviceInfo.TYPE_WIRED_HEADSET, registry.state.value.selectedType)
 
@@ -699,6 +701,81 @@ class AudioInputSelectionTest {
         controller.onCaptureResumed()
         assertEquals(listOf<AudioDeviceInfo?>(wired), requested)
         assertTrue(registry.state.value.pendingConfirmation)
+    }
+
+    /**
+     * Oracle: in Automatic the system default may be a silent headset. A recovery that brought no
+     * audio is followed by one on the device microphone, then the default again; audio resets it,
+     * and a headset that reconnects gives the default back to the open recorder.
+     */
+    @Test fun automaticRecoveryLeavesASilentDefaultInput() {
+        val phone = deviceInfo(phoneDesc)
+        val registry = AudioInputRegistry(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+        registry.updateDevices(listOf(phoneDesc, wiredDesc))
+        val prepared = mutableListOf<AudioDeviceInfo>()
+        val active = mutableListOf<AudioDeviceInfo?>()
+        val controller = newController(registry = registry,
+            devices = { mapOf(phoneDesc to phone) },
+            applyNew = { _, device -> prepared += device; AudioInputApplyResult.Applied(true) },
+            applyActive = { active += it; AudioInputApplyResult.Applied(true) },
+            isRecording = { true })
+        controller.applyPreferenceBeforeStart(Any(), AudioInputRouteController.TRIGGER_START)
+        controller.applyPreferenceBeforeStart(Any(), AudioInputRouteController.TRIGGER_RECOVERY)
+        assertTrue("start and first recovery use the system default", prepared.isEmpty())
+        controller.applyPreferenceBeforeStart(Any(), AudioInputRouteController.TRIGGER_RECOVERY)
+        assertEquals(listOf(phone), prepared)
+        controller.onCaptureResumed()
+        controller.onDevicesAdded(setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET))
+        assertEquals("default restored on reconnection", listOf<AudioDeviceInfo?>(null), active)
+        controller.applyPreferenceBeforeStart(Any(), AudioInputRouteController.TRIGGER_RECOVERY)
+        assertEquals("audio restarted the count", 1, prepared.size)
+    }
+
+    /** Oracle: a tap while a new recorder is being prepared still reaches that recorder, once. */
+    @Test fun choiceMadeWhileARecorderIsPreparedReachesIt() {
+        val wired = deviceInfo(wiredDesc)
+        val registry = AudioInputRegistry(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+        registry.updateDevices(listOf(phoneDesc, wiredDesc))
+        val active = mutableListOf<AudioDeviceInfo?>()
+        val controller = newController(registry = registry,
+            devices = { mapOf(wiredDesc to wired) },
+            applyActive = { active += it; AudioInputApplyResult.Applied(true) },
+            isRecording = { true },
+            stored = { AudioDeviceInfo.TYPE_WIRED_HEADSET })
+        controller.ensurePreferenceLoaded()
+        controller.applyPreferenceBeforeStart(mock<AudioRecord>(), "quality_switch")
+        controller.selectUserChoice(null)
+        assertEquals("reached only the old recorder", 1, active.size)
+        controller.onRecorderAttached()
+        controller.onRecorderAttached()
+        assertEquals(listOf<AudioDeviceInfo?>(null, null), active)
+    }
+
+    /** Oracle: pausing before the route is confirmed keeps the request and confirms after resume;
+     * the return notice never contradicts a headset in use and ends with the recording. */
+    @Test fun pauseKeepsTheRequestAndTheNoticeMatchesTheRealMicrophone() {
+        val wired = deviceInfo(wiredDesc)
+        val registry = AudioInputRegistry(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+        registry.updateDevices(listOf(phoneDesc, wiredDesc))
+        registry.actualRoute(phoneDesc)
+        val active = mutableListOf<AudioDeviceInfo?>()
+        val controller = newController(registry = registry,
+            devices = { mapOf(wiredDesc to wired) },
+            applyActive = { active += it; AudioInputApplyResult.Applied(true) },
+            isRecording = { true })
+        controller.selectUserChoice(AudioDeviceInfo.TYPE_WIRED_HEADSET)
+        controller.onCaptureInactive(paused = true)
+        assertFalse(registry.state.value.pendingConfirmation)
+        controller.onCaptureResumed()
+        assertTrue(registry.state.value.pendingConfirmation)
+        assertEquals(listOf<AudioDeviceInfo?>(wired, wired), active)
+
+        registry.setRouteFallbackNotice(true)
+        assertTrue(showsReturnNotice(registry.state.value, true))
+        registry.actualRoute(wiredDesc)
+        assertFalse(showsReturnNotice(registry.state.value, true))
+        controller.onCaptureInactive()
+        assertFalse(registry.state.value.routeFallbackNotice)
     }
 
     /**

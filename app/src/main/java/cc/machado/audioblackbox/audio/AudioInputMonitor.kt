@@ -148,6 +148,7 @@ class AudioInputMonitor private constructor(
                 runCatching { record.routedDevice }.getOrNull()
             } else null
         }
+        if (record != null && !closed) routeController.onRecorderAttached()
         if (routed != null) onRoutedDevice(routed)
     }
 

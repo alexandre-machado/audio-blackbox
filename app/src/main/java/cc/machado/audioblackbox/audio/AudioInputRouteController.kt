@@ -55,6 +55,11 @@ internal class AudioInputRouteController<D>(
     private var lastAppliedExternal: AudioInputDescriptor? = null
     /** Still listed but failed while recording: skipped until it reconnects or the user acts. */
     private var failedInput: AudioInputDescriptor? = null
+    /** Automatic mode: recoveries in a row without audio, and whether the last one left the default. */
+    private var silentRecoveries = 0
+    private var automaticPinned = false
+    /** Selection version the newest recorder was prepared with. */
+    private var preparedVersion = 0L
 
     fun ensurePreferenceLoaded(): Int? {
         if (!isTestVersion) return null
@@ -86,6 +91,8 @@ internal class AudioInputRouteController<D>(
             pendingApplyOnResume = false
             lastAppliedExternal = null
             failedInput = null
+            silentRecoveries = 0
+            automaticPinned = false
             cancelPendingLocked()
             registry.selectType(validType)
             registry.setPendingConfirmation(false)
@@ -95,29 +102,50 @@ internal class AudioInputRouteController<D>(
         onClearEngineReturnNotice()
         workerExecutor.execute {
             savePreference(validType)
-            if (!isCurrentRequest(requestId)) return@execute
-            if (validType == null) {
-                log("action=request requested=system-default trigger=user")
-                val result = applyToActiveRecorder(null)
-                if (result !is AudioInputApplyResult.NoActiveRecorder) {
-                    log("action=set_preferred requested=system-default trigger=user result=${result.label()}")
-                }
-                return@execute
-            }
-            val descriptor = registry.resolvePreferredDescriptor()
-            val device = descriptor?.let(resolveDevice)
-            if (descriptor == null || device == null) {
-                val count = registry.state.value.devices.count { it.key.type == validType }
-                val reason = if (count > 1) "ambiguous" else "disconnected"
-                log("action=request requested=type=$validType trigger=user resolved=$reason")
-                val cleared = applyToActiveRecorder(null)
-                if (cleared !is AudioInputApplyResult.NoActiveRecorder) {
-                    log("action=clear_preferred requested=system-default reason=$reason result=${cleared.label()}")
-                }
-                return@execute
-            }
-            applyPreferenceToActiveRecorder(validType, descriptor, device, "user", requestId)
+            applySelection(validType, "user", requestId)
         }
+    }
+
+    /**
+     * A new recorder became the active one. A choice made while it was being prepared reached only
+     * the recorder it replaced, so it is applied again here.
+     */
+    fun onRecorderAttached() {
+        if (!isTestVersion) return
+        val type: Int?
+        val requestId = synchronized(stateLock) {
+            if (preparedVersion == userSelectionVersion) return
+            preparedVersion = userSelectionVersion
+            type = selectedType
+            cancelPendingLocked()
+            ++requestCounter
+        }
+        workerExecutor.execute { applySelection(type, "recorder_changed", requestId) }
+    }
+
+    private fun applySelection(type: Int?, trigger: String, requestId: Long) {
+        if (!isCurrentRequest(requestId)) return
+        if (type == null) {
+            log("action=request requested=system-default trigger=$trigger")
+            val result = applyToActiveRecorder(null)
+            if (result !is AudioInputApplyResult.NoActiveRecorder) {
+                log("action=set_preferred requested=system-default trigger=$trigger result=${result.label()}")
+            }
+            return
+        }
+        val descriptor = registry.resolvePreferredDescriptor()
+        val device = descriptor?.let(resolveDevice)
+        if (descriptor == null || device == null) {
+            val count = registry.state.value.devices.count { it.key.type == type }
+            val reason = if (count > 1) "ambiguous" else "disconnected"
+            log("action=request requested=type=$type trigger=$trigger resolved=$reason")
+            val cleared = applyToActiveRecorder(null)
+            if (cleared !is AudioInputApplyResult.NoActiveRecorder) {
+                log("action=clear_preferred requested=system-default reason=$reason result=${cleared.label()}")
+            }
+            return
+        }
+        applyPreferenceToActiveRecorder(type, descriptor, device, trigger, requestId)
     }
 
     /**
@@ -126,14 +154,23 @@ internal class AudioInputRouteController<D>(
      */
     fun applyPreferenceBeforeStart(recorder: Any, trigger: String) {
         if (!isTestVersion) return
-        val chosen = synchronized(stateLock) { selectedType } ?: return
-        val descriptor = registry.resolvePreferredDescriptor()
+        val chosen = synchronized(stateLock) {
+            preparedVersion = userSelectionVersion
+            pendingApplyOnResume = false
+            if (trigger == TRIGGER_START) {
+                silentRecoveries = 0
+                automaticPinned = false
+            }
+            selectedType
+        }
+        val descriptor = if (chosen == null) null else registry.resolvePreferredDescriptor()
         val device = descriptor?.let(resolveDevice)
         if (descriptor == null || device == null) {
             val count = registry.state.value.devices.count { it.key.type == chosen }
             if (count > 1) {
                 log("action=request requested=type=$chosen trigger=$trigger resolved=ambiguous")
             }
+            applyWithoutChoice(recorder, trigger)
             return
         }
         // A listed input can still deliver no audio. Asking recovery for it again would keep the
@@ -155,6 +192,8 @@ internal class AudioInputRouteController<D>(
         }
         if (skip) {
             log("action=apply_skipped requested=type=$chosen trigger=$trigger reason=input-failed")
+            // The system default may be this very input, so the device microphone is explicit.
+            applyDeviceMic(recorder, trigger)
             return
         }
         log("action=request requested=type=$chosen trigger=$trigger")
@@ -169,6 +208,31 @@ internal class AudioInputRouteController<D>(
                 registry.setPendingConfirmation(false)
             }
         }
+    }
+
+    /**
+     * No usable choice: the system default applies. If a recovery on the default brought no audio
+     * while an external input is listed, the next one asks for the device microphone, then the
+     * default again, so neither a silent headset nor a busy microphone can hold the recording.
+     */
+    private fun applyWithoutChoice(recorder: Any, trigger: String) {
+        val external = registry.state.value.devices.any { it.key.type != builtInMicType }
+        val pin = synchronized(stateLock) {
+            if (trigger == TRIGGER_RECOVERY) {
+                silentRecoveries++
+                automaticPinned = external && silentRecoveries % 2 == 0
+            }
+            automaticPinned
+        }
+        if (pin) applyDeviceMic(recorder, trigger)
+    }
+
+    private fun applyDeviceMic(recorder: Any, trigger: String) {
+        val device = registry.state.value.devices.firstOrNull { it.key.type == builtInMicType }
+            ?.let { resolveDevice(AudioInputDescriptor(it.key.id, it.key.type)) } ?: return
+        val result = applyToNewRecorder(recorder, device)
+        log("action=set_preferred requested=type=$builtInMicType trigger=$trigger " +
+            "reason=fallback result=${result.label()}")
     }
 
     fun onRouteObserved(actual: AudioInputKey?) {
@@ -205,7 +269,22 @@ internal class AudioInputRouteController<D>(
 
     fun onDevicesAdded(addedSourceTypes: Set<Int>) {
         if (!isTestVersion || addedSourceTypes.isEmpty()) return
-        val chosen = synchronized(stateLock) { selectedType } ?: return
+        val chosen = synchronized(stateLock) { selectedType }
+        if (chosen == null) {
+            // Automatic left the default because an input was silent: give the default back.
+            val requestId = synchronized(stateLock) {
+                if (!automaticPinned || addedSourceTypes.all { it == builtInMicType }) return
+                automaticPinned = false
+                silentRecoveries = 0
+                if (!isRecording()) {
+                    pendingApplyOnResume = true
+                    return
+                }
+                ++requestCounter
+            }
+            workerExecutor.execute { applySelection(null, "reconnected", requestId) }
+            return
+        }
         if (chosen !in addedSourceTypes) return
         synchronized(stateLock) {
             lastAppliedExternal = null
@@ -241,9 +320,16 @@ internal class AudioInputRouteController<D>(
         }
     }
 
-    fun onCaptureInactive() {
+    /** [paused] keeps an unconfirmed request for the resume; a stop also ends the notice. */
+    fun onCaptureInactive(paused: Boolean = false) {
         if (!isTestVersion) return
         synchronized(stateLock) {
+            if (paused) {
+                if (pending != null) pendingApplyOnResume = true
+            } else {
+                pendingApplyOnResume = false
+                registry.setRouteFallbackNotice(false)
+            }
             cancelPendingLocked()
             registry.setPendingConfirmation(false)
         }
@@ -252,10 +338,16 @@ internal class AudioInputRouteController<D>(
     fun onCaptureResumed() {
         if (!isTestVersion) return
         val chosen = synchronized(stateLock) {
+            silentRecoveries = 0
             if (!pendingApplyOnResume) return
             pendingApplyOnResume = false
             selectedType
-        } ?: return
+        }
+        if (chosen == null) {
+            val requestId = synchronized(stateLock) { ++requestCounter }
+            workerExecutor.execute { applySelection(null, "resume", requestId) }
+            return
+        }
         val descriptor = registry.resolvePreferredDescriptor() ?: return
         val device = resolveDevice(descriptor) ?: return
         val requestId = synchronized(stateLock) {

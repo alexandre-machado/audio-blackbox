@@ -627,7 +627,8 @@ class RecorderService : Service() {
                     val active = current is CaptureState.Recording || current is CaptureState.Paused ||
                         current is CaptureState.Recovering
                     if (!active || current is CaptureState.Paused) {
-                        inputMonitor?.routeController?.onCaptureInactive()
+                        inputMonitor?.routeController?.onCaptureInactive(
+                            paused = current is CaptureState.Paused)
                     }
                     if (!active) {
                         inputMonitor?.attachActiveRecorder(null)
