@@ -137,6 +137,45 @@ class OpusMemorySaveTest {
         assertEquals(4800L, parsed.pages.last().granule)
     }
 
+    /** Oracle: a full one-minute manual window saves every new packet with bounded pre-roll. */
+    @Test fun fullManualWindowSavesAtEveryPacketFromTwoToFourSecondsPastLimit() {
+        val minute = 60L * 48_000L
+        val store = OpusPacketBlockStore(blockSizeBytes = 256 * 1024,
+            maxBytes = 4L * 1024 * 1024, encoderDelaySamples48k = 0,
+            cutPreRollSamples48k = 3_840, initialRetentionSamples48k = minute,
+            saveReserveBytes = 0, nanoTime = System::nanoTime)
+        fun numberedPacket(index: Int) = byteArrayOf(0xf8.toByte(),
+            index.toByte(), (index ushr 8).toByte())
+        repeat(3_100) { index ->
+            assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+                store.append(numberedPacket(index), 960, segmentId = 1))
+        }
+        for (index in 3_100..3_200) {
+            assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+                store.append(numberedPacket(index), 960, segmentId = 1))
+            val floor = store.retentionFloorSample48k
+            assertEquals((index + 1L) * 960L - minute, floor)
+            assertEquals(floor, store.oldestAudibleSample48k)
+            for (live in listOf(false, true)) {
+                val sink = FakeSink()
+                val result = OpusMemorySave(store,
+                    { listOf(segment(1, end = (index + 1L) * 960L)) }, sink)
+                    .save("blackbox_${if (live) "live" else "manual"}.ogg",
+                        followUntilStopped = live,
+                        minimumAudibleSample48k = floor) { it }
+                assertEquals("packet $index live=$live",
+                    OpusMemorySave.Result.Saved(3_004, minute), result)
+                val parsed = OggTestParser.parse(sink.bytes.toByteArray())
+                assertArrayEquals("packet $index live=$live",
+                    numberedPacket((floor / 960L).toInt() - 4), parsed.packets[2])
+                val head = parsed.packets.first()
+                assertEquals(3_840,
+                    (head[10].toInt() and 255) or ((head[11].toInt() and 255) shl 8))
+                assertEquals(minute + 3_840L, parsed.pages.last().granule)
+            }
+        }
+    }
+
     /** Oracle: a short gap never becomes negative when the next segment adds pre-roll. */
     @Test fun restartPreRollCannotMakeSilenceNegative() {
         val store = store()

@@ -139,8 +139,7 @@ internal class OpusMemorySave(
                         is OpusPacketBlockStore.Item.Gap -> Unit
                         is OpusPacketBlockStore.Item.Packet -> {
                             try {
-                                if (minimumAudibleSample48k > window.audibleStartSample48k &&
-                                    item.endSample48k <= initialAudible - 3_840L) continue
+                                if (item.endSample48k <= initialAudible - 3_840L) continue
                                 if (boundary != null && !mustDrainToEos &&
                                     item.startSample48k >= checkNotNull(boundary)) {
                                     reachedFixedEnd = true
