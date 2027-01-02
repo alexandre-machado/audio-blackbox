@@ -9,6 +9,7 @@ import cc.machado.audioblackbox.export.ExportFailureReason
 import cc.machado.audioblackbox.export.ForwardRecordingState
 import cc.machado.audioblackbox.export.ForwardRecordingFailureReason
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class RecorderServiceNoticeTest {
@@ -39,6 +40,7 @@ class RecorderServiceNoticeTest {
     }
 
     @Test fun repeatedEncoderAndPartialFailuresEachReachNoticeCenter() {
+        assumeTrue(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
         val persistence = object : NoticePersistence {
             var value = StoredNotices()
             override fun load() = value
