@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
@@ -62,6 +63,7 @@ class AudioCaptureEngineTest {
     }
 
     @Test fun `staged microphone is released once when capture stops before handoff`() {
+        assumeTrue(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
         val current = fakeAudioRecord()
         val staged = fakeAudioRecord()
         val initial = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
@@ -81,6 +83,7 @@ class AudioCaptureEngineTest {
     }
 
     @Test fun `failed PCM start consumes its factory before a later Opus start`() {
+        assumeTrue(cc.machado.audioblackbox.BuildConfig.IS_TEST_VERSION)
         val initial = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
             bufferDurationMinutes = 1)
         val session = mock<MemoryFormatSwitchCoordinator.MemorySession>()

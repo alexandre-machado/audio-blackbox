@@ -180,6 +180,10 @@ buildTypes {
    offsets fail. CI release tasks reject codes below 778 because Play internal received 777.
    Local codes remain the git commit count. CI names are `v<UTC yy.MM.dd>.<versionCode>-<sha7>`;
    local names are `v<UTC yy.MM.dd>.0-<sha7>-dev`. Dispatch with `gh workflow run android.yml`.
+   To test the final store build (`AB_TEST_VERSION=false`, no `-test` suffix) on a phone before
+   production, dispatch `android.yml` with `track=internal` and `final_candidate=true`: it uploads
+   to the internal track without syncing the store listing or updating the site, and rejects
+   other tracks or `sync_only=true`.
 2. **R8/minification (#416).** Release builds now enable `isMinifyEnabled` and
    `isShrinkResources`, using `proguard-android-optimize.txt` and the app's
    `proguard-rules.pro`. Debug unit tests do not validate a minified release artifact.

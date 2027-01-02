@@ -13,6 +13,8 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -26,6 +28,9 @@ import kotlinx.coroutines.withTimeout
 
 /** A fake recorder drives the real capture loop and ring; no Android audio backend is needed. */
 class AudioInputRecoveryTest {
+    /** Recovery is compiled out of the final version, whose dispatch runs this suite too. */
+    @Before fun onlyInTheTestVersion() = assumeTrue(BuildConfig.IS_TEST_VERSION)
+
     private val cfg = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
         bufferDurationMinutes = 1)
 

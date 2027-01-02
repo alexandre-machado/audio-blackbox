@@ -1,6 +1,6 @@
 name: Android CI and Play Release
 run-name: >-
-  Android · ${{ github.event_name }} · ${{ github.event.pull_request.title || github.ref_name }} · #${{ github.run_number }}.${{ github.run_attempt }} · ${{ github.event_name == 'pull_request' && 'checks' || (inputs.sync_only && 'listing sync' || (inputs.track || (startsWith(github.ref, 'refs/tags/v') && 'alpha' || 'internal'))) }}${{ inputs.status && inputs.status != 'completed' && format(' ({0})', inputs.status) || '' }}
+  Android · ${{ github.event_name }} · ${{ github.event.pull_request.title || github.ref_name }} · #${{ github.run_number }}.${{ github.run_attempt }} · ${{ github.event_name == 'pull_request' && 'checks' || (inputs.sync_only && 'listing sync' || (inputs.track || (startsWith(github.ref, 'refs/tags/v') && 'alpha' || 'internal'))) }}${{ inputs.final_candidate && ' final candidate' || '' }}${{ inputs.status && inputs.status != 'completed' && format(' ({0})', inputs.status) || '' }}
 
 # Issue #399: this workflow used to be push[main]+pull_request[main] only, with the Play Store
 # release living in a separate, independent playstore.yml that fired on the same push[main] event
@@ -64,6 +64,11 @@ on:
         required: false
         default: false
         type: boolean
+      final_candidate:
+        description: "Build the final store version for the internal track only (no listing change)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -72,9 +77,10 @@ env:
   # Renaming ci.yml resets the counter: old 100 + run number reached ~#680 (777+).
   # 2000 + 1 = 2001 exceeds old values, including intervening merges. Never lower this.
   VERSION_CODE_OFFSET: 2000
-  # Main pushes -> internal, tags -> alpha, dispatch -> selected track. A production
-  # dispatch is the only final build; unset locally defaults to false in Gradle.
-  AB_TEST_VERSION: ${{ github.event_name != 'workflow_dispatch' || inputs.track != 'production' }}
+  # Main pushes -> internal, tags -> alpha, dispatch -> selected track. Only a production
+  # dispatch or an internal final_candidate dispatch builds the final version; unset locally
+  # defaults to false in Gradle.
+  AB_TEST_VERSION: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.track == 'production' || (inputs.track == 'internal' && inputs.final_candidate))) }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 # Owner decision 2026-11-24 (AB-2411-34): a newer push to the same PR branch cancels the older
@@ -97,6 +103,24 @@ jobs:
     # would only add latency without validating anything.
     if: github.repository == 'alexandre-machado/audio-blackbox' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'workflow_dispatch' && inputs.sync_only)
     steps:
+      - name: Validate dispatch inputs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          PLAY_TRACK: ${{ inputs.track }}
+          FINAL_CANDIDATE: ${{ inputs.final_candidate }}
+          SYNC_ONLY: ${{ inputs.sync_only }}
+        run: |
+          if [[ "$FINAL_CANDIDATE" == "true" ]]; then
+            if [[ "$PLAY_TRACK" != "internal" ]]; then
+              echo "::error::final_candidate=true is only allowed with track=internal (got track=$PLAY_TRACK)." >&2
+              exit 1
+            fi
+            if [[ "$SYNC_ONLY" == "true" ]]; then
+              echo "::error::final_candidate=true cannot be combined with sync_only=true." >&2
+              exit 1
+            fi
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -204,12 +228,13 @@ jobs:
         run: ./gradlew lintDebug --no-daemon
 
       # PR build above exercises the test version. Compile and test the default-off
-      # final variant too, so both sides of the shared marker are checked before merge.
+      # final variant too, so both sides of the shared marker are checked before merge. The whole
+      # unit suite runs here: a final dispatch runs it too, and must not fail for the first time there.
       - name: Verify final-version gate
         env:
           AB_TEST_VERSION: "false"
         run: |
-          ./gradlew testDebugUnitTest --tests cc.machado.audioblackbox.measurement.MemoryMeasurementPolicyTest --tests cc.machado.audioblackbox.audio.OpusMemoryBuildGateTest minifyReleaseWithR8 --no-daemon
+          ./gradlew testDebugUnitTest minifyReleaseWithR8 --no-daemon
           # A Class: entry alone means only members were pruned. The bare class
           # entry below proves the runner itself was removed in the final pass.
           grep -qx 'cc\.machado\.audioblackbox\.measurement\.MemoryMeasurementRunner' app/build/outputs/mapping/release/usage.txt
@@ -261,6 +286,24 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Validate dispatch inputs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          PLAY_TRACK: ${{ inputs.track }}
+          FINAL_CANDIDATE: ${{ inputs.final_candidate }}
+          SYNC_ONLY: ${{ inputs.sync_only }}
+        run: |
+          if [[ "$FINAL_CANDIDATE" == "true" ]]; then
+            if [[ "$PLAY_TRACK" != "internal" ]]; then
+              echo "::error::final_candidate=true is only allowed with track=internal (got track=$PLAY_TRACK)." >&2
+              exit 1
+            fi
+            if [[ "$SYNC_ONLY" == "true" ]]; then
+              echo "::error::final_candidate=true cannot be combined with sync_only=true." >&2
+              exit 1
+            fi
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -756,6 +799,24 @@ jobs:
       group: playstore-release-${{ github.event_name == 'push' && github.ref_type == 'branch' && 'internal' || github.run_id }}
       cancel-in-progress: false
     steps:
+      - name: Validate dispatch inputs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          PLAY_TRACK: ${{ inputs.track }}
+          FINAL_CANDIDATE: ${{ inputs.final_candidate }}
+          SYNC_ONLY: ${{ inputs.sync_only }}
+        run: |
+          if [[ "$FINAL_CANDIDATE" == "true" ]]; then
+            if [[ "$PLAY_TRACK" != "internal" ]]; then
+              echo "::error::final_candidate=true is only allowed with track=internal (got track=$PLAY_TRACK)." >&2
+              exit 1
+            fi
+            if [[ "$SYNC_ONLY" == "true" ]]; then
+              echo "::error::final_candidate=true cannot be combined with sync_only=true." >&2
+              exit 1
+            fi
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -816,9 +877,18 @@ jobs:
           PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_KEYSTORE_PASSWORD }}
           PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
           PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+          EVENT_NAME: ${{ github.event_name }}
           PLAY_TRACK: ${{ inputs.track }}
+          FINAL_CANDIDATE: ${{ inputs.final_candidate }}
+          SYNC_ONLY: ${{ inputs.sync_only }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "$PLAY_TRACK" == "production" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$FINAL_CANDIDATE" == "true" ]]; then
+            if [[ "$PLAY_TRACK" != "internal" || "$SYNC_ONLY" == "true" ]]; then
+              echo "::error::final_candidate=true requires track=internal and sync_only=false." >&2
+              exit 1
+            fi
+          fi
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && ( "$PLAY_TRACK" == "production" || ( "$PLAY_TRACK" == "internal" && "$FINAL_CANDIDATE" == "true" ) ) ]]; then
             test "$AB_TEST_VERSION" = "false"
           else
             test "$AB_TEST_VERSION" = "true"
@@ -853,18 +923,19 @@ jobs:
           retention-days: 90
 
       # Test version or final version (owner, 2026-12-24). The store listing is public and has no
-      # test track, so a test version (internal, alpha, beta) never touches it: users would see
-      # screens their app does not have. The final version (track=production) takes the listing
-      # along. The script compares with what Play already has and commits nothing when equal, so
-      # every listing change merged since the last final version is included.
+      # test track, so a test version (internal, alpha, beta) or an internal final candidate never
+      # touches it: users would see screens their app does not have. Only a production release
+      # (track=production) or explicit sync_only takes the listing along. The script compares with
+      # what Play already has and commits nothing when equal, so every listing change merged since
+      # the last final version is included.
       - name: Set up Python
-        if: ${{ inputs.track == 'production' || inputs.sync_only }}
+        if: ${{ !inputs.final_candidate && (inputs.track == 'production' || inputs.sync_only) }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Sync Store Listing Metadata
-        if: ${{ inputs.track == 'production' || inputs.sync_only }}
+        if: ${{ !inputs.final_candidate && (inputs.track == 'production' || inputs.sync_only) }}
         env:
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
           PACKAGE_NAME: cc.machado.audioblackbox
