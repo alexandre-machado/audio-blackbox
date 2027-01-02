@@ -472,4 +472,8 @@
     <string name="audio_input_no_history">Nessuna misurazione precedente</string>
     <string name="audio_input_previous_average">MEDIA PRECEDENTE · %1$s&#160;dBFS · %2$d&#160;min fa</string>
     <string name="audio_input_bluetooth_warning">Un microfono Bluetooth può limitare la registrazione a 16 kHz e ridurre la qualità della musica nelle cuffie.</string>
+    <string name="audio_input_return_notice">Il microfono scelto non è più disponibile. Siamo tornati al microfono del dispositivo.</string>
+    <string name="audio_input_no_microphone_title">Nessun microfono</string>
+    <string name="audio_input_retrying_sub">Nuovo tentativo</string>
+    <string name="audio_input_no_microphone_retrying">Nessun microfono · nuovo tentativo</string>
 </resources>

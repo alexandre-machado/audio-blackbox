@@ -75,6 +75,9 @@ class AudioInputRegistry(
     /** Type is the deliberate privacy key: two headsets of one type share the latest average. */
     private val historyByType = HashMap<Int, AudioInputEnergy>()
     private val disconnectedByType = LinkedHashMap<Int, AudioInputDevice>()
+    private var discoveredBuiltIns = emptySet<AudioInputDescriptor>()
+    private var periodSquares = 0.0
+    private var periodSamples = 0L
     private var requestedKey: AudioInputKey? = null
     private var reportedDescriptor: AudioInputDescriptor? = null
     private var actualDescriptor: AudioInputDescriptor? = null
@@ -87,8 +90,7 @@ class AudioInputRegistry(
         for ((type, energy) in restored) {
             if (!isUsableType(type, builtInMicType)) continue
             if (energy.sampleCount <= 0 || energy.sumSquares < 0 || energy.collectedAtMillis < 0) continue
-            if (energy.collectedAtMillis > (historyByType[type]?.collectedAtMillis ?: -1L))
-                historyByType[type] = energy
+            historyByType.putIfAbsent(type, energy)
         }
         publish()
     }
@@ -97,10 +99,29 @@ class AudioInputRegistry(
         val energy = activeEnergy ?: return
         activeEnergy = null
         while (energy.inFlight.get() != 0) Thread.yield()
-        energy.snapshot(wallClockMillis())?.let { result ->
+        periodSquares += energy.squares.sum()
+        periodSamples += energy.samples.sum()
+        if (periodSamples > 0L) {
+            val result = AudioInputEnergy(periodSquares, periodSamples, wallClockMillis())
             historyByType[energy.key.type] = result
             onCompleted(energy.key.type, result)
         }
+        periodSquares = 0.0
+        periodSamples = 0L
+    }
+
+    /** A periodic checkpoint protects the current use against process death without ending it. */
+    fun persistActiveSnapshot() = synchronized(lock) {
+        val descriptor = actualDescriptor ?: return@synchronized
+        val old = activeEnergy ?: return@synchronized
+        val fresh = Energy(old.key)
+        connected[descriptor] = fresh
+        activeEnergy = fresh
+        while (old.inFlight.get() != 0) Thread.yield()
+        periodSquares += old.squares.sum()
+        periodSamples += old.samples.sum()
+        if (periodSamples > 0L) onCompleted(old.key.type,
+            AudioInputEnergy(periodSquares, periodSamples, wallClockMillis()))
     }
 
     private fun activateConfirmed() {
@@ -114,9 +135,14 @@ class AudioInputRegistry(
 
     /** Reuses a key only while the same unambiguous descriptor remains connected. */
     fun updateDevices(discovered: List<AudioInputDescriptor>) = synchronized(lock) {
+        discoveredBuiltIns = discovered.filter { it.type == builtInMicType }.toSet()
         val eligible = discovered.filter { isUsableType(it.type, builtInMicType) }
         val counts = eligible.groupingBy { it }.eachCount()
-        val unambiguous = eligible.filter { counts[it] == 1 }.toSet()
+        // Multiple internal mics are one user-facing device. Their raw ids still confirm a
+        // routed built-in mic, but the card has one representative row.
+        val representative = discoveredBuiltIns.minByOrNull { it.id }
+        val unambiguous = (eligible.filter { it.type != builtInMicType && counts[it] == 1 } +
+            listOfNotNull(representative)).toSet()
         if (actualDescriptor != null && actualDescriptor !in unambiguous) completeCurrent()
         for ((descriptor, energy) in connected) {
             if (descriptor !in unambiguous && isExternalType(descriptor.type))
@@ -133,15 +159,19 @@ class AudioInputRegistry(
         }
         if (actualDescriptor != null && actualDescriptor !in connected)
             reportedDescriptor = null
-        actualDescriptor = reportedDescriptor?.takeIf { it in connected }
+        actualDescriptor = reportedDescriptor?.let(::normaliseBuiltIn)?.takeIf { it in connected }
         routeUnresolved = reportedDescriptor != null && actualDescriptor == null
         activateConfirmed()
         publish()
     }
 
     /** Removal callbacks invalidate keys even if Android reuses an id before the next query. */
+    internal fun removedActualType(removed: List<AudioInputDescriptor>): Int? = synchronized(lock) {
+        reportedDescriptor?.takeIf { it in removed }?.type
+    }
+
     fun forgetDevices(removed: List<AudioInputDescriptor>) = synchronized(lock) {
-        if (actualDescriptor in removed) completeCurrent()
+        if (actualDescriptor in removed || reportedDescriptor in removed) completeCurrent()
         for (descriptor in removed) {
             val energy = connected.remove(descriptor)
             if (energy != null && isExternalType(descriptor.type))
@@ -149,7 +179,7 @@ class AudioInputRegistry(
                     energy.key, historyByType[descriptor.type])
         }
         if (reportedDescriptor in removed) reportedDescriptor = null
-        actualDescriptor = reportedDescriptor?.takeIf { it in connected }
+        actualDescriptor = reportedDescriptor?.let(::normaliseBuiltIn)?.takeIf { it in connected }
         routeUnresolved = reportedDescriptor != null && actualDescriptor == null
         activateConfirmed()
         publish()
@@ -163,13 +193,19 @@ class AudioInputRegistry(
 
     /** The device must occur in the current discovery list or the route stays unresolved. */
     fun actualRoute(descriptor: AudioInputDescriptor?) = synchronized(lock) {
-        if (actualDescriptor != descriptor) completeCurrent()
+        val normalised = descriptor?.let(::normaliseBuiltIn)
+        if (actualDescriptor != normalised) completeCurrent()
         reportedDescriptor = descriptor
-        actualDescriptor = descriptor?.takeIf { it in connected }
+        actualDescriptor = normalised?.takeIf { it in connected }
         routeUnresolved = descriptor != null && actualDescriptor == null
         activateConfirmed()
         publish()
     }
+
+    private fun normaliseBuiltIn(descriptor: AudioInputDescriptor): AudioInputDescriptor =
+        if (descriptor.type == builtInMicType && descriptor in discoveredBuiltIns)
+            connected.keys.firstOrNull { it.type == builtInMicType } ?: descriptor
+        else descriptor
 
     /** Called before AudioRecord.read(), after the recorder has been selected for that read. */
     internal fun readToken(): Any? = activeEnergy

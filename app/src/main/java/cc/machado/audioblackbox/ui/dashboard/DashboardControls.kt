@@ -434,7 +434,9 @@ internal fun SaveAndLiveControls(
     val freeRemainingClock = (forwardState as? ForwardRecordingUiState.Recording)?.freeRemainingMillis
         ?.takeIf { it < FREE_CAP_WARNING_MILLIS }
         ?.let { formatMillisAsClock(it) }
-    val liveCaption = if (freeRemainingClock != null) {
+    val liveCaption = if (uiState.captureStatus is CaptureStatus.Recovering) {
+        stringResource(R.string.audio_input_no_microphone_retrying)
+    } else if (freeRemainingClock != null) {
         stringResource(R.string.pro_remaining, freeRemainingClock)
     } else if (elapsedClock != null) {
         stringResource(R.string.dashboard_panel_live_caption_recording, elapsedClock)
@@ -443,7 +445,10 @@ internal fun SaveAndLiveControls(
     }
     // The elapsed clock is announced through the live button's own live region (PR #343 round 2);
     // a plain Compose semantics liveRegion, unrelated to the RemoteViews restriction of #291.
-    val liveCd = if (elapsedClock != null) {
+    val liveCd = if (uiState.captureStatus is CaptureStatus.Recovering) {
+        stringResource(R.string.audio_input_no_microphone_retrying) + " · " +
+            stringResource(liveAction.contentDescription)
+    } else if (elapsedClock != null) {
         stringResource(
             R.string.dashboard_forward_live_announcement,
             if (freeRemainingClock != null) {
@@ -483,7 +488,7 @@ internal fun SaveAndLiveControls(
         if (showLive) LiveKeyButton(
             label = stringResource(liveAction.label),
             caption = liveCaption,
-            pulsing = isForwardRecording,
+            pulsing = isForwardRecording && uiState.captureStatus !is CaptureStatus.Recovering,
             contentDescription = liveCd,
             onClick = if (isForwardRecording) onStopForwardRecording else onStartForwardRecording,
             modifier = Modifier

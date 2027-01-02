@@ -28,8 +28,8 @@ internal class AudioInputHistoryStore(
             val fromDisk = readFile()
             val snapshot = synchronized(lock) {
                 for ((type, energy) in fromDisk) {
-                    if (energy.collectedAtMillis > (latest[type]?.collectedAtMillis ?: -1L))
-                        latest[type] = energy
+                    // An in-process collection wins even if the wall clock moved backwards.
+                    latest.putIfAbsent(type, energy)
                 }
                 latest.toMap()
             }
@@ -43,7 +43,8 @@ internal class AudioInputHistoryStore(
         if (energy.sampleCount <= 0 || !energy.sumSquares.isFinite() || energy.sumSquares < 0.0 ||
             energy.collectedAtMillis < 0) return
         synchronized(lock) {
-            if (energy.collectedAtMillis < (latest[type]?.collectedAtMillis ?: -1L)) return
+            // Calls arrive in collection order; wall-clock timestamps are display data, not
+            // ordering keys. A user can move the clock backwards while recording.
             latest[type] = energy
             version++
             if (!writeScheduled) {

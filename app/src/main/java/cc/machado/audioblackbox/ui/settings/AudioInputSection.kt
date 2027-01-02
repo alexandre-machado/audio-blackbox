@@ -45,6 +45,8 @@ internal fun AudioInputSection(
     levelFlow: StateFlow<Float>?,
     recording: Boolean,
     paused: Boolean,
+    noMicrophone: Boolean,
+    returnedToDevice: Boolean,
 ) {
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -74,6 +76,7 @@ internal fun AudioInputSection(
                     !connected -> stringResource(R.string.audio_input_disconnected)
                     confirmed && paused -> stringResource(R.string.dashboard_status_paused)
                     confirmed && recording -> stringResource(R.string.audio_input_in_use)
+                    noMicrophone -> stringResource(R.string.audio_input_connected)
                     recording -> stringResource(R.string.audio_input_connected)
                     paused -> stringResource(R.string.audio_input_connected)
                     else -> stringResource(R.string.audio_input_recording_off)
@@ -110,6 +113,18 @@ internal fun AudioInputSection(
             if (rows.any { it.key.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
                         it.key.type == AudioDeviceInfo.TYPE_BLE_HEADSET }) {
                 Text(stringResource(R.string.audio_input_bluetooth_warning),
+                    style = MaterialTheme.typography.bodySmall, color = CautionAmber)
+            }
+            if (returnedToDevice && state.actual?.type == AudioDeviceInfo.TYPE_BUILTIN_MIC) {
+                Text(stringResource(R.string.audio_input_return_notice),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("audio_input_return_notice"),
+                    style = MaterialTheme.typography.bodySmall, color = CautionAmber)
+            }
+            if (noMicrophone) {
+                Text(stringResource(R.string.audio_input_no_microphone_retrying),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("audio_input_no_microphone"),
                     style = MaterialTheme.typography.bodySmall, color = CautionAmber)
             }
         }

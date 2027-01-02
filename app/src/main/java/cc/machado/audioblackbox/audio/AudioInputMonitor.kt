@@ -10,6 +10,9 @@ import android.os.Looper
 import android.util.Log
 import cc.machado.audioblackbox.BuildConfig
 import cc.machado.audioblackbox.measurement.AudioInputDiagnostics
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 
 /** Framework bridge. Device queries and route callbacks stay off the capture thread. */
 class AudioInputMonitor private constructor(
@@ -22,13 +25,20 @@ class AudioInputMonitor private constructor(
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var closed = false
     @Volatile private var currentSessionId: Int? = null
+    @Volatile var onRouteLost: ((Int) -> Unit)? = null
+    @Volatile var onInputAdded: (() -> Unit)? = null
+    private var historyCheckpoint: ScheduledFuture<*>? = null
     private val callback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
             refreshDevices("added")
+            if (addedDevices.any { it.isSource }) onInputAdded?.invoke()
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
-            registry.forgetDevices(removedDevices.map(AudioDeviceInfo::descriptor))
+            val removed = removedDevices.map(AudioDeviceInfo::descriptor)
+            val lostType = registry.removedActualType(removed)
+            registry.forgetDevices(removed)
+            if (lostType != null) onRouteLost?.invoke(lostType)
             refreshDevices("removed")
         }
     }
@@ -36,6 +46,9 @@ class AudioInputMonitor private constructor(
     fun start() {
         check(!closed)
         history.load(registry::restoreHistory)
+        historyCheckpoint = checkpoints.scheduleAtFixedRate({
+            if (!closed) registry.persistActiveSnapshot()
+        }, 2, 2, TimeUnit.MINUTES)
         manager.registerAudioDeviceCallback(callback, handler)
         refreshDevices("initial")
     }
@@ -43,6 +56,10 @@ class AudioInputMonitor private constructor(
     fun close() {
         if (closed) return
         closed = true
+        historyCheckpoint?.cancel(false)
+        historyCheckpoint = null
+        onRouteLost = null
+        onInputAdded = null
         manager.unregisterAudioDeviceCallback(callback)
         currentSessionId = null
         registry.actualRoute(null)
@@ -66,7 +83,7 @@ class AudioInputMonitor private constructor(
         registry.actualRoute(actual)
         val state = registry.state.value
         if (state.actual != previous || state.routeUnresolved || sessionId != previousSessionId) {
-            val requested = state.requested?.let { "type=${it.type}/id=${it.id}" } ?: "system-default"
+            val requested = state.requested?.let { "type=${it.type}" } ?: "system-default"
             diagnostic("requested=$requested actual=${actual?.safeLabel() ?: "none"} " +
                 "reason=${when {
                     sessionId == null -> "no-active-session"
@@ -109,6 +126,9 @@ class AudioInputMonitor private constructor(
 
     companion object {
         private const val TAG = "AudioInputMonitor"
+        private val checkpoints = Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "audio-input-checkpoint").apply { isDaemon = true }
+        }
 
         /** The factory is not invoked in release: no service lookup, query, callback or preference. */
         internal fun <T> forBuild(isTestVersion: Boolean, create: () -> T): T? =
@@ -120,7 +140,7 @@ class AudioInputMonitor private constructor(
 }
 
 private fun AudioDeviceInfo.descriptor() = AudioInputDescriptor(id, type)
-private fun AudioInputDescriptor.safeLabel() = "type=$type/id=$id"
+private fun AudioInputDescriptor.safeLabel() = "type=$type"
 
 /** Shared while Settings or the service needs discovery; release builds never acquire it. */
 object AudioInputMonitorOwner {

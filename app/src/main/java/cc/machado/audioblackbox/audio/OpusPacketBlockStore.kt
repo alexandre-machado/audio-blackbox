@@ -92,6 +92,8 @@ internal class OpusPacketBlockStore(
         val endSample48k: Long,
         val gapReason: GapReason?,
         val segmentId: Long,
+        /** Cumulative packet audio; gaps advance wall time but do not spend manual retention. */
+        val audioEndSamples48k: Long,
     )
 
     private class Block(val bytes: ByteArray) {
@@ -133,6 +135,7 @@ internal class OpusPacketBlockStore(
     private var workerClaimed = false
     private var lastExposedSequence = -1L
     private var nextSample48k = 0L
+    private var packetAudioSamples48k = 0L
     private var audibleStart48k = encoderDelaySamples48k.toLong()
     private var entryCount = 0L
     private var effectiveCeilingBytes = maxBytes
@@ -148,6 +151,8 @@ internal class OpusPacketBlockStore(
     val blockCount: Int get() = synchronized(lock) { blocks.size }
     val oldestAudibleSample48k: Long get() = synchronized(lock) { audibleStart48k }
     val endSample48k: Long get() = synchronized(lock) { nextSample48k }
+    /** Timeline floor of the last configured duration of actual packet audio. */
+    val retentionFloorSample48k: Long get() = synchronized(lock) { retentionFloorLocked() }
     val nextPacketSequence: Long get() = synchronized(lock) { nextSequence }
     val sessionGeneration: Long get() = synchronized(lock) { generation }
     val ceilingBytes: Long get() = synchronized(lock) { effectiveCeilingBytes }
@@ -274,7 +279,10 @@ internal class OpusPacketBlockStore(
             return@synchronized appendLocked(null, captureEndSample48k - nextSample48k,
                 GapReason.ENCODER_PADDING, 0L)
         }
-        tail.entries[tail.entries.lastIndex] = last.copy(endSample48k = captureEndSample48k)
+        val extension = captureEndSample48k - nextSample48k
+        tail.entries[tail.entries.lastIndex] = last.copy(endSample48k = captureEndSample48k,
+            audioEndSamples48k = last.audioEndSamples48k + extension)
+        packetAudioSamples48k += extension
         nextSample48k = captureEndSample48k
         applyDurationFloorLocked()
         AppendResult.ADDED
@@ -323,8 +331,10 @@ internal class OpusPacketBlockStore(
             blocks.addLast(new)
         } else blocks.peekLast()!!
         packet?.copyInto(tail.bytes, tail.used)
+        val audioEnd = packetAudioSamples48k + if (packet == null) 0L else duration
         tail.entries.add(Entry(nextSequence++, tail.used, size, nextSample48k,
-            nextSample48k + duration, reason, segmentId))
+            nextSample48k + duration, reason, segmentId, audioEnd))
+        packetAudioSamples48k = audioEnd
         tail.used += size
         nextSample48k += duration
         entryCount++
@@ -343,8 +353,8 @@ internal class OpusPacketBlockStore(
     }
 
     private fun applyDurationFloorLocked() {
-        val retention = retentionSamples48k ?: return
-        val floor = (nextSample48k - retention).coerceAtLeast(0L)
+        if (retentionSamples48k == null) return
+        val floor = retentionFloorLocked()
         if (floor <= audibleStart48k) return
         val beforeBytes = budgetedBytesLocked()
         val beforeStart = audibleStart48k
@@ -360,6 +370,31 @@ internal class OpusPacketBlockStore(
         }
         if (removed > 0) recordCutLocked(CutReason.CONFIGURATION, beforeBytes, beforeStart,
             removed)
+    }
+
+    /** Find the cutoff by cumulative packet audio, then translate it back to the file timeline.
+     * Blocks are few; entries within the crossing block are binary searched. A long gap alone
+     * never advances this floor, while later audio eventually does. */
+    private fun retentionFloorLocked(): Long {
+        val retention = retentionSamples48k ?: return 0L
+        val target = (packetAudioSamples48k - retention).coerceAtLeast(0L)
+        if (target == 0L) return 0L
+        for (block in blocks) {
+            val entries = block.entries
+            if (entries.isEmpty() || entries.last().audioEndSamples48k <= target) continue
+            var low = 0
+            var high = entries.lastIndex
+            while (low < high) {
+                val mid = (low + high) ushr 1
+                if (entries[mid].audioEndSamples48k <= target) low = mid + 1 else high = mid
+            }
+            val entry = entries[low]
+            val duration = if (entry.gapReason == null)
+                entry.endSample48k - entry.startSample48k else 0L
+            return entry.startSample48k +
+                (target - (entry.audioEndSamples48k - duration)).coerceIn(0L, duration)
+        }
+        return nextSample48k
     }
 
     /** Explicit pressure cut. The detailed cut result and adjustable ceiling belong to PR 3. */
@@ -487,6 +522,7 @@ internal class OpusPacketBlockStore(
         changeVersion++
         lock.notifyAll()
         nextSample48k = 0
+        packetAudioSamples48k = 0L
         audibleStart48k = encoderDelaySamples48k.toLong()
         entryCount = 0
         latestCut = null

@@ -57,4 +57,20 @@ class AudioInputHistoryStoreTest {
         io.drain()
         assertEquals(mapOf(7 to AudioInputEnergy(8.0, 4, 3)), restored)
     }
+
+    @Test fun laterCollectionWinsEvenWhenWallClockMovesBackward() {
+        val io = QueuedExecutor()
+        val file = File(temp.newFolder("rollback"), "audio_input_history.tsv")
+        val store = AudioInputHistoryStore(file, io)
+        val first = AudioInputEnergy(100.0, 2, 10_000L)
+        val later = AudioInputEnergy(0.0, 4, 50L)
+        store.save(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, first)
+        io.drain()
+        store.save(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, later)
+        io.drain()
+        var restored = emptyMap<Int, AudioInputEnergy>()
+        AudioInputHistoryStore(file, io).load { restored = it }
+        io.drain()
+        assertEquals(later, restored[android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO])
+    }
 }

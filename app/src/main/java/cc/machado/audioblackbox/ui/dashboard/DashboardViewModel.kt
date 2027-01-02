@@ -417,7 +417,7 @@ class DashboardViewModel(
         var dispatchThrew = true
         try {
             when (captureState.value) {
-                is CaptureState.Recording, is CaptureState.Paused -> onStopEngine()
+                is CaptureState.Recording, is CaptureState.Paused, is CaptureState.Recovering -> onStopEngine()
                 is CaptureState.Idle, is CaptureState.Error -> onStartEngine()
             }
             dispatchThrew = false
@@ -680,6 +680,7 @@ class DashboardViewModel(
             is CaptureState.Idle -> CaptureStatus.Idle
             is CaptureState.Recording -> CaptureStatus.Recording
             is CaptureState.Paused -> CaptureStatus.Paused
+            is CaptureState.Recovering -> CaptureStatus.Recovering
             is CaptureState.Error -> CaptureStatus.Error(state.reason, state.message)
         }
 
@@ -698,6 +699,9 @@ class DashboardViewModel(
                 checked = true, enabled = !pending, pending = pending, paused = false, error = null,
             )
             is CaptureStatus.Paused -> EngineSwitchUiState(
+                checked = true, enabled = !pending, pending = pending, paused = true, error = null,
+            )
+            is CaptureStatus.Recovering -> EngineSwitchUiState(
                 checked = true, enabled = !pending, pending = pending, paused = true, error = null,
             )
             is CaptureStatus.Error -> EngineSwitchUiState(

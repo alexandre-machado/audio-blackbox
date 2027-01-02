@@ -15,7 +15,7 @@ class OpusPacketBlockStoreTest {
         val allocated = mutableListOf<ByteArray>()
         val store = OpusPacketBlockStore(blockSizeBytes = 8, maxBytes = 10_000,
             saveReserveBytes = 192, allocationPageBytes = 1,
-            initialRetentionSamples48k = 5L * 60L * 48_000L,
+            initialRetentionSamples48k = 5L * 960L,
             allocateBlock = { ByteArray(it).also(allocated::add) }, nanoTime = System::nanoTime)
         repeat(12) {
             assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
@@ -23,8 +23,7 @@ class OpusPacketBlockStoreTest {
             assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
                 store.appendGap(60L * 48_000L, OpusPacketBlockStore.GapReason.PAUSE))
         }
-        assertEquals(store.endSample48k - 5L * 60L * 48_000L,
-            store.oldestAudibleSample48k)
+        assertEquals(7L * (960L + 60L * 48_000L), store.oldestAudibleSample48k)
         assertTrue(store.pinWindow()!!.use { it.window.firstSequence > 0 })
         assertTrue("evicted audio bytes must be erased", allocated.first().all { it == 0.toByte() })
     }

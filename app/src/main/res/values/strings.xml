@@ -521,4 +521,8 @@
     <string name="audio_input_no_history">No previous reading</string>
     <string name="audio_input_previous_average">PREVIOUS AVERAGE · %1$s&#160;dBFS · %2$d&#160;min ago</string>
     <string name="audio_input_bluetooth_warning">A Bluetooth microphone may limit recording to 16 kHz and reduce music quality in your headphones.</string>
+    <string name="audio_input_return_notice">The selected microphone became unavailable. We returned to the device microphone.</string>
+    <string name="audio_input_no_microphone_title">No microphone</string>
+    <string name="audio_input_retrying_sub">Retrying</string>
+    <string name="audio_input_no_microphone_retrying">No microphone · retrying</string>
 </resources>
