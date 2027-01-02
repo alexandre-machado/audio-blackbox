@@ -501,4 +501,8 @@
     <string name="notice_view_log">VER LOG</string>
     <string name="notice_nav_unseen_cd">Aviônicos, avisos não vistos</string>
     <string name="notice_banner_cd">Aviso: %1$s. Ver em Aviônicos</string>
+    <string name="audio_input_return_notice">O microfone escolhido ficou indisponível. Voltamos ao microfone do aparelho.</string>
+    <string name="audio_input_no_microphone_title">Sem microfone</string>
+    <string name="audio_input_retrying_sub">Tentando de novo</string>
+    <string name="audio_input_no_microphone_retrying">Sem microfone · tentando de novo</string>
 </resources>

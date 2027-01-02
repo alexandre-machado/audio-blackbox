@@ -480,4 +480,8 @@
     <string name="notice_view_log">VEDI REGISTRO</string>
     <string name="notice_nav_unseen_cd">Avionica, avvisi non letti</string>
     <string name="notice_banner_cd">Avviso: %1$s. Vedi in Avionica</string>
+    <string name="audio_input_return_notice">Il microfono scelto non è più disponibile. Siamo tornati al microfono del dispositivo.</string>
+    <string name="audio_input_no_microphone_title">Nessun microfono</string>
+    <string name="audio_input_retrying_sub">Nuovo tentativo</string>
+    <string name="audio_input_no_microphone_retrying">Nessun microfono · nuovo tentativo</string>
 </resources>

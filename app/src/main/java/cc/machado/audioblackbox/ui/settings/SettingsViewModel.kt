@@ -216,7 +216,8 @@ class SettingsViewModel(
         val maxForPreset = maxRetentionForPreset(preset)
         val mins = currentPendingMinutes()
         val automaticRecording = automaticMemoryEnabledFlow.value &&
-            (captureState.value is CaptureState.Recording || captureState.value is CaptureState.Paused)
+            (captureState.value is CaptureState.Recording || captureState.value is CaptureState.Paused ||
+                captureState.value is CaptureState.Recovering)
         if (mins > maxForPreset && !automaticRecording) {
             _pendingMinutes.value = maxForPreset
         }

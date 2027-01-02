@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
@@ -648,10 +649,12 @@ class ScreenshotCaptureTest {
             }
             val density = LocalDensity.current
             val state = when (scenario) {
-                "disconnected" -> cc.machado.audioblackbox.audio.AudioInputState(
+                "disconnected", "returned" -> cc.machado.audioblackbox.audio.AudioInputState(
                     devices = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(builtIn, null)),
                     disconnected = listOf(cc.machado.audioblackbox.audio.AudioInputDevice(headset, prior)),
                     actual = builtIn)
+                "no-microphone" -> cc.machado.audioblackbox.audio.AudioInputState(
+                    devices = devices, actual = null, hasExternalInput = true)
                 else -> cc.machado.audioblackbox.audio.AudioInputState(
                     devices = devices, actual = headset, hasExternalInput = true)
             }
@@ -666,15 +669,18 @@ class ScreenshotCaptureTest {
                         SettingsScreen(settingsFixture(), {}, {}, {}, {},
                             showAudioInput = true, audioInputState = state,
                             audioInputLevel = 0.35f,
-                            audioInputRecording = scenario != "paused",
-                            audioInputPaused = scenario == "paused")
+                            audioInputRecording = scenario != "paused" && scenario != "no-microphone",
+                            audioInputPaused = scenario == "paused",
+                            audioInputNoMicrophone = scenario == "no-microphone",
+                            audioInputReturnedToDevice = scenario == "returned")
                     }
                 }
             }
         }
         for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) {
             for (width in listOf(360, 412)) for (scale in listOf(1f, 1.3f)) {
-                for (stateName in listOf("in-use", "disconnected", "paused")) {
+                for (stateName in listOf("in-use", "disconnected", "paused", "returned",
+                        "no-microphone")) {
                     composeRule.runOnIdle {
                         localeTag = tag; widthDp = width; fontScale = scale; scenario = stateName
                     }
@@ -686,6 +692,14 @@ class ScreenshotCaptureTest {
                     if (stateName == "paused") {
                         composeRule.onNodeWithText(localizedContext(tag).getString(
                             R.string.dashboard_status_paused)).assertExists()
+                    }
+                    if (stateName == "returned") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.audio_input_return_notice)).assertExists()
+                    }
+                    if (stateName == "no-microphone") {
+                        composeRule.onNodeWithText(localizedContext(tag).getString(
+                            R.string.audio_input_no_microphone_retrying)).assertExists()
                     }
                     capture("11-audio-input-$tag-$width-font${(scale * 100).toInt()}-$stateName",
                         "audio_input_capture_viewport")
@@ -792,6 +806,60 @@ class ScreenshotCaptureTest {
                     capture("10-automatic-dashboard-$tag-${if (dark) "dark" else "light"}-${if (underPressure) "cut" else "normal"}")
                 }
             }
+        }
+    }
+
+    @Test
+    fun capturesNoMicrophoneCockpitWithoutChangingTheStatusWellHeight() {
+        assumeTrue(BuildConfig.IS_TEST_VERSION)
+        composeRule.mainClock.autoAdvance = false
+        var localeTag by mutableStateOf("pt-BR")
+        var widthDp by mutableStateOf(360)
+        var recovering by mutableStateOf(false)
+        composeRule.setContent {
+            val localized = remember(localeTag) { localizedContext(localeTag, fontScale = 1.3f) }
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration,
+                LocalDensity provides Density(density.density, 1.3f)) {
+                cc.machado.audioblackbox.ui.theme.AudioBlackboxTheme {
+                    Box(Modifier.width(widthDp.dp).height(800.dp)
+                        .background(CockpitSlate).testTag("no_microphone_cockpit_viewport")) {
+                        cc.machado.audioblackbox.ui.dashboard.DashboardScreen(
+                            uiState = cc.machado.audioblackbox.ui.dashboard.DashboardViewModel.mapUiState(
+                                captureState = if (recovering)
+                                    cc.machado.audioblackbox.audio.CaptureState.Recovering
+                                else cc.machado.audioblackbox.audio.CaptureState.Recording,
+                                bufferedMillis = 5 * 60_000L, capacityMinutes = 30,
+                                saveState = cc.machado.audioblackbox.ui.dashboard.SaveUiState.Idle),
+                            onToggleEngine = {}, onSaveRecent = {}, onDismissSaveNotice = {},
+                            onStartForwardRecording = {}, onStopForwardRecording = {},
+                            onDismissForwardNotice = {})
+                    }
+                }
+            }
+        }
+        for (tag in listOf("pt-BR", LOCALE_EN, "de-DE")) for (width in listOf(360, 412)) {
+            composeRule.runOnIdle { localeTag = tag; widthDp = width; recovering = false }
+            composeRule.mainClock.advanceTimeByFrame()
+            val normalBounds = composeRule.onNodeWithTag(
+                cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG,
+                useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val normalHeight = normalBounds.bottom - normalBounds.top
+            composeRule.runOnIdle { recovering = true }
+            composeRule.mainClock.advanceTimeByFrame()
+            val recoveryBounds = composeRule.onNodeWithTag(
+                cc.machado.audioblackbox.ui.dashboard.STATUS_WELL_TEST_TAG,
+                useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val recoveryHeight = recoveryBounds.bottom - recoveryBounds.top
+            assertTrue("$tag/$width: no-microphone state changed status well height",
+                recoveryHeight == normalHeight)
+            assertTrue("$tag/$width: no-microphone text missing",
+                composeRule.onAllNodesWithText(localizedContext(tag).getString(
+                    R.string.audio_input_no_microphone_title), substring = true)
+                    .fetchSemanticsNodes().isNotEmpty())
+            capture("12-no-microphone-cockpit-$tag-$width-font130",
+                "no_microphone_cockpit_viewport")
         }
     }
 

@@ -123,6 +123,7 @@ object RecorderNotification {
             when (state) {
                 is CaptureState.Recording -> R.string.recorder_notification_state_recording
                 is CaptureState.Paused -> R.string.recorder_notification_state_paused
+                is CaptureState.Recovering -> R.string.audio_input_no_microphone_retrying
                 is CaptureState.Error -> R.string.recorder_notification_state_error
                 is CaptureState.Idle -> R.string.recorder_notification_state_idle
             },
@@ -150,7 +151,10 @@ object RecorderNotification {
             0L
         }
 
-        val forwardText = when (forwardRecordingState) {
+        val forwardText = if (state is CaptureState.Recovering &&
+            forwardRecordingState is ForwardRecordingState.Recording) {
+            context.getString(R.string.audio_input_no_microphone_retrying)
+        } else when (forwardRecordingState) {
             is ForwardRecordingState.Idle -> null
             is ForwardRecordingState.Recording ->
                 context.getString(R.string.recorder_notification_forward_recording, formatDuration(forwardElapsedMillis))

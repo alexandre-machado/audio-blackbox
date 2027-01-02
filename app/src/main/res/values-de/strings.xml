@@ -480,4 +480,8 @@
     <string name="notice_view_log">PROTOKOLL ANSEHEN</string>
     <string name="notice_nav_unseen_cd">Avionik, ungelesene Hinweise</string>
     <string name="notice_banner_cd">Hinweis: %1$s. In Avionik ansehen</string>
+    <string name="audio_input_return_notice">Das gewählte Mikrofon ist nicht verfügbar. Wir sind zum Gerätemikrofon zurückgekehrt.</string>
+    <string name="audio_input_no_microphone_title">Kein Mikrofon</string>
+    <string name="audio_input_retrying_sub">Erneuter Versuch</string>
+    <string name="audio_input_no_microphone_retrying">Kein Mikrofon · erneuter Versuch</string>
 </resources>

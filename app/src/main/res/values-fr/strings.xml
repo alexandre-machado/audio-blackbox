@@ -485,4 +485,8 @@
     <string name="notice_view_log">VOIR LE JOURNAL</string>
     <string name="notice_nav_unseen_cd">Avionique, avis non lus</string>
     <string name="notice_banner_cd">Avis : %1$s. Voir dans Avionique</string>
+    <string name="audio_input_return_notice">Le microphone choisi est devenu indisponible. Nous sommes revenus au microphone de l’appareil.</string>
+    <string name="audio_input_no_microphone_title">Aucun microphone</string>
+    <string name="audio_input_retrying_sub">Nouvelle tentative</string>
+    <string name="audio_input_no_microphone_retrying">Aucun microphone · nouvelle tentative</string>
 </resources>

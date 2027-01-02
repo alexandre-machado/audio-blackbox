@@ -112,16 +112,46 @@ class OpusManualRetentionTest {
         assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
             session.store.appendGap(8L * 60L * 48_000L,
                 OpusPacketBlockStore.GapReason.PAUSE))
-        assertEquals(5 * 60_000L, session.bufferedDurationMillis)
-        assertEquals(session.store.endSample48k - 5L * 60L * 48_000L,
-            session.minimumAudibleSample48k)
+        assertEquals(8L * 60_000L + 20L, session.bufferedDurationMillis)
+        assertEquals(0L, session.minimumAudibleSample48k)
 
         assertTrue(session.updateManualRetention(five.copy(bufferDurationMinutes = 15)))
         assertTrue(session.store.ceilingBytes > initialCeiling)
-        assertEquals("increasing retention cannot resurrect audio already cut",
-            5 * 60_000L, session.bufferedDurationMillis)
-        assertEquals(3L * 60L * 48_000L + 960L, session.minimumAudibleSample48k)
+        assertEquals("missing time must not spend manual audio retention",
+            8L * 60_000L + 20L, session.bufferedDurationMillis)
+        assertEquals(0L, session.minimumAudibleSample48k)
         assertTrue(OpusMemorySession.manualTotalBudget(AudioConfig(sampleRateHz = 44_100,
             channelCount = 2, bufferDurationMinutes = 45)) > 32L * 1024L * 1024L)
+    }
+
+    @Test fun ninetySecondMicrophoneLossKeepsEarlierAudioWithinOneMinuteMemory() {
+        val config = AudioConfig(sampleRateHz = 16_000, channelCount = 1,
+            bufferDurationMinutes = 1)
+        val session = OpusMemorySession(MemoryProfile(SaveAudioFormat.OPUS, config),
+            mock<StreamingExportSink>(),
+            totalCeilingBytes = OpusMemorySession.manualTotalBudget(config),
+            workerNanoTime = { 0L })
+        val store = session.store
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(byteArrayOf(1), 960))
+        val firstFloor = session.minimumAudibleSample48k
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.appendGap(90L * 48_000L, OpusPacketBlockStore.GapReason.MICROPHONE_RECREATED))
+        assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+            store.append(byteArrayOf(2), 960))
+        assertEquals("missing time must not spend audio retention", firstFloor,
+            session.minimumAudibleSample48k)
+        store.pinWindow()!!.use { pin ->
+            assertTrue(pin.readNext() is OpusPacketBlockStore.Item.Packet)
+            assertTrue(pin.readNext() is OpusPacketBlockStore.Item.Gap)
+            assertTrue(pin.readNext() is OpusPacketBlockStore.Item.Packet)
+        }
+
+        // Once a full minute of new packets arrives, the earlier packet can leave normally.
+        repeat(500) {
+            assertEquals(OpusPacketBlockStore.AppendResult.ADDED,
+                store.append(byteArrayOf(3), 5_760))
+        }
+        assertTrue(session.minimumAudibleSample48k > 960L)
     }
 }
