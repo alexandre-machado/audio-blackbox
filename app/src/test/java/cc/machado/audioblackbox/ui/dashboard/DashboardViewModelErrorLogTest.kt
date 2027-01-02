@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -90,6 +91,34 @@ class DashboardViewModelErrorLogTest {
             "An AUDIT-only log must not render as though a recording failed",
             vm.errorLogUiState.value.hasVisibleErrors,
         )
+        job.cancel()
+    }
+
+    @Test
+    fun `audit alone does not create log notice but an error does`() = runTest {
+        val center = cc.machado.audioblackbox.notice.NoticeCenter(
+            object : cc.machado.audioblackbox.notice.NoticePersistence {
+                var stored = cc.machado.audioblackbox.notice.StoredNotices()
+                override fun load() = stored
+                override fun save(value: cc.machado.audioblackbox.notice.StoredNotices) {
+                    stored = value
+                }
+            },
+        ) { 1_000L }
+        var entries = listOf(entry("MUXER_STOP_RECOVERED", ErrorLogSeverity.AUDIT))
+        val vm = DashboardViewModel(
+            errorLogReader = { entries },
+            errorLogPollMillis = 1_000L,
+            noticeCenterProvider = { center },
+        )
+        val job = launch { vm.errorLogUiState.collect {} }
+        runCurrent()
+        assertTrue(center.state.value.entries.isEmpty())
+        entries = entries + entry("SINK_OPEN_FAILED")
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(cc.machado.audioblackbox.notice.NoticeType.ERROR_LOG,
+            center.state.value.entries.single().type)
         job.cancel()
     }
 

@@ -245,6 +245,31 @@ class DashboardViewModelInstanceTest {
         assertEquals(1, dispatched)
     }
 
+    @Test
+    fun `old save notice cannot start service after recording stops or buffer empties`() = runTest(testDispatcher) {
+        val capture = MutableStateFlow<CaptureState>(CaptureState.Idle)
+        var buffered = 60_000L
+        var dispatched = 0
+        val vm = DashboardViewModel(
+            captureState = capture,
+            bufferedDurationMillisProvider = { buffered },
+            exportState = MutableStateFlow(ExportState.Idle),
+            onSaveIntent = { dispatched++ },
+        )
+        vm.retrySaveFromNotice()
+        assertEquals(0, dispatched)
+        assertEquals(false, canRetrySaveFromNotice(capture.value, buffered))
+        capture.value = CaptureState.Recording
+        buffered = 0L
+        vm.retrySaveFromNotice()
+        assertEquals(0, dispatched)
+        assertEquals(false, canRetrySaveFromNotice(capture.value, buffered))
+        buffered = 60_000L
+        assertEquals(true, canRetrySaveFromNotice(capture.value, buffered))
+        vm.retrySaveFromNotice()
+        assertEquals(1, dispatched)
+    }
+
     // ---- dismissSaveNotice: clears the notice, and a later unrelated emission must not
     // resurrect it -- the exact sticky-state bug class from issue #30 / PR #28 round 3. ----
 
